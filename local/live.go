@@ -29,7 +29,7 @@ func (c *riotClient) noteIdle(asleep, skipStore, skipBook bool) {
 	c.mu.Unlock()
 }
 
-func (c *riotClient) state(ctx context.Context) snapshot {
+func (c *riotClient) state(ctx context.Context, pollMode string) snapshot {
 	c.mu.Lock()
 	if c.asleep && time.Since(c.last) < 45*time.Second && !c.last.IsZero() && (c.snap.OK || c.snap.Error != "") {
 		out := c.snap
@@ -49,6 +49,24 @@ func (c *riotClient) state(ctx context.Context) snapshot {
 		minGap = 15 * time.Second
 	case "Agent select":
 		minGap = 6 * time.Second
+	}
+	switch pollMode {
+	case "responsive":
+		minGap = 2 * time.Second
+		switch c.snap.Phase {
+		case "In game", "Loading lobby":
+			minGap = 5 * time.Second
+		case "Agent select":
+			minGap = 3 * time.Second
+		}
+	case "low-impact":
+		minGap = 15 * time.Second
+		switch c.snap.Phase {
+		case "In game", "Loading lobby":
+			minGap = 30 * time.Second
+		case "Agent select":
+			minGap = 15 * time.Second
+		}
 	}
 	if time.Since(c.last) < minGap && !c.last.IsZero() {
 		out := c.snap
@@ -169,22 +187,38 @@ func (c *riotClient) read(ctx context.Context) snapshot {
 		sess.entitlement = got.entitlement
 	}
 	party, friends := []friend{}, []friend{}
+	var presenceAt time.Time
+	presenceFresh := false
 	c.mu.Lock()
 	heldPhase := c.snap.Phase
 	useLobby := (heldPhase == "In game" || heldPhase == "Loading lobby" || heldPhase == "Agent select") && c.lobbyOK && time.Since(c.lobbyAt) < 20*time.Second
 	if useLobby {
 		party = append([]friend(nil), c.lobbyParty...)
 		friends = append([]friend(nil), c.lobbyFriends...)
+		presenceAt = c.lobbyAt
+		presenceFresh = true
 	}
 	c.mu.Unlock()
 	if !useLobby {
-		party, friends = c.lobby(ctx, port, auth, sess)
+		nextParty, nextFriends, fresh := c.lobby(ctx, port, auth, sess)
 		c.mu.Lock()
-		c.lobbyParty = append([]friend(nil), party...)
-		c.lobbyFriends = append([]friend(nil), friends...)
-		c.lobbyAt = time.Now()
-		c.lobbyOK = true
+		if fresh {
+			c.lobbyParty = append([]friend(nil), nextParty...)
+			c.lobbyFriends = append([]friend(nil), nextFriends...)
+			c.lobbyAt = time.Now()
+			c.lobbyOK = true
+			presenceFresh = true
+		} else {
+			nextParty = append([]friend(nil), c.lobbyParty...)
+			nextFriends = append([]friend(nil), c.lobbyFriends...)
+		}
+		party, friends = nextParty, nextFriends
+		presenceAt = c.lobbyAt
 		c.mu.Unlock()
+	}
+	presenceStamp := ""
+	if !presenceAt.IsZero() {
+		presenceStamp = presenceAt.Format(time.RFC3339)
 	}
 	clientOnly := func() snapshot {
 		c.mu.Lock()
@@ -196,15 +230,17 @@ func (c *riotClient) read(ctx context.Context) snapshot {
 		c.mu.Unlock()
 		stampSelfLevel(party, level)
 		return snapshot{
-			OK:      true,
-			Phase:   "Riot Client",
-			You:     labelYou(sess.name, sess.tag),
-			Level:   level,
-			Players: []player{},
-			Recent:  append([]recentMatch(nil), c.recent...),
-			Party:   party,
-			Friends: friends,
-			Store:   shop{Offers: []storeItem{}, Night: []storeItem{}, Bundles: bundles, Kingdom: []storeItem{}},
+			OK:            true,
+			Phase:         "Riot Client",
+			PresenceAt:    presenceStamp,
+			PresenceFresh: presenceFresh,
+			You:           labelYou(sess.name, sess.tag),
+			Level:         level,
+			Players:       []player{},
+			Recent:        append([]recentMatch(nil), c.recent...),
+			Party:         party,
+			Friends:       friends,
+			Store:         shop{Offers: []storeItem{}, Night: []storeItem{}, Bundles: bundles, Kingdom: []storeItem{}},
 		}
 	}
 	if entErr != nil || sess.puuid == "" || sess.access == "" || sess.entitlement == "" {
@@ -404,18 +440,10 @@ func (c *riotClient) read(ctx context.Context) snapshot {
 			c.kickRanks(sess, players)
 		}
 	}
-	presenceHints := map[string]partyHint{}
-	if live && phase != "In game" && len(players) > 0 {
+	if live && len(players) > 0 {
 		pctx, cancelPresence := context.WithTimeout(ctx, 200*time.Millisecond)
-		presenceHints = c.stampLivePresence(pctx, port, auth, players)
+		c.stampLiveRanks(pctx, port, auth, players)
 		cancelPresence()
-		if matchID != "" {
-			for id, hint := range c.restoreRoster(matchID) {
-				if _, ok := presenceHints[id]; !ok && hint.id != "" {
-					presenceHints[id] = hint
-				}
-			}
-		}
 		for i := range players {
 			if players[i].Tier >= 3 {
 				c.rememberRank(players[i].PUUID, players[i].Tier, players[i].RR, 0)
@@ -446,6 +474,7 @@ func (c *riotClient) read(ctx context.Context) snapshot {
 			c.decorate(recent[i].Players)
 			c.paintRanks(recent[i].Players)
 		}
+		c.applySavedParties(recent)
 	}
 	if !live && !liveOnly && len(recent) > 0 {
 		flat := []player{}
@@ -483,81 +512,38 @@ func (c *riotClient) read(ctx context.Context) snapshot {
 			}
 		}
 	}
-	// Parties for both sides, and your own stack, are filled on every live poll.
-	// Pause stat lookups does not skip this.
 	hints := map[string]partyHint{}
-	if len(players) > 0 {
-		roster := map[string]bool{}
-		var me string
-		for _, p := range players {
-			id := strings.ToLower(p.PUUID)
-			if looksUUID(id) {
-				roster[id] = true
-			}
-			if p.You {
-				me = id
-			}
-		}
-		if locked := c.lockedStacks(matchID); len(locked) > 0 {
-			fillGroups(hints, locked)
-		}
-		fillGroups(hints, c.cachedParties(players))
-		fillGroups(hints, c.archiveStacks(players))
-		known := map[string]partyHint{}
-		if match != nil {
-			got := map[string]string{}
-			harvestParties(match, got)
-			fillGroups(known, hintsFromIDs(got))
-		}
-		fillGroups(known, partyHintsFrom(players))
-		fillGroups(known, presenceHints)
-		overlayParties(hints, known)
-		mine := ""
-		if me != "" {
-			if hint, ok := presenceHints[me]; ok {
-				mine = hint.id
-			} else if hint, ok := hints[me]; ok {
-				mine = hint.id
-			}
-		}
-		members := []string{}
-		if phase != "In game" {
-			pctx, cancelParty := context.WithTimeout(ctx, 200*time.Millisecond)
-			members = c.myPartyMembers(pctx, port, auth, me)
-			cancelParty()
-		}
-		if mine == "" && len(members) >= 2 {
-			mine = "mine"
-		}
-		forceParty(hints, mine, members, roster)
-		if phase != "In game" && !c.stacksDone(matchID) {
-			c.kickStacks(sess, port, auth, matchID, players, presenceHints, mine, me)
-		}
-		if matchID != "" && partyGrouped(hints) && c.stacksDone(matchID) {
-			c.saveLocked(matchID, hints)
-		}
+	if live && len(players) > 0 {
+		hints = activeMatchHints(match, players)
 	}
-	c.rememberParties(groupsOf(hints))
-	markParties(players, hints)
 	if live && matchID != "" {
-		c.saveRoster(matchID, players, hints)
+		c.saveLivePartyRoster(matchID, players, hints)
+	}
+	if live {
+		markActiveParties(players, hints)
+	} else {
+		markParties(players, hints)
+	}
+	if live && matchID != "" {
 		c.flushRanks()
 	}
-	c.applySavedParties(recent)
+
 	out := snapshot{
-		OK:      true,
-		Phase:   phase,
-		Map:     prettyMap(mapPath),
-		Mode:    prettyMode(queue),
-		Queue:   strings.ToLower(queue),
-		Server:  server,
-		You:     labelYou(sess.name, sess.tag),
-		Level:   c.playerLevel(ctx, sess, priv, party),
-		Players: players,
-		Recent:  recent,
-		Party:   []friend{},
-		Friends: []friend{},
-		Store:   shop{Offers: []storeItem{}, Night: []storeItem{}, Bundles: []bundleView{}, Kingdom: []storeItem{}},
+		OK:            true,
+		Phase:         phase,
+		Map:           prettyMap(mapPath),
+		Mode:          prettyMode(queue),
+		Queue:         strings.ToLower(queue),
+		Server:        server,
+		You:           labelYou(sess.name, sess.tag),
+		Level:         c.playerLevel(ctx, sess, priv, party),
+		Players:       players,
+		Recent:        recent,
+		Party:         []friend{},
+		Friends:       []friend{},
+		PresenceAt:    presenceStamp,
+		PresenceFresh: presenceFresh,
+		Store:         shop{Offers: []storeItem{}, Night: []storeItem{}, Bundles: []bundleView{}, Kingdom: []storeItem{}},
 	}
 	if out.Map == "Unknown map" && phase == "In menu" {
 		out.Map = ""

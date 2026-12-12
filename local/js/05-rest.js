@@ -344,162 +344,223 @@
         if (n > 0) return n * 1000;
         return guessMatchLength(match);
       }
-      function monthBars() {
-        const today = dayStart(Date.now());
-        const keys = [];
-        for (let i = 29; i >= 0; i--) keys.push(today - i * 86400000);
-        const session = {};
-        const matches = {};
-        for (const key of keys) {
-          session[key] = 0;
-          matches[key] = 0;
-        }
-        for (const row of readJSON("valvet-sessions") || []) {
-          if (!row || !row.end) continue;
-          const key = dayStart(row.start || row.end);
-          if (session[key] == null) continue;
-          session[key] += Math.max(0, row.end - row.start);
-        }
-        const open = readJSON("valvet-session-open");
-        let liveKey = 0;
-        let liveMs = 0;
-        if (open && open.start) {
-          liveKey = dayStart(open.start);
-          liveMs = Math.max(0, Date.now() - open.start);
-        }
+      const sessionLogic = globalThis.valvetSessionLogic;
+      const maxOpenSessionGapMs = 5 * 60 * 1000;
+      const legacyOpenSessionCapMs = 3 * 60 * 60 * 1000;
+      let sessionReadToken = "";
+      let seenObservationToken = "";
+      let seenFeedObservation = { status: "unknown", at: 0, token: "" };
+      function pollingMode() {
+        const mode = localStorage.getItem("valvet-polling") || "balanced";
+        return mode === "responsive" || mode === "low-impact" ? mode : "balanced";
+      }
+      function seenFreshnessMs() {
+        return pollingMode() === "responsive" ? 20000 : pollingMode() === "low-impact" ? 75000 : 45000;
+      }
+      function savedSessions() {
+        return (readJSON("valvet-sessions") || []).filter((row) => row && Number(row.start) > 0 && Number(row.end) > Number(row.start));
+      }
+      function sessionDaySlices(key, now) {
+        const rows = savedSessions();
+        const recovered = sessionLogic.recoverOpenSession(readJSON("valvet-session-open"), now, maxOpenSessionGapMs, legacyOpenSessionCapMs);
+        if (recovered.closed) rows.push(recovered.closed);
+        const slices = [];
+        const add = (row, end, live) => {
+          for (const part of sessionLogic.splitInterval(Number(row.start), Number(end))) {
+            if (part.key === key) slices.push({ ...part, queue: row.queue || "Game", map: row.map || "", live: !!live });
+          }
+        };
+        for (const row of rows) add(row, row.end, false);
+        if (recovered.active) add(recovered.active, now, true);
+        return slices;
+      }
+      function matchStart(match) {
+        const start = Number(match && match.started) || Date.parse((match && match.when) || "");
+        return Number.isFinite(start) ? start : 0;
+      }
+      function matchDaySlices(key) {
+        const slices = [];
         for (const match of history || []) {
-          const start = Number(match.started) || Date.parse(match.when || "");
+          const start = matchStart(match);
           if (!start) continue;
-          const key = dayStart(start);
-          if (matches[key] == null) continue;
-          matches[key] += matchMs(match);
+          for (const part of sessionLogic.splitInterval(start, start + matchMs(match))) {
+            if (part.key === key) slices.push({ ...part, match });
+          }
         }
+        return slices;
+      }
+      function monthBars() {
+        const now = Date.now();
+        const keys = sessionLogic.dayKeys(now, 30);
+        const grouped = new Map(keys.map((key) => [key, []]));
+        const add = (start, end) => {
+          for (const part of sessionLogic.splitInterval(start, end)) {
+            if (grouped.has(part.key)) grouped.get(part.key).push(part);
+          }
+        };
+        for (const row of savedSessions()) add(Number(row.start), Number(row.end));
+        const recovered = sessionLogic.recoverOpenSession(readJSON("valvet-session-open"), now, maxOpenSessionGapMs, legacyOpenSessionCapMs);
+        if (recovered.closed) add(Number(recovered.closed.start), Number(recovered.closed.end));
+        if (recovered.active) add(Number(recovered.active.start), now);
+        for (const match of history || []) {
+          const start = matchStart(match);
+          if (start) add(start, start + matchMs(match));
+        }
+        const today = sessionLogic.dayStart(now);
         return keys.map((key) => ({
           key,
-          ms: (matches[key] || 0) || (session[key] || 0),
+          ms: sessionLogic.intervalDuration(grouped.get(key)),
           now: key === today,
-        })).map((bar) => bar.key === liveKey ? { ...bar, ms: bar.ms + liveMs } : bar);
+        }));
       }
       let sessionDay = 0;
       function dayMatches(key) {
         return (history || []).filter((match) => {
-          const start = Number(match.started) || Date.parse(match.when || "");
+          const start = matchStart(match);
           return start && dayStart(start) === key;
-        }).sort((a, b) => (Number(b.started) || Date.parse(b.when || "") || 0) - (Number(a.started) || Date.parse(a.when || "") || 0));
+        }).sort((a, b) => matchStart(b) - matchStart(a));
+      }
+      function sessionDayView(key, now) {
+        const sessions = sessionDaySlices(key, now);
+        const matches = matchDaySlices(key);
+        const intervals = sessions.concat(matches);
+        const uncovered = sessionLogic.subtractIntervals(sessions, matches);
+        const items = matches.map(({ match, start, end }) => ({ kind: "match", match, start, end }));
+        for (const interval of uncovered) {
+          const source = sessions.find((row) => row.start <= interval.start && row.end >= interval.end) || {};
+          items.push({ ...interval, kind: "session", queue: source.queue || "Session", map: source.map || "", live: !!source.live });
+        }
+        items.sort((a, b) => b.start - a.start);
+        return { total: sessionLogic.intervalDuration(intervals), items };
       }
       function paintMonth(bars) {
         const card = el("section", "month");
         const total = bars.reduce((sum, bar) => sum + bar.ms, 0);
         const top = el("div", "month-top");
         top.append(el("b", null, "Last 30 days"));
-        top.append(el("span", null, clockSpan(total) + " played"));
-        const plot = el("div", "month-plot");
+        top.append(el("span", null, clockSpan(total) + " played · select a day"));
+        const calendar = el("div", "month-calendar");
+        for (const day of ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]) calendar.append(el("span", "month-weekday", day));
+        const first = new Date(bars[0].key);
+        for (let i = 0; i < first.getDay(); i++) calendar.append(el("span", "month-weekday blank", ""));
         const max = Math.max(1, ...bars.map((bar) => bar.ms));
-        const guide = el("i", "month-guide");
-        const tip = el("b", "month-tip", "");
-        guide.hidden = true;
-        tip.hidden = true;
-        bars.forEach((bar, index) => {
-          const col = el("button");
-          col.type = "button";
-          const when = new Date(bar.key);
-          const pct = Math.max(bar.ms ? 6 : 0, Math.round((bar.ms / max) * 100));
-          col.className = (bar.now ? "now" : "") + (sessionDay === bar.key ? " on" : "");
-          const fill = document.createElement("span");
-          fill.style.height = pct + "%";
-          col.append(fill);
-          bindHoverTip(col, (tip) => {
-            tip.append(el("div", "tip-kicker", when.toLocaleDateString([], { month: "short", day: "numeric" })));
-            tip.append(el("b", null, bar.ms ? clockSpan(bar.ms) : "0m"));
-            tip.append(el("div", "tip-line", "Click to see that day's matches"));
-          });
-          if (bar.ms && (bar.now || bar.ms >= max * 0.72)) {
-            const label = el("em", null, clockSpan(bar.ms));
-            label.style.bottom = "calc(" + pct + "% + 3px)";
-            col.append(label);
-          }
-          col.onclick = () => {
+        for (const bar of bars) {
+          const date = new Date(bar.key);
+          const button = el("button", "month-day" + (bar.now ? " now" : "") + (sessionDay === bar.key ? " on" : "") + (bar.ms ? " played" : ""));
+          button.type = "button";
+          button.style.setProperty("--play", Math.max(8, Math.round((bar.ms / max) * 55)) + "%");
+          button.title = date.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" }) + " · " + clockSpan(bar.ms);
+          button.append(el("b", null, String(date.getDate())));
+          if (bar.ms) button.append(el("span", null, clockSpan(bar.ms)));
+          button.onclick = () => {
             sessionDay = sessionDay === bar.key ? 0 : bar.key;
             const root = document.getElementById("session");
             if (root) root.dataset.sig = "";
             paintSession();
           };
-          plot.append(col);
-        });
-        plot.append(guide, tip);
-        plot.onmousemove = (event) => {
-          const box = plot.getBoundingClientRect();
-          if (!box.width || !bars.length) return;
-          const index = Math.max(0, Math.min(bars.length - 1, Math.round(((event.clientX - box.left) / box.width) * (bars.length - 1))));
-          const bar = bars[index];
-          const left = ((index + 0.5) / bars.length) * 100;
-          guide.hidden = false;
-          tip.hidden = false;
-          guide.style.left = left + "%";
-          tip.style.left = left + "%";
-          const when = new Date(bar.key);
-          tip.textContent = when.toLocaleDateString([], { month: "short", day: "numeric" }) + " · " + (bar.ms ? clockSpan(bar.ms) : "0m");
-        };
-        plot.onmouseleave = () => {
-          guide.hidden = true;
-          tip.hidden = true;
-        };
-        const axis = el("div", "month-axis");
-        const first = new Date(bars[0].key);
-        axis.append(el("span", null, first.toLocaleDateString([], { month: "short", day: "numeric" })));
-        axis.append(el("span", null, "Today"));
-        card.append(top, plot, axis);
+          calendar.append(button);
+        }
+        card.append(top, calendar);
         return card;
       }
-      function paintDayMatches(key) {
+      function paintDayMatches(key, now, view) {
         const wrap = el("div", "day-matches");
-        const games = dayMatches(key);
-        wrap.append(el("h2", null, new Date(key).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })));
-        if (!games.length) {
-          wrap.append(el("div", "empty", "No saved match that day."));
+        const label = new Date(key).toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" });
+        wrap.append(el("h2", null, (sessionDay ? "Selected day · " : "Today · ") + label));
+        wrap.append(el("p", "sub", "Saved live sessions and match history are combined; overlapping time counts once."));
+        if (!view.items.length) {
+          wrap.append(el("div", "empty", "No saved matches or tracked playtime for this day."));
           return wrap;
         }
-        for (const match of games) {
-          const row = el("button", "session-row");
-          row.type = "button";
-          const start = Number(match.started) || Date.parse(match.when || "");
-          row.append(el("div", "when", start ? new Date(start).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"));
+        for (const item of view.items) {
+          const match = item.match;
+          const row = el(match ? "button" : "article", "session-row" + (item.live ? " live" : ""));
+          if (match) {
+            row.type = "button";
+            row.onclick = () => openMatchSheet(match);
+          }
+          const start = item.start;
+          const matchContinued = match && start > matchStart(match);
+          row.append(el("div", "when", item.live && item.end >= now - 1000 ? "Now" : matchContinued ? "Continued" : new Date(start).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })));
           const mid = el("div");
-          mid.append(el("b", null, match.map || "Match"));
-          const bits = [match.mode, match.won === true ? "Win" : match.won === false ? "Loss" : "", match.score1 != null && match.score2 != null ? match.score1 + "–" + match.score2 : ""].filter(Boolean);
-          mid.append(el("div", "sub", bits.join(" · ")));
-          row.append(mid);
-          row.append(el("div", null, clockSpan(matchMs(match))));
-          row.onclick = () => openMatchSheet(match);
+          if (match) {
+            mid.append(el("b", null, match.map || "Match"));
+            const bits = [match.mode, match.won === true ? "Win" : match.won === false ? "Loss" : "", match.score1 != null && match.score2 != null ? match.score1 + "–" + match.score2 : ""].filter(Boolean);
+            mid.append(el("div", "sub", bits.join(" · ") || "Saved match · click for details"));
+            row.append(mid, el("div", null, clockSpan(item.end - item.start)));
+          } else {
+            mid.append(el("b", null, item.map || (item.live ? "Current session" : "Tracked playtime")));
+            mid.append(el("div", "sub", item.queue + (item.map ? "" : " · time not covered by saved match details")));
+            row.append(mid, el("div", null, clockSpan(item.end - item.start)));
+          }
           wrap.append(row);
         }
         return wrap;
       }
+      function paintSessionInsights() {
+        const matches = (history || []).filter((match) => matchStart(match)).sort((a, b) => matchStart(b) - matchStart(a));
+        if (matches.length < 2) return null;
+        const recent = matches.slice(0, 5);
+        const previous = matches.slice(5, 10);
+        const card = el("section", "session-insights");
+        card.append(el("div", "eyebrow", "Saved match insights"));
+        card.append(el("h2", null, "Your recent trend"));
+        const stats = el("div", "session-insight-grid");
+        const add = (label, current, previousValue, suffix, format) => {
+          if (!current.length) return;
+          const value = current.reduce((sum, item) => sum + item.value, 0) / current.length;
+          const compare = previousValue.length ? previousValue.reduce((sum, item) => sum + item.value, 0) / previousValue.length : null;
+          const display = format(value);
+          const difference = label.indexOf("Win rate") === 0 ? String(Math.round((value - compare) * 100)) : format(value - compare);
+          const change = compare == null ? "Previous 5: not enough saved data" : (value > compare ? "+" : "") + difference + suffix + " vs previous 5";
+          const cell = el("div", "session-insight");
+          cell.append(el("span", null, label), el("b", null, display), el("small", null, change));
+          stats.append(cell);
+        };
+        add("Win rate · last 5", recent.map((match) => resultOf(match)).filter((won) => won === true || won === false).map((won) => ({ value: won ? 1 : 0 })),
+          previous.map((match) => resultOf(match)).filter((won) => won === true || won === false).map((won) => ({ value: won ? 1 : 0 })),
+          " pts", (value) => Math.round(value * 100) + "%");
+        const avg = (rows, selector) => rows.map((match) => {
+          const you = (match.players || []).find((player) => player.you);
+          const value = Number(selector(match, you));
+          return Number.isFinite(value) && value > 0 ? { value } : null;
+        }).filter(Boolean);
+        add("Average ACS · last 5", avg(recent, (match, you) => (you && you.acs) || match.acs),
+          avg(previous, (match, you) => (you && you.acs) || match.acs), "", (value) => String(Math.round(value)));
+        const kd = (rows) => {
+          const kills = rows.reduce((sum, match) => {
+            const you = (match.players || []).find((player) => player.you);
+            return sum + (Number((you && you.kills) || match.kills) || 0);
+          }, 0);
+          const deaths = rows.reduce((sum, match) => {
+            const you = (match.players || []).find((player) => player.you);
+            return sum + (Number((you && you.deaths) || match.deaths) || 0);
+          }, 0);
+          return deaths ? [{ value: kills / deaths }] : [];
+        };
+        add("K/D · last 5", kd(recent), kd(previous), "", (value) => value.toFixed(2));
+        if (!stats.childElementCount) return null;
+        card.append(stats, el("p", "sub", "Based only on saved match results and player stats. Recent five compared with the five before them."));
+        return card;
+      }
       function paintSession() {
         const root = document.getElementById("session");
         if (!root) return;
-        const start = dayStart(Date.now());
-        const rows = (readJSON("valvet-sessions") || []).filter((row) => row && row.end >= start);
-        const open = readJSON("valvet-session-open");
-        const games = dayMatches(start);
-        let closed = 0;
-        const items = [];
-        for (const row of rows) closed += Math.max(0, row.end - row.start);
-        let played = 0;
-        for (const match of games) played += matchMs(match);
-        let total = games.length ? played : closed;
-        if (open && open.start) total += Math.max(0, Date.now() - open.start);
-        if (games.length) {
-          for (const match of games) {
-            const when = Number(match.started) || Date.parse(match.when || "");
-            items.push({ when: when ? new Date(when).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—", queue: match.mode || "Game", map: match.map || "—", ms: matchMs(match), live: false });
-          }
-        } else {
-          for (const row of rows) items.push({ when: new Date(row.start).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), queue: row.queue || "Game", map: row.map || "—", ms: Math.max(0, row.end - row.start), live: false });
-        }
-        if (open && open.start) items.push({ when: "Now", queue: open.queue || "Game", map: open.map || "—", ms: Math.max(0, Date.now() - open.start), live: true });
-        const picked = sessionDay ? dayMatches(sessionDay) : [];
-        const sessionSig = [sessionDay, picked.map((match) => match.id).join(","), items.map((item) => [item.when, item.queue, item.map, Math.floor(item.ms / 60000), item.live ? 1 : 0].join(":")).join("|")].join("~");
+        const now = Date.now();
+        const today = sessionLogic.dayStart(now);
+        const key = sessionDay || today;
+        const view = sessionDayView(key, now);
+        const detailSig = view.items.map((item) => {
+          const match = item.match || {};
+          const you = (match.players || []).find((player) => player.you) || {};
+          return [match.id, match.map, match.mode, match.won, match.score1, match.score2, you.kills, you.deaths, you.acs,
+            Math.floor(item.start / 60000), Math.floor(item.end / 60000), item.kind].join(":");
+        }).join("|");
+        const trendSig = (history || []).slice(0, 10).map((match) => {
+          const you = (match.players || []).find((player) => player.you) || {};
+          return [match.id, match.won, match.kills, match.deaths, match.acs, you.kills, you.deaths, you.acs].join(":");
+        }).join("|");
+        const sessionSig = [key, Math.floor(view.total / 60000), detailSig, trendSig].join("~");
         if (root.dataset.sig === sessionSig && root.querySelector(".session-hero, .empty")) return;
         root.dataset.sig = sessionSig;
         root.className = "";
@@ -507,23 +568,10 @@
         root.append(paintMonth(monthBars()));
         const ladder = sessionLadder();
         if (ladder) root.append(ladder);
-        if (sessionDay) root.append(paintDayMatches(sessionDay));
-        root.append(deskClock(total));
-        if (!items.length) root.append(el("div", "empty", "No session yet today. It starts when a game is found."));
-        else {
-          const list = el("div", "session-list");
-          items.forEach((item, index) => {
-            const row = el("article", "session-row" + (item.live ? " live" : ""));
-            row.style.animationDelay = Math.min(index, 10) * 40 + "ms";
-            row.append(el("div", "when", item.when));
-            const mid = el("div");
-            mid.append(el("b", null, item.map));
-            mid.append(el("div", "sub", item.queue));
-            row.append(mid, el("div", null, clockSpan(item.ms)));
-            list.append(row);
-          });
-          root.append(list);
-        }
+        root.append(deskClock(view.total, sessionDay ? "Selected day" : "Today"));
+        const insights = paintSessionInsights();
+        if (insights) root.append(insights);
+        root.append(paintDayMatches(key, now, view));
       }
       function isRiotMobile(person) {
         const state = String((person && person.state) || "").trim().toLowerCase();
@@ -574,15 +622,16 @@
         }
       }
       const seenTouch = new Map();
-      function stampSeen(people, fresh) {
+      function stampSeen(people, observation) {
+        if (!observation || observation.status !== "fresh" || !observation.at) return;
         const book = readJSON("valvet-last-seen") || {};
-        const now = Date.now();
+        const now = observation.at;
         const here = new Set();
         let dirty = false;
         const put = (id, next) => {
           const prev = book[id];
           book[id] = next;
-          if (!prev || prev.at !== next.at || prev.since !== next.since || prev.live !== next.live || prev.state !== next.state || prev.map !== next.map || prev.mode !== next.mode || prev.product !== next.product || prev.playSince !== next.playSince || prev.name !== next.name) dirty = true;
+          if (!prev || prev.at !== next.at || prev.since !== next.since || prev.live !== next.live || prev.state !== next.state || prev.map !== next.map || prev.mode !== next.mode || prev.product !== next.product || prev.playSince !== next.playSince || prev.name !== next.name || prev.observedAt !== next.observedAt) dirty = true;
         };
         for (const person of people || []) {
           if (!person) continue;
@@ -601,6 +650,7 @@
               name: person.name || prev.name || "Player",
               tag: person.tag || prev.tag || "",
               at: fake ? 0 : (prev.at || 0),
+              observedAt: observation.token,
               live: false,
               since: 0,
               playSince: 0,
@@ -609,18 +659,20 @@
             continue;
           }
           const online = onDesktop(person);
-          const arrived = online && !prev.live;
+          const prevObserved = Date.parse(prev.observedAt || "");
+          const arrived = online && (!prev.live || !Number.isFinite(prevObserved) || now - prevObserved > seenFreshnessMs());
           const state = online ? (person.state || "Online") : (prev.state || "Offline");
           const playing = /in game|agent select|loading/i.test(state);
           const wasPlaying = /in game|agent select|loading/i.test(String(prev.state || ""));
           if (online) seenTouch.set(id, now);
           let at = prev.at || 0;
-          if (online) at = !prev.at || now - prev.at > 60000 ? now : prev.at;
+          if (online) at = now;
           else if (prev.live && seenTouch.has(id)) at = seenTouch.get(id);
           put(id, {
             name: person.name || prev.name || "Player",
             tag: person.tag || prev.tag || "",
             at,
+            observedAt: observation.token,
             since: online ? (arrived || !prev.since ? now : prev.since) : 0,
             playSince: playing ? (wasPlaying && prev.playSince ? prev.playSince : now) : 0,
             live: online,
@@ -633,11 +685,11 @@
             map: online ? (person.map || "") : (prev.map || ""),
           });
         }
-        if (fresh) {
+        if (observation.status === "fresh") {
           for (const id of Object.keys(book)) {
             if (here.has(id) || !book[id] || !book[id].live) continue;
             const at = seenTouch.has(id) ? seenTouch.get(id) : book[id].at;
-            put(id, { ...book[id], live: false, at, since: 0, playSince: 0 });
+            put(id, { ...book[id], live: false, at, observedAt: observation.token, since: 0, playSince: 0 });
           }
         }
         if (dirty) writeJSON("valvet-last-seen", book);
@@ -645,9 +697,26 @@
       function paintSeen() {
         const root = document.getElementById("seen");
         if (!root) return;
+        const feed = seenFeedObservation || { status: "unknown", at: 0, token: "" };
+        const feedNote = document.getElementById("seen-feed-state");
+        if (feedNote) {
+          const time = feed.at ? new Date(feed.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
+          const notes = {
+            fresh: "Client presence updated " + time + ".",
+            cached: "Showing cached client presence from " + time + "; last-seen timestamps are unchanged.",
+            stale: "Client presence is stale; saved last-seen timestamps are preserved.",
+            error: "Could not refresh client presence; saved last-seen timestamps are preserved.",
+            unknown: "Waiting for a fresh client presence response.",
+          };
+          feedNote.textContent = notes[feed.status] || notes.unknown;
+          feedNote.hidden = false;
+        }
         const book = readJSON("valvet-last-seen") || {};
-        const rows = Object.entries(book).map(([id, row]) => ({ ...row, id })).filter((row) => row && row.at && String(row.state || "").toLowerCase() !== "mobile" && String(row.product || "") !== "bacon").sort((a, b) => Number(!!b.live) - Number(!!a.live) || (b.at || 0) - (a.at || 0));
-        const sig = rows.map((row) => [row.name, row.live ? 1 : 0, row.state, row.map, row.mode, row.product, row.at, row.playSince || 0].join(":")).join("|");
+        const rows = Object.entries(book).map(([id, row]) => {
+          const current = !!(row && row.live && feed.status === "fresh" && row.observedAt === feed.token);
+          return { ...row, id, live: current, stale: !!(row && row.live && !current) };
+        }).filter((row) => row && row.at && String(row.state || "").toLowerCase() !== "mobile" && String(row.product || "") !== "bacon").sort((a, b) => Number(!!b.live) - Number(!!a.live) || (b.at || 0) - (a.at || 0));
+        const sig = feed.status + ":" + feed.token + "|" + rows.map((row) => [row.name, row.live ? 1 : 0, row.stale ? 1 : 0, row.state, row.map, row.mode, row.product, row.at, row.playSince || 0].join(":")).join("|");
         if (root.dataset.sig === sig) return;
         root.dataset.sig = sig;
         const oldTip = document.getElementById("seen-tip");
@@ -690,7 +759,7 @@
           const playing = row.live && !away && /in game|agent select|loading/i.test(String(row.state || ""));
           const spent = playing && row.playSince ? Date.now() - row.playSince : 0;
           const clock = spent >= 60000 ? Math.floor(spent / 60000) + "m" : spent > 0 ? "<1m" : "";
-          const orb = el("article", "seen-orb " + tone + (playing ? " ingame" : ""));
+          const orb = el("article", "seen-orb " + tone + (playing ? " ingame" : "") + (row.stale ? " stale" : ""));
           const where = place(row);
           const halo = el("div", "halo");
           halo.append(el("div", "face", (row.name || "?").slice(0, 1).toUpperCase()));
@@ -701,7 +770,7 @@
             orb.append(el("span", "where", where));
           } else {
             orb.append(el("time", null, clockLabel(row.at)));
-            orb.append(el("span", "where", "Was " + where));
+            orb.append(el("span", "where", "Was " + where + (row.stale ? " · status not current" : "")));
           }
           const show = () => showSeenTip(orb, row, where, clock, clockLabel(row.live ? (row.since || row.at) : row.at));
           orb.addEventListener("mouseenter", show);
@@ -826,24 +895,36 @@
         node.addEventListener("mouseleave", hideSeenTip);
       }
       function noteSession(data) {
+        const observedAt = Date.parse((data && data.readAt) || "");
+        const token = String((data && data.readAt) || "");
+        if (!data || !data.ok || !Number.isFinite(observedAt) || !token || token === sessionReadToken) return;
+        sessionReadToken = token;
         const phase = (data && data.phase) || "";
         const playing = phase === "In game" || phase === "Agent select" || phase === "Loading lobby";
         const open = readJSON("valvet-session-open");
-        const now = Date.now();
-        if (playing) {
-          if (!open) writeJSON("valvet-session-open", { start: now, queue: data.queue || data.mode || "Game", map: data.map || "" });
-          else {
-            const next = { ...open, map: data.map || open.map || "", queue: data.queue || data.mode || open.queue || "Game" };
-            if (next.map !== open.map || next.queue !== open.queue) writeJSON("valvet-session-open", next);
-          }
-          return;
-        }
-        if (!open || !open.start) return;
+        const now = observedAt;
         const rows = readJSON("valvet-sessions") || [];
-        rows.push({ start: open.start, end: now, queue: open.queue || data.mode || "Game", map: open.map || "" });
-        const cut = dayStart(now) - 29 * 86400000;
-        writeJSON("valvet-sessions", rows.filter((row) => row && row.end >= cut).slice(-400));
-        localStorage.removeItem("valvet-session-open");
+        const recovered = sessionLogic.recoverOpenSession(open, now, maxOpenSessionGapMs, legacyOpenSessionCapMs);
+        if (recovered.closed) rows.push(recovered.closed);
+        if (playing) {
+          if (!recovered.active) writeJSON("valvet-session-open", { start: now, queue: data.queue || data.mode || "Game", map: data.map || "" });
+          else {
+            const next = { ...recovered.active, lastObserved: now, map: data.map || open.map || "", queue: data.queue || data.mode || open.queue || "Game" };
+            writeJSON("valvet-session-open", next);
+          }
+        } else if (recovered.active) {
+          rows.push({ ...recovered.active, end: now, queue: recovered.active.queue || data.mode || "Game" });
+          localStorage.removeItem("valvet-session-open");
+        } else if (open && recovered.closed) {
+          localStorage.removeItem("valvet-session-open");
+        } else if (open && !recovered.active) {
+          localStorage.removeItem("valvet-session-open");
+        }
+        if (recovered.closed || (!playing && open)) {
+          const cut = sessionLogic.dayKeys(now, 30)[0];
+          writeJSON("valvet-sessions", rows.filter((row) => row && row.end >= cut).slice(-400));
+        }
+        if (tab === "session") paintSession();
       }
       function paintDesk() {
         if (tab === "records") paintRecords();
@@ -1345,6 +1426,36 @@
         button.onclick = () => applySize(button.dataset.size);
       });
       applySize(localStorage.getItem("valvet-size") || "standard");
+      const polling = document.getElementById("set-polling");
+      if (polling) {
+        polling.value = pollingMode();
+        polling.onchange = () => {
+          localStorage.setItem("valvet-polling", polling.value);
+          tickGen += 1;
+          tick().finally(armTick);
+        };
+      }
+      const textScale = document.getElementById("set-text-scale");
+      const applyTextScale = (value) => {
+        const allowed = { normal: 1, large: 1, larger: 1 };
+        const size = allowed[value] ? value : "normal";
+        localStorage.setItem("valvet-text-scale", size);
+        document.body.dataset.textScale = size;
+        if (textScale) textScale.value = size;
+      };
+      if (textScale) {
+        applyTextScale(localStorage.getItem("valvet-text-scale") || "normal");
+        textScale.onchange = () => applyTextScale(textScale.value);
+      }
+      const highContrast = document.getElementById("set-high-contrast");
+      if (highContrast) {
+        highContrast.checked = localStorage.getItem("valvet-high-contrast") === "on";
+        document.body.classList.toggle("high-contrast", highContrast.checked);
+        highContrast.onchange = () => {
+          localStorage.setItem("valvet-high-contrast", highContrast.checked ? "on" : "off");
+          document.body.classList.toggle("high-contrast", highContrast.checked);
+        };
+      }
       async function paintLaunch() {
         let mode = "off";
         try { mode = (await (await fetch("/api/launch", { cache: "no-store" })).json()).mode || "off"; } catch {}
@@ -2569,6 +2680,47 @@
         bindSound("set-friend-sound", "friend");
         bindSound("set-watch-sound", "watch");
         bindSound("set-played-sound", "played");
+        const alertProfile = document.getElementById("set-alert-profile");
+        const alertProfiles = {
+          all: { sound: true, chime: true, join: true, pop: true, night: true, wish: true, friend: "pack", watch: "sting", played: "watch" },
+          match: { sound: true, chime: true, join: false, pop: false, night: false, wish: false, friend: "pack", watch: "sting", played: "watch" },
+          quiet: { sound: false, chime: false, join: false, pop: false, night: false, wish: false, friend: "none", watch: "none", played: "none" },
+        };
+        const setProfile = (name) => {
+          const profile = alertProfiles[name];
+          if (!profile) return;
+          const check = (node, key, value) => {
+            if (node) node.checked = value;
+            localStorage.setItem("valvet-" + key, value ? "on" : "off");
+          };
+          check(sound, "sound", profile.sound);
+          check(chime, "chime", profile.chime);
+          check(join, "join", profile.join);
+          check(pop, "pop", profile.pop);
+          check(night, "night", profile.night);
+          check(wishNote, "wish-note", profile.wish);
+          for (const kind of ["friend", "watch", "played"]) {
+            const node = document.getElementById("set-" + kind + "-sound");
+            if (node) node.value = profile[kind];
+            localStorage.setItem("valvet-" + kind + "-sound", profile[kind]);
+          }
+          localStorage.setItem("valvet-alert-profile", name);
+          if (alertProfile) alertProfile.value = name;
+        };
+        if (alertProfile) {
+          const savedProfile = localStorage.getItem("valvet-alert-profile") || "custom";
+          alertProfile.value = alertProfiles[savedProfile] ? savedProfile : "custom";
+          alertProfile.onchange = () => setProfile(alertProfile.value);
+          const markCustom = () => {
+            if (alertProfile.value === "custom") return;
+            alertProfile.value = "custom";
+            localStorage.setItem("valvet-alert-profile", "custom");
+          };
+          for (const node of [sound, chime, join, pop, night, wishNote, pack,
+            document.getElementById("set-friend-sound"), document.getElementById("set-watch-sound"), document.getElementById("set-played-sound")]) {
+            if (node) node.addEventListener("change", markCustom);
+          }
+        }
         bindFile("set-friend-file", "friend", () => { localStorage.setItem("valvet-friend-sound", "custom"); const node = document.getElementById("set-friend-sound"); if (node) node.value = "custom"; playSaved("friend", true); });
         bindFile("set-watch-file", "watch", () => { localStorage.setItem("valvet-watch-sound", "custom"); const node = document.getElementById("set-watch-sound"); if (node) node.value = "custom"; playSaved("watch", true); });
         bindFile("set-played-file", "played", () => { localStorage.setItem("valvet-played-sound", "custom"); const node = document.getElementById("set-played-sound"); if (node) node.value = "custom"; playSaved("played", true); });
@@ -2761,6 +2913,10 @@
           localStorage.setItem("valvet-corners", "soft");
           localStorage.setItem("valvet-motion", "full");
           localStorage.setItem("valvet-glass", "off");
+          applyTextScale("normal");
+          localStorage.setItem("valvet-high-contrast", "off");
+          document.body.classList.remove("high-contrast");
+          if (highContrast) highContrast.checked = false;
           if (corners) corners.value = "soft";
           if (motion) motion.value = "full";
           const box = document.getElementById("set-glass");

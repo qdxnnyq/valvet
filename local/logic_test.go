@@ -25,36 +25,9 @@ func TestDuosDoNotMerge(t *testing.T) {
 	}
 }
 
-func TestArchiveShowsOtherStacks(t *testing.T) {
-	a := "44444444-4444-4444-4444-444444444444"
-	b := "55555555-5555-5555-5555-555555555555"
-	me := "11111111-1111-1111-1111-111111111111"
-	live := []player{
-		{PUUID: a, Team: "Red"},
-		{PUUID: b, Team: "Red"},
-		{PUUID: me, Team: "Blue"},
-	}
-	rows := []recentMatch{{
-		ID: "m1",
-		Players: []player{
-			{PUUID: a, Party: "A"},
-			{PUUID: b, Party: "A"},
-			{PUUID: me, Party: "B"},
-		},
-	}}
-	hints := stacksFromArchive(rows, live)
-	if hints[a].id == "" || hints[a].id != hints[b].id {
-		t.Fatalf("enemy stack missing: %+v", hints)
-	}
-	if hints[me].id == hints[a].id {
-		t.Fatalf("own player joined the enemy stack: %+v", hints)
-	}
-}
-
 func TestStacksStaySeparate(t *testing.T) {
 	me := "11111111-1111-1111-1111-111111111111"
 	friend := "22222222-2222-2222-2222-222222222222"
-	random := "33333333-3333-3333-3333-333333333333"
 	a := "44444444-4444-4444-4444-444444444444"
 	b := "55555555-5555-5555-5555-555555555555"
 	hints := map[string]partyHint{}
@@ -62,12 +35,11 @@ func TestStacksStaySeparate(t *testing.T) {
 		a: {id: "q"}, b: {id: "q"},
 		me: {id: "p"}, friend: {id: "p"},
 	})
-	roster := map[string]bool{me: true, friend: true, random: true, a: true, b: true}
-	forceParty(hints, "p", []string{me, friend, random}, roster)
 	if hints[a].id != "q" || hints[b].id != "q" {
 		t.Fatalf("other stack lost: %+v", hints)
 	}
-	if hints[me].id != "p" || hints[friend].id != "p" || hints[random].id != "p" {
+
+	if hints[me].id != "p" || hints[friend].id != "p" {
 		t.Fatalf("own stack: %+v", hints)
 	}
 	big := map[string]partyHint{}
@@ -76,6 +48,77 @@ func TestStacksStaySeparate(t *testing.T) {
 	}
 	if len(groupsOf(big)) != 0 {
 		t.Fatal("lobby-wide party kept")
+	}
+}
+
+func TestActiveMatchHintsCoverBothSidesWithoutInference(t *testing.T) {
+	const (
+		ally1  = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+		ally2  = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+		enemy1 = "cccccccc-cccc-cccc-cccc-cccccccccccc"
+		enemy2 = "dddddddd-dddd-dddd-dddd-dddddddddddd"
+		solo   = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee"
+	)
+	match := map[string]any{
+		"Players": []any{
+			map[string]any{"Subject": ally1, "PartyID": "11111111-1111-1111-1111-111111111111"},
+			map[string]any{"Subject": ally2, "PartyID": "11111111-1111-1111-1111-111111111111"},
+			map[string]any{"Subject": enemy1, "PartyID": "22222222-2222-2222-2222-222222222222"},
+			map[string]any{"Subject": enemy2, "PartyID": "22222222-2222-2222-2222-222222222222"},
+		},
+	}
+	players := []player{
+		{PUUID: ally1, Team: "Blue", You: true},
+		{PUUID: ally2, Team: "Blue"},
+		{PUUID: enemy1, Team: "Red", PartyID: "22222222-2222-2222-2222-222222222222"},
+		{PUUID: enemy2, Team: "Red", PartyID: "22222222-2222-2222-2222-222222222222"},
+		{PUUID: solo, Team: "Red"},
+	}
+	hints := activeMatchHints(match, players)
+	markActiveParties(players, hints)
+	got := map[string]string{}
+	for _, row := range players {
+		got[row.PUUID] = row.Party
+	}
+	if got[ally1] == "" || got[ally1] != got[ally2] {
+		t.Fatalf("current ally group missing: %+v", got)
+	}
+	if got[enemy1] == "" || got[enemy1] != got[enemy2] || got[enemy1] == got[ally1] {
+		t.Fatalf("current enemy group missing or merged: %+v", got)
+	}
+	if got[solo] != "?" {
+		t.Fatalf("group without live evidence was not marked unknown: %q", got[solo])
+	}
+	unknownPlayers := []player{{PUUID: solo, Team: "Red"}}
+	markActiveParties(unknownPlayers, activeMatchHints(nil, unknownPlayers))
+	if unknownPlayers[0].Party != "?" {
+		t.Fatalf("missing live match evidence was not marked unknown: %q", unknownPlayers[0].Party)
+	}
+}
+
+func TestSavedPartyEvidenceUpdatesOnlyMatchingHistoryMatch(t *testing.T) {
+	hints := map[string]partyHint{
+		"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa": {id: "party-a"},
+		"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb": {id: "party-a"},
+	}
+	rows := []recentMatch{
+		{ID: "match-1", Players: []player{
+			{PUUID: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"},
+			{PUUID: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"},
+		}},
+		{ID: "match-2", Players: []player{
+			{PUUID: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"},
+			{PUUID: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"},
+		}},
+	}
+	if !applyPartyHintsToMatch(&rows[0], hints) {
+		t.Fatal("live evidence was not attached to its matching history record")
+	}
+	if !rows[0].KnownParty || rows[0].Players[0].Party == "" || rows[0].Players[0].Party != rows[0].Players[1].Party {
+		t.Fatalf("matching history party missing: %+v", rows[0])
+	}
+	if rows[1].KnownParty || rows[1].Players[0].Party != "" {
+		t.Fatalf("unrelated history record changed: %+v", rows[1])
 	}
 }
 
@@ -171,19 +214,6 @@ func TestEnemyOnSelect(t *testing.T) {
 	}
 	if prettyMap("/Game/Maps/Bonsai/Bonsai") != "Split" || prettyMap("Plummet") != "Summit" || prettyMap("/Game/Maps/HURM/HURM_Alley/HURM_Alley") != "District" {
 		t.Fatal(prettyMap("Plummet"), prettyMap("/Game/Maps/Bonsai/Bonsai"), prettyMap("/Game/Maps/HURM/HURM_Alley/HURM_Alley"))
-	}
-	id, size := findParty(map[string]any{
-		"isValid":            true,
-		"partyPresenceData":  map[string]any{"partyId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", "partySize": float64(3)},
-		"playerPresenceData": map[string]any{"competitiveTier": float64(15)},
-	})
-	if id != "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa" || size != 3 {
-		t.Fatal(id, size)
-	}
-	rawParty := `{"partyId":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","partySize":2}`
-	id, size = findParty(map[string]any{"partyPresenceData": rawParty})
-	if id != "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb" || size != 2 {
-		t.Fatal("string party", id, size)
 	}
 	if !aimedAt(0, 0, 0, 100, 0) {
 		t.Fatal("aim ahead")
@@ -319,10 +349,6 @@ func TestDecodePrivateReadsPresenceToken(t *testing.T) {
 	got := decodePrivate("header." + payload + ".sign")
 	if num(got["competitiveTier"]) != 21 {
 		t.Fatal(got)
-	}
-	id, size := findParty(got)
-	if id != "11111111-1111-1111-1111-111111111111" || size != 3 {
-		t.Fatalf("party %s %d", id, size)
 	}
 }
 

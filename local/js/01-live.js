@@ -42,9 +42,9 @@
       function partyColors(players) {
         const list = Array.isArray(players) ? players : [];
         const order = [];
-        const you = list.find((player) => player && player.you && player.party);
+        const you = list.find((player) => player && player.you && player.party && player.party !== "?");
         if (you) order.push(you.party);
-        for (const player of list) if (player && player.party && !order.includes(player.party)) order.push(player.party);
+        for (const player of list) if (player && player.party && player.party !== "?" && !order.includes(player.party)) order.push(player.party);
         const palette = "ABCDEFGH";
         const map = {};
         order.forEach((id, index) => { map[id] = palette[index] || "H"; });
@@ -116,6 +116,7 @@
             const rank = rankMark(player);
             if (rank) side.append(rank);
             if (tone) side.append(el("span", "squad s" + tone, "P" + tone));
+            else if (player.party === "?") side.append(el("span", "squad unknown", "P?"));
             row.append(img, id, side);
             host.append(row);
           }
@@ -296,7 +297,7 @@
         if (player && player.party && colors && colors[player.party]) {
           const mark = colors[player.party];
           chips.append(el("span", "squad s" + mark, "Party " + mark));
-        }
+        } else if (player && player.party === "?") chips.append(el("span", "squad unknown", "Party ?"));
         return chips;
       }
       function sideList(players, team, tone, colors, titleText, sortFn) {
@@ -523,7 +524,11 @@
         const together = [...partySrc, ...friendsSrc, ...offlineSrc].map((person) => (person.puuid || "") + ":" + lastTogether(person.puuid, history)).join("|");
         const noteSig = [...partySrc, ...friendsSrc, ...offlineSrc].map((person) => friendNote(person.puuid)).join("\n");
         const key = JSON.stringify([partySrc, friendsSrc, offlineSrc, knownLevel, together, showOfflineFriends, noteSig, q]);
-        stampSeen([].concat(partySrc, allFriends), data && data.ok !== false);
+        seenFeedObservation = sessionLogic.seenObservation(data, Date.now(), seenFreshnessMs());
+        if (sessionLogic.isNewSeenObservation(seenFeedObservation, seenObservationToken)) {
+          seenObservationToken = seenFeedObservation.token;
+          stampSeen([].concat(partySrc, allFriends), seenFeedObservation);
+        }
         if (key === partyKey) return;
         partyKey = key;
         const party = partySrc.filter((person) => !isLeague(person));
