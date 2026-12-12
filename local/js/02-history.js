@@ -329,11 +329,16 @@
         if (perf) recent.append(perf);
         const form = hideHistStats ? null : formStrip(showing);
         if (form) recent.append(form);
+        const keyCounts = new Map();
         showing.forEach((match, index) => {
+          const matchID = String(match.id || "").trim();
+          const baseKey = matchID || [match.when || "", match.map || "", match.mode || "", match.score1 || "", match.score2 || ""].join("|");
+          const occurrence = keyCounts.get(baseKey) || 0;
+          keyCounts.set(baseKey, occurrence + 1);
+          const matchKey = (matchID ? "id:" : "fallback:") + baseKey + "#" + occurrence;
           const won = resultOf(match);
           const shape = histShape(match);
           const card = el("article", "game shape-" + shape + (won == null ? "" : won ? " win" : " loss"));
-          card.style.animationDelay = Math.min(index, 10) * 36 + "ms";
           const button = el("button", "match");
           button.type = "button";
           const grow = el("div");
@@ -354,38 +359,49 @@
           result.append(el("div", "wl" + (won == null ? "" : won ? " w" : " l"), won == null ? "—" : won ? "Win" : "Loss"));
           if (won === true || won === false) result.append(catFace(won === true));
           button.append(result, grow, shape === "ffa" ? ffaTally(match) : tally(match.score1, match.score2, match.team1, match.team2, yours));
-          const sides = el("div", "sides");
-          const colors = partyColors(match.players);
-          for (const [team, list] of groups(match.players)) {
-            const mine = list.some((player) => player.you) || (you && you.team === team);
-            const tone = mine ? "ally" : "enemy";
-            const block = sideList(list, team, tone, colors);
-            if (block) sides.append(block);
+          const sides = shape === "sides" ? el("div", "sides") : null;
+          if (sides) {
+            const colors = partyColors(match.players);
+            for (const [team, list] of groups(match.players)) {
+              const mine = list.some((player) => player.you) || (you && you.team === team);
+              const tone = mine ? "ally" : "enemy";
+              const block = sideList(list, team, tone, colors);
+              if (block) sides.append(block);
+            }
           }
-          const box = el("div");
+          const strip = shape === "sides" ? roundStrip(match.rounds, match) : null;
+          const summary = shape === "ffa" ? ffaSides(match)
+            : shape === "duo" || shape === "pairs" ? pairRow(match, shape)
+              : sides;
+          const details = el("div", "game-details");
+          details.id = "history-match-details-" + index;
+          details.hidden = true;
+          button.setAttribute("aria-controls", details.id);
           const fillOpen = () => {
-            box.replaceChildren();
-            if (!openMatches.has(match.id)) return;
+            const expanded = openMatches.has(matchKey);
+            card.classList.toggle("expanded", expanded);
+            button.setAttribute("aria-expanded", String(expanded));
+            details.hidden = !expanded;
+            summary.hidden = expanded;
+            if (strip) strip.hidden = expanded;
+            details.replaceChildren();
+            if (!expanded) return;
             if (shape === "sides") {
               const scrub = roundScrub(match);
-              if (scrub) box.append(scrub);
+              if (scrub) details.append(scrub);
             }
-            box.append(statTable(match.players, shape));
+            details.append(statTable(match.players, shape));
           };
-          if (openMatches.has(match.id)) fillOpen();
           button.onclick = (event) => {
             event.preventDefault();
-            if (openMatches.has(match.id)) openMatches.delete(match.id);
-            else openMatches.add(match.id);
+            if (openMatches.has(matchKey)) openMatches.delete(matchKey);
+            else openMatches.add(matchKey);
             fillOpen();
           };
-          const strip = shape === "sides" ? roundStrip(match.rounds, match) : null;
+          fillOpen();
           card.append(button);
           if (strip) card.append(strip);
-          if (shape === "ffa") card.append(ffaSides(match));
-          else if (shape === "duo" || shape === "pairs") card.append(pairRow(match, shape));
-          else card.append(sides);
-          card.append(box);
+          card.append(summary, details);
           wireHover(card);
           recent.append(card);
         });
@@ -489,7 +505,9 @@
         return "Player";
       }
       function statTable(players, shape) {
+        const scroll = el("div", "boardstat-scroll");
         const board = el("div", "boardstat");
+        scroll.append(board);
         const head = () => {
           const row = el("div", "boardline head");
           const gloss = {
@@ -536,7 +554,7 @@
           board.append(head());
           const list = shape === "ffa" ? [...(players || [])].sort((a, b) => killCount(b) - killCount(a)) : byKDA(players);
           for (const player of list) addRow(player);
-          return board;
+          return scroll;
         }
         grouped.sort((a, b) => Number(b[1].some((player) => player.you)) - Number(a[1].some((player) => player.you)));
         for (const [team, list] of grouped) {
@@ -545,7 +563,7 @@
           board.append(head());
           for (const player of byKDA(list)) addRow(player);
         }
-        return board;
+        return scroll;
       }
       let lastShop = null;
       let knownLevel = 0;

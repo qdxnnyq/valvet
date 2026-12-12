@@ -2461,6 +2461,47 @@
         night.onchange = () => localStorage.setItem("valvet-night", night.checked ? "on" : "off");
         const quietFrom = document.getElementById("set-quiet-from");
         const quietTo = document.getElementById("set-quiet-to");
+        let activeSoundMenu = null;
+        const closeSoundMenu = (restoreFocus) => {
+          if (!activeSoundMenu) return;
+          const current = activeSoundMenu;
+          activeSoundMenu = null;
+          document.removeEventListener("mousedown", current.onOutside, true);
+          document.removeEventListener("keydown", current.onKeydown, true);
+          current.trigger.setAttribute("aria-expanded", "false");
+          current.menu.remove();
+          if (restoreFocus) current.trigger.focus();
+        };
+        const showSoundMenu = (trigger, menu) => {
+          closeSoundMenu(false);
+          const onOutside = (event) => {
+            if (event.target === trigger || trigger.contains(event.target) || menu.contains(event.target)) return;
+            closeSoundMenu(false);
+          };
+          const onKeydown = (event) => {
+            if (event.key !== "Escape") return;
+            event.preventDefault();
+            closeSoundMenu(true);
+          };
+          menu.addEventListener("keydown", (event) => {
+            if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+            const options = [...menu.querySelectorAll('[role="option"]')];
+            if (!options.length) return;
+            const index = options.indexOf(document.activeElement);
+            const next = event.key === "Home" ? 0
+              : event.key === "End" ? options.length - 1
+                : (index + (event.key === "ArrowDown" ? 1 : -1) + options.length) % options.length;
+            event.preventDefault();
+            options[next].focus();
+          });
+          activeSoundMenu = { trigger, menu, onOutside, onKeydown };
+          document.body.append(menu);
+          document.addEventListener("mousedown", onOutside, true);
+          document.addEventListener("keydown", onKeydown, true);
+          trigger.setAttribute("aria-expanded", "true");
+          const selected = menu.querySelector('[aria-selected="true"]') || menu.querySelector("button");
+          if (selected) selected.focus();
+        };
         if (quietFrom && quietTo) {
           const dressTime = (input) => {
             if (!input || input.dataset.dressed) return;
@@ -2468,6 +2509,7 @@
             const wrap = document.createElement("span");
             wrap.className = "time-field";
             const text = document.createElement("input");
+            text.id = input.id + "-text";
             text.type = "text";
             text.inputMode = "numeric";
             text.placeholder = "00:00";
@@ -2479,7 +2521,9 @@
             open.type = "button";
             open.className = "time-open";
             open.textContent = "▾";
-            open.setAttribute("aria-label", "Choose a time");
+            open.setAttribute("aria-label", input.id === "set-quiet-from" ? "Choose quiet hours start time" : "Choose quiet hours end time");
+            open.setAttribute("aria-haspopup", "listbox");
+            open.setAttribute("aria-expanded", "false");
             const commit = (value) => {
               const bits = String(value || "").trim().match(/^(\d{1,2}):(\d{2})$/);
               const next = bits ? String(Math.min(23, Number(bits[1]))).padStart(2, "0") + ":" + String(Math.min(59, Number(bits[2]))).padStart(2, "0") : "";
@@ -2510,9 +2554,14 @@
             text.addEventListener("blur", () => commit(text.value));
             open.onclick = (event) => {
               event.preventDefault();
-              document.querySelectorAll(".sound-menu").forEach((menu) => menu.remove());
+              if (activeSoundMenu && activeSoundMenu.trigger === open) {
+                closeSoundMenu(false);
+                return;
+              }
               const menu = document.createElement("div");
               menu.className = "sound-menu";
+              menu.setAttribute("role", "listbox");
+              menu.setAttribute("aria-label", input.id === "set-quiet-from" ? "Quiet hours start time" : "Quiet hours end time");
               const rect = wrap.getBoundingClientRect();
               menu.style.left = Math.max(8, rect.left) + "px";
               menu.style.top = Math.min(window.innerHeight - 12, rect.bottom + 4) + "px";
@@ -2523,23 +2572,19 @@
                   const value = String(hour).padStart(2, "0") + ":" + String(minute).padStart(2, "0");
                   const row = document.createElement("button");
                   row.type = "button";
+                  row.setAttribute("role", "option");
                   row.textContent = value;
+                  row.setAttribute("aria-selected", value === text.value ? "true" : "false");
                   if (value === text.value) row.classList.add("on");
-                  row.addEventListener("mousedown", (click) => {
+                  row.addEventListener("click", (click) => {
                     click.preventDefault();
                     commit(value);
-                    menu.remove();
+                    closeSoundMenu(true);
                   });
                   menu.append(row);
                 }
               }
-              document.body.append(menu);
-              const close = (click) => {
-                if (menu.contains(click.target) || wrap.contains(click.target)) return;
-                menu.remove();
-                document.removeEventListener("mousedown", close, true);
-              };
-              setTimeout(() => document.addEventListener("mousedown", close, true), 0);
+              showSoundMenu(open, menu);
             };
             input.hidden = true;
             input.parentNode.insertBefore(wrap, input);
@@ -2582,14 +2627,18 @@
             heard = now;
             play();
           };
-          node.addEventListener("change", () => once());
-          node.addEventListener("mousedown", (event) => {
-            if (event.button !== 0) return;
-            event.preventDefault();
-            node.focus();
-            document.querySelectorAll(".sound-menu").forEach((menu) => menu.remove());
+          if (typeof play === "function") node.addEventListener("change", once);
+          node.setAttribute("aria-haspopup", "listbox");
+          node.setAttribute("aria-expanded", "false");
+          const toggleMenu = () => {
+            if (activeSoundMenu && activeSoundMenu.trigger === node) {
+              closeSoundMenu(false);
+              return;
+            }
             const menu = document.createElement("div");
             menu.className = "sound-menu";
+            menu.setAttribute("role", "listbox");
+            menu.setAttribute("aria-label", node.getAttribute("aria-label") || "Choose an option");
             const rect = node.getBoundingClientRect();
             menu.style.left = Math.max(8, rect.left) + "px";
             menu.style.top = Math.min(window.innerHeight - 12, rect.bottom + 4) + "px";
@@ -2599,24 +2648,31 @@
               if (!option.value && option.hidden) continue;
               const row = document.createElement("button");
               row.type = "button";
+              row.setAttribute("role", "option");
               row.textContent = option.textContent;
+              row.setAttribute("aria-selected", option.value === node.value ? "true" : "false");
               if (option.value === node.value) row.classList.add("on");
-              row.addEventListener("mousedown", (click) => {
+              row.addEventListener("click", (click) => {
                 click.preventDefault();
-                click.stopPropagation();
                 node.value = option.value;
                 node.dispatchEvent(new Event("change"));
-                menu.remove();
+                closeSoundMenu(true);
               });
               menu.append(row);
             }
-            document.body.append(menu);
-            const close = (click) => {
-              if (menu.contains(click.target)) return;
-              menu.remove();
-              document.removeEventListener("mousedown", close, true);
-            };
-            setTimeout(() => document.addEventListener("mousedown", close, true), 0);
+            showSoundMenu(node, menu);
+          };
+          node.addEventListener("mousedown", (event) => {
+            if (event.button !== 0) return;
+            event.preventDefault();
+            event.stopPropagation();
+            node.focus();
+            toggleMenu();
+          });
+          node.addEventListener("keydown", (event) => {
+            if (!["Enter", " ", "ArrowDown", "ArrowUp"].includes(event.key)) return;
+            event.preventDefault();
+            toggleMenu();
           });
         }
         hearSelect(pack, () => { localStorage.setItem("valvet-soundpack", pack.value); playPack(true); });
@@ -2710,6 +2766,7 @@
         if (alertProfile) {
           const savedProfile = localStorage.getItem("valvet-alert-profile") || "custom";
           alertProfile.value = alertProfiles[savedProfile] ? savedProfile : "custom";
+          hearSelect(alertProfile);
           alertProfile.onchange = () => setProfile(alertProfile.value);
           const markCustom = () => {
             if (alertProfile.value === "custom") return;
