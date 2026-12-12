@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.31
+
+Sound menus close consistently and quiet-hours controls align. Expanded match details use a compact, stable scoreboard. Customer docs clarify live party limits and current features.
+
 ## 1.9.30
 
 Session time and Seen use fresh activity. Live party labels use only active-match evidence. Adds a session calendar, match details, post-game insights, polling presets, alert profiles, and accessibility controls.

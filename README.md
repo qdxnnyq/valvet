@@ -32,7 +32,7 @@ Match history uses the same session and the same rank fields as the live board. 
 
 ## Live
 
-During agent select and in game, each row is the agent, the name, the current rank, the peak, and the party. Rank and party are the same bubbles as match history. They pop in when they load. A party is a 2px edge and the letter bubble, not a glow across the row. The side header is the average competitive tier on that side.
+During agent select and in game, each row is the agent, the name, the current rank, the peak, and the party. Rank and party are the same bubbles as match history. They pop in when they load. A party is a 2px edge and the letter bubble, not a glow across the row. Live party labels use only grouping evidence in the active match's player rows. If that payload has no grouping evidence, the label is unknown; Valvet does not infer a live party from presence or archived matches, and cannot guarantee every party will be identified. The side header is the average competitive tier on that side.
 
 On a ranked agent select, an enemy row also shows the last five shared competitive games, the agent they play most, and whether you have beaten them. Other modes stay the same row.
 
@@ -83,7 +83,7 @@ The public Find Duo board is not in the app. Settings still creates a private id
 
 Alerts, a friend appearing in your match who is not already in your party, a watched player appearing in your lobby or match, a watched player finishing their own match, wishlist, win, and loss are separate controls. The night market has its own sound. Win and loss play only after the match result is written, not when a round ends. The result card has one thin line across the top. Changing tabs does not play a sound.
 
-Quiet hours mute the alerts. They do not mute the post-match win or loss. Any of those sounds can be replaced with a local file. Preview plays the selected file immediately.
+Quiet hours mute alerts, including post-match win or loss sounds. Any of those sounds can be replaced with a local file. Preview plays the selected file immediately.
 
 ## Install notes
 

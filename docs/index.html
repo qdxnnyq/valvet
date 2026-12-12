@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Valvet — local Valorant companion for Windows</title>
-  <meta name="description" content="Valvet reads the Riot Client lockfile on your PC. Live match, match history with ranks, profile archive, Trace, store, and Find Duo. No Riot password. Not made by Riot." />
+  <meta name="description" content="Valvet is a local Windows companion for the Valorant session already open on your PC. Live match, history, profile, sessions, Seen, and store. No Riot password or game-process injection. Not made by Riot." />
   <meta property="og:title" content="Valvet" />
   <meta property="og:description" content="Local Windows companion for the Valorant client already running on that PC. Lockfile session, no password, no injection." />
   <meta property="og:image" content="https://qdxnnyq.github.io/valvet/shots/live.png" />
@@ -71,7 +71,7 @@
 
     <section>
       <h2>Live match</h2>
-      <p>Agent select and in-game show both sides: agent, KDA, headshot percent, ADR, rank icon, rank, and RR. Each side header is the average competitive tier on that side. If the current act has no rank and Riot still has a peak, the row is labeled Peak and marked Not active. Peak is not current RR. It still counts in the average. Enemy groups of two or more are marked as a stack.</p>
+      <p>Agent select and in-game show both sides: agent, KDA, headshot percent, ADR, rank icon, rank, and RR. Each side header is the average competitive tier on that side. If the current act has no rank and Riot still has a peak, the row is labeled Peak and marked Not active. Peak is not current RR. It still counts in the average. Live party labels use only grouping evidence in the active match's player rows. If the payload has no grouping evidence, the party is unknown; Valvet does not infer live parties from presence or archived matches, so it cannot guarantee every party will be identified.</p>
       <p>The phase line includes the server, the party average, the enemy average, and this PC's record on the current map. A daily challenge is computed from recent games.</p>
       <figure>
         <img src="shots/live.png" alt="Live competitive match on Ascent with ranks, RR, peak ranks, and team averages" />
@@ -143,16 +143,15 @@
     </section>
 
     <section>
-      <h2>Find Duo</h2>
-      <p>Find Duo is in beta. It is a board of posts, not a live queue. You write what you are looking for: roles, modes, server, queue, rank range, and a short note. Age and gender are optional. Filters cover server, queue, mode, age, and gender. Do not post if you are under 16.</p>
-      <p>After you play with someone, rate them from 1 to 5. The leaderboard is people on the board with a 4 or 5 average, sorted by saved games on their PC. A post stays up for about 12 hours.</p>
-      <p>Settings can also create a private id. That id is a second channel between two installs: queue, map, score, shared wishes, and watch-list pings. It is not the public board.</p>
+      <h2>Together</h2>
+      <p>Queues shows Riot friends you played with and how long you played. The public Find Duo board is not part of the app.</p>
+      <p>Settings can create a private id to share queue, map, score, wishes, and watch-list pings between two Valvet installs. It is separate from the local match archive.</p>
     </section>
 
     <section>
       <h2>Sounds</h2>
       <p>These are separate controls: alert, a friend appearing in your match, a watched player appearing in your lobby or match, a watched player finishing their own match, wishlist, win, and loss. Win and loss play only after the match result is written, not when a round ends. A round only flashes the window edge. Changing tabs does not play a sound.</p>
-      <p>Quiet hours mute the alerts, including the post-match win or loss. Any control can be None, or a local file. Preview plays that file immediately. A new install with no saved volume starts at 15%.</p>
+      <p>Quiet hours mute alerts, including post-match win and loss sounds. Any control can be None, or a local file. Preview plays that file immediately. A new install with no saved volume starts at 15%.</p>
     </section>
 
     <section>
