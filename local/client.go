@@ -189,11 +189,117 @@ type riotSession struct {
 	puuid, access, entitlement, name, tag, region, shard, version string
 }
 
-func sessionFrom(ent map[string]any) riotSession {
+type riotChatSessionPayload struct {
+	PUUID        string `json:"puuid"`
+	Subject      string `json:"subject"`
+	GameName     string `json:"game_name"`
+	GameNameAlt  string `json:"gameName"`
+	GameTag      string `json:"game_tag"`
+	GameTagAlt   string `json:"tagLine"`
+}
+
+type riotEntitlementsPayload struct {
+	Subject         string `json:"subject"`
+	AccessToken     string `json:"accessToken"`
+	Token           string `json:"token"`
+	EntitlementsJWT string `json:"entitlementsToken"`
+}
+
+func (payload riotChatSessionPayload) session() riotSession {
+	puuid := payload.PUUID
+	if puuid == "" {
+		puuid = payload.Subject
+	}
+	name := payload.GameName
+	if name == "" {
+		name = payload.GameNameAlt
+	}
+	tag := payload.GameTag
+	if tag == "" {
+		tag = payload.GameTagAlt
+	}
+	return riotSession{puuid: puuid, name: name, tag: tag}
+}
+
+func sessionFrom(ent riotEntitlementsPayload) riotSession {
+	entitlement := ent.Token
+	if entitlement == "" {
+		entitlement = ent.EntitlementsJWT
+	}
 	return riotSession{
-		puuid:       str(pick(ent, "subject", "Subject")),
-		access:      str(pick(ent, "accessToken", "AccessToken")),
-		entitlement: str(pick(ent, "token", "Token", "entitlementsToken")),
+		puuid:       ent.Subject,
+		access:      ent.AccessToken,
+		entitlement: entitlement,
+	}
+}
+
+type livePollMetricsKey struct{}
+
+type livePollMetrics struct {
+	mu        sync.Mutex
+	requests  int
+	slowest   string
+	slowestMs int64
+}
+
+func withLivePollMetrics(ctx context.Context) (context.Context, *livePollMetrics) {
+	metrics := &livePollMetrics{}
+	return context.WithValue(ctx, livePollMetricsKey{}, metrics), metrics
+}
+
+func recordLivePollRequest(ctx context.Context, rawURL string, elapsed time.Duration) {
+	metrics, ok := ctx.Value(livePollMetricsKey{}).(*livePollMetrics)
+	if !ok || metrics == nil {
+		return
+	}
+	ms := elapsed.Milliseconds()
+	metrics.mu.Lock()
+	metrics.requests++
+	if ms > metrics.slowestMs {
+		metrics.slowest = diagnosticEndpoint(rawURL)
+		metrics.slowestMs = ms
+	}
+	metrics.mu.Unlock()
+}
+
+func (m *livePollMetrics) snapshot(readTime time.Duration) liveDiagnostics {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return liveDiagnostics{
+		ReadMs:    readTime.Milliseconds(),
+		Requests:  m.requests,
+		Slowest:   m.slowest,
+		SlowestMs: m.slowestMs,
+	}
+}
+
+func diagnosticEndpoint(rawURL string) string {
+	parsed, err := url.Parse(rawURL)
+	if err != nil {
+		return "Request"
+	}
+	path := strings.ToLower(parsed.Path)
+	if parsed.Hostname() == "127.0.0.1" {
+		switch {
+		case strings.HasPrefix(path, "/chat/"):
+			return "Client presence"
+		case strings.HasPrefix(path, "/entitlements/"), strings.HasPrefix(path, "/riotclient/"):
+			return "Client session"
+		case strings.HasPrefix(path, "/pregame/"), strings.HasPrefix(path, "/core-game/"):
+			return "Live match"
+		default:
+			return "Riot Client"
+		}
+	}
+	switch {
+	case strings.Contains(path, "/mmr/"):
+		return "Rank data"
+	case strings.Contains(path, "/party/"):
+		return "Party data"
+	case strings.Contains(path, "/pregame/"), strings.Contains(path, "/core-game/"):
+		return "Live match"
+	default:
+		return "Riot API"
 	}
 }
 
@@ -350,21 +456,28 @@ func readTail(path string, n int64) string {
 }
 
 func (c *riotClient) localJSON(ctx context.Context, method, url, auth string, body any) (map[string]any, error) {
-	status, payload, err := c.do(ctx, c.local, method, url, auth, "", body)
-	if err != nil {
+	out := map[string]any{}
+	if err := c.localJSONInto(ctx, method, url, auth, body, &out); err != nil {
 		return nil, err
 	}
+	return out, nil
+}
+
+func (c *riotClient) localJSONInto(ctx context.Context, method, url, auth string, body, out any) error {
+	status, payload, err := c.do(ctx, c.local, method, url, auth, "", body)
+	if err != nil {
+		return err
+	}
 	if status == http.StatusNotFound {
-		return nil, errMissing
+		return errMissing
 	}
 	if status >= 400 {
-		return nil, errors.New("local status")
+		return errors.New("local status")
 	}
-	var out map[string]any
-	if json.Unmarshal(payload, &out) != nil {
-		return nil, errors.New("bad json")
+	if json.Unmarshal(payload, out) != nil {
+		return errors.New("bad json")
 	}
-	return out, nil
+	return nil
 }
 
 func (c *riotClient) do(ctx context.Context, client *http.Client, method, url, auth, version string, body any) (int, []byte, error) {
@@ -390,12 +503,15 @@ func (c *riotClient) do(ctx context.Context, client *http.Client, method, url, a
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
+	started := time.Now()
 	res, err := client.Do(req)
 	if err != nil {
+		recordLivePollRequest(ctx, url, time.Since(started))
 		return 0, nil, err
 	}
 	defer res.Body.Close()
 	payload, _ := io.ReadAll(io.LimitReader(res.Body, 4<<20))
+	recordLivePollRequest(ctx, url, time.Since(started))
 	return res.StatusCode, payload, nil
 }
 
@@ -480,12 +596,15 @@ func (c *riotClient) remoteCall(ctx context.Context, sess riotSession, method, u
 		}
 		defer doneRiot()
 	}
+	started := time.Now()
 	res, err := c.remote.Do(req)
 	if err != nil {
+		recordLivePollRequest(ctx, url, time.Since(started))
 		return 0, nil, err
 	}
 	defer res.Body.Close()
 	payload, _ := io.ReadAll(io.LimitReader(res.Body, 32<<20))
+	recordLivePollRequest(ctx, url, time.Since(started))
 	if res.StatusCode == http.StatusTooManyRequests && riotGap(url) > 0 {
 		coolRiot(90 * time.Second)
 	}

@@ -117,6 +117,13 @@ type recentMatch struct {
 	KnownParty bool        `json:"knownParty,omitempty"`
 }
 
+type liveDiagnostics struct {
+	ReadMs    int64  `json:"readMs"`
+	Requests  int    `json:"requests"`
+	Slowest   string `json:"slowest,omitempty"`
+	SlowestMs int64  `json:"slowestMs,omitempty"`
+}
+
 type roundBuy struct {
 	Round int    `json:"round"`
 	ID    string `json:"id,omitempty"`
@@ -152,6 +159,7 @@ type snapshot struct {
 	PauseLookups bool          `json:"pauseLookups,omitempty"`
 	Store        shop          `json:"store"`
 	ReadAt       string        `json:"readAt"`
+	Diagnostics  liveDiagnostics `json:"diagnostics"`
 	LastAct      *actBrief     `json:"lastAct,omitempty"`
 	Penalty      string        `json:"penalty,omitempty"`
 }

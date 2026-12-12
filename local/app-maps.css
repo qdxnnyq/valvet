@@ -342,6 +342,7 @@
       body[data-size="compact"] h1, body[data-size="compact"] .page-hero h1, body[data-size="compact"] #pane-live > .wait h1 { font-size: 24px; }
       .tour-jumps { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
       .tour-jumps button { height: 28px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink); padding: 0 10px; cursor: pointer; }
+      :where(button, a, input, select, textarea):focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 3px; }
       .tour-jumps button:hover { border-color: var(--accent); }
 
     

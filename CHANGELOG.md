@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.29
+
+Settings shows live refresh diagnostics. Release builds run Go and JavaScript checks. Keyboard focus is easier to see.
+
 ## 1.9.28
 
 The offline view shows only offline friends. What's new shows only the latest release and scrolls when needed.

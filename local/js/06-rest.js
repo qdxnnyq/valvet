@@ -20,10 +20,25 @@
         if (["history", "session", "records", "maps", "deaths", "clutches", "queues", "profile", "team"].every((name) => hidden.indexOf(name) >= 0)) bits.push("book=0");
         return bits.length ? "?" + bits.join("&") : "";
       }
+      function paintLiveDiagnostics(stats) {
+        const target = document.getElementById("set-live-diagnostics");
+        if (!target) return;
+        if (!stats || !Number.isFinite(Number(stats.readMs))) {
+          target.textContent = "Waiting for the first refresh.";
+          return;
+        }
+        const parts = ["Poll " + Number(stats.readMs) + " ms", (Number(stats.requests) || 0) + " requests"];
+        if (stats.slowest && Number(stats.slowestMs) > 0) {
+          parts.push("Slowest " + stats.slowest + " " + Number(stats.slowestMs) + " ms");
+        }
+        target.textContent = parts.join(" · ");
+      }
       async function tick() {
         try {
           const res = await fetch("/api/state" + stateQuery(), { cache: "no-store" });
-          draw(await res.json());
+          const data = await res.json();
+          draw(data);
+          paintLiveDiagnostics(data && data.diagnostics);
         } catch {
           const phase = (latestState && latestState.phase) || "";
           if (phase === "Agent select" || phase === "In game" || phase === "Loading lobby") return;

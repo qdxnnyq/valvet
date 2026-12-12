@@ -24,6 +24,8 @@ The installer is for the first setup. It asks which folder to use. After that, V
 
 Startup finds the Riot Client lockfile and keeps a short-lived session from it. Live state is polled from that session: phase, map, mode, server, score, and the current roster.
 
+Settings shows the last synchronous poll duration, request count, and slowest endpoint category. It does not expose request URLs, player IDs, or credentials. Background rank lookups are timed separately.
+
 Competitive rank is a separate MMR request per player. A known rank is cached for several hours. An unknown rank is retried sooner. If the current act has no competitive tier and Riot still returns a peak tier, the row shows that peak with a Not active mark. Peak is not current RR.
 
 Match history uses the same session and the same rank fields as the live board. A name that arrives late stays on the row it was already drawn into, so identities do not swap while the request is in flight.

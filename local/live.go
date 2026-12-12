@@ -64,7 +64,10 @@ func (c *riotClient) state(ctx context.Context) snapshot {
 	c.mu.Unlock()
 
 	c.readMu.Lock()
-	next := c.read(ctx)
+	pollCtx, metrics := withLivePollMetrics(ctx)
+	started := time.Now()
+	next := c.read(pollCtx)
+	next.Diagnostics = metrics.snapshot(time.Since(started))
 	c.readMu.Unlock()
 
 	c.mu.Lock()
@@ -120,6 +123,7 @@ func (c *riotClient) state(ctx context.Context) snapshot {
 			c.snap.Store = next.Store
 		}
 	}
+	c.snap.Diagnostics = next.Diagnostics
 	c.snap.Recent = pollRecent(c.recent)
 	c.snap.ReadAt = time.Now().Format(time.RFC3339)
 	if c.snap.Players == nil {
@@ -150,12 +154,12 @@ func (c *riotClient) read(ctx context.Context) snapshot {
 	}
 	auth := "Basic " + base64.StdEncoding.EncodeToString([]byte("riot:"+password))
 	var sess riotSession
-	if chat, err := c.localJSON(ctx, "GET", "https://127.0.0.1:"+port+"/chat/v1/session", auth, nil); err == nil {
-		sess.puuid = str(pick(chat, "puuid", "subject"))
-		sess.name = str(pick(chat, "game_name", "gameName"))
-		sess.tag = str(pick(chat, "game_tag", "tagLine"))
+	var chat riotChatSessionPayload
+	if err := c.localJSONInto(ctx, "GET", "https://127.0.0.1:"+port+"/chat/v1/session", auth, nil, &chat); err == nil {
+		sess = chat.session()
 	}
-	ent, entErr := c.localJSON(ctx, "GET", "https://127.0.0.1:"+port+"/entitlements/v1/token", auth, nil)
+	var ent riotEntitlementsPayload
+	entErr := c.localJSONInto(ctx, "GET", "https://127.0.0.1:"+port+"/entitlements/v1/token", auth, nil, &ent)
 	if entErr == nil {
 		got := sessionFrom(ent)
 		if got.puuid != "" {
@@ -402,7 +406,7 @@ func (c *riotClient) read(ctx context.Context) snapshot {
 	}
 	presenceHints := map[string]partyHint{}
 	if live && phase != "In game" && len(players) > 0 {
-		pctx, cancelPresence := context.WithTimeout(context.Background(), 200*time.Millisecond)
+		pctx, cancelPresence := context.WithTimeout(ctx, 200*time.Millisecond)
 		presenceHints = c.stampLivePresence(pctx, port, auth, players)
 		cancelPresence()
 		if matchID != "" {
@@ -518,7 +522,7 @@ func (c *riotClient) read(ctx context.Context) snapshot {
 		}
 		members := []string{}
 		if phase != "In game" {
-			pctx, cancelParty := context.WithTimeout(context.Background(), 200*time.Millisecond)
+			pctx, cancelParty := context.WithTimeout(ctx, 200*time.Millisecond)
 			members = c.myPartyMembers(pctx, port, auth, me)
 			cancelParty()
 		}

@@ -1,7 +1,7 @@
 {
-  "version": 218,
-  "label": "1.9.28",
-  "name": "1.9.28",
-  "notes": "Offline view now shows only offline friends. The update popup is shorter and scrolls when needed.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v218/Valvet.exe"
+  "version": 219,
+  "label": "1.9.29",
+  "name": "1.9.29",
+  "notes": "Settings now shows live refresh diagnostics. The release build runs Go and JavaScript checks, and keyboard focus is easier to see.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v219/Valvet.exe"
 }

@@ -1,8 +1,10 @@
 package main
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 )
@@ -86,6 +88,46 @@ func TestOfflinePresenceIsKeptAsOfflineFriend(t *testing.T) {
 	bucket, _, _ = classifyPresences([]map[string]any{offline, online})
 	if bucket == "offline" {
 		t.Fatal("an online presence was classified as offline")
+	}
+}
+
+func TestEmptyFriendReadDoesNotMarkAllFriendsOffline(t *testing.T) {
+	const id = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+	previous := map[string]friendNote{id: {PUUID: id, Name: "Friend", Tag: "TAG"}}
+	next, gone, ready := diffFriends(previous, true, map[string]friendNote{})
+	if !ready || len(gone) != 0 || len(next) != 1 {
+		t.Fatalf("empty read changed friend state: ready=%v gone=%v next=%v", ready, gone, next)
+	}
+}
+
+func TestTypedSessionPayloads(t *testing.T) {
+	var chat riotChatSessionPayload
+	if err := json.Unmarshal([]byte(`{"subject":"player-id","gameName":"Player","tagLine":"TAG"}`), &chat); err != nil {
+		t.Fatal(err)
+	}
+	if got := chat.session(); got.puuid != "player-id" || got.name != "Player" || got.tag != "TAG" {
+		t.Fatalf("chat session decoded incorrectly: %+v", got)
+	}
+
+	var ent riotEntitlementsPayload
+	if err := json.Unmarshal([]byte(`{"subject":"player-id","accessToken":"access","token":"entitlement"}`), &ent); err != nil {
+		t.Fatal(err)
+	}
+	if got := sessionFrom(ent); got.puuid != "player-id" || got.access != "access" || got.entitlement != "entitlement" {
+		t.Fatalf("entitlements decoded incorrectly: %+v", got)
+	}
+}
+
+func TestLivePollMetricsTrackSanitizedSlowestEndpoint(t *testing.T) {
+	ctx, metrics := withLivePollMetrics(t.Context())
+	recordLivePollRequest(ctx, "https://pd.eu.a.pvp.net/mmr/v1/players/private-puuid", 1400*time.Millisecond)
+	recordLivePollRequest(ctx, "https://127.0.0.1:1234/chat/v1/session", 300*time.Millisecond)
+	got := metrics.snapshot(2 * time.Second)
+	if got.ReadMs != 2000 || got.Requests != 2 || got.Slowest != "Rank data" || got.SlowestMs != 1400 {
+		t.Fatalf("unexpected diagnostics: %+v", got)
+	}
+	if strings.Contains(got.Slowest, "private-puuid") {
+		t.Fatalf("diagnostics exposed player id: %q", got.Slowest)
 	}
 }
 
