@@ -161,6 +161,7 @@
           <div id="penalty-live" class="played-live" hidden></div>
           <div id="played-live" class="played-live" hidden></div>
           <div id="board"></div>
+          <p id="party-evidence-note" class="sub" hidden>Party tags use only party IDs present in this live match. Groups without live-match evidence stay marked with ?.</p>
         </section>
         <section id="pane-friends" hidden>
           <header class="page-hero">
@@ -394,11 +395,12 @@
           <div id="team" class="empty">Name the team and add Name#Tag.</div>
         </section>
         <section id="pane-session" hidden>
-          <header class="page-hero"><div><div class="eyebrow">Today</div><h1>Session</h1><p class="sub">Playtime today and the last 30 days. Click a day for that day's matches.</p><p class="sub" id="queue-clock"></p></div></header>
+          <header class="page-hero"><div><div class="eyebrow">Today</div><h1>Session</h1><p class="sub">Playtime calendar, saved matches, and recent trends. Select a day to see its details.</p><p class="sub" id="queue-clock"></p></div></header>
           <div id="session" class="empty">A session starts when a game is found.</div>
         </section>
         <section id="pane-seen" hidden>
           <header class="page-hero"><div><div class="eyebrow">Friends</div><h1>Seen</h1><p class="sub">Who is in a game, online, away, or last seen.</p></div></header>
+          <p class="sub" id="seen-feed-state" hidden></p>
           <div id="seen" class="empty">Open the client. Friends show up as they come online.</div>
         </section>
         <section id="pane-news" hidden>
@@ -427,6 +429,15 @@
             <section class="set-card sound-grid" id="sound-card" data-set="sound">
               <div class="eyebrow">Sound</div>
               <h2>Sound</h2>
+              <label class="set-row"><span>Alert profile</span>
+                <select id="set-alert-profile">
+                  <option value="custom">Custom</option>
+                  <option value="all">Everything</option>
+                  <option value="match">Live match</option>
+                  <option value="quiet">Quiet</option>
+                </select>
+              </label>
+              <p class="sub">Profiles set local sound and Windows notice preferences. Discord options stay unchanged.</p>
               <label class="set-row"><span>Interface sounds</span><input id="set-sound" type="checkbox" /></label>
               <label class="set-row"><span>Volume <b id="set-volume-n">15%</b></span><input id="set-volume" type="range" min="0" max="100" /></label>
               <label class="set-row"><span>Win / loss volume <b id="set-result-volume-n">40%</b></span><input id="set-result-volume" type="range" min="0" max="100" /></label>
@@ -567,6 +578,15 @@
                   <button type="button" class="tiny" data-motion="still">Still</button>
                 </div>
                 <label class="set-row"><span>Liquid glass</span><input id="set-glass" type="checkbox" /></label>
+                <label class="set-row"><span>Text size</span>
+                  <select id="set-text-scale">
+                    <option value="normal">Standard</option>
+                    <option value="large">Large</option>
+                    <option value="larger">Larger</option>
+                  </select>
+                </label>
+                <label class="set-row"><span>Higher contrast</span><input id="set-high-contrast" type="checkbox" /></label>
+                <p class="sub">Text size scales the interface. Higher contrast brightens secondary text and borders.</p>
                 <div class="set-actions"><button type="button" class="tiny" id="reset-look">Reset look</button></div>
                 <div class="sample-board">
                   <div class="sample-row">
@@ -620,6 +640,15 @@
                 <p class="sub">The window also reopens on the same monitor, in the same place.</p>
                 </div>
                 <div>
+                <h2>Refresh</h2>
+                <label class="set-row"><span>Polling preset</span>
+                  <select id="set-polling">
+                    <option value="responsive">Responsive</option>
+                    <option value="balanced">Balanced</option>
+                    <option value="low-impact">Low impact</option>
+                  </select>
+                </label>
+                <p class="sub">Responsive checks the active match about every 5 seconds; Balanced about every 15; Low impact about every 30. Background checks are slower.</p>
                 <label class="set-row"><span>Shaders</span><input id="set-fx" type="checkbox" /></label>
                 <p class="sub">Grain, a rim on the selected gun, a streak on ranks, and a light that follows the cursor.</p>
                 <label class="set-row"><span>Live only</span><input id="set-minimal" type="checkbox" /></label>

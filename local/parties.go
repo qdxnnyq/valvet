@@ -8,65 +8,12 @@ import (
 	"strings"
 )
 
-func stacksFromArchive(rows []recentMatch, players []player) map[string]partyHint {
-	live := map[string]string{}
-	for _, p := range players {
-		id := strings.ToLower(p.PUUID)
-		if looksUUID(id) {
-			live[id] = p.Team
-		}
-	}
-	for _, row := range rows {
-		groups := map[string][]string{}
-		for _, p := range row.Players {
-			id := strings.ToLower(p.PUUID)
-			if !looksUUID(id) || p.Party == "" || live[id] == "" {
-				continue
-			}
-			groups[p.Party] = append(groups[p.Party], id)
-		}
-		out := map[string]partyHint{}
-		for label, ids := range groups {
-			if len(ids) < 2 || len(ids) > 5 {
-				continue
-			}
-			team := ""
-			ok := true
-			seen := map[string]bool{}
-			for _, id := range ids {
-				if seen[id] || live[id] == "" || (team != "" && live[id] != team) {
-					ok = false
-					break
-				}
-				seen[id] = true
-				team = live[id]
-			}
-			if !ok {
-				continue
-			}
-			for id := range seen {
-				out[id] = partyHint{id: "arch-" + strings.ToLower(label), size: len(seen)}
-			}
-		}
-		if len(out) > 0 {
-			return out
-		}
-	}
-	return map[string]partyHint{}
-}
-
-func partyGrouped(hints map[string]partyHint) bool {
-	count := map[string]int{}
-	for _, hint := range hints {
-		if hint.id == "" {
-			continue
-		}
-		count[hint.id]++
-		if count[hint.id] >= 2 {
-			return true
-		}
-	}
-	return false
+func activeMatchHints(match map[string]any, players []player) map[string]partyHint {
+	ids := map[string]string{}
+	harvestParties(match, ids)
+	hints := hintsFromIDs(ids)
+	fillGroups(hints, partyHintsFrom(players))
+	return hints
 }
 
 func sharedHints(in map[string]partyHint) map[string]partyHint {
@@ -150,81 +97,6 @@ func fillGroups(dst, src map[string]partyHint) {
 	}
 }
 
-func forceParty(dst map[string]partyHint, partyID string, members []string, roster map[string]bool) {
-	if dst == nil || partyID == "" {
-		return
-	}
-	partyID = strings.ToLower(partyID)
-	in := make([]string, 0, len(members))
-	seen := map[string]bool{}
-	for _, id := range members {
-		id = strings.ToLower(id)
-		if !looksUUID(id) || !roster[id] || seen[id] {
-			continue
-		}
-		seen[id] = true
-		in = append(in, id)
-	}
-	free := make([]string, 0, len(in))
-	for _, id := range in {
-		if prev := dst[id]; prev.id != "" && prev.id != partyID {
-			continue
-		}
-		free = append(free, id)
-	}
-	if len(free) < 2 || len(free) > 5 {
-		return
-	}
-	for _, id := range free {
-		dst[id] = partyHint{id: partyID, size: len(free)}
-	}
-}
-
-func pinMembers(dst map[string]partyHint, partyID string, members []string, roster map[string]bool) {
-	if dst == nil || partyID == "" {
-		return
-	}
-	partyID = strings.ToLower(partyID)
-	in := make([]string, 0, len(members))
-	seen := map[string]bool{}
-	for _, id := range members {
-		id = strings.ToLower(id)
-		if !looksUUID(id) || !roster[id] || seen[id] {
-			continue
-		}
-		if prev := dst[id]; prev.id != "" && prev.id != partyID {
-			continue
-		}
-		seen[id] = true
-		in = append(in, id)
-	}
-	if len(in) < 2 || len(in) > 5 {
-		return
-	}
-	for _, id := range in {
-		dst[id] = partyHint{id: partyID, size: len(in)}
-	}
-}
-
-func partyMemberIDs(body map[string]any) []string {
-	if body == nil {
-		return nil
-	}
-	rows := asArr(pick(body, "Members", "members"))
-	if len(rows) == 0 {
-		return nil
-	}
-	out := make([]string, 0, len(rows))
-	for _, item := range rows {
-		row := asMap(item)
-		id := strings.ToLower(str(pick(row, "Subject", "subject", "puuid", "PUUID")))
-		if looksUUID(id) {
-			out = append(out, id)
-		}
-	}
-	return out
-}
-
 func stackHints(nowTeam map[string]string, groups [][]string) map[string]partyHint {
 	taken := map[string]bool{}
 	out := map[string]partyHint{}
@@ -305,6 +177,50 @@ func markParties(players []player, hints map[string]partyHint) {
 	}
 }
 
+func markActiveParties(players []player, hints map[string]partyHint) {
+	markParties(players, hints)
+	for i := range players {
+		if players[i].Party == "" {
+			players[i].Party = "?"
+			players[i].PartyN = 0
+		}
+	}
+}
+
+func applyPartyHintsToMatch(match *recentMatch, hints map[string]partyHint) bool {
+	if match == nil {
+		return false
+	}
+	grouped := groupsOf(hints)
+	members := map[string]int{}
+	for _, player := range match.Players {
+		if hint, ok := grouped[strings.ToLower(player.PUUID)]; ok {
+			members[hint.id]++
+		}
+	}
+	for _, count := range members {
+		if count >= 2 && count <= 5 {
+			previous := make([]string, len(match.Players))
+			for i := range match.Players {
+				previous[i] = match.Players[i].Party
+			}
+			wasKnown := match.KnownParty
+			markParties(match.Players, grouped)
+			match.KnownParty = true
+			if !wasKnown {
+				return true
+			}
+			for i := range match.Players {
+				if previous[i] != match.Players[i].Party {
+					return true
+				}
+			}
+			return false
+		}
+	}
+	return false
+}
+
 func harvestParties(node any, acc map[string]string) {
 	switch n := node.(type) {
 	case []any:
@@ -370,70 +286,6 @@ func partyHintsFrom(players []player) map[string]partyHint {
 		hints[strings.ToLower(p.PUUID)] = partyHint{id: strings.ToLower(p.PartyID)}
 	}
 	return hints
-}
-
-func partyFields(m map[string]any) (string, int) {
-	if m == nil {
-		return "", 0
-	}
-	id := str(pick(m, "partyId", "partyID", "PartyID", "PartyId", "CurrentPartyID", "currentPartyID", "party_id"))
-	if !looksUUID(id) {
-		return "", 0
-	}
-	return strings.ToLower(id), num(pick(m, "partySize", "PartySize", "party_size"))
-}
-
-func jsonObject(v any) map[string]any {
-	if m := asMap(v); m != nil {
-		return m
-	}
-	s, ok := v.(string)
-	if !ok {
-		return nil
-	}
-	s = strings.TrimSpace(s)
-	if s == "" {
-		return nil
-	}
-	if strings.HasPrefix(s, "{") {
-		var out map[string]any
-		if json.Unmarshal([]byte(s), &out) == nil {
-			return out
-		}
-	}
-	return decodePrivate(s)
-}
-
-func findParty(v any) (string, int) {
-	if m := jsonObject(v); m != nil {
-		for _, key := range []string{"partyPresenceData", "PartyPresenceData"} {
-			if id, size := partyFields(jsonObject(m[key])); id != "" {
-				return id, size
-			}
-		}
-	}
-	return walkParty(v)
-}
-
-func walkParty(v any) (string, int) {
-	if m := jsonObject(v); m != nil {
-		if id, size := partyFields(m); id != "" {
-			return id, size
-		}
-		for _, child := range m {
-			if id, size := walkParty(child); id != "" {
-				return id, size
-			}
-		}
-	}
-	if arr := asArr(v); len(arr) > 0 {
-		for _, child := range arr {
-			if id, size := walkParty(child); id != "" {
-				return id, size
-			}
-		}
-	}
-	return "", 0
 }
 
 func decodePrivate(raw string) map[string]any {

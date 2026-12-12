@@ -121,7 +121,7 @@
           if (person && person.puuid && !person.you) friends.add(person.puuid.toLowerCase());
         }
         const you = (data.players || []).find((player) => player.you);
-        const yourParty = you && you.party;
+        const yourParty = you && you.party !== "?" ? you.party : "";
         const live = data.phase === "Agent select" || data.phase === "In game" || data.phase === "Loading lobby";
         if (!live) alerted.clear();
         let fresh = false;
@@ -133,7 +133,7 @@
           const key = trackKey(player.name, player.tag);
           const watched = key !== "#" && watch.some((item) => trackKey(item.name, item.tag) === key);
           const unfriendHit = unfriends.some((item) => (item.puuid && id && String(item.puuid).toLowerCase() === id) || trackKey(item.name, item.tag) === key);
-          const inParty = (id && party.has(id)) || (yourParty && player.party && player.party === yourParty);
+          const inParty = (id && party.has(id)) || (yourParty && player.party && player.party !== "?" && player.party === yourParty);
           const randomFriend = !!(id && friends.has(id) && !inParty);
           if (!watched && !randomFriend && !unfriendHit) continue;
           trackedNow.add(id || key);
@@ -1128,7 +1128,7 @@
       function biggestStack(list) {
         const counts = {};
         for (const player of list || []) {
-          if (!player.party) continue;
+          if (!player.party || player.party === "?") continue;
           const size = Number(player.partyN) || 0;
           counts[player.party] = Math.max(counts[player.party] || 0, size);
         }
@@ -1137,7 +1137,7 @@
         if (max >= 2) return max;
         const seen = {};
         for (const player of list || []) {
-          if (!player.party) continue;
+          if (!player.party || player.party === "?") continue;
           seen[player.party] = (seen[player.party] || 0) + 1;
         }
         for (const size of Object.values(seen)) max = Math.max(max, size);

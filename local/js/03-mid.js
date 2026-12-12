@@ -991,10 +991,10 @@
         svg.append(track, arc, label);
         return svg;
       }
-      function deskClock(ms) {
+      function deskClock(ms, label) {
         const face = el("div", "session-hero");
         const copy = el("div");
-        copy.append(el("div", "eyebrow", "Today"));
+        copy.append(el("div", "eyebrow", label || "Today"));
         copy.append(el("b", "time", clockSpan(ms)));
         face.append(copy);
         return face;

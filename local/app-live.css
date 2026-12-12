@@ -189,6 +189,7 @@
       #pane-live.match .squad.sF { color: #ffc7aa; border-color: rgba(255,155,106,.55); background: rgba(0,0,0,.28); }
       #pane-live.match .squad.sG { color: #b8fff6; border-color: rgba(61,255,242,.45); background: rgba(0,0,0,.28); }
       #pane-live.match .squad.sH { color: #e7ff9a; border-color: rgba(214,255,74,.45); background: rgba(0,0,0,.28); }
+      #pane-live.match .squad.unknown { color: var(--muted); border-style: dashed; }
       #pane-live.match .who { display: block; max-width: 100%; font-size: 14px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
       #pane-live.match .who .meta { display: inline; margin: 0; color: var(--accent); font-size: 12px; }
       .live-agent { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

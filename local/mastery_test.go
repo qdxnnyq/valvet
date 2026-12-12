@@ -86,9 +86,6 @@ func TestLeagueOnlyWhenPlaying(t *testing.T) {
 	if bucket != "league" || state != "Online" {
 		t.Fatalf("mixed %+v %s", bucket, state)
 	}
-	if partyIDFrom(map[string]any{"CurrentPartyID": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"}) == "" {
-		t.Fatal("party id")
-	}
 }
 
 func TestMasteryParse(t *testing.T) {

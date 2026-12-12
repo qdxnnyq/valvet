@@ -53,7 +53,7 @@
         const you = youOf(match);
         if (histMap && String(match.map || "") !== histMap) return false;
         if (histAgent && String((you && you.agent) || "") !== histAgent) return false;
-        const stacked = match.knownParty ? !!(you && you.party) : withFriend(match);
+        const stacked = match.knownParty ? !!(you && you.party && you.party !== "?") : withFriend(match);
         if (histParty === "stack" && !stacked) return false;
         if (histParty === "solo" && stacked) return false;
         if (histWith && !((match.players || []).some((player) => String(player.puuid || "").toLowerCase() === histWith))) return false;
@@ -439,7 +439,7 @@
         const players = (match && match.players) || [];
         const buckets = new Map();
         for (const player of players) {
-          const key = shape === "duo" ? (player.team || "Team") : (player.party || player.team || "solo");
+          const key = shape === "duo" ? (player.team || "Team") : (player.party && player.party !== "?" ? player.party : player.team || "solo");
           if (!buckets.has(key)) buckets.set(key, []);
           buckets.get(key).push(player);
         }
@@ -664,6 +664,8 @@
         const stage = document.getElementById("stage");
         const pane = document.getElementById("pane-live");
         const inMatch = data.phase === "Agent select" || data.phase === "In game" || data.phase === "Loading lobby";
+        const partyEvidenceNote = document.getElementById("party-evidence-note");
+        if (partyEvidenceNote) partyEvidenceNote.hidden = !inMatch;
         const demo = sampleLive && document.body.classList.contains("touring") && !inMatch;
         const party = (data.party || []).filter((person) => person && !isLeague(person));
         const stageWant = party.length >= 2 && !inMatch ? party.map((person) => [person.puuid, person.name, person.card, person.rank, person.state, person.partySize].join(":")).join("|") : "";

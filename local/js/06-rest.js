@@ -15,6 +15,7 @@
         const bits = [];
         if (document.body.classList.contains("minimal")) bits.push("live=1");
         if (document.hidden) bits.push("asleep=1");
+        bits.push("poll=" + encodeURIComponent(pollingMode()));
         const hidden = hiddenTabs();
         if (["store", "bundle", "esports"].every((name) => hidden.indexOf(name) >= 0)) bits.push("store=0");
         if (["history", "session", "records", "maps", "deaths", "clutches", "queues", "profile", "team"].every((name) => hidden.indexOf(name) >= 0)) bits.push("book=0");
@@ -40,6 +41,8 @@
           draw(data);
           paintLiveDiagnostics(data && data.diagnostics);
         } catch {
+          seenFeedObservation = { status: "error", at: 0, token: "" };
+          if (tab === "seen") paintSeen();
           const phase = (latestState && latestState.phase) || "";
           if (phase === "Agent select" || phase === "In game" || phase === "Loading lobby") return;
           draw({ ok: false, error: "Close this window and open Valvet again.", recent: history });
@@ -51,7 +54,12 @@
         const phase = (latestState && latestState.phase) || "";
         const active = phase === "In game" || phase === "Agent select" || phase === "Loading lobby" || phase === "In queue" || phase === "In lobby";
         const ranksDue = ((latestState && latestState.players) || []).some((player) => player && player.puuid && (!player.rank || (player.rank === "Unranked" && !(Number(player.tier) >= 3))));
-        const wait = document.hidden ? 60000 : phase === "Loading lobby" ? 5000 : phase === "In game" ? 5000 : phase === "Agent select" ? 3000 : active ? 4000 : 4000;
+        const preset = {
+          responsive: { live: 2500, select: 2000, idle: 3000, hidden: 30000 },
+          balanced: { live: 5000, select: 3000, idle: 4000, hidden: 60000 },
+          "low-impact": { live: 15000, select: 10000, idle: 15000, hidden: 120000 },
+        }[pollingMode()];
+        const wait = document.hidden ? preset.hidden : phase === "Loading lobby" || phase === "In game" ? preset.live : phase === "Agent select" ? preset.select : active ? preset.idle : preset.idle;
         setTimeout(() => {
           if (gen !== tickGen) return;
           tick().finally(() => { if (gen === tickGen) armTick(); });

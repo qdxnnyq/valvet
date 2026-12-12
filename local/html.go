@@ -32,6 +32,9 @@ var jsHistory []byte
 //go:embed js/03-mid.js
 var jsMid []byte
 
+//go:embed js/session-logic.js
+var jsSessionLogic []byte
+
 //go:embed js/04-maps.js
 var jsMaps []byte
 
@@ -49,7 +52,7 @@ var jsExtra []byte
 var appJS []byte
 
 func init() {
-	appJS = bytes.Join([][]byte{jsCore, jsLive, jsHistory, jsMid, jsMaps, jsRest, jsTail, jsExtra}, nil)
+	appJS = bytes.Join([][]byte{jsCore, jsLive, jsHistory, jsMid, jsSessionLogic, jsMaps, jsRest, jsTail, jsExtra}, nil)
 	appJS = bytes.ReplaceAll(appJS, []byte("__VALVET__"), []byte(appLabel))
 	appJS = bytes.ReplaceAll(appJS, []byte("__MAPS__"), mapNamesJSON())
 	indexHTML = bytes.ReplaceAll(indexHTML, []byte("__VALVET__"), []byte(appLabel))

@@ -373,7 +373,7 @@ func presenceRank(p map[string]any) int {
 	return score
 }
 
-func (c *riotClient) friendSet(ctx context.Context, port, auth string) map[string]bool {
+func (c *riotClient) friendSet(ctx context.Context, port, auth string) (map[string]bool, bool) {
 	for _, path := range []string{"/chat/v4/friends", "/chat/v5/friends", "/chat/v6/friends"} {
 		body, err := c.localJSON(ctx, "GET", "https://127.0.0.1:"+port+path, auth, nil)
 		if err != nil || pick(body, "friends", "Friends") == nil {
@@ -405,15 +405,16 @@ func (c *riotClient) friendSet(ctx context.Context, port, auth string) map[strin
 		c.mu.Lock()
 		c.friendNames = notes
 		c.mu.Unlock()
-		return ids
+		return ids, true
 	}
-	return nil
+	return nil, false
 }
 
-func (c *riotClient) gatherPresences(ctx context.Context, port, auth string) []map[string]any {
+func (c *riotClient) gatherPresences(ctx context.Context, port, auth string) ([]map[string]any, bool) {
 	paths := []string{"/chat/v4/presences", "/chat/v5/presences", "/chat/v6/presences"}
 	var mu sync.Mutex
 	var out []map[string]any
+	success := false
 	var wg sync.WaitGroup
 	for _, path := range paths {
 		wg.Add(1)
@@ -425,8 +426,13 @@ func (c *riotClient) gatherPresences(ctx context.Context, port, auth string) []m
 			if err != nil {
 				return
 			}
+			rows := pick(body, "presences", "Presences")
+			if rows == nil {
+				return
+			}
 			mu.Lock()
-			for _, item := range asArr(pick(body, "presences", "Presences")) {
+			success = true
+			for _, item := range asArr(rows) {
 				if p := asMap(item); p != nil {
 					out = append(out, flattenPresence(p)...)
 				}
@@ -435,20 +441,21 @@ func (c *riotClient) gatherPresences(ctx context.Context, port, auth string) []m
 		}(path)
 	}
 	wg.Wait()
-	return out
+	return out, success
 }
 
-func (c *riotClient) lobby(ctx context.Context, port, auth string, sess riotSession) ([]friend, []friend) {
+func (c *riotClient) lobby(ctx context.Context, port, auth string, sess riotSession) ([]friend, []friend, bool) {
 	grouped := map[string][]map[string]any{}
-	for _, p := range c.gatherPresences(ctx, port, auth) {
+	presences, presenceFresh := c.gatherPresences(ctx, port, auth)
+	for _, p := range presences {
 		id := strings.ToLower(str(pick(p, "puuid", "Puuid", "PUUID", "subject", "Subject")))
 		if !looksUUID(id) {
 			continue
 		}
 		grouped[id] = append(grouped[id], p)
 	}
-	allowed := c.friendSet(ctx, port, auth)
-	if allowed == nil {
+	allowed, friendsFresh := c.friendSet(ctx, port, auth)
+	if !friendsFresh {
 		allowed = map[string]bool{}
 		for id := range grouped {
 			allowed[id] = true
@@ -607,7 +614,7 @@ func (c *riotClient) lobby(ctx context.Context, port, auth string, sess riotSess
 			sortFriends(online)
 			c.applyCardArt(extra)
 			c.applyCardArt(online)
-			return extra, online
+			return extra, online, presenceFresh
 		}
 	}
 	party := []friend{}
@@ -623,7 +630,7 @@ func (c *riotClient) lobby(ctx context.Context, port, auth string, sess riotSess
 	sortFriends(online)
 	c.applyCardArt(party)
 	c.applyCardArt(online)
-	return party, online
+	return party, online, presenceFresh
 }
 
 func sortFriends(people []friend) {

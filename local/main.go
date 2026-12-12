@@ -769,7 +769,11 @@ func main() {
 		if r.URL.Query().Get("asleep") != "1" && !app.busyPhase() {
 			maybeArchiveReplays()
 		}
-		snap := app.state(ctx)
+		pollMode := r.URL.Query().Get("poll")
+		if pollMode != "responsive" && pollMode != "low-impact" {
+			pollMode = "balanced"
+		}
+		snap := app.state(ctx, pollMode)
 		if tab := takeTrayTab(); tab != "" {
 			snap.Tray = tab
 		}
