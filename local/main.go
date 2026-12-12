@@ -44,6 +44,7 @@ func main() {
 	registerInstalled()
 	app := newRiotClient()
 	mux := http.NewServeMux()
+	registerDiagnosticRoutes(mux)
 	mux.Handle("/pack/", packHandler())
 	mux.HandleFunc("/api/art", artHandler)
 	mux.HandleFunc("/api/replays", func(w http.ResponseWriter, r *http.Request) {
@@ -798,7 +799,7 @@ func main() {
 	}
 	url := fmt.Sprintf("http://127.0.0.1:%d/", port)
 	go func() {
-		server := &http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second}
+		server := &http.Server{Handler: diagnosticMiddleware(mux), ReadHeaderTimeout: 5 * time.Second}
 		_ = server.Serve(listener)
 	}()
 	maybeWaitForRiot()

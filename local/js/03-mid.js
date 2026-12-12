@@ -1183,12 +1183,13 @@
         if (!root) return;
         const rows = agentRows();
         root.className = "";
-        const recSig = rows.map((row) => [row.name, row.games, row.wins, row.hs, row.acs].join(":")).join("|") + "|" + (localStorage.getItem("valvet-rec-sort") || "games") + "|" + ((history || []).length);
+        const recSig = rows.map((row) => [row.name, row.games, row.wins, row.hs, row.acs].join(":")).join("|") + "|" + (localStorage.getItem("valvet-rec-sort") || "games") + "|" + ((history || []).length) + "|" + (localStorage.getItem("valvet-review-revision") || "");
         if (root.dataset.sig === recSig && root.querySelector(".rec-hero, .empty")) return;
         root.dataset.sig = recSig;
         root.replaceChildren();
         if (!rows.length) {
           root.append(el("div", "empty", "No agent records yet. Games save on this PC while Valorant is open."));
+          paintReviewTools(root);
           return;
         }
         const rec = (latestState && latestState.records) || {};
@@ -1317,6 +1318,7 @@
         root.append(hero, podium);
         if (form) root.append(form);
         root.append(sortBar, list, duel);
+        paintReviewTools(root);
       }
       function openMapStage(stage) {
         const box = el("div", "map-lightbox");

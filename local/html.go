@@ -47,12 +47,15 @@ var jsTail []byte
 //go:embed js/07-extra.js
 var jsExtra []byte
 
+//go:embed js/08-review.js
+var jsReview []byte
+
 // appJS is the live, history, and maps files joined with the shared core.
 // One script keeps the shared names. A syntax error in one file is still checked on its own.
 var appJS []byte
 
 func init() {
-	appJS = bytes.Join([][]byte{jsCore, jsLive, jsHistory, jsMid, jsSessionLogic, jsMaps, jsRest, jsTail, jsExtra}, nil)
+	appJS = bytes.Join([][]byte{jsCore, jsLive, jsHistory, jsMid, jsSessionLogic, jsMaps, jsRest, jsTail, jsExtra, jsReview}, nil)
 	appJS = bytes.ReplaceAll(appJS, []byte("__VALVET__"), []byte(appLabel))
 	appJS = bytes.ReplaceAll(appJS, []byte("__MAPS__"), mapNamesJSON())
 	indexHTML = bytes.ReplaceAll(indexHTML, []byte("__VALVET__"), []byte(appLabel))

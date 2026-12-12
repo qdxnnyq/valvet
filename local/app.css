@@ -270,7 +270,6 @@
       #pane-live.match .team { background: #140910; border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent); border-radius: 18px; box-shadow: none; transform: none; }
       .game { border-radius: 18px; border: 1px solid var(--line); background: #120910; box-shadow: 0 14px 32px rgba(0,0,0,.28); }
       .game.win { box-shadow: inset 3px 0 0 #3dce86, 0 14px 32px rgba(0,0,0,.28); }
-      .game.loss { box-shadow: inset 3px 0 0 #ff4d6a, 0 14px 32px rgba(0,0,0,.28); }
       .game.loss { box-shadow: inset 3px 0 0 #ff4d6d, 0 14px 32px rgba(0,0,0,.28); }
       .game .stats { animation: slide .28s ease; }
       @keyframes slide { from { opacity: 0; transform: translateY(-6px); } }
@@ -288,6 +287,12 @@
       #pane-together .set-card h2 { margin: 2px 0 12px; font-size: 22px; letter-spacing: -0.04em; text-transform: none; color: var(--ink); }
       .skin::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 36%, rgba(255,255,255,.2), transparent 64%); transform: translateX(-130%); animation: sweep 1.15s ease 1; pointer-events: none; }
       @keyframes sweep { to { transform: translateX(130%); } }
+      body[data-motion="calm"] .skin::after { animation: none; }
+      body[data-motion="still"] *, body[data-motion="still"] *::before, body[data-motion="still"] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+      body[data-motion="still"] #engine, body[data-motion="still"] #shade, body[data-motion="still"] #depth { display: none !important; }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+      }
       .skin.owned { opacity: .55; }
       .rail .weapon { transform: scale(.94); opacity: .7; transition: transform .35s ease, opacity .35s ease; }
       .rail .weapon.on { transform: scale(1); opacity: 1; box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 75%, transparent), 0 14px 28px rgba(0,0,0,.35); }
