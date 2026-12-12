@@ -46,6 +46,8 @@ Queues are filterable. Inside a finished match, each side is sorted by KDA, high
 
 History ranks are the same MMR result as the live board, including the Peak label, the Not active mark, and the side average. A finished match shows each round: whether you won it, how it ended, and which side you were on. A finished match can be copied as an image.
 
+The expanded scoreboard keeps HBL and ACS readable; narrow windows can scroll the table horizontally instead of cutting off the stats.
+
 ## Profile
 
 ![Profile card and saved-game stats](docs/shots/profile.png)
@@ -69,7 +71,9 @@ The wishlist is a pin list across weapon skins and the Kingdom Credits catalog. 
 
 Store covers daily offers, Kingdom Credits, and the night market. The featured bundle, esports capsules, equipped collection, agent kits, battle pass, missions, patch notes, and news are separate pages. Esports shows active and upcoming events in a row, moved with Previous and Next. A card opens the event page. Capsules open to the items inside. If Riot ships a free pass, it shows on the Pass page next to the current one, with how long is left in the act. Crosshairs are paste and export only. Valvet does not read a crosshair off the PC.
 
-The Book pages are records, maps, spots, clutches, queues, session time, last seen, and Premier. Queues count Riot friends only. Seen ignores Riot Mobile and stamps the time they came online in the client or a game. Maps and spots use the minimap. Bigger fits that map in the window. The session clock and the 30-day chart are the length of the games, not only the time the window was open.
+The Book pages are records, maps, spots, clutches, queues, session time, last seen, and Premier. Queues count Riot friends only. Seen ignores Riot Mobile and shows when Valvet last observed a friend online from fresh presence data; cached or failed reads do not refresh that time. Maps and spots use the minimap. Bigger fits that map in the window. The session clock and the 30-day chart are the length of the games, not only the time the window was open.
+
+Records also includes personal agent/map splits, a local patch journal with 14-day comparisons, weekly practice check-ins, and CSV/JSON exports. Match exports omit Riot IDs, player IDs, and other players' names. You can import aggregate team/scrim round counts from the provided CSV template; extra identity columns are ignored and the data stays on this PC. A screenshot entry uses a locally displayed image as a manual transcription reference. Valvet does not run OCR, save the image, add the entry to official Riot history, or include it in Session totals.
 
 The Game page reads the graphics and sensitivity Valorant is using on this PC. Sensitivity is the slider from RiotUserSettings, not the Unreal default. Copy puts that list on the clipboard.
 
@@ -92,4 +96,10 @@ The installer adds Valvet to Windows apps, the Start menu, and the Desktop, then
 Agents, patches, the battle pass, and the esports list open from a copy saved on this PC, then refresh when the source changes.
 
 Bug reports and feedback go from Settings. [Twitter](https://x.com/qdxnnyq).
+
+## Developer diagnostics
+
+Click the Valvet logo 10 times within 5 seconds to reveal Developer settings. Start the optional diagnostic writer there; it stops after 20 minutes or at an 8 MiB safety limit. The JSONL file is saved under `%LOCALAPPDATA%\Valvet\diagnostics` and can be downloaded from the same panel.
+
+The capture records local API and upstream request categories, elapsed time, HTTP status, sanitized network error classes, UI tab timings, and JavaScript error types. It does not record request URLs or query strings, headers or tokens, response bodies, player names or IDs, or match content. Review the file before sharing it. Locking Developer settings stops an active capture.
 

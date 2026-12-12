@@ -83,6 +83,7 @@
       <h2>Match history</h2>
       <p>Queues are filterable. Inside a finished match, each side is sorted by KDA, highest first. Highlighting a name highlights the same player in the stat table. MVP is the best KDA on the winning side. SVP is the best KDA on the losing side. Opening a player shows that MVP mark on their older games.</p>
       <p>History uses the same MMR result as the live board, including the Peak label, the Not active mark, and the side average. A finished match shows each round: whether you won it, how it ended, and which side you were on. A late name stays on the row it was already drawn into. A finished match can be copied as an image.</p>
+      <p>The expanded scoreboard keeps HBL and ACS readable. On a narrow window, scroll the table horizontally rather than losing part of a stat.</p>
       <figure>
         <img src="shots/history.png" alt="Match history with KDA order, MVP, SVP, ranks, and peak ranks" />
         <figcaption>History. KDA order, MVP and SVP, ranks, and the average for each side.</figcaption>
@@ -132,7 +133,7 @@
         <div><b>Clutches</b> Rounds where you were last alive, with the map, side, and whether you held.</div>
         <div><b>Duos</b> Riot friends you queued with this act. Random teammates are not listed.</div>
         <div><b>Session</b> How long you played today. The day starts at 6:00 am on this PC.</div>
-        <div><b>Seen</b> When a friend came online in the Riot client or a game. Riot Mobile is ignored. A long name wraps onto a second line instead of being cut off.</div>
+        <div><b>Seen</b> When Valvet last observed a friend online from fresh Riot presence data. Cached or failed reads do not refresh that time; Riot Mobile is ignored.</div>
         <div><b>News</b> Official posts from the last few weeks. A card opens the article.</div>
         <div><b>Team</b> A name and a roster you keep on this PC. It is not Premier matchmaking.</div>
       </div>
@@ -140,6 +141,13 @@
         <img src="shots/seen.png" alt="Seen page with circular portraits, online rings, and long names wrapping onto two lines" />
         <figcaption>Seen. Green means they are on. The time is when they came online. Long names wrap.</figcaption>
       </figure>
+    </section>
+
+    <section>
+      <h2>Records and local review</h2>
+      <p>Records includes your agent and map splits, a personal patch journal with 14-day comparisons, and weekly practice check-ins. Before/after results are descriptive only; they do not prove a patch caused a change.</p>
+      <p>CSV and JSON exports include your match summaries and trends, but omit Riot IDs, player IDs, and other players' names. You can import aggregate team/scrim round counts from a CSV template or JSON file. The importer keeps only map, date, and attack, defense, pistol, and post-plant totals; it ignores other columns. Imported data remains on this PC.</p>
+      <p>Screenshot entry displays an image locally so you can transcribe a match by hand. Valvet has no OCR for this feature, does not save or upload the image, and keeps the entry separate from official match history and Session totals.</p>
     </section>
 
     <section>
@@ -160,6 +168,12 @@
       <p>After that, a newer build is a pink bar inside the app. That replaces the installed app. It is not the installer again. Agents, the battle pass, patches, and the esports list open from a copy saved on the PC and refresh when the source changes.</p>
       <p>Bug reports and feedback go from Settings. <a href="https://x.com/qdxnnyq">Twitter</a>.</p>
       <p class="note">Windows SmartScreen can warn the first time. The build is unsigned. The file to trust is the release on this repository. Valvet is not made by Riot Games.</p>
+    </section>
+
+    <section>
+      <h2>Developer diagnostics</h2>
+      <p>Click the Valvet logo 10 times within 5 seconds to reveal Developer settings. The optional JSONL diagnostic writer stops after 20 minutes or at an 8 MiB safety limit. Download the file from the panel; it is also stored under <code>%LOCALAPPDATA%\Valvet\diagnostics</code>.</p>
+      <p>The log contains request categories, timings, status codes, sanitized network error classes, UI tab timings, and JavaScript error types. It excludes URLs and query strings, headers and tokens, response bodies, player names and IDs, and match content. Review the file before sharing it. Locking Developer settings stops a running capture.</p>
     </section>
   </main>
 </body>

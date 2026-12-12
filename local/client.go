@@ -140,19 +140,19 @@ func newRiotClient() *riotClient {
 		saveMatchArchive(recent)
 	}
 	return &riotClient{
-		local: &http.Client{Timeout: 8 * time.Second, Transport: &http.Transport{
+		local: &http.Client{Timeout: 8 * time.Second, Transport: diagnosticTransport{name: "riot_local", base: &http.Transport{
 			TLSClientConfig:     &tls.Config{InsecureSkipVerify: true},
 			MaxConnsPerHost:     8,
 			MaxIdleConnsPerHost: 8,
-		}},
-		remote: &http.Client{Timeout: 12 * time.Second, Transport: &http.Transport{
+		}}},
+		remote: &http.Client{Timeout: 12 * time.Second, Transport: diagnosticTransport{name: "riot_api", base: &http.Transport{
 			MaxConnsPerHost:     6,
 			MaxIdleConnsPerHost: 4,
-		}},
-		rankHTTP: &http.Client{Timeout: 6 * time.Second, Transport: &http.Transport{
+		}}},
+		rankHTTP: &http.Client{Timeout: 6 * time.Second, Transport: diagnosticTransport{name: "rank_api", base: &http.Transport{
 			MaxConnsPerHost:     8,
 			MaxIdleConnsPerHost: 8,
-		}},
+		}}},
 		agents:    map[string]agentInfo{},
 		rankIcons: map[int]string{},
 		career:    map[string]career{},

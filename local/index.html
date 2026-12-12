@@ -37,7 +37,7 @@
     <canvas id="shade"></canvas>
     <div class="shell">
       <aside>
-        <div class="logo"><img src="/pack/mark.svg" alt="" /><span class="word">VAL<span>VET</span></span></div>
+        <div class="logo" id="dev-unlock" role="button" tabindex="0" aria-label="Valvet"><img src="/pack/mark.svg" alt="" /><span class="word">VAL<span>VET</span></span></div>
         <div class="you" id="you"><b id="you-name">Waiting</b><span id="you-level"></span><div id="you-streak" class="streak"></div></div>
         <form class="find" id="find-player">
           <input id="find-q" placeholder="Name#Tag" maxlength="32" autocomplete="off" spellcheck="false" />
@@ -424,6 +424,7 @@
               <button type="button" data-set="share">Share</button>
               <button type="button" data-set="discord">Discord</button>
               <button type="button" data-set="backup">Backup and feedback</button>
+              <button type="button" data-set="developer" id="developer-tab" hidden>Developer</button>
             </div>
             <div class="set-grid">
             <section class="set-card sound-grid" id="sound-card" data-set="sound">
@@ -691,6 +692,18 @@
                   <button class="tiny solid" id="set-gmail-send" type="button">Email backup</button>
                   <input id="set-file" type="file" accept="application/json" hidden />
                 </div>
+              </section>
+              <section class="set-card set-wide" id="developer-card" data-set="developer" hidden>
+                <div class="eyebrow">Local tools</div>
+                <h2>Developer settings</h2>
+                <p class="sub">The diagnostic writer runs for up to 20 minutes and saves a local JSONL file. It records request categories, timings, status codes, and error classes only. It never records URLs, headers, response bodies, player names, IDs, or match content.</p>
+                <div class="set-actions">
+                  <button class="tiny solid" id="devlog-start" type="button">Start 20-minute log</button>
+                  <button class="tiny" id="devlog-stop" type="button">Stop</button>
+                  <a class="tiny" id="devlog-download" href="/api/devtools/download" download="valvet-diagnostics.jsonl">Download log</a>
+                  <button class="tiny" id="devmode-lock" type="button">Lock developer settings</button>
+                </div>
+                <p class="sub" id="devlog-status" role="status">Checking diagnostic writer…</p>
               </section>
               <section class="set-card" data-set="backup">
                 <div class="eyebrow">This PC</div>

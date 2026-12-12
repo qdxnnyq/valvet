@@ -533,12 +533,48 @@
       if (jumpSounds) jumpSounds.onclick = () => setTab("sounds");
       function applySetTab(name) {
         const allowed = ["look", "sound", "window", "share", "discord", "backup"];
+        if (localStorage.getItem("valvet-devmode") === "on") allowed.push("developer");
         const pick = allowed.indexOf(name) >= 0 ? name : (localStorage.getItem("valvet-set-tab") || "look");
         const use = allowed.indexOf(pick) >= 0 ? pick : "look";
         localStorage.setItem("valvet-set-tab", use);
         document.querySelectorAll("#set-switch button").forEach((btn) => btn.classList.toggle("on", btn.dataset.set === use));
         document.querySelectorAll("#pane-settings .set-card").forEach((card) => { card.hidden = (card.dataset.set || "look") !== use; });
       }
+      function recordDevUIEvent(event) {
+        if (localStorage.getItem("valvet-devmode") !== "on") return;
+        fetch("/api/devtools", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(event),
+          cache: "no-store",
+        }).then((response) => {
+          if (!response.ok) throw new Error("Diagnostic event request failed.");
+        }).catch(() => {
+          const note = document.getElementById("devlog-status");
+          const card = document.getElementById("developer-card");
+          if (note && card && !card.hidden) note.textContent = "The local diagnostic service did not respond.";
+        });
+      }
+      function recordDevUITiming(name, duration) {
+        const allowed = ["live", "history", "session", "seen", "records", "profile", "settings", "friends", "store"];
+        recordDevUIEvent({
+          action: "ui_timing",
+          name: allowed.includes(name) ? name : "other",
+          duration_ms: Math.max(0, Math.min(600000, Math.round(duration || 0))),
+        });
+      }
+      function recordDevUIError(name) {
+        const allowed = ["TypeError", "ReferenceError", "RangeError", "SyntaxError", "URIError", "EvalError"];
+        recordDevUIEvent({ action: "ui_error", error_class: allowed.includes(name) ? name : "Other" });
+      }
+      window.addEventListener("error", (event) => {
+        const error = event && event.error;
+        recordDevUIError(error && error.name);
+      });
+      window.addEventListener("unhandledrejection", (event) => {
+        const reason = event && event.reason;
+        recordDevUIError(reason && reason.name);
+      });
       const setSwitch = document.getElementById("set-switch");
       if (setSwitch && !setSwitch.dataset.bound) {
         setSwitch.dataset.bound = "1";
@@ -549,6 +585,122 @@
         });
       }
       applySetTab(localStorage.getItem("valvet-set-tab") || "look");
+      const developerTab = document.getElementById("developer-tab");
+      const developerCard = document.getElementById("developer-card");
+      const developerTrigger = document.getElementById("dev-unlock");
+      const devlogStatus = document.getElementById("devlog-status");
+      let developerClicks = [];
+      async function devtoolRequest(action) {
+        const response = await fetch("/api/devtools", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action }),
+          cache: "no-store",
+        });
+        const result = await response.json();
+        if (!response.ok || !result.ok) throw new Error((result && result.error) || "Developer tool request failed.");
+        return result.status;
+      }
+      function showDevlogStatus(status) {
+        if (!devlogStatus || !status) return;
+        if (status.active) {
+          const remaining = Math.max(0, Math.ceil((new Date(status.expires_at).getTime() - Date.now()) / 60000));
+          devlogStatus.textContent = "Recording · auto-stops in about " + remaining + " min · " + (status.size_bytes || 0).toLocaleString() + " bytes.";
+        } else if (status.file_name) {
+          devlogStatus.textContent = "Stopped" + (status.stop_reason ? " (" + status.stop_reason.replace(/_/g, " ") + ")" : "") + " · " + status.file_name + " · " + (status.size_bytes || 0).toLocaleString() + " bytes.";
+        } else {
+          devlogStatus.textContent = "No diagnostic capture yet.";
+        }
+      }
+      async function refreshDevlogStatus() {
+        try {
+          const response = await fetch("/api/devtools", { cache: "no-store" });
+          if (!response.ok) throw new Error("Status request failed.");
+          showDevlogStatus(await response.json());
+        } catch {
+          if (devlogStatus) devlogStatus.textContent = "Diagnostic status is unavailable.";
+        }
+      }
+      function revealDeveloperSettings() {
+        localStorage.setItem("valvet-devmode", "on");
+        if (developerTab) developerTab.hidden = false;
+        if (developerCard) developerCard.hidden = false;
+        devtoolRequest("unlock").catch(() => {
+          if (devlogStatus) devlogStatus.textContent = "Developer settings are visible, but the local diagnostic service did not respond.";
+        });
+        setTab("settings", true);
+        applySetTab("developer");
+        refreshDevlogStatus();
+      }
+      if (localStorage.getItem("valvet-devmode") === "on") {
+        if (developerTab) developerTab.hidden = false;
+        if (developerCard) developerCard.hidden = false;
+        devtoolRequest("unlock").then(showDevlogStatus).catch(() => {
+          if (devlogStatus) devlogStatus.textContent = "Developer settings are visible, but the local diagnostic service did not respond.";
+        });
+      }
+      if (developerTrigger) {
+        const countDeveloperClick = () => {
+          if (localStorage.getItem("valvet-devmode") === "on") return;
+          const now = Date.now();
+          developerClicks = developerClicks.filter((time) => now - time < 5000);
+          developerClicks.push(now);
+          if (developerClicks.length >= 10) {
+            developerClicks = [];
+            revealDeveloperSettings();
+          }
+        };
+        developerTrigger.addEventListener("click", countDeveloperClick);
+        developerTrigger.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            countDeveloperClick();
+          }
+        });
+      }
+      const devlogStart = document.getElementById("devlog-start");
+      const devlogStop = document.getElementById("devlog-stop");
+      const devlogDownload = document.getElementById("devlog-download");
+      if (devlogStart) devlogStart.onclick = async () => {
+        if (devlogStatus) devlogStatus.textContent = "Starting local diagnostic capture…";
+        try { showDevlogStatus(await devtoolRequest("start")); }
+        catch (error) { if (devlogStatus) devlogStatus.textContent = error.message || "Could not start the diagnostic capture."; }
+      };
+      if (devlogStop) devlogStop.onclick = async () => {
+        try { showDevlogStatus(await devtoolRequest("stop")); }
+        catch (error) { if (devlogStatus) devlogStatus.textContent = error.message || "Could not stop the diagnostic capture."; }
+      };
+      if (devlogDownload) devlogDownload.onclick = async (event) => {
+        event.preventDefault();
+        try {
+          const response = await fetch("/api/devtools/download", { cache: "no-store" });
+          if (!response.ok) throw new Error("No diagnostic capture is available to download.");
+          const url = URL.createObjectURL(await response.blob());
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = "valvet-diagnostics.jsonl";
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch (error) {
+          if (devlogStatus) devlogStatus.textContent = error.message || "Could not download the diagnostic capture.";
+        }
+      };
+      const developerLock = document.getElementById("devmode-lock");
+      if (developerLock) developerLock.onclick = async () => {
+        try { await devtoolRequest("lock"); }
+        catch (error) {
+          if (devlogStatus) devlogStatus.textContent = error.message || "Could not lock developer settings.";
+          return;
+        }
+        localStorage.removeItem("valvet-devmode");
+        localStorage.setItem("valvet-set-tab", "look");
+        if (developerTab) developerTab.hidden = true;
+        if (developerCard) developerCard.hidden = true;
+        applySetTab("look");
+      };
+      window.setInterval(() => {
+        if (developerCard && !developerCard.hidden) refreshDevlogStatus();
+      }, 5000);
       const frame = document.getElementById("app-frame");
       if (frame) {
         const frameMin = document.getElementById("frame-min");
@@ -918,12 +1070,27 @@
         let listed = -1;
         let shown = -2;
         let solo = -1;
+        let frameId = 0;
+        const scheduleDraw = () => {
+          if (!alive || frameId) return;
+          frameId = requestAnimationFrame((now) => {
+            frameId = 0;
+            draw(now);
+          });
+        };
+        const motionObserver = new MutationObserver(() => {
+          if (playing && document.body.dataset.motion !== "still") scheduleDraw();
+        });
+        motionObserver.observe(document.body, { attributes: true, attributeFilter: ["data-motion"] });
         const onKey = (event) => {
           if (event.key !== "Escape" || document.fullscreenElement) return;
           stop();
         };
         const stop = () => {
           alive = false;
+          if (frameId) cancelAnimationFrame(frameId);
+          frameId = 0;
+          motionObserver.disconnect();
           document.removeEventListener("keydown", onKey);
           document.removeEventListener("fullscreenchange", syncFull);
           if (document.fullscreenElement === box) document.exitFullscreen().catch(() => {});
@@ -943,6 +1110,7 @@
           elapsed = 0;
           listed = -1;
           solo = -1;
+          scheduleDraw();
         };
         const showKill = (killAt) => {
           const local = localOf();
@@ -951,6 +1119,7 @@
           playing = false;
           playBtn.textContent = "Play";
           solo = killAt;
+          scheduleDraw();
         };
         prev.onclick = () => jump(-1);
         next.onclick = () => jump(1);
@@ -959,6 +1128,7 @@
           if (playing) solo = -1;
           playBtn.textContent = playing ? "Pause" : "Play";
           if (playing && rounds.length && elapsed >= span() && index >= rounds.length - 1) elapsed = 0;
+          scheduleDraw();
         };
         speeds.onclick = (event) => {
           const button = event.target.closest("button");
@@ -968,6 +1138,7 @@
           rate = nextRate;
           elapsed = t * span();
           for (const node of speeds.querySelectorAll("button")) node.classList.toggle("on", node === button);
+          scheduleDraw();
         };
         const setLens = (next, button) => {
           lens = next;
@@ -980,6 +1151,7 @@
           playing = true;
           playBtn.textContent = "Pause";
           if ((next === "kills" || next === "deaths") && rounds.length) showKill(0);
+          scheduleDraw();
         };
         lensAll.onclick = () => setLens("all", lensAll);
         lensKills.onclick = () => setLens("kills", lensKills);
@@ -1280,9 +1452,9 @@
               ctx.stroke();
             }
           });
-          requestAnimationFrame(draw);
+          if (playing && document.body.dataset.motion !== "still") scheduleDraw();
         };
-        requestAnimationFrame(draw);
+        scheduleDraw();
         const lined = (rows) => (rows || []).filter((edge) => (Number(edge.kx) || Number(edge.ky)) && (Number(edge.vx) || Number(edge.vy))).length;
         const weakRows = edges.filter((edge) => weak(edge.killer) || weak(edge.victim));
         if (match.id && edges.length && (weakRows.length * 2 >= edges.length || lined(edges) * 2 < edges.length)) {
@@ -1293,6 +1465,7 @@
             syncRounds();
             index = Math.max(0, Math.min(rounds.length - 1, index));
             listed = -1;
+            scheduleDraw();
           }).catch(() => {});
         }
       }

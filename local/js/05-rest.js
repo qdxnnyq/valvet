@@ -1051,6 +1051,7 @@
       const TABS = ["live", "friends", "history", "session", "seen", "store", "bundle", "patches", "esports", "loadout", "agents", "profile", "pass", "records", "maps", "deaths", "clutches", "queues", "team", "news", "alerts", "crosshairs", "game", "settings"];
       let quietNav = false;
       function setTab(next, user) {
+        const tabStarted = performance.now();
         hideSeenTip();
         if (next === "together") next = "live";
         if (tabHidden(next)) next = "live";
@@ -1113,6 +1114,7 @@
         if (next === "game") loadGame(!!user);
         if (next === "settings") loadStorage();
         applyHiddenNav();
+        if (typeof recordDevUITiming === "function") recordDevUITiming(next, performance.now() - tabStarted);
       }
       async function loadGame(live) {
         const root = document.getElementById("game");
@@ -1992,6 +1994,19 @@
         document.body.style.setProperty("--cx", event.clientX + "px");
         document.body.style.setProperty("--cy", event.clientY + "px");
       }
+      function motionReduced() {
+        return document.body.dataset.motion === "still" ||
+          (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      }
+      function syncMotionMedia() {
+        const reduced = motionReduced();
+        document.querySelectorAll("video.gun").forEach((video) => {
+          video.loop = !reduced;
+          video.autoplay = !reduced;
+          if (reduced) video.pause();
+          else if (video.paused) video.play().catch(() => {});
+        });
+      }
       function startShade() {
         const canvas = document.getElementById("shade");
         if (canvas) canvas.dataset.live = "";
@@ -2039,8 +2054,8 @@
           vid.className = "gun";
           vid.src = gun.anim;
           vid.muted = true;
-          vid.loop = true;
-          vid.autoplay = true;
+          vid.loop = !motionReduced();
+          vid.autoplay = !motionReduced();
           vid.playsInline = true;
           vid.onerror = () => {
             const img = document.createElement("img");
@@ -2243,6 +2258,7 @@
           const cornerValue = (corners && corners.value) || localStorage.getItem("valvet-corners") || "soft";
           document.body.dataset.motion = motionValue;
           document.body.dataset.corners = cornerValue;
+          syncMotionMedia();
           document.body.classList.toggle("no-cats", !!(cats && !cats.checked));
           markThemes();
         };
