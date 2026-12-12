@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.32
+
+Expanded match scoreboards keep party labels from saved match history.
+
 ## 1.9.31
 
 Sound menus close consistently and quiet-hours controls align. Expanded match details use a compact, stable scoreboard. Customer docs clarify live party limits and current features.
