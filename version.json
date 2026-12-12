@@ -1,7 +1,7 @@
 {
-  "version": 222,
-  "label": "1.9.32",
-  "name": "1.9.32",
-  "notes": "Expanded match scoreboards keep party labels from saved match history. Sound menus, quiet-hours controls, and customer docs are improved.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v222/Valvet.exe"
+  "version": 223,
+  "label": "1.9.33",
+  "name": "1.9.33",
+  "notes": "The updater now reports the installed release correctly. Expanded match scoreboards keep party labels from saved match history.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v223/Valvet.exe"
 }
