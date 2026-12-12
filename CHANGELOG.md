@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.33
+
+The updater reports the installed release version correctly. Expanded match scoreboards keep party labels from saved match history.
+
 ## 1.9.32
 
 Expanded match scoreboards keep party labels from saved match history.
