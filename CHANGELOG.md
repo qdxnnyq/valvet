@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.27
+
+Offline friends have their own section. Live match polling and lookups are lighter to reduce gameplay lag.
+
 ## 1.9.26
 
 First time: ValvetSetup.exe. After that, the pink bar.

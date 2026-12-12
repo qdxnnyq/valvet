@@ -41,14 +41,14 @@ func (c *riotClient) state(ctx context.Context) snapshot {
 		out.Recent = pollRecent(c.recent)
 		return c.withRecords(out)
 	}
-	minGap := 2 * time.Second
+	minGap := 3 * time.Second
 	switch c.snap.Phase {
 	case "Loading lobby":
-		minGap = 12 * time.Second
+		minGap = 15 * time.Second
 	case "In game":
-		minGap = 8 * time.Second
+		minGap = 15 * time.Second
 	case "Agent select":
-		minGap = 4 * time.Second
+		minGap = 6 * time.Second
 	}
 	if time.Since(c.last) < minGap && !c.last.IsZero() {
 		out := c.snap
@@ -401,7 +401,7 @@ func (c *riotClient) read(ctx context.Context) snapshot {
 		}
 	}
 	presenceHints := map[string]partyHint{}
-	if live && len(players) > 0 {
+	if live && phase != "In game" && len(players) > 0 {
 		pctx, cancelPresence := context.WithTimeout(context.Background(), 200*time.Millisecond)
 		presenceHints = c.stampLivePresence(pctx, port, auth, players)
 		cancelPresence()
@@ -517,7 +517,7 @@ func (c *riotClient) read(ctx context.Context) snapshot {
 			}
 		}
 		members := []string{}
-		{
+		if phase != "In game" {
 			pctx, cancelParty := context.WithTimeout(context.Background(), 200*time.Millisecond)
 			members = c.myPartyMembers(pctx, port, auth, me)
 			cancelParty()
@@ -526,7 +526,7 @@ func (c *riotClient) read(ctx context.Context) snapshot {
 			mine = "mine"
 		}
 		forceParty(hints, mine, members, roster)
-		if !c.stacksDone(matchID) {
+		if phase != "In game" && !c.stacksDone(matchID) {
 			c.kickStacks(sess, port, auth, matchID, players, presenceHints, mine, me)
 		}
 		if matchID != "" && partyGrouped(hints) && c.stacksDone(matchID) {

@@ -69,12 +69,12 @@ func (c *riotClient) fillRanks(ctx context.Context, sess riotSession, groups ...
 	if len(need) == 0 {
 		return
 	}
-	if len(need) > 24 {
-		need = need[:24]
+	if len(need) > 10 {
+		need = need[:10]
 	}
 	out := make([]rankHit, len(need))
 	var wg sync.WaitGroup
-	limit := 5
+	limit := 3
 	sem := make(chan struct{}, limit)
 	store := func(id string, hit rankHit) {
 		c.mu.Lock()

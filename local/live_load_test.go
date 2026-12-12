@@ -66,6 +66,29 @@ func TestLiveRanksPaintForTheWholeLobby(t *testing.T) {
 	}
 }
 
+func TestOfflinePresenceIsKeptAsOfflineFriend(t *testing.T) {
+	offline := map[string]any{
+		"puuid":      "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+		"game_name":  "OfflineFriend",
+		"game_tag":   "TAG",
+		"state":      "offline",
+		"product":    "valorant",
+	}
+	online := map[string]any{
+		"puuid":   "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+		"state":   "chat",
+		"product": "valorant",
+	}
+	bucket, label, got := classifyPresences([]map[string]any{offline})
+	if bucket != "offline" || label != "Offline" || got != offline {
+		t.Fatalf("offline presence bucket=%q label=%q got=%v", bucket, label, got)
+	}
+	bucket, _, _ = classifyPresences([]map[string]any{offline, online})
+	if bucket == "offline" {
+		t.Fatal("an online presence was classified as offline")
+	}
+}
+
 func TestEveryLiveStackIsLabeled(t *testing.T) {
 	const (
 		p1   = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"

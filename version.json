@@ -1,7 +1,7 @@
 {
-  "version": 216,
-  "label": "1.9.26",
-  "name": "1.9.26",
-  "notes": "First time: ValvetSetup.exe. After that, the pink bar.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v216/Valvet.exe"
+  "version": 217,
+  "label": "1.9.27",
+  "name": "1.9.27",
+  "notes": "Offline friends are now listed separately. Live match updates are less demanding while keeping player names and ranks visible.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v217/Valvet.exe"
 }

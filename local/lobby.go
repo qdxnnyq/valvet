@@ -231,6 +231,7 @@ func classifyPresences(rows []map[string]any) (string, string, map[string]any) {
 		label string
 	}
 	var league, val, riot, mobile *hit
+	var offline map[string]any
 	keep := func(cur *hit, p map[string]any, label string) *hit {
 		if cur == nil || presenceRank(p) >= presenceRank(cur.p) {
 			return &hit{p: p, label: label}
@@ -242,6 +243,9 @@ func classifyPresences(rows []map[string]any) (string, string, map[string]any) {
 			continue
 		}
 		if strings.ToLower(str(pick(p, "state", "show"))) == "offline" {
+			if offline == nil {
+				offline = p
+			}
 			continue
 		}
 		bucket, label := presenceBucket(p)
@@ -267,6 +271,9 @@ func classifyPresences(rows []map[string]any) (string, string, map[string]any) {
 		return "riot", riot.label, riot.p
 	case mobile != nil:
 		return "riot", "Mobile", mobile.p
+	}
+	if offline != nil {
+		return "offline", "Offline", offline
 	}
 	if len(rows) > 0 && rows[0] != nil {
 		return "riot", "In Riot", rows[0]
@@ -470,11 +477,17 @@ func (c *riotClient) lobby(ctx context.Context, port, auth string, sess riotSess
 		if p == nil {
 			continue
 		}
-		if strings.ToLower(str(pick(p, "state", "show"))) == "offline" && !strings.EqualFold(id, sess.puuid) {
-			continue
-		}
 		person, party := friendFromPresence(p, sess.puuid, c.rankIcons)
 		switch bucket {
+		case "offline":
+			person.Product = "riot"
+			person.State = "Offline"
+			person.Mode = ""
+			person.Map = ""
+			person.Score = ""
+			person.Card = ""
+			person.PartySize = 0
+			party = ""
 		case "league":
 			person.Product = "league"
 			person.State = label
