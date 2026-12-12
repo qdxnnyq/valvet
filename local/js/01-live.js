@@ -566,11 +566,8 @@
         const offlineCard = document.getElementById("offline-card");
         if (showOfflineFriends) {
           for (const card of document.querySelectorAll("#pane-friends .desk-card")) {
-            if (card === valorantCard || card === leagueCard) continue;
-            card.hidden = card.id !== "offline-card";
+            card.hidden = card !== offlineCard;
           }
-          if (valorantCard) valorantCard.hidden = !valorant.length;
-          if (leagueCard) leagueCard.hidden = !league.length;
           if (offlineCard) {
             offlineCard.hidden = false;
             const title = document.getElementById("offline-title");

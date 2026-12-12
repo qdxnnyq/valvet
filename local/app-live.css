@@ -70,7 +70,7 @@
       .tour-card { pointer-events: auto; }
       .thanks { position: fixed; inset: 0; z-index: 32; display: grid; place-items: end start; padding: 28px; background: rgba(8, 2, 6, .55); }
       .thanks[hidden], .tour[hidden] { display: none !important; }
-      .thanks .tour-card { width: min(380px, 100%); transform: rotate(-1.6deg); background: #f3e6d4; color: #2a160e; border: 1px solid #e4d0b4; box-shadow: 3px 4px 0 rgba(42, 22, 14, .18), 0 18px 40px rgba(0,0,0,.45); }
+      .thanks .tour-card { width: min(380px, 100%); max-height: calc(100vh - 56px); overflow-y: auto; overscroll-behavior: contain; transform: rotate(-1.6deg); background: #f3e6d4; color: #2a160e; border: 1px solid #e4d0b4; box-shadow: 3px 4px 0 rgba(42, 22, 14, .18), 0 18px 40px rgba(0,0,0,.45); }
       .thanks .tour-card h2, .thanks .eyebrow, .thanks .sub { color: #2a160e; }
       .thanks .tour-card .tiny { color: #fff7fa; background: #1a0610; border-color: #1a0610; }
       .thanks .tour-card .tiny.solid { background: var(--accent); color: #1a0610; border: 0; }

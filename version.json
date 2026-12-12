@@ -1,7 +1,7 @@
 {
-  "version": 217,
-  "label": "1.9.27",
-  "name": "1.9.27",
-  "notes": "Offline friends are now listed separately. Live match updates are less demanding while keeping player names and ranks visible.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v217/Valvet.exe"
+  "version": 218,
+  "label": "1.9.28",
+  "name": "1.9.28",
+  "notes": "Offline view now shows only offline friends. The update popup is shorter and scrolls when needed.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v218/Valvet.exe"
 }

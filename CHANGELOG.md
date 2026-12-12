@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.28
+
+The offline view shows only offline friends. What's new shows only the latest release and scrolls when needed.
+
 ## 1.9.27
 
 Offline friends have their own section. Live match polling and lookups are lighter to reduce gameplay lag.

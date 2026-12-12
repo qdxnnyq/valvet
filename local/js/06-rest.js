@@ -428,7 +428,7 @@
         const card = document.getElementById("whats-new");
         const title = document.getElementById("notes-title");
         if (!body || !card) return;
-        const notes = (typeof visibleNotes === "function" ? visibleNotes() : APP_NOTES).slice(0, 5);
+        const notes = (typeof visibleNotes === "function" ? visibleNotes() : APP_NOTES).slice(0, 1);
         const note = notes[0];
         if (title) title.textContent = (note && note.ver) || NOTES_VER;
         body.replaceChildren();
