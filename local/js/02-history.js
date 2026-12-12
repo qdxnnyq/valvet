@@ -507,6 +507,7 @@
       function statTable(players, shape) {
         const scroll = el("div", "boardstat-scroll");
         const board = el("div", "boardstat");
+        const colors = partyColors(players);
         scroll.append(board);
         const head = () => {
           const row = el("div", "boardline head");
@@ -536,7 +537,7 @@
           const who = el("button", "who");
           who.type = "button";
           who.append(el("span", "nm", shownName(player)));
-          who.append(chipRow(player));
+          who.append(chipRow(player, colors));
           who.onclick = (event) => { event.preventDefault(); event.stopPropagation(); openPlayer(player); };
           row.append(
             agent,

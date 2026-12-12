@@ -1,7 +1,7 @@
 {
-  "version": 221,
-  "label": "1.9.31",
-  "name": "1.9.31",
-  "notes": "Sound menus close consistently, quiet-hours controls align, and expanded match scoreboards are cleaner. Customer docs now explain live party limits and current features.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v221/Valvet.exe"
+  "version": 222,
+  "label": "1.9.32",
+  "name": "1.9.32",
+  "notes": "Expanded match scoreboards keep party labels from saved match history. Sound menus, quiet-hours controls, and customer docs are improved.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v222/Valvet.exe"
 }
