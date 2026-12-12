@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.30
+
+Session time and Seen use fresh activity. Live party labels use only active-match evidence. Adds a session calendar, match details, post-game insights, polling presets, alert profiles, and accessibility controls.
+
 ## 1.9.29
 
 Settings shows live refresh diagnostics. Release builds run Go and JavaScript checks. Keyboard focus is easier to see.
