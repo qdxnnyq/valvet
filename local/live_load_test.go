@@ -82,7 +82,7 @@ func TestOfflinePresenceIsKeptAsOfflineFriend(t *testing.T) {
 		"product": "valorant",
 	}
 	bucket, label, got := classifyPresences([]map[string]any{offline})
-	if bucket != "offline" || label != "Offline" || got != offline {
+	if bucket != "offline" || label != "Offline" || got == nil || got["game_name"] != "OfflineFriend" {
 		t.Fatalf("offline presence bucket=%q label=%q got=%v", bucket, label, got)
 	}
 	bucket, _, _ = classifyPresences([]map[string]any{offline, online})
