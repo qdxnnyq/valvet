@@ -787,31 +787,40 @@ func playersFromToken(raw string) []player {
 		return nil
 	}
 	var out []player
-	var walk func(any, string)
-	walk = func(v any, team string) {
+	var walk func(any, string, string)
+	walk = func(v any, team, party string) {
 		switch t := v.(type) {
 		case map[string]any:
 			if next := str(pick(t, "teamId", "TeamID", "team")); next != "" && len(next) < 24 {
 				team = next
 			}
+			if next := partyKey(t); next != "" {
+				party = next
+			}
 			id := str(pick(t, "subject", "Subject", "puuid"))
 			if looksUUID(id) {
-				out = append(out, player{PUUID: id, Team: team, Name: str(pick(t, "gameName", "GameName"))})
+				out = append(out, player{PUUID: id, Team: team, PartyID: party, Name: str(pick(t, "gameName", "GameName"))})
 			}
-			for _, child := range t {
-				walk(child, team)
+			for key, child := range t {
+				if party != "" && (strings.EqualFold(key, "party") || strings.EqualFold(key, "currentparty")) {
+					continue
+				}
+				if value, ok := child.(string); ok && partyKey(map[string]any{key: value}) != "" {
+					continue
+				}
+				walk(child, team, party)
 			}
 		case []any:
 			for _, child := range t {
-				walk(child, team)
+				walk(child, team, party)
 			}
 		case string:
 			if looksUUID(t) && team != "" && len(team) < 24 {
-				out = append(out, player{PUUID: t, Team: team, Name: "Player"})
+				out = append(out, player{PUUID: t, Team: team, PartyID: party, Name: "Player"})
 			}
 		}
 	}
-	walk(body, "")
+	walk(body, "", "")
 	return out
 }
 
