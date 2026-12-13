@@ -66,6 +66,84 @@ func TestPartyKeyRequiresExplicitPartyIDField(t *testing.T) {
 			t.Errorf("%s was incorrectly treated as a party ID: %q", field, got)
 		}
 	}
+	if got := partyKey(map[string]any{"CurrentPartyID": "00000000-0000-0000-0000-000000000000"}); got != "" {
+		t.Errorf("empty party sentinel was treated as party ID: %q", got)
+	}
+}
+
+func TestLivePresencePartyIDsReachOnlyCurrentMatchRows(t *testing.T) {
+	const (
+		ally1  = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+		ally2  = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+		enemy1 = "cccccccc-cccc-cccc-cccc-cccccccccccc"
+		enemy2 = "dddddddd-dddd-dddd-dddd-dddddddddddd"
+		other  = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee"
+	)
+	const (
+		allyParty  = "11111111-1111-1111-1111-111111111111"
+		enemyParty = "22222222-2222-2222-2222-222222222222"
+	)
+	presence := func(id, product, state, party string) map[string]any {
+		return map[string]any{
+			"puuid":   id,
+			"product": product,
+			"state":   state,
+			"private": `{"partyId":"` + party + `"}`,
+		}
+	}
+	presences := []map[string]any{
+		presence(ally1, "valorant", "chat", allyParty),
+		presence(ally2, "valorant", "chat", allyParty),
+		presence(enemy1, "valorant", "chat", enemyParty),
+		presence(enemy2, "valorant", "chat", enemyParty),
+		presence(other, "valorant", "offline", allyParty),
+	}
+	grouped := map[string][]map[string]any{}
+	for _, row := range presences {
+		id := strings.ToLower(str(pick(row, "puuid")))
+		grouped[id] = append(grouped[id], row)
+	}
+	liveIDs := livePresencePartyIDs(grouped)
+	if _, ok := liveIDs[other]; ok {
+		t.Fatal("offline presence was retained as live party evidence")
+	}
+	players := []player{
+		{PUUID: ally1, Team: "Blue", You: true},
+		{PUUID: ally2, Team: "Blue"},
+		{PUUID: enemy1, Team: "Red"},
+		{PUUID: enemy2, Team: "Red"},
+		{PUUID: other, Team: "Red"},
+	}
+	hints := activePresencePartyHints(players, liveIDs)
+	markActiveParties(players, hints)
+	got := map[string]string{}
+	for _, row := range players {
+		got[row.PUUID] = row.Party
+	}
+	if got[ally1] == "" || got[ally1] != got[ally2] {
+		t.Fatalf("presence-based ally group missing: %+v", got)
+	}
+	if got[enemy1] == "" || got[enemy1] != got[enemy2] || got[enemy1] == got[ally1] {
+		t.Fatalf("presence-based enemy group missing or merged: %+v", got)
+	}
+	if got[other] != "?" {
+		t.Fatalf("non-roster party evidence leaked into live labels: %+v", got)
+	}
+}
+
+func TestCurrentPartyRosterAddsMembershipForActiveMatchFiltering(t *testing.T) {
+	const (
+		ally1 = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+		ally2 = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+		party = "11111111-1111-1111-1111-111111111111"
+	)
+	ids := map[string]string{}
+	addCurrentPartyIDs(ids, []friend{{PUUID: ally1}, {PUUID: ally2}, {PUUID: "not-a-puuid"}}, party)
+	players := []player{{PUUID: ally1, Team: "Blue"}, {PUUID: ally2, Team: "Blue"}}
+	hints := activePresencePartyHints(players, ids)
+	if len(hints) != 2 || hints[ally1].id != hints[ally2].id {
+		t.Fatalf("current party roster did not group active match members: %+v", hints)
+	}
 }
 
 func TestActiveMatchHintsCoverBothSidesWithoutInference(t *testing.T) {

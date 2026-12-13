@@ -115,6 +115,7 @@ type riotClient struct {
 	gameAt       time.Time
 	lobbyParty   []friend
 	lobbyFriends []friend
+	lobbyIDs     map[string]string
 	lobbyAt      time.Time
 	lobbyOK      bool
 	partyCache   partyLookupCache

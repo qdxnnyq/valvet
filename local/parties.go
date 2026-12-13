@@ -16,6 +16,68 @@ func activeMatchHints(match map[string]any, players []player) map[string]partyHi
 	return hints
 }
 
+func livePresencePartyIDs(presences map[string][]map[string]any) map[string]string {
+	out := make(map[string]string)
+	for id, rows := range presences {
+		id = strings.ToLower(id)
+		if !looksUUID(id) {
+			continue
+		}
+		preferred := bestPresence(rows, func(row map[string]any) bool {
+			return strings.ToLower(str(pick(row, "state", "show"))) != "offline" && valorantPresence(row)
+		})
+		if preferred == nil {
+			continue
+		}
+		if partyID := partyKeyFromPresences(preferred, rows); validPartyID(partyID) {
+			out[id] = partyID
+		}
+	}
+	return out
+}
+
+func activePresencePartyHints(players []player, livePartyIDs map[string]string) map[string]partyHint {
+	ids := make(map[string]string)
+	for _, person := range players {
+		id := strings.ToLower(person.PUUID)
+		if !looksUUID(id) {
+			continue
+		}
+		if partyID := livePartyIDs[id]; validPartyID(partyID) {
+			ids[id] = strings.ToLower(partyID)
+		}
+	}
+	return groupsOf(hintsFromIDs(ids))
+}
+
+func addCurrentPartyIDs(dst map[string]string, members []friend, partyID string) {
+	if dst == nil || !validPartyID(partyID) {
+		return
+	}
+	for _, member := range members {
+		id := strings.ToLower(member.PUUID)
+		if looksUUID(id) {
+			dst[id] = strings.ToLower(partyID)
+		}
+	}
+}
+
+func clonePartyHints(in map[string]partyHint) map[string]partyHint {
+	out := make(map[string]partyHint, len(in))
+	for id, hint := range in {
+		out[id] = hint
+	}
+	return out
+}
+
+func cloneStringMap(in map[string]string) map[string]string {
+	out := make(map[string]string, len(in))
+	for key, value := range in {
+		out[key] = value
+	}
+	return out
+}
+
 func sharedHints(in map[string]partyHint) map[string]partyHint {
 	count := map[string]int{}
 	for _, hint := range in {
@@ -258,17 +320,22 @@ func partyKey(m map[string]any) string {
 	if m == nil {
 		return ""
 	}
-	if id := str(pick(m, "PartyID", "PartyId", "partyID", "partyId", "CurrentPartyID", "CurrentPartyId", "currentPartyID", "currentPartyId")); looksUUID(id) {
+	if id := str(pick(m, "PartyID", "PartyId", "partyID", "partyId", "CurrentPartyID", "CurrentPartyId", "currentPartyID", "currentPartyId")); validPartyID(id) {
 		return strings.ToLower(id)
 	}
 	party := pick(m, "Party", "party", "CurrentParty", "currentParty")
-	if id := str(party); looksUUID(id) {
+	if id := str(party); validPartyID(id) {
 		return strings.ToLower(id)
 	}
-	if id := str(pick(asMap(party), "ID", "id", "PartyID", "partyId")); looksUUID(id) {
+	if id := str(pick(asMap(party), "ID", "id", "PartyID", "partyId")); validPartyID(id) {
 		return strings.ToLower(id)
 	}
 	return ""
+}
+
+func validPartyID(id string) bool {
+	id = strings.TrimSpace(id)
+	return looksUUID(id) && !strings.EqualFold(id, "00000000-0000-0000-0000-000000000000")
 }
 
 func partyHintsFrom(players []player) map[string]partyHint {

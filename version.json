@@ -1,7 +1,7 @@
 {
-  "version": 230,
-  "label": "1.10.6",
-  "name": "1.10.6",
-  "notes": "Shows live party groups from the current match and authenticated current-party responses for match participants, with match-scoped caching. Match history continues to use its existing saved party evidence.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v230/Valvet.exe"
+  "version": 231,
+  "label": "1.10.7",
+  "name": "1.10.7",
+  "notes": "Connects live Valorant presence party IDs to players in the active match, alongside current-party lookups. Live-only grouping remains isolated from saved match-history party evidence.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v231/Valvet.exe"
 }

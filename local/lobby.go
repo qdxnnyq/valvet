@@ -458,7 +458,7 @@ func (c *riotClient) gatherPresences(ctx context.Context, port, auth string) ([]
 	return out, success
 }
 
-func (c *riotClient) lobby(ctx context.Context, port, auth string, sess riotSession) ([]friend, []friend, bool) {
+func (c *riotClient) lobby(ctx context.Context, port, auth string, sess riotSession) ([]friend, []friend, map[string]string, bool) {
 	grouped := map[string][]map[string]any{}
 	presences, presenceFresh := c.gatherPresences(ctx, port, auth)
 	for _, p := range presences {
@@ -468,6 +468,7 @@ func (c *riotClient) lobby(ctx context.Context, port, auth string, sess riotSess
 		}
 		grouped[id] = append(grouped[id], p)
 	}
+	livePartyIDs := livePresencePartyIDs(grouped)
 	allowed, friendsFresh := c.friendSet(ctx, port, auth)
 	if !friendsFresh {
 		allowed = map[string]bool{}
@@ -575,12 +576,13 @@ func (c *riotClient) lobby(ctx context.Context, port, auth string, sess riotSess
 	}
 	if selfParty != "" {
 		if extra := c.partyRoster(ctx, sess, selfParty); len(extra) > 0 {
+			addCurrentPartyIDs(livePartyIDs, extra, selfParty)
 			party, online := mergePartyRoster(extra, rows, selfParty)
 			sortFriends(party)
 			sortFriends(online)
 			c.applyCardArt(party)
 			c.applyCardArt(online)
-			return party, online, presenceFresh
+			return party, online, livePartyIDs, presenceFresh
 		}
 	}
 	party := []friend{}
@@ -596,7 +598,7 @@ func (c *riotClient) lobby(ctx context.Context, port, auth string, sess riotSess
 	sortFriends(online)
 	c.applyCardArt(party)
 	c.applyCardArt(online)
-	return party, online, presenceFresh
+	return party, online, livePartyIDs, presenceFresh
 }
 
 func sortFriends(people []friend) {
