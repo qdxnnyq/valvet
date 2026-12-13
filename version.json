@@ -1,7 +1,7 @@
 {
-  "version": 225,
-  "label": "1.10.1",
-  "name": "1.10.1",
-  "notes": "Tightens live party-ID parsing to explicit match evidence and adds privacy-safe upstream endpoint categories to diagnostics.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v225/Valvet.exe"
+  "version": 226,
+  "label": "1.10.2",
+  "name": "1.10.2",
+  "notes": "Restores live party labels for the partyID field casing and resolves missing live player names through Riot's authorized name service.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v226/Valvet.exe"
 }

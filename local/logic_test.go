@@ -53,8 +53,10 @@ func TestStacksStaySeparate(t *testing.T) {
 
 func TestPartyKeyRequiresExplicitPartyIDField(t *testing.T) {
 	const id = "11111111-1111-1111-1111-111111111111"
-	if got := partyKey(map[string]any{"PartyID": id}); got != id {
-		t.Fatalf("explicit PartyID = %q, want %q", got, id)
+	for _, field := range []string{"PartyID", "PartyId", "partyID", "partyId", "CurrentPartyID", "CurrentPartyId", "currentPartyID", "currentPartyId"} {
+		if got := partyKey(map[string]any{field: id}); got != id {
+			t.Errorf("explicit %s = %q, want %q", field, got, id)
+		}
 	}
 	if got := partyKey(map[string]any{"Party": map[string]any{"ID": id}}); got != id {
 		t.Fatalf("explicit Party.ID = %q, want %q", got, id)

@@ -258,7 +258,7 @@ func partyKey(m map[string]any) string {
 	if m == nil {
 		return ""
 	}
-	if id := str(pick(m, "PartyID", "partyId", "PartyId", "CurrentPartyID", "currentPartyID")); looksUUID(id) {
+	if id := str(pick(m, "PartyID", "PartyId", "partyID", "partyId", "CurrentPartyID", "CurrentPartyId", "currentPartyID", "currentPartyId")); looksUUID(id) {
 		return strings.ToLower(id)
 	}
 	party := pick(m, "Party", "party", "CurrentParty", "currentParty")

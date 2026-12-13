@@ -365,24 +365,7 @@ func (c *riotClient) read(ctx context.Context) snapshot {
 		if len(players) < 10 && phase != "In game" && phase != "Loading lobby" {
 			players = c.foldChat(ctx, port, auth, sess.puuid, ourColor, match, players)
 		}
-		if phase != "In game" && phase != "Loading lobby" {
-			ids := make([]string, 0, len(players))
-			needNames := false
-			for _, p := range players {
-				ids = append(ids, p.PUUID)
-				if blankName(p.Name) {
-					needNames = true
-				}
-			}
-			if needNames {
-				nameCtx, cancelNames := context.WithTimeout(ctx, 1500*time.Millisecond)
-				book := c.names(nameCtx, sess, ids)
-				cancelNames()
-				applyNames(players, book)
-				c.rememberNames(book)
-			}
-		}
-		c.applyKnownNames(players)
+		c.resolveMissingNames(ctx, sess, players)
 		if ourColor == "" {
 			for _, p := range players {
 				if sess.puuid != "" && strings.EqualFold(p.PUUID, sess.puuid) {
