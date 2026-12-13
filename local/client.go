@@ -129,6 +129,17 @@ type partyLookupCache struct {
 	at    time.Time
 	puuid string
 	id    string
+	match livePartyLookupCache
+}
+
+type livePartyLookupCache struct {
+	matchID string
+	lookups map[string]livePartyLookup
+}
+
+type livePartyLookup struct {
+	id string
+	at time.Time
 }
 
 func newRiotClient() *riotClient {
