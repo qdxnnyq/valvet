@@ -145,6 +145,40 @@ func TestActiveMatchRosterPartyIDsReachLivePartyLabels(t *testing.T) {
 	}
 }
 
+func TestTeamMatchTokenPartyIDsReachLivePartyLabels(t *testing.T) {
+	const (
+		ally1  = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+		ally2  = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+		enemy1 = "cccccccc-cccc-cccc-cccc-cccccccccccc"
+		enemy2 = "dddddddd-dddd-dddd-dddd-dddddddddddd"
+	)
+	payload := `{"teams":[` +
+		`{"teamId":"Blue","players":[` +
+		`{"subject":"` + ally1 + `","partyId":"11111111-1111-1111-1111-111111111111"},` +
+		`{"subject":"` + ally2 + `","partyId":"11111111-1111-1111-1111-111111111111"}]},` +
+		`{"teamId":"Red","players":[` +
+		`{"subject":"` + enemy1 + `","partyId":"22222222-2222-2222-2222-222222222222"},` +
+		`{"subject":"` + enemy2 + `","partyId":"22222222-2222-2222-2222-222222222222"}]}]}`
+	match := map[string]any{
+		"TeamMatchToken": "header." + base64.RawURLEncoding.EncodeToString([]byte(payload)) + ".signature",
+	}
+	players := namedPlayers(match, nil)
+	if len(players) != 4 {
+		t.Fatalf("token players = %d, want 4: %+v", len(players), players)
+	}
+	markActiveParties(players, activeMatchHints(match, players))
+	byID := make(map[string]string, len(players))
+	for _, row := range players {
+		byID[row.PUUID] = row.Party
+	}
+	if byID[ally1] == "" || byID[ally1] != byID[ally2] {
+		t.Fatalf("token ally party labels missing: %+v", byID)
+	}
+	if byID[enemy1] == "" || byID[enemy1] != byID[enemy2] || byID[enemy1] == byID[ally1] {
+		t.Fatalf("token enemy party labels missing or merged: %+v", byID)
+	}
+}
+
 func TestSavedPartyEvidenceUpdatesOnlyMatchingHistoryMatch(t *testing.T) {
 	hints := map[string]partyHint{
 		"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa": {id: "party-a"},
