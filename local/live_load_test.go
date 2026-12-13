@@ -100,6 +100,74 @@ func TestEmptyFriendReadDoesNotMarkAllFriendsOffline(t *testing.T) {
 	}
 }
 
+func TestLobbyUsesValorantPartyWhenAnotherGamePresenceWinsDisplay(t *testing.T) {
+	const (
+		playerID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+		partyID  = "11111111-1111-1111-1111-111111111111"
+	)
+	rows := []map[string]any{
+		{
+			"puuid":   playerID,
+			"product": "league_of_legends",
+			"state":   "dnd",
+			"private": `{"gameStatus":"InGame"}`,
+		},
+		{
+			"puuid":      playerID,
+			"product":    "valorant",
+			"state":      "chat",
+			"privateJwt": `{"sessionLoopState":"MENUS","partyID":"` + partyID + `"}`,
+		},
+	}
+	bucket, _, _ := classifyPresences(rows)
+	if bucket != "league" {
+		t.Fatalf("display presence bucket = %q, want existing League display priority", bucket)
+	}
+	bucket, _, valorant := classifyLobbyPresence(rows)
+	if bucket != "valorant" {
+		t.Fatalf("lobby presence bucket = %q, want Valorant for lobby membership", bucket)
+	}
+	if valorant == nil {
+		t.Fatal("Valorant lobby presence was not selected")
+	}
+	if _, got := friendFromPresence(valorant, playerID, nil); got != partyID {
+		t.Fatalf("friendFromPresence party ID = %q, want %q", got, partyID)
+	}
+	if _, got := friendFromPresence(rows[0], playerID, nil); got != "" {
+		t.Fatalf("League presence supplied party ID %q", got)
+	}
+}
+
+func TestMergePartyRosterKeepsMembersMissingFromPresenceList(t *testing.T) {
+	const (
+		selfID   = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+		friendID = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+		guestID  = "cccccccc-cccc-cccc-cccc-cccccccccccc"
+		partyID  = "11111111-1111-1111-1111-111111111111"
+	)
+	roster := []friend{
+		{PUUID: selfID, Name: "Me", You: true, State: "In lobby"},
+		{PUUID: friendID, Name: "Friend", State: "In lobby"},
+		{PUUID: guestID, Name: "Party guest", State: "In lobby"},
+	}
+	rows := []lobbyPresence{
+		{friend: friend{PUUID: selfID, Name: "Me", You: true, State: "In lobby"}, party: partyID},
+		{friend: friend{PUUID: friendID, Name: "Friend", State: "In game", Map: "Ascent"}, party: partyID},
+		{friend: friend{PUUID: "dddddddd-dddd-dddd-dddd-dddddddddddd", Name: "Other", State: "Online"}},
+	}
+
+	party, online := mergePartyRoster(roster, rows, partyID)
+	if len(party) != 3 {
+		t.Fatalf("party has %d members, want roster's 3: %+v", len(party), party)
+	}
+	if party[1].State != "In game" || party[1].Map != "Ascent" {
+		t.Fatalf("presence details were not merged into party roster: %+v", party[1])
+	}
+	if len(online) != 1 || online[0].Name != "Other" {
+		t.Fatalf("online list contains party duplicates or lost others: %+v", online)
+	}
+}
+
 func TestTypedSessionPayloads(t *testing.T) {
 	var chat riotChatSessionPayload
 	if err := json.Unmarshal([]byte(`{"subject":"player-id","gameName":"Player","tagLine":"TAG"}`), &chat); err != nil {
