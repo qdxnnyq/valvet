@@ -754,14 +754,12 @@ func (c *riotClient) currentPartyID(ctx context.Context, sess riotSession) strin
 	}
 	puuid := strings.ToLower(sess.puuid)
 	c.mu.Lock()
-	if c.partyLookupPUUID == puuid && time.Since(c.partyLookupAt) < 15*time.Second {
-		id := c.partyLookupID
+	if c.partyCache.puuid == puuid && time.Since(c.partyCache.at) < 15*time.Second {
+		id := c.partyCache.id
 		c.mu.Unlock()
 		return id
 	}
-	c.partyLookupAt = time.Now()
-	c.partyLookupPUUID = puuid
-	c.partyLookupID = ""
+	c.partyCache = partyLookupCache{at: time.Now(), puuid: puuid}
 	c.mu.Unlock()
 
 	url := "https://glz-" + sess.region + "-1." + sess.shard + ".a.pvp.net/parties/v1/players/" + puuid
@@ -775,7 +773,7 @@ func (c *riotClient) currentPartyID(ctx context.Context, sess riotSession) strin
 	}
 	id := partyKey(body)
 	c.mu.Lock()
-	c.partyLookupID = id
+	c.partyCache.id = id
 	c.mu.Unlock()
 	return id
 }
