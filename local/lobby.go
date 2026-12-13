@@ -313,7 +313,7 @@ func presenceState(priv map[string]any) string {
 }
 
 func friendFromPresence(p map[string]any, self string, icons map[int]string) (friend, string) {
-	priv := decodePrivate(str(pick(p, "private")))
+	priv := presenceBlob(p)
 	state, mode, mapName, score, idle, owner, size, max, tier, level, card := activity(priv, strings.ToLower(str(pick(p, "state"))), str(pick(p, "product")))
 	puuid := str(pick(p, "puuid"))
 	person := friend{
@@ -337,7 +337,11 @@ func friendFromPresence(p map[string]any, self string, icons map[int]string) (fr
 		person.Rank = rankName(tier)
 		person.RankIcon = icons[tier]
 	}
-	return person, str(pick(priv, "partyId", "partyID"))
+	party := partyKey(priv)
+	if party == "" {
+		party = partyKey(p)
+	}
+	return person, party
 }
 
 func betterPresence(a, b map[string]any) map[string]any {
@@ -464,11 +468,7 @@ func (c *riotClient) lobby(ctx context.Context, port, auth string, sess riotSess
 	if sess.puuid != "" {
 		allowed[strings.ToLower(sess.puuid)] = true
 	}
-	type row struct {
-		friend
-		party string
-	}
-	rows := []row{}
+	rows := []lobbyPresence{}
 	selfParty := ""
 	seen := map[string]bool{}
 	for id := range allowed {
@@ -480,7 +480,7 @@ func (c *riotClient) lobby(ctx context.Context, port, auth string, sess riotSess
 		if len(list) == 0 {
 			continue
 		}
-		bucket, label, p := classifyPresences(list)
+		bucket, label, p := classifyLobbyPresence(list)
 		if p == nil {
 			continue
 		}
@@ -536,7 +536,7 @@ func (c *riotClient) lobby(ctx context.Context, port, auth string, sess riotSess
 		if person.Name == "" && person.PUUID == "" {
 			continue
 		}
-		rows = append(rows, row{friend: person, party: party})
+		rows = append(rows, lobbyPresence{friend: person, party: party})
 	}
 	c.mu.Lock()
 	namedFriends := c.friendNames
@@ -549,7 +549,7 @@ func (c *riotClient) lobby(ctx context.Context, port, auth string, sess riotSess
 		if have[id] || strings.EqualFold(id, sess.puuid) || strings.TrimSpace(note.Name) == "" {
 			continue
 		}
-		rows = append(rows, row{friend: friend{
+		rows = append(rows, lobbyPresence{friend: friend{
 			Name:    note.Name,
 			Tag:     note.Tag,
 			PUUID:   id,
@@ -559,62 +559,12 @@ func (c *riotClient) lobby(ctx context.Context, port, auth string, sess riotSess
 	}
 	if selfParty != "" {
 		if extra := c.partyRoster(ctx, sess, selfParty); len(extra) > 0 {
-			by := map[string]friend{}
-			for _, person := range rows {
-				by[strings.ToLower(person.PUUID)] = person.friend
-			}
-			seen := map[string]bool{}
-			for i := range extra {
-				id := strings.ToLower(extra[i].PUUID)
-				seen[id] = true
-				prev, ok := by[id]
-				if !ok {
-					continue
-				}
-				extra[i].State = prev.State
-				extra[i].Mode = prev.Mode
-				extra[i].Map = prev.Map
-				extra[i].Score = prev.Score
-				extra[i].Idle = prev.Idle
-				extra[i].Owner = extra[i].Owner || prev.Owner
-				if prev.PartySize > 0 {
-					extra[i].PartySize = prev.PartySize
-				}
-				if prev.MaxParty > 0 {
-					extra[i].MaxParty = prev.MaxParty
-				}
-				if extra[i].Rank == "" {
-					extra[i].Rank = prev.Rank
-					extra[i].RankIcon = prev.RankIcon
-				}
-				if extra[i].Level == 0 {
-					extra[i].Level = prev.Level
-				}
-				if extra[i].Card == "" {
-					extra[i].Card = prev.Card
-				}
-				if extra[i].Name == "" || extra[i].Name == "Player" {
-					extra[i].Name, extra[i].Tag = prev.Name, prev.Tag
-				}
-			}
-			for _, person := range rows {
-				id := strings.ToLower(person.PUUID)
-				if person.party == selfParty && !seen[id] {
-					extra = append(extra, person.friend)
-				}
-			}
-			online := []friend{}
-			for _, person := range rows {
-				if person.party == selfParty || person.You {
-					continue
-				}
-				online = append(online, person.friend)
-			}
-			sortFriends(extra)
+			party, online := mergePartyRoster(extra, rows, selfParty)
+			sortFriends(party)
 			sortFriends(online)
-			c.applyCardArt(extra)
+			c.applyCardArt(party)
 			c.applyCardArt(online)
-			return extra, online, presenceFresh
+			return party, online, presenceFresh
 		}
 	}
 	party := []friend{}
@@ -892,6 +842,88 @@ func leagueStatus(p map[string]any) string {
 		return "Online"
 	}
 	return "Online"
+}
+
+func bestPresence(rows []map[string]any, accept func(map[string]any) bool) map[string]any {
+	var best map[string]any
+	for _, row := range rows {
+		if row != nil && accept(row) && (best == nil || presenceRank(row) > presenceRank(best)) {
+			best = row
+		}
+	}
+	return best
+}
+
+func classifyLobbyPresence(rows []map[string]any) (string, string, map[string]any) {
+	valorant := bestPresence(rows, func(row map[string]any) bool {
+		return strings.ToLower(str(pick(row, "state", "show"))) != "offline" && valorantPresence(row)
+	})
+	if valorant != nil {
+		bucket, label := presenceBucket(valorant)
+		return bucket, label, valorant
+	}
+	return classifyPresences(rows)
+}
+
+type lobbyPresence struct {
+	friend
+	party string
+}
+
+func mergePartyRoster(roster []friend, rows []lobbyPresence, selfParty string) ([]friend, []friend) {
+	presence := make(map[string]lobbyPresence, len(rows))
+	for _, row := range rows {
+		if id := strings.ToLower(row.PUUID); id != "" {
+			presence[id] = row
+		}
+	}
+
+	party := make([]friend, 0, len(roster))
+	inParty := make(map[string]bool, len(roster))
+	for _, member := range roster {
+		id := strings.ToLower(member.PUUID)
+		if id == "" || inParty[id] {
+			continue
+		}
+		inParty[id] = true
+		if prev, ok := presence[id]; ok {
+			member.State = prev.State
+			member.Mode = prev.Mode
+			member.Map = prev.Map
+			member.Score = prev.Score
+			member.Idle = prev.Idle
+			member.Owner = member.Owner || prev.Owner
+			if prev.PartySize > 0 {
+				member.PartySize = prev.PartySize
+			}
+			if prev.MaxParty > 0 {
+				member.MaxParty = prev.MaxParty
+			}
+			if member.Rank == "" {
+				member.Rank, member.RankIcon = prev.Rank, prev.RankIcon
+			}
+			if member.Level == 0 {
+				member.Level = prev.Level
+			}
+			if member.Card == "" {
+				member.Card = prev.Card
+			}
+			if member.Name == "" || member.Name == "Player" {
+				member.Name, member.Tag = prev.Name, prev.Tag
+			}
+		}
+		party = append(party, member)
+	}
+
+	online := make([]friend, 0, len(rows))
+	for _, row := range rows {
+		id := strings.ToLower(row.PUUID)
+		if row.party == selfParty || row.You || inParty[id] {
+			continue
+		}
+		online = append(online, row.friend)
+	}
+	return party, online
 }
 
 func leagueParty(priv map[string]any) (int, int) {

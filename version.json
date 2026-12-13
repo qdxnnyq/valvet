@@ -1,7 +1,7 @@
 {
-  "version": 226,
-  "label": "1.10.2",
-  "name": "1.10.2",
-  "notes": "Restores live party labels for the partyID field casing and resolves missing live player names through Riot's authorized name service.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v226/Valvet.exe"
+  "version": 227,
+  "label": "1.10.3",
+  "name": "1.10.3",
+  "notes": "Fixes lobby membership merging for party members absent from presence results and reads party IDs from the active Valorant presence when another game is also online.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v227/Valvet.exe"
 }
