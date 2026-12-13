@@ -344,6 +344,8 @@ func diagnosticEndpointName(client, path string) string {
 	}
 	if client == "riot_api" {
 		switch {
+		case strings.HasPrefix(path, "/parties/v1/players/"):
+			return "party_player"
 		case strings.HasPrefix(path, "/parties/v1/parties/"):
 			return "party_roster"
 		case strings.HasPrefix(path, "/pregame/v1/matches/"):

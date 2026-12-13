@@ -282,12 +282,22 @@ func classifyPresences(rows []map[string]any) (string, string, map[string]any) {
 }
 
 func presenceBlob(p map[string]any) map[string]any {
+	var merged map[string]any
 	for _, key := range []string{"private", "Private", "privateJwt", "private_jwt"} {
 		if blob := decodePrivate(str(pick(p, key))); blob != nil {
-			return blob
+			if merged == nil {
+				merged = map[string]any{}
+			}
+			for field, value := range blob {
+				current, exists := merged[field]
+				emptyString, isString := current.(string)
+				if !exists || current == nil || (isString && emptyString == "") {
+					merged[field] = value
+				}
+			}
 		}
 	}
-	return nil
+	return merged
 }
 
 func leagueField(priv map[string]any) any {
@@ -315,7 +325,7 @@ func presenceState(priv map[string]any) string {
 func friendFromPresence(p map[string]any, self string, icons map[int]string) (friend, string) {
 	priv := presenceBlob(p)
 	state, mode, mapName, score, idle, owner, size, max, tier, level, card := activity(priv, strings.ToLower(str(pick(p, "state"))), str(pick(p, "product")))
-	puuid := str(pick(p, "puuid"))
+	puuid := str(pick(p, "puuid", "Puuid", "PUUID", "subject", "Subject"))
 	person := friend{
 		Name:      str(pick(p, "game_name", "gameName")),
 		Tag:       str(pick(p, "game_tag", "gameTag")),
@@ -485,6 +495,9 @@ func (c *riotClient) lobby(ctx context.Context, port, auth string, sess riotSess
 			continue
 		}
 		person, party := friendFromPresence(p, sess.puuid, c.rankIcons)
+		if liveParty := partyKeyFromPresences(p, list); liveParty != "" {
+			party = liveParty
+		}
 		switch bucket {
 		case "offline":
 			person.Product = "riot"
@@ -556,6 +569,9 @@ func (c *riotClient) lobby(ctx context.Context, port, auth string, sess riotSess
 			State:   "Offline",
 			Product: "riot",
 		}})
+	}
+	if selfParty == "" {
+		selfParty = c.currentPartyID(ctx, sess)
 	}
 	if selfParty != "" {
 		if extra := c.partyRoster(ctx, sess, selfParty); len(extra) > 0 {
@@ -732,6 +748,38 @@ func (c *riotClient) partyRoster(ctx context.Context, sess riotSession, partyID 
 	return out
 }
 
+func (c *riotClient) currentPartyID(ctx context.Context, sess riotSession) string {
+	if sess.region == "" || sess.shard == "" || !looksUUID(sess.puuid) {
+		return ""
+	}
+	puuid := strings.ToLower(sess.puuid)
+	c.mu.Lock()
+	if c.partyLookupPUUID == puuid && time.Since(c.partyLookupAt) < 15*time.Second {
+		id := c.partyLookupID
+		c.mu.Unlock()
+		return id
+	}
+	c.partyLookupAt = time.Now()
+	c.partyLookupPUUID = puuid
+	c.partyLookupID = ""
+	c.mu.Unlock()
+
+	url := "https://glz-" + sess.region + "-1." + sess.shard + ".a.pvp.net/parties/v1/players/" + puuid
+	status, payload, err := c.remoteCall(ctx, sess, "GET", url, nil)
+	if err != nil || status >= 400 {
+		return ""
+	}
+	var body map[string]any
+	if err := json.Unmarshal(payload, &body); err != nil {
+		return ""
+	}
+	id := partyKey(body)
+	c.mu.Lock()
+	c.partyLookupID = id
+	c.mu.Unlock()
+	return id
+}
+
 func leagueMode(priv map[string]any, product string) string {
 	prod := strings.ToLower(product)
 	tft := strings.Contains(prod, "tft") || strings.Contains(prod, "teamfight")
@@ -865,6 +913,36 @@ func classifyLobbyPresence(rows []map[string]any) (string, string, map[string]an
 	return classifyPresences(rows)
 }
 
+func partyKeyFromPresences(preferred map[string]any, rows []map[string]any) string {
+	if preferred != nil && valorantPresence(preferred) {
+		if id := presencePartyKey(preferred); id != "" {
+			return id
+		}
+	}
+	found := ""
+	for _, row := range rows {
+		if row == nil || !valorantPresence(row) {
+			continue
+		}
+		id := presencePartyKey(row)
+		if id == "" {
+			continue
+		}
+		if found != "" && found != id {
+			return ""
+		}
+		found = id
+	}
+	return found
+}
+
+func presencePartyKey(row map[string]any) string {
+	if id := partyKey(presenceBlob(row)); id != "" {
+		return id
+	}
+	return partyKey(row)
+}
+
 type lobbyPresence struct {
 	friend
 	party string
@@ -954,7 +1032,7 @@ func valorantPresence(p map[string]any) bool {
 	if strings.EqualFold(str(pick(p, "product")), "valorant") {
 		return true
 	}
-	priv := decodePrivate(str(pick(p, "private")))
+	priv := presenceBlob(p)
 	return str(presencePick(priv, "sessionLoopState", "SessionLoopState")) != "" || str(presencePick(priv, "queueId", "queueID", "QueueID")) != ""
 }
 

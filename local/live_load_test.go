@@ -1,7 +1,9 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -135,6 +137,85 @@ func TestLobbyUsesValorantPartyWhenAnotherGamePresenceWinsDisplay(t *testing.T) 
 	}
 	if _, got := friendFromPresence(rows[0], playerID, nil); got != "" {
 		t.Fatalf("League presence supplied party ID %q", got)
+	}
+}
+
+func TestLobbyPartyIDSurvivesPresenceVersionWithoutPartyData(t *testing.T) {
+	const (
+		playerID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+		partyID  = "11111111-1111-1111-1111-111111111111"
+	)
+	preferred := map[string]any{
+		"puuid":   playerID,
+		"state":   "chat",
+		"product": "valorant",
+		"private": `{"sessionLoopState":"INGAME"}`,
+	}
+	otherVersion := map[string]any{
+		"puuid":      playerID,
+		"state":      "chat",
+		"product":    "valorant",
+		"privateJwt": `{"partyID":"` + partyID + `"}`,
+	}
+	if got := partyKeyFromPresences(preferred, []map[string]any{preferred, otherVersion}); got != partyID {
+		t.Fatalf("party ID from another live presence version = %q, want %q", got, partyID)
+	}
+}
+
+func TestValorantPresenceDetectsPrivateJWTAndMergesBlobs(t *testing.T) {
+	const partyID = "11111111-1111-1111-1111-111111111111"
+	row := map[string]any{
+		"state":      "chat",
+		"private":    `{"sessionLoopState":"MENUS","partyID":""}`,
+		"privateJwt": `{"sessionLoopState":"MENUS","partyID":"` + partyID + `"}`,
+	}
+	if !valorantPresence(row) {
+		t.Fatal("Valorant presence in privateJwt was not recognized")
+	}
+	if got := partyKey(presenceBlob(row)); got != partyID {
+		t.Fatalf("merged presence party ID = %q, want %q", got, partyID)
+	}
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (fn roundTripFunc) RoundTrip(req *http.Request) (*http.Response, error) {
+	return fn(req)
+}
+
+func TestCurrentPartyIDResolvesAndCachesLivePlayerParty(t *testing.T) {
+	const (
+		playerID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+		otherID  = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+		partyID  = "11111111-1111-1111-1111-111111111111"
+	)
+	requests := 0
+	expectedPlayerID := playerID
+	c := &riotClient{
+		remote: &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+			requests++
+			if got, want := req.URL.Path, "/parties/v1/players/"+expectedPlayerID; got != want {
+				t.Fatalf("party lookup path = %q, want %q", got, want)
+			}
+			return &http.Response{
+				StatusCode: http.StatusOK,
+				Header:     make(http.Header),
+				Body:       io.NopCloser(strings.NewReader(`{"CurrentPartyID":"` + partyID + `"}`)),
+				Request:    req,
+			}, nil
+		})},
+	}
+	sess := riotSession{puuid: playerID, region: "na", shard: "na", access: "access", entitlement: "entitlement"}
+	if got := c.currentPartyID(context.Background(), sess); got != partyID {
+		t.Fatalf("current party ID = %q, want %q", got, partyID)
+	}
+	if got := c.currentPartyID(context.Background(), sess); got != partyID || requests != 1 {
+		t.Fatalf("cached party ID = %q, requests = %d; want party ID and one request", got, requests)
+	}
+	expectedPlayerID = otherID
+	sess.puuid = otherID
+	if got := c.currentPartyID(context.Background(), sess); got != partyID || requests != 2 {
+		t.Fatalf("party ID after account change = %q, requests = %d; want fresh lookup", got, requests)
 	}
 }
 
