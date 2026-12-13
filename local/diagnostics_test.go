@@ -68,6 +68,19 @@ func TestDiagnosticRouteNameOmitsDynamicPath(t *testing.T) {
 	}
 }
 
+func TestDiagnosticEndpointNameIsSpecificButRedactsDynamicIDs(t *testing.T) {
+	const secret = "private-party-id-123"
+	if got := diagnosticEndpointName("riot_api", "/parties/v1/parties/"+secret); got != "party_roster" {
+		t.Fatalf("party endpoint name = %q, want party_roster", got)
+	}
+	if got := diagnosticEndpointName("riot_local", "/chat/v4/presences"); got != "client_presence" {
+		t.Fatalf("presence endpoint name = %q, want client_presence", got)
+	}
+	if got := diagnosticEndpointName("riot_api", "/unknown/"+secret); got != "riot_api" {
+		t.Fatalf("unknown endpoint name = %q, want generic client name", got)
+	}
+}
+
 func TestDiagnosticTransportDoesNotWriteRequestOrResponseData(t *testing.T) {
 	const secret = "private-user-token-937"
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -77,7 +90,7 @@ func TestDiagnosticTransportDoesNotWriteRequestOrResponseData(t *testing.T) {
 	defer server.Close()
 
 	capture := testDiagnosticCapture(t)
-	request, err := http.NewRequest(http.MethodGet, server.URL+"/matches/"+secret+"?token="+secret, nil)
+	request, err := http.NewRequest(http.MethodGet, server.URL+"/parties/v1/parties/"+secret+"?token="+secret, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,7 +120,7 @@ func TestDiagnosticTransportDoesNotWriteRequestOrResponseData(t *testing.T) {
 		t.Fatalf("diagnostic log contains request or response data: %s", text)
 	}
 	if !strings.Contains(text, `"category":"upstream"`) ||
-		!strings.Contains(text, `"name":"riot_api"`) ||
+		!strings.Contains(text, `"name":"party_roster"`) ||
 		!strings.Contains(text, `"status":502`) {
 		t.Fatalf("diagnostic log is missing safe request metadata: %s", text)
 	}
