@@ -187,6 +187,7 @@ func (c *riotClient) read(ctx context.Context) snapshot {
 		sess.entitlement = got.entitlement
 	}
 	party, friends := []friend{}, []friend{}
+	livePartyIDs := map[string]string{}
 	var presenceAt time.Time
 	presenceFresh := false
 	c.mu.Lock()
@@ -195,18 +196,21 @@ func (c *riotClient) read(ctx context.Context) snapshot {
 	if useLobby {
 		party = append([]friend(nil), c.lobbyParty...)
 		friends = append([]friend(nil), c.lobbyFriends...)
+		livePartyIDs = cloneStringMap(c.lobbyIDs)
 		presenceAt = c.lobbyAt
 		presenceFresh = true
 	}
 	c.mu.Unlock()
 	if !useLobby {
-		nextParty, nextFriends, fresh := c.lobby(ctx, port, auth, sess)
+		nextParty, nextFriends, nextPartyIDs, fresh := c.lobby(ctx, port, auth, sess)
 		c.mu.Lock()
 		if fresh {
 			c.lobbyParty = append([]friend(nil), nextParty...)
 			c.lobbyFriends = append([]friend(nil), nextFriends...)
+			c.lobbyIDs = cloneStringMap(nextPartyIDs)
 			c.lobbyAt = time.Now()
 			c.lobbyOK = true
+			livePartyIDs = cloneStringMap(nextPartyIDs)
 			presenceFresh = true
 		} else {
 			nextParty = append([]friend(nil), c.lobbyParty...)
@@ -497,12 +501,15 @@ func (c *riotClient) read(ctx context.Context) snapshot {
 	}
 	hints := map[string]partyHint{}
 	activeHints := map[string]partyHint{}
+	documentHints := map[string]partyHint{}
 	if live && len(players) > 0 {
-		activeHints = activeMatchHints(match, players)
+		documentHints = activeMatchHints(match, players)
+		activeHints = clonePartyHints(documentHints)
+		fillGroups(activeHints, activePresencePartyHints(players, livePartyIDs))
 		hints = c.completeLivePartyHints(ctx, sess, matchID, players, activeHints)
 	}
 	if live && matchID != "" {
-		c.saveLivePartyRoster(matchID, players, activeHints)
+		c.saveLivePartyRoster(matchID, players, documentHints)
 	}
 	if live {
 		markActiveParties(players, hints)
