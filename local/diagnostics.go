@@ -319,6 +319,56 @@ type diagnosticTransport struct {
 	capture *diagnosticCapture
 }
 
+func diagnosticEndpointName(client, path string) string {
+	if client == "riot_local" {
+		switch {
+		case path == "/chat/v1/session":
+			return "client_session"
+		case path == "/entitlements/v1/token":
+			return "client_entitlements"
+		case strings.HasPrefix(path, "/chat/") && strings.HasSuffix(path, "/presences"):
+			return "client_presence"
+		case strings.HasPrefix(path, "/chat/") && strings.HasSuffix(path, "/friends"):
+			return "client_friends"
+		case strings.HasPrefix(path, "/chat/") && strings.HasSuffix(path, "/participants"):
+			return "client_participants"
+		case strings.HasPrefix(path, "/pregame/v1/matches/"):
+			return "pregame_match"
+		case strings.HasPrefix(path, "/core-game/v1/matches/"):
+			return "core_match"
+		case strings.HasPrefix(path, "/pregame/v1/players/"):
+			return "pregame_player"
+		case strings.HasPrefix(path, "/core-game/v1/players/"):
+			return "core_player"
+		}
+	}
+	if client == "riot_api" {
+		switch {
+		case strings.HasPrefix(path, "/parties/v1/parties/"):
+			return "party_roster"
+		case strings.HasPrefix(path, "/pregame/v1/matches/"):
+			return "pregame_match"
+		case strings.HasPrefix(path, "/core-game/v1/matches/"):
+			return "core_match"
+		case strings.HasPrefix(path, "/match-details/v1/matches/"):
+			return "match_details"
+		case strings.HasPrefix(path, "/match-history/v1/history/"):
+			return "match_history"
+		case strings.HasPrefix(path, "/mmr/v1/players/"):
+			return "rank_player"
+		case strings.HasPrefix(path, "/name-service/v2/players"):
+			return "name_service"
+		case strings.HasPrefix(path, "/store/"):
+			return "store"
+		case strings.HasPrefix(path, "/personalization/"):
+			return "personalization"
+		case strings.HasPrefix(path, "/account-xp/"):
+			return "account_xp"
+		}
+	}
+	return client
+}
+
 func (t diagnosticTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	started := time.Now()
 	base := t.base
@@ -326,10 +376,11 @@ func (t diagnosticTransport) RoundTrip(req *http.Request) (*http.Response, error
 		base = http.DefaultTransport
 	}
 	response, err := base.RoundTrip(req)
-	name := t.name
-	if name == "" {
-		name = "upstream"
+	client := t.name
+	if client == "" {
+		client = "upstream"
 	}
+	name := diagnosticEndpointName(client, req.URL.Path)
 	capture := t.capture
 	if capture == nil {
 		capture = diagnosticLog

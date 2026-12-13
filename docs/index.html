@@ -173,7 +173,7 @@
     <section>
       <h2>Developer diagnostics</h2>
       <p>Click the Valvet logo 10 times within 5 seconds to reveal Developer settings. The optional JSONL diagnostic writer stops after 20 minutes or at an 8 MiB safety limit. Download the file from the panel; it is also stored under <code>%LOCALAPPDATA%\Valvet\diagnostics</code>.</p>
-      <p>The log contains request categories, timings, status codes, sanitized network error classes, UI tab timings, and JavaScript error types. It excludes URLs and query strings, headers and tokens, response bodies, player names and IDs, and match content. Review the file before sharing it. Locking Developer settings stops a running capture.</p>
+      <p>The log contains allowlisted endpoint categories, timings, status codes, sanitized network error classes, UI tab timings, and JavaScript error types. Categories can identify services such as party-roster or match data, but never include request paths or IDs. It excludes URLs and query strings, headers and tokens, response bodies, player names and IDs, and match content. Review the file before sharing it. Locking Developer settings stops a running capture.</p>
     </section>
   </main>
 </body>

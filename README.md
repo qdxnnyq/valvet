@@ -101,5 +101,5 @@ Bug reports and feedback go from Settings. [Twitter](https://x.com/qdxnnyq).
 
 Click the Valvet logo 10 times within 5 seconds to reveal Developer settings. Start the optional diagnostic writer there; it stops after 20 minutes or at an 8 MiB safety limit. The JSONL file is saved under `%LOCALAPPDATA%\Valvet\diagnostics` and can be downloaded from the same panel.
 
-The capture records local API and upstream request categories, elapsed time, HTTP status, sanitized network error classes, UI tab timings, and JavaScript error types. It does not record request URLs or query strings, headers or tokens, response bodies, player names or IDs, or match content. Review the file before sharing it. Locking Developer settings stops an active capture.
+The capture records local API and allowlisted upstream endpoint categories, elapsed time, HTTP status, sanitized network error classes, UI tab timings, and JavaScript error types. Endpoint labels can identify categories such as party-roster or match data, but never include request paths or IDs. It does not record request URLs or query strings, headers or tokens, response bodies, player names or IDs, or match content. Review the file before sharing it. Locking Developer settings stops an active capture.
 

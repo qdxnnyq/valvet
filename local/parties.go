@@ -261,18 +261,12 @@ func partyKey(m map[string]any) string {
 	if id := str(pick(m, "PartyID", "partyId", "PartyId", "CurrentPartyID", "currentPartyID")); looksUUID(id) {
 		return strings.ToLower(id)
 	}
-	for key, value := range m {
-		if !strings.Contains(strings.ToLower(key), "party") {
-			continue
-		}
-		if id := str(value); looksUUID(id) {
-			return strings.ToLower(id)
-		}
-		if child := asMap(value); child != nil {
-			if id := str(pick(child, "ID", "id", "PartyID", "partyId")); looksUUID(id) {
-				return strings.ToLower(id)
-			}
-		}
+	party := pick(m, "Party", "party", "CurrentParty", "currentParty")
+	if id := str(party); looksUUID(id) {
+		return strings.ToLower(id)
+	}
+	if id := str(pick(asMap(party), "ID", "id", "PartyID", "partyId")); looksUUID(id) {
+		return strings.ToLower(id)
 	}
 	return ""
 }

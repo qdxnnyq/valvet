@@ -51,6 +51,21 @@ func TestStacksStaySeparate(t *testing.T) {
 	}
 }
 
+func TestPartyKeyRequiresExplicitPartyIDField(t *testing.T) {
+	const id = "11111111-1111-1111-1111-111111111111"
+	if got := partyKey(map[string]any{"PartyID": id}); got != id {
+		t.Fatalf("explicit PartyID = %q, want %q", got, id)
+	}
+	if got := partyKey(map[string]any{"Party": map[string]any{"ID": id}}); got != id {
+		t.Fatalf("explicit Party.ID = %q, want %q", got, id)
+	}
+	for _, field := range []string{"PartyOwnerSessionID", "PartyOwnerMatchID", "partyOwnerSessionLoopState"} {
+		if got := partyKey(map[string]any{field: id}); got != "" {
+			t.Errorf("%s was incorrectly treated as a party ID: %q", field, got)
+		}
+	}
+}
+
 func TestActiveMatchHintsCoverBothSidesWithoutInference(t *testing.T) {
 	const (
 		ally1  = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"

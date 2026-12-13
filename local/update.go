@@ -15,8 +15,8 @@ import (
 
 // appVersion is only the update counter, so older builds can still see a newer one.
 // appLabel is the version people see. A small change adds 0.0.1. A big change bumps the minor or major.
-const appVersion = 224
-const appLabel = "1.10.0"
+const appVersion = 225
+const appLabel = "1.10.1"
 
 const updateMetaURL = "https://raw.githubusercontent.com/qdxnnyq/valvet/main/version.json"
 
