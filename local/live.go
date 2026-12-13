@@ -496,11 +496,13 @@ func (c *riotClient) read(ctx context.Context) snapshot {
 		}
 	}
 	hints := map[string]partyHint{}
+	activeHints := map[string]partyHint{}
 	if live && len(players) > 0 {
-		hints = activeMatchHints(match, players)
+		activeHints = activeMatchHints(match, players)
+		hints = c.completeLivePartyHints(ctx, sess, matchID, players, activeHints)
 	}
 	if live && matchID != "" {
-		c.saveLivePartyRoster(matchID, players, hints)
+		c.saveLivePartyRoster(matchID, players, activeHints)
 	}
 	if live {
 		markActiveParties(players, hints)

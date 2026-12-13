@@ -759,9 +759,25 @@ func (c *riotClient) currentPartyID(ctx context.Context, sess riotSession) strin
 		c.mu.Unlock()
 		return id
 	}
-	c.partyCache = partyLookupCache{at: time.Now(), puuid: puuid}
+	c.partyCache.at = time.Now()
+	c.partyCache.puuid = puuid
+	c.partyCache.id = ""
 	c.mu.Unlock()
 
+	id := c.fetchCurrentPartyID(ctx, sess, puuid)
+	c.mu.Lock()
+	if c.partyCache.puuid == puuid {
+		c.partyCache.id = id
+	}
+	c.mu.Unlock()
+	return id
+}
+
+func (c *riotClient) fetchCurrentPartyID(ctx context.Context, sess riotSession, puuid string) string {
+	if sess.region == "" || sess.shard == "" || !looksUUID(puuid) {
+		return ""
+	}
+	puuid = strings.ToLower(puuid)
 	url := "https://glz-" + sess.region + "-1." + sess.shard + ".a.pvp.net/parties/v1/players/" + puuid
 	status, payload, err := c.remoteCall(ctx, sess, "GET", url, nil)
 	if err != nil || status >= 400 {
@@ -771,11 +787,114 @@ func (c *riotClient) currentPartyID(ctx context.Context, sess riotSession) strin
 	if err := json.Unmarshal(payload, &body); err != nil {
 		return ""
 	}
-	id := partyKey(body)
+	return partyKey(body)
+}
+
+func (c *riotClient) completeLivePartyHints(ctx context.Context, sess riotSession, matchID string, players []player, hints map[string]partyHint) map[string]partyHint {
+	if matchID == "" || sess.region == "" || sess.shard == "" || sess.access == "" || sess.entitlement == "" {
+		return hints
+	}
+
+	now := time.Now()
 	c.mu.Lock()
-	c.partyCache.id = id
+	cache := c.partyCache.match
+	if !strings.EqualFold(cache.matchID, matchID) {
+		cache = livePartyLookupCache{matchID: matchID, lookups: map[string]livePartyLookup{}}
+	} else {
+		copied := make(map[string]livePartyLookup, len(cache.lookups))
+		for id, result := range cache.lookups {
+			copied[id] = result
+		}
+		cache.lookups = copied
+		if cache.lookups == nil {
+			cache.lookups = map[string]livePartyLookup{}
+		}
+	}
 	c.mu.Unlock()
-	return id
+
+	activeIDs := make(map[string]bool, len(players))
+	explicitIDs := make(map[string]bool, len(players))
+	for _, person := range players {
+		id := strings.ToLower(person.PUUID)
+		if !looksUUID(id) {
+			continue
+		}
+		activeIDs[id] = true
+		if person.PartyID != "" {
+			explicitIDs[id] = true
+		}
+	}
+	for id := range hints {
+		explicitIDs[strings.ToLower(id)] = true
+	}
+
+	ids := make([]string, 0, len(players))
+	for id := range activeIDs {
+		if explicitIDs[id] {
+			continue
+		}
+		cached, ok := cache.lookups[id]
+		if ok && ((cached.id != "" && now.Sub(cached.at) < 45*time.Second) ||
+			(cached.id == "" && now.Sub(cached.at) < 10*time.Second)) {
+			continue
+		}
+		ids = append(ids, id)
+	}
+	if len(ids) > 0 {
+		found := make(map[string]livePartyLookup, len(ids))
+		var foundMu sync.Mutex
+		var wg sync.WaitGroup
+		limit := make(chan struct{}, 5)
+		lookupCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		defer cancel()
+		for _, id := range ids {
+			wg.Add(1)
+			go func(id string) {
+				defer wg.Done()
+				select {
+				case limit <- struct{}{}:
+					defer func() { <-limit }()
+				case <-lookupCtx.Done():
+					foundMu.Lock()
+					found[id] = livePartyLookup{at: time.Now()}
+					foundMu.Unlock()
+					return
+				}
+				playerCtx, cancelPlayer := context.WithTimeout(lookupCtx, 2*time.Second)
+				partyID := c.fetchCurrentPartyID(playerCtx, sess, id)
+				cancelPlayer()
+				foundMu.Lock()
+				found[id] = livePartyLookup{id: partyID, at: time.Now()}
+				foundMu.Unlock()
+			}(id)
+		}
+		wg.Wait()
+
+		c.mu.Lock()
+		if !strings.EqualFold(c.partyCache.match.matchID, matchID) {
+			c.partyCache.match = livePartyLookupCache{matchID: matchID, lookups: map[string]livePartyLookup{}}
+		}
+		for id, result := range found {
+			c.partyCache.match.lookups[id] = result
+		}
+		cache = c.partyCache.match
+		c.mu.Unlock()
+	}
+
+	out := make(map[string]partyHint, len(hints)+len(activeIDs))
+	for id, hint := range hints {
+		if activeIDs[strings.ToLower(id)] {
+			out[id] = hint
+		}
+	}
+	lookedUp := make(map[string]partyHint, len(activeIDs))
+	for id := range activeIDs {
+		if result := cache.lookups[id]; result.id != "" {
+			lookedUp[id] = partyHint{id: result.id}
+		}
+	}
+	fillGroups(out, lookedUp)
+	return out
 }
 
 func leagueMode(priv map[string]any, product string) string {

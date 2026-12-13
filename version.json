@@ -1,7 +1,7 @@
 {
-  "version": 229,
-  "label": "1.10.5",
-  "name": "1.10.5",
-  "notes": "Extracts party IDs from the active match's TeamMatchToken so live team party labels can use explicit current-match evidence, while improving current lobby membership when Riot presence omits the party ID.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v229/Valvet.exe"
+  "version": 230,
+  "label": "1.10.6",
+  "name": "1.10.6",
+  "notes": "Shows live party groups from the current match and authenticated current-party responses for match participants, with match-scoped caching. Match history continues to use its existing saved party evidence.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v230/Valvet.exe"
 }
