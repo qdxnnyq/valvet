@@ -48,6 +48,7 @@ type riotClient struct {
 	rankBusy     bool
 	rankWait     []player
 	knownNames   map[string][2]string
+	nameLookupAt time.Time
 	session      riotSession
 	skins        map[string]agentInfo
 	skinsAt      time.Time
@@ -719,6 +720,36 @@ func (c *riotClient) applyKnownNames(players []player) {
 	book := c.knownNames
 	c.mu.Unlock()
 	applyNames(players, book)
+}
+
+func (c *riotClient) resolveMissingNames(ctx context.Context, sess riotSession, players []player) {
+	c.applyKnownNames(players)
+	if sess.shard == "" || sess.access == "" || sess.entitlement == "" {
+		return
+	}
+	ids := make([]string, 0, len(players))
+	for _, p := range players {
+		if blankName(p.Name) && looksUUID(p.PUUID) {
+			ids = append(ids, p.PUUID)
+		}
+	}
+	if len(ids) == 0 {
+		return
+	}
+	now := time.Now()
+	c.mu.Lock()
+	if !c.nameLookupAt.IsZero() && now.Sub(c.nameLookupAt) < 10*time.Second {
+		c.mu.Unlock()
+		return
+	}
+	c.nameLookupAt = now
+	c.mu.Unlock()
+
+	nameCtx, cancel := context.WithTimeout(ctx, 1500*time.Millisecond)
+	book := c.names(nameCtx, sess, ids)
+	cancel()
+	applyNames(players, book)
+	c.rememberNames(book)
 }
 
 func (c *riotClient) resolveHidden(ctx context.Context, sess riotSession, players []player) {

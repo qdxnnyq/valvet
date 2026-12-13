@@ -70,11 +70,11 @@ func TestLiveRanksPaintForTheWholeLobby(t *testing.T) {
 
 func TestOfflinePresenceIsKeptAsOfflineFriend(t *testing.T) {
 	offline := map[string]any{
-		"puuid":      "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
-		"game_name":  "OfflineFriend",
-		"game_tag":   "TAG",
-		"state":      "offline",
-		"product":    "valorant",
+		"puuid":     "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+		"game_name": "OfflineFriend",
+		"game_tag":  "TAG",
+		"state":     "offline",
+		"product":   "valorant",
 	}
 	online := map[string]any{
 		"puuid":   "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
@@ -115,6 +115,48 @@ func TestTypedSessionPayloads(t *testing.T) {
 	}
 	if got := sessionFrom(ent); got.puuid != "player-id" || got.access != "access" || got.entitlement != "entitlement" {
 		t.Fatalf("entitlements decoded incorrectly: %+v", got)
+	}
+}
+
+func TestResolveMissingLiveNamesUsesNameServiceAndCachesResults(t *testing.T) {
+	const missingID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+	requests := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests++
+		if r.Method != http.MethodPut || r.URL.Path != "/name-service/v2/players" {
+			t.Errorf("unexpected name lookup request: %s %s", r.Method, r.URL.Path)
+		}
+		var ids []string
+		if err := json.NewDecoder(r.Body).Decode(&ids); err != nil {
+			t.Errorf("decode requested player ids: %v", err)
+		}
+		if len(ids) != 1 || ids[0] != missingID {
+			t.Errorf("name lookup IDs = %v, want only missing player %s", ids, missingID)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`[{"Subject":"` + missingID + `","GameName":"ResolvedName","TagLine":"TEST"}]`))
+	}))
+	defer srv.Close()
+
+	client := &riotClient{remote: srv.Client()}
+	client.remote.Transport = rewriteHost{base: client.remote.Transport, host: srv.Listener.Addr().String()}
+	session := riotSession{shard: "eu", access: "access", entitlement: "entitlement", version: "1"}
+	players := []player{
+		{PUUID: missingID, Name: "Player"},
+		{PUUID: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb", Name: "AlreadyNamed"},
+	}
+
+	client.resolveMissingNames(t.Context(), session, players)
+	client.resolveMissingNames(t.Context(), session, players)
+
+	if players[0].Name != "ResolvedName" || players[0].Tag != "TEST" {
+		t.Fatalf("missing live name was not resolved: %+v", players[0])
+	}
+	if players[1].Name != "AlreadyNamed" {
+		t.Fatalf("existing name changed: %+v", players[1])
+	}
+	if requests != 1 {
+		t.Fatalf("name service called %d times, want one cached lookup", requests)
 	}
 }
 
