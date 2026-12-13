@@ -117,11 +117,18 @@ type riotClient struct {
 	lobbyFriends []friend
 	lobbyAt      time.Time
 	lobbyOK      bool
+	partyCache   partyLookupCache
 	recordsAt    time.Time
 	recordsView  recordView
 	recordsPings []string
 	recordsAct   *actBrief
 	recordsReady bool
+}
+
+type partyLookupCache struct {
+	at    time.Time
+	puuid string
+	id    string
 }
 
 func newRiotClient() *riotClient {
@@ -613,8 +620,8 @@ func (c *riotClient) selfPresence(ctx context.Context, port, auth, puuid string)
 	}
 	for _, item := range asArr(pick(body, "presences")) {
 		row := asMap(item)
-		if strings.EqualFold(str(pick(row, "puuid")), puuid) {
-			return decodePrivate(str(pick(row, "private")))
+		if strings.EqualFold(str(pick(row, "puuid", "Puuid", "PUUID", "subject", "Subject")), puuid) {
+			return presenceBlob(row)
 		}
 	}
 	return nil

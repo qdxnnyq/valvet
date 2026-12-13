@@ -70,6 +70,9 @@ func TestDiagnosticRouteNameOmitsDynamicPath(t *testing.T) {
 
 func TestDiagnosticEndpointNameIsSpecificButRedactsDynamicIDs(t *testing.T) {
 	const secret = "private-party-id-123"
+	if got := diagnosticEndpointName("riot_api", "/parties/v1/players/"+secret); got != "party_player" {
+		t.Fatalf("party player endpoint name = %q, want party_player", got)
+	}
 	if got := diagnosticEndpointName("riot_api", "/parties/v1/parties/"+secret); got != "party_roster" {
 		t.Fatalf("party endpoint name = %q, want party_roster", got)
 	}
