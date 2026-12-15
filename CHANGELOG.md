@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.10.9
 
 Updates are verified against a SHA-256 checksum in `version.json` before the installed binary is replaced; releases without a matching checksum are refused. Tag pushes now build, verify, and publish the GitHub Release automatically, with the checksum written back to `version.json`.
 

@@ -34,11 +34,12 @@ func TestBuildVersionMatchesPublishedMetadata(t *testing.T) {
 	if published.URL != wantURL {
 		t.Errorf("version.json URL = %q, want %q", published.URL, wantURL)
 	}
-	if !validSHA256(published.SHA256) {
-		t.Errorf("version.json sha256 = %q, want 64 hex characters", published.SHA256)
-	}
-	if normalizeSHA256(published.SHA256) != published.SHA256 {
-		t.Errorf("version.json sha256 = %q, want lowercase hex", published.SHA256)
+	// An empty sha256 is allowed only while a release is being built: the
+	// release workflow fills it in after the asset is published, and the app
+	// never offers an update until it is present. Any non-empty value must be
+	// a lowercase 64-character hex digest.
+	if published.SHA256 != "" && (!validSHA256(published.SHA256) || normalizeSHA256(published.SHA256) != published.SHA256) {
+		t.Errorf("version.json sha256 = %q, want empty or lowercase 64 hex characters", published.SHA256)
 	}
 }
 
