@@ -119,6 +119,11 @@ type riotClient struct {
 	lobbyAt      time.Time
 	lobbyOK      bool
 	partyCache   partyLookupCache
+	partySeen    map[string]partyHint
+	stackLockID  string
+	stackLock    map[string]partyHint
+	stackRows    []recentMatch
+	stackRowsAt  time.Time
 	recordsAt    time.Time
 	recordsView  recordView
 	recordsPings []string
@@ -823,6 +828,54 @@ func (c *riotClient) names(ctx context.Context, sess riotSession, ids []string) 
 
 var vtlName = regexp.MustCompile(`(?i)([^\s<>"#|]{2,24})#([A-Za-z0-9]{2,6})`)
 
+func (c *riotClient) stampLivePresence(ctx context.Context, port, auth string, players []player) map[string]partyHint {
+	hints := map[string]partyHint{}
+	c.mu.Lock()
+	icons := c.rankIcons
+	c.mu.Unlock()
+	byID := map[string]int{}
+	for i := range players {
+		if id := strings.ToLower(players[i].PUUID); id != "" {
+			byID[id] = i
+		}
+	}
+	grouped := map[string][]map[string]any{}
+	presences, _ := c.gatherPresences(ctx, port, auth)
+	for _, p := range presences {
+		id := strings.ToLower(str(pick(p, "puuid", "Puuid", "PUUID", "subject", "Subject")))
+		if !looksUUID(id) {
+			continue
+		}
+		grouped[id] = append(grouped[id], p)
+	}
+	for id, list := range grouped {
+		idx, ok := byID[id]
+		if !ok {
+			continue
+		}
+		for _, row := range list {
+			priv := presenceBlob(row)
+			if priv == nil {
+				continue
+			}
+			if players[idx].Level == 0 {
+				if level := num(presencePick(priv, "accountLevel", "AccountLevel")); level > 0 {
+					players[idx].Level = level
+				}
+			}
+			if tier := num(presencePick(priv, "competitiveTier", "CompetitiveTier")); tier >= 3 && players[idx].Tier < 3 {
+				applyPresenceTier(&players[idx], tier, icons)
+				c.rememberRank(id, tier, 0, 0)
+			}
+			party, size := findParty(priv)
+			if party != "" {
+				hints[id] = partyHint{id: strings.ToLower(party), size: size}
+			}
+		}
+	}
+	return hints
+}
+
 func (c *riotClient) stampLiveRanks(ctx context.Context, port, auth string, players []player) {
 	c.mu.Lock()
 	icons := c.rankIcons
@@ -876,6 +929,133 @@ func (c *riotClient) flushRanks() {
 	c.saveRanks()
 }
 
+func (c *riotClient) rememberParties(hints map[string]partyHint) {
+	if len(hints) == 0 {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.partySeen == nil {
+		c.partySeen = map[string]partyHint{}
+	}
+	for id, hint := range hints {
+		if hint.id != "" {
+			c.partySeen[strings.ToLower(id)] = hint
+		}
+	}
+}
+
+func (c *riotClient) cachedParties(players []player) map[string]partyHint {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	out := map[string]partyHint{}
+	for _, p := range players {
+		id := strings.ToLower(p.PUUID)
+		if hint, ok := c.partySeen[id]; ok && hint.id != "" {
+			out[id] = hint
+		}
+	}
+	return out
+}
+
+func (c *riotClient) lockedStacks(matchID string) map[string]partyHint {
+	matchID = strings.ToLower(strings.TrimSpace(matchID))
+	if matchID == "" {
+		return nil
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.stackLockID != matchID || len(c.stackLock) == 0 {
+		return nil
+	}
+	out := map[string]partyHint{}
+	for id, hint := range c.stackLock {
+		out[id] = hint
+	}
+	return out
+}
+
+func (c *riotClient) saveLocked(matchID string, hints map[string]partyHint) {
+	matchID = strings.ToLower(strings.TrimSpace(matchID))
+	if matchID == "" || len(groupsOf(hints)) == 0 {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	out := map[string]partyHint{}
+	for id, hint := range hints {
+		if hint.id != "" {
+			out[strings.ToLower(id)] = hint
+		}
+	}
+	c.stackLockID = matchID
+	c.stackLock = out
+}
+
+func stacksFromArchive(rows []recentMatch, players []player) map[string]partyHint {
+	live := map[string]string{}
+	for _, p := range players {
+		id := strings.ToLower(p.PUUID)
+		if looksUUID(id) {
+			live[id] = p.Team
+		}
+	}
+	for _, row := range rows {
+		groups := map[string][]string{}
+		for _, p := range row.Players {
+			id := strings.ToLower(p.PUUID)
+			if !looksUUID(id) || p.Party == "" || p.Party == "?" || live[id] == "" {
+				continue
+			}
+			groups[p.Party] = append(groups[p.Party], id)
+		}
+		out := map[string]partyHint{}
+		for label, ids := range groups {
+			if len(ids) < 2 || len(ids) > 5 {
+				continue
+			}
+			team := ""
+			ok := true
+			seen := map[string]bool{}
+			for _, id := range ids {
+				if seen[id] || live[id] == "" || (team != "" && live[id] != team) {
+					ok = false
+					break
+				}
+				seen[id] = true
+				team = live[id]
+			}
+			if !ok {
+				continue
+			}
+			for id := range seen {
+				out[id] = partyHint{id: "arch-" + strings.ToLower(label), size: len(seen)}
+			}
+		}
+		if len(out) > 0 {
+			return out
+		}
+	}
+	return map[string]partyHint{}
+}
+
+func (c *riotClient) archiveStacks(players []player) map[string]partyHint {
+	c.mu.Lock()
+	if c.stackRows == nil || time.Since(c.stackRowsAt) > 90*time.Second {
+		c.mu.Unlock()
+		rows := loadMatchArchive()
+		if rows == nil {
+			rows = []recentMatch{}
+		}
+		c.mu.Lock()
+		c.stackRows = rows
+		c.stackRowsAt = time.Now()
+	}
+	rows := c.stackRows
+	c.mu.Unlock()
+	return stacksFromArchive(rows, players)
+}
+
 type savedPartyPlayer struct {
 	PUUID string `json:"puuid"`
 	Party string `json:"party,omitempty"`
@@ -922,6 +1102,25 @@ func (c *riotClient) saveLivePartyRoster(matchID string, players []player, hints
 		}
 	}
 	writeCache("roster", savedPartyRoster{Match: matchID, Players: rows})
+}
+
+func (c *riotClient) restoreSavedParties(matchID string) map[string]partyHint {
+	matchID = strings.ToLower(strings.TrimSpace(matchID))
+	if matchID == "" {
+		return nil
+	}
+	var saved savedPartyRoster
+	if _, ok := readCache("roster", &saved); !ok || !strings.EqualFold(saved.Match, matchID) {
+		return nil
+	}
+	hints := map[string]partyHint{}
+	for _, row := range saved.Players {
+		id := strings.ToLower(row.PUUID)
+		if looksUUID(id) && row.Party != "" {
+			hints[id] = partyHint{id: strings.ToLower(row.Party)}
+		}
+	}
+	return hints
 }
 
 // Saved evidence is applied only to the exact historical match; live badges never read this cache.

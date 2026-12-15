@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -789,7 +790,247 @@ func (c *riotClient) fetchCurrentPartyID(ctx context.Context, sess riotSession, 
 	if err := json.Unmarshal(payload, &body); err != nil {
 		return ""
 	}
-	return partyKey(body)
+	if id := partyKey(body); validPartyID(id) {
+		return strings.ToLower(id)
+	}
+	if id, _ := findParty(body); validPartyID(id) {
+		return strings.ToLower(id)
+	}
+	return ""
+}
+
+func (c *riotClient) completeLivePartyHintsWithLocal(ctx context.Context, sess riotSession, matchID string, players []player, hints map[string]partyHint, port, auth string, presenceHints map[string]partyHint) map[string]partyHint {
+	out := c.completeLivePartyHints(ctx, sess, matchID, players, hints)
+	if len(out) == 0 {
+		out = map[string]partyHint{}
+	}
+	// Restore same-match evidence first so a transient Riot miss does not erase
+	// parties already proven for this exact match in a previous poll.
+	fillGroups(out, c.restoreSavedParties(matchID))
+	fillGroups(out, c.lockedStacks(matchID))
+	fillGroups(out, c.cachedParties(players))
+	fillGroups(out, c.archiveStacks(players))
+
+	roster := map[string]bool{}
+	for _, person := range players {
+		id := strings.ToLower(person.PUUID)
+		if looksUUID(id) {
+			roster[id] = true
+		}
+	}
+	if len(roster) == 0 {
+		out = groupsOf(out)
+		c.rememberParties(out)
+		return out
+	}
+
+	// Local presence hints are cheap and cover friends/unknowns announced by
+	// the Riot Client, including nested partyPresenceData shapes.
+	if len(presenceHints) > 0 {
+		fillGroups(out, presenceHints)
+	}
+
+	// Try the local Riot Client parties endpoint for anyone still missing.
+	// This mirrors the old working path and often succeeds when remote GLZ
+	// lookups are unavailable for non-friends.
+	if port != "" && auth != "" {
+		localCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+		local := map[string]partyHint{}
+		for id := range roster {
+			if out[id].id != "" {
+				continue
+			}
+			if partyID := c.localPartyID(localCtx, port, auth, id); validPartyID(partyID) {
+				local[id] = partyHint{id: strings.ToLower(partyID)}
+			}
+		}
+		cancel()
+		if len(local) > 0 {
+			fillGroups(out, local)
+		}
+	}
+
+	// Your own stack: prefer chat party participants, then the parties
+	// service roster for your current party when we can resolve it locally or
+	// remotely. This is the reliable path for "who am I queued with?".
+	me := ""
+	for _, person := range players {
+		if person.You {
+			me = strings.ToLower(person.PUUID)
+			break
+		}
+	}
+	mine := ""
+	if me != "" {
+		if hint, ok := out[me]; ok {
+			mine = hint.id
+		}
+		if mine == "" {
+			if id := c.localPartyID(ctx, port, auth, me); validPartyID(id) {
+				mine = strings.ToLower(id)
+			}
+		}
+		if mine == "" {
+			mine = strings.ToLower(c.currentPartyID(ctx, sess))
+		}
+	}
+	members := []string{}
+	if me != "" && port != "" && auth != "" {
+		chatCtx, cancel := context.WithTimeout(ctx, 400*time.Millisecond)
+		members = c.myPartyMembers(chatCtx, port, auth, me)
+		cancel()
+	}
+	if mine != "" && validPartyID(mine) {
+		if extra := c.fetchPartyMembers(sess, port, auth, mine); len(extra) >= 2 {
+			members = extra
+		}
+	}
+	if mine == "" && len(members) >= 2 {
+		mine = "mine"
+	}
+	if mine != "" && len(members) >= 2 {
+		forceParty(out, mine, members, roster)
+	}
+
+	// Pin enemy/ally parties whose roster can be fetched. This reconstructs
+	// groups even when only one member's party ID was visible.
+	partyIDs := map[string]bool{}
+	for _, hint := range out {
+		if validPartyID(hint.id) && !strings.EqualFold(hint.id, mine) {
+			partyIDs[strings.ToLower(hint.id)] = true
+		}
+	}
+	jobs := make([]string, 0, len(partyIDs))
+	for id := range partyIDs {
+		jobs = append(jobs, id)
+		if len(jobs) >= 6 {
+			break
+		}
+	}
+	if len(jobs) > 0 {
+		type jobResult struct {
+			partyID string
+			members []string
+		}
+		results := make([]jobResult, len(jobs))
+		var wg sync.WaitGroup
+		for i, partyID := range jobs {
+			wg.Add(1)
+			go func(i int, partyID string) {
+				defer wg.Done()
+				results[i] = jobResult{partyID: partyID, members: c.fetchPartyMembers(sess, port, auth, partyID)}
+			}(i, partyID)
+		}
+		wg.Wait()
+		for _, job := range results {
+			if len(job.members) >= 2 {
+				pinMembers(out, job.partyID, job.members, roster)
+			}
+		}
+	}
+
+	out = groupsOf(out)
+	c.rememberParties(out)
+	if matchID != "" && len(out) > 0 {
+		c.saveLocked(matchID, out)
+	}
+	return out
+}
+
+func (c *riotClient) localPartyID(ctx context.Context, port, auth, puuid string) string {
+	if port == "" || auth == "" || !looksUUID(puuid) {
+		return ""
+	}
+	client := c.local
+	if client == nil {
+		client = &http.Client{Timeout: 2 * time.Second, Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}}
+	}
+	callCtx, cancel := context.WithTimeout(ctx, 400*time.Millisecond)
+	defer cancel()
+	status, payload, err := c.do(callCtx, client, "GET", "https://127.0.0.1:"+port+"/parties/v1/players/"+strings.ToLower(puuid), auth, "", nil)
+	if err != nil || status >= 400 || len(payload) == 0 {
+		return ""
+	}
+	var body map[string]any
+	if json.Unmarshal(payload, &body) != nil {
+		return ""
+	}
+	if id := partyKey(body); validPartyID(id) {
+		return strings.ToLower(id)
+	}
+	if id, _ := findParty(body); validPartyID(id) {
+		return strings.ToLower(id)
+	}
+	return ""
+}
+
+func (c *riotClient) fetchPartyMembers(sess riotSession, port, auth, partyID string) []string {
+	partyID = strings.ToLower(partyID)
+	if !validPartyID(partyID) {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
+	defer cancel()
+	if port != "" && auth != "" {
+		if body, err := c.localJSON(ctx, "GET", "https://127.0.0.1:"+port+"/parties/v1/parties/"+partyID, auth, nil); err == nil {
+			if ids := partyMemberIDs(body); len(ids) >= 2 && len(ids) <= 5 {
+				return ids
+			}
+		}
+	}
+	if sess.region == "" || sess.shard == "" {
+		return nil
+	}
+	status, payload, err := c.remoteCall(ctx, sess, "GET", "https://glz-"+sess.region+"-1."+sess.shard+".a.pvp.net/parties/v1/parties/"+partyID, nil)
+	if err != nil || status >= 400 || len(payload) == 0 {
+		return nil
+	}
+	var body map[string]any
+	if json.Unmarshal(payload, &body) != nil {
+		return nil
+	}
+	ids := partyMemberIDs(body)
+	if len(ids) < 2 || len(ids) > 5 {
+		return nil
+	}
+	return ids
+}
+
+func (c *riotClient) myPartyMembers(ctx context.Context, port, auth, me string) []string {
+	me = strings.ToLower(me)
+	if !looksUUID(me) || port == "" || auth == "" {
+		return nil
+	}
+	groups := map[string][]string{}
+	seen := map[string]bool{}
+	for _, part := range c.chatParts(ctx, port, auth) {
+		id := strings.ToLower(part.id)
+		cid := strings.ToLower(part.cid)
+		if !looksUUID(id) || cid == "" || seen[id+"|"+cid] {
+			continue
+		}
+		if strings.Contains(cid, "coregame") || strings.Contains(cid, "conference") {
+			continue
+		}
+		if !strings.Contains(cid, "party") && !strings.Contains(cid, "parties") {
+			continue
+		}
+		seen[id+"|"+cid] = true
+		groups[cid] = append(groups[cid], id)
+	}
+	for _, ids := range groups {
+		hasMe := false
+		for _, id := range ids {
+			if id == me {
+				hasMe = true
+				break
+			}
+		}
+		if hasMe && len(ids) >= 2 && len(ids) <= 5 {
+			return ids
+		}
+	}
+	return nil
 }
 
 func (c *riotClient) completeLivePartyHints(ctx context.Context, sess riotSession, matchID string, players []player, hints map[string]partyHint) map[string]partyHint {
@@ -1056,8 +1297,17 @@ func partyKeyFromPresences(preferred map[string]any, rows []map[string]any) stri
 }
 
 func presencePartyKey(row map[string]any) string {
+	if row == nil {
+		return ""
+	}
+	if id, _ := findParty(row); validPartyID(id) {
+		return strings.ToLower(id)
+	}
 	if id := partyKey(presenceBlob(row)); id != "" {
 		return id
+	}
+	if id, _ := findParty(presenceBlob(row)); validPartyID(id) {
+		return strings.ToLower(id)
 	}
 	return partyKey(row)
 }
