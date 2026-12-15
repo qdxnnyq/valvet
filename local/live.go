@@ -186,6 +186,66 @@ func (c *riotClient) read(ctx context.Context) snapshot {
 		sess.access = got.access
 		sess.entitlement = got.entitlement
 	}
+	// Resolve identity, credentials, region, and shard first. The lobby
+	// path calls the GLZ parties service, so it must never receive the
+	// freshly constructed (regionless) session from this poll.
+	c.mu.Lock()
+	liveOnly := c.liveOnly
+	skipStore := c.skipStore
+	skipBook := c.skipBook
+	prevPhase := c.snap.Phase
+	prevRegion, prevShard, prevVer := c.session.region, c.session.shard, c.session.version
+	logAt := c.logAt
+	c.mu.Unlock()
+	hot := prevPhase == "In game" || prevPhase == "Loading lobby" || prevPhase == "Agent select" || prevPhase == "In queue"
+	region, shard := "", ""
+	if (hot || time.Since(logAt) < 3*time.Minute) && prevRegion != "" && prevShard != "" {
+		region, shard = prevRegion, prevShard
+		if prevVer != "" {
+			sess.version = prevVer
+		} else {
+			sess.version = c.version
+		}
+	} else {
+		if !hot {
+			c.ensureVersion(ctx)
+		}
+		logText := readTail(filepath.Join(os.Getenv("LOCALAPPDATA"), "VALORANT", "Saved", "Logs", "ShooterGame.log"), 180_000)
+		region, shard = parseRegion(logText)
+		if region == "" {
+			if locale, err := c.localJSON(ctx, "GET", "https://127.0.0.1:"+port+"/riotclient/region-locale", auth, nil); err == nil {
+				region, shard = normalizeRegion(str(pick(locale, "region")))
+			}
+		}
+		if ver := parseClientVersion(logText); strings.Contains(ver, "shipping") {
+			sess.version = ver
+		} else if sess.version == "" {
+			sess.version = c.version
+		}
+		c.mu.Lock()
+		c.logAt = time.Now()
+		c.mu.Unlock()
+	}
+	if entErr == nil && sess.access != "" && sess.entitlement != "" && region != "" && shard != "" {
+		sess.region, sess.shard = region, shard
+		c.mu.Lock()
+		c.session = sess
+		c.mu.Unlock()
+	} else if sess.puuid != "" {
+		// Keep the display identity available for the client-only path, but
+		// do not overwrite a previously seeded session with an incomplete one.
+		c.mu.Lock()
+		hadSession := c.session.puuid != "" || c.session.region != ""
+		c.mu.Unlock()
+		if !hadSession {
+			if region != "" && shard != "" {
+				sess.region, sess.shard = region, shard
+			}
+			c.mu.Lock()
+			c.session = sess
+			c.mu.Unlock()
+		}
+	}
 	party, friends := []friend{}, []friend{}
 	livePartyIDs := map[string]string{}
 	var presenceAt time.Time
@@ -249,43 +309,6 @@ func (c *riotClient) read(ctx context.Context) snapshot {
 	}
 	if entErr != nil || sess.puuid == "" || sess.access == "" || sess.entitlement == "" {
 		return clientOnly()
-	}
-	c.mu.Lock()
-	liveOnly := c.liveOnly
-	skipStore := c.skipStore
-	skipBook := c.skipBook
-	prevPhase := c.snap.Phase
-	prevRegion, prevShard, prevVer := c.session.region, c.session.shard, c.session.version
-	logAt := c.logAt
-	c.mu.Unlock()
-	hot := prevPhase == "In game" || prevPhase == "Loading lobby" || prevPhase == "Agent select" || prevPhase == "In queue"
-	region, shard := "", ""
-	if (hot || time.Since(logAt) < 3*time.Minute) && prevRegion != "" && prevShard != "" {
-		region, shard = prevRegion, prevShard
-		if prevVer != "" {
-			sess.version = prevVer
-		} else {
-			sess.version = c.version
-		}
-	} else {
-		if !hot {
-			c.ensureVersion(ctx)
-		}
-		logText := readTail(filepath.Join(os.Getenv("LOCALAPPDATA"), "VALORANT", "Saved", "Logs", "ShooterGame.log"), 180_000)
-		region, shard = parseRegion(logText)
-		if region == "" {
-			if locale, err := c.localJSON(ctx, "GET", "https://127.0.0.1:"+port+"/riotclient/region-locale", auth, nil); err == nil {
-				region, shard = normalizeRegion(str(pick(locale, "region")))
-			}
-		}
-		if ver := parseClientVersion(logText); strings.Contains(ver, "shipping") {
-			sess.version = ver
-		} else if sess.version == "" {
-			sess.version = c.version
-		}
-		c.mu.Lock()
-		c.logAt = time.Now()
-		c.mu.Unlock()
 	}
 	if region == "" || shard == "" {
 		return clientOnly()
@@ -427,9 +450,10 @@ func (c *riotClient) read(ctx context.Context) snapshot {
 			c.kickRanks(sess, players)
 		}
 	}
+	presenceHints := map[string]partyHint{}
 	if live && len(players) > 0 {
 		pctx, cancelPresence := context.WithTimeout(ctx, 200*time.Millisecond)
-		c.stampLiveRanks(pctx, port, auth, players)
+		presenceHints = c.stampLivePresence(pctx, port, auth, players)
 		cancelPresence()
 		for i := range players {
 			if players[i].Tier >= 3 {
@@ -506,10 +530,10 @@ func (c *riotClient) read(ctx context.Context) snapshot {
 		documentHints = activeMatchHints(match, players)
 		activeHints = clonePartyHints(documentHints)
 		fillGroups(activeHints, activePresencePartyHints(players, livePartyIDs))
-		hints = c.completeLivePartyHints(ctx, sess, matchID, players, activeHints)
+		hints = c.completeLivePartyHintsWithLocal(ctx, sess, matchID, players, activeHints, port, auth, presenceHints)
 	}
 	if live && matchID != "" {
-		c.saveLivePartyRoster(matchID, players, documentHints)
+		c.saveLivePartyRoster(matchID, players, hints)
 	}
 	if live {
 		markActiveParties(players, hints)

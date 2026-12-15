@@ -545,3 +545,51 @@ func (r rewriteHost) RoundTrip(req *http.Request) (*http.Response, error) {
 	}
 	return base.RoundTrip(req)
 }
+
+func TestNestedPresencePartyAndLocalLookup(t *testing.T) {
+	const (
+		me     = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+		ally   = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+		enemy1 = "cccccccc-cccc-cccc-cccc-cccccccccccc"
+		enemy2 = "dddddddd-dddd-dddd-dddd-dddddddddddd"
+		solo   = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee"
+		party  = "11111111-1111-1111-1111-111111111111"
+		eparty = "22222222-2222-2222-2222-222222222222"
+	)
+	rows := map[string][]map[string]any{
+		me:   {{"puuid": me, "product": "valorant", "state": "chat", "private": `{"sessionLoopState":"PREGAME","partyPresenceData":{"partyId":"` + party + `"}}`}},
+		ally: {{"puuid": ally, "product": "valorant", "state": "chat", "privateJwt": `{"sessionLoopState":"PREGAME","data":{"partyId":"` + party + `"}}`}},
+	}
+	if got := livePresencePartyIDs(rows); got[me] != party || got[ally] != party {
+		t.Fatalf("nested presence party IDs = %+v", got)
+	}
+	local := &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		body := `{"CurrentPartyID":"` + eparty + `"}`
+		if strings.HasSuffix(req.URL.Path, enemy2) {
+			body = `{"currentPartyID":"` + eparty + `"}`
+		}
+		if strings.HasSuffix(req.URL.Path, solo) {
+			body = `{"currentPartyID":"33333333-3333-3333-3333-333333333333"}`
+		}
+		if strings.Contains(req.URL.Path, "/parties/") && !strings.Contains(req.URL.Path, "/players/") {
+			body = `{"partyId":"` + eparty + `","Members":[{"Subject":"` + enemy1 + `"},{"Subject":"` + enemy2 + `"}]}`
+		}
+		return &http.Response{StatusCode: http.StatusOK, Header: make(http.Header), Body: io.NopCloser(strings.NewReader(body)), Request: req}, nil
+	})}
+	c := &riotClient{local: local, remote: local}
+	players := []player{{PUUID: me, Team: "Blue", You: true}, {PUUID: ally, Team: "Blue"}, {PUUID: enemy1, Team: "Red"}, {PUUID: enemy2, Team: "Red"}, {PUUID: solo, Team: "Red"}}
+	hints := c.completeLivePartyHintsWithLocal(context.Background(), riotSession{region: "na"}, "m1", players, map[string]partyHint{}, "9", "Basic x", map[string]partyHint{me: {id: party}, ally: {id: party}})
+	markActiveParties(players, hints)
+	if players[0].Party == "?" || players[0].Party != players[1].Party {
+		t.Fatalf("ally stack not labelled: %+v", players[:2])
+	}
+	if players[2].Party == "?" || players[2].Party != players[3].Party || players[2].Party == players[0].Party {
+		t.Fatalf("enemy stack not labelled: %+v", players[2:4])
+	}
+	if players[4].Party != "?" {
+		t.Fatalf("solo should stay unknown: %+v", players[4])
+	}
+	if got := c.fetchPartyMembers(riotSession{}, "9", "Basic x", eparty); len(got) != 2 {
+		t.Fatalf("local party members = %+v", got)
+	}
+}
