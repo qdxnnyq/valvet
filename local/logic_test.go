@@ -600,6 +600,80 @@ func TestSideChangesPerRound(t *testing.T) {
 	}
 }
 
+func TestSwiftplayRoundWinsFollowWinnerTeamNotFinalSide(t *testing.T) {
+	me := "11111111-1111-1111-1111-111111111111"
+	other := "22222222-2222-2222-2222-222222222222"
+	run := func(winner string, mineScore, theirScore int) []roundBeat {
+		items := []any{}
+		for i := 0; i < 5; i++ {
+			items = append(items, map[string]any{"roundNum": float64(i), "winningTeam": winner, "roundResult": "Elimination"})
+		}
+		won := mineScore > theirScore
+		detail := map[string]any{
+			"matchInfo": map[string]any{"queueID": "swiftplay", "matchId": "M-swift"},
+			"players": []any{
+				map[string]any{"subject": me, "teamId": "Red"},
+				map[string]any{"subject": other, "teamId": "Blue"},
+			},
+			"teams": []any{
+				map[string]any{"teamId": "Blue", "roundsWon": float64(theirScore), "won": !won},
+				map[string]any{"teamId": "Red", "roundsWon": float64(mineScore), "won": won},
+			},
+			"roundResults": items,
+		}
+		row := finalizeRecent(detail, me, nil)
+		if row == nil || row.Won == nil || *row.Won != won {
+			t.Fatalf("row for %d-%d = %+v", mineScore, theirScore, row)
+		}
+		return row.Rounds
+	}
+	for _, beat := range run("Blue", 0, 5) {
+		if beat.You {
+			t.Fatalf("0-5 swiftplay loss marked round %d as won: %+v", beat.N, beat)
+		}
+	}
+	if got := run("Blue", 0, 5); len(got) != 5 {
+		t.Fatalf("0-5 swiftplay loss has %d rounds, want 5", len(got))
+	}
+	for _, beat := range run("Red", 5, 0) {
+		if !beat.You {
+			t.Fatalf("5-0 swiftplay win marked round %d as lost: %+v", beat.N, beat)
+		}
+	}
+	// Competitive: Red (the player) attacks the first half and wins rounds 0-11,
+	// then defends after the swap at round 12 and loses that round.
+	half := []any{}
+	for i := 0; i < 13; i++ {
+		winner := "Red"
+		if i >= 12 {
+			winner = "Blue"
+		}
+		half = append(half, map[string]any{"roundNum": float64(i), "winningTeam": winner})
+	}
+	detail := map[string]any{
+		"matchInfo": map[string]any{"queueID": "competitive", "matchId": "M-comp"},
+		"players": []any{
+			map[string]any{"subject": me, "teamId": "Red"},
+			map[string]any{"subject": other, "teamId": "Blue"},
+		},
+		"teams": []any{
+			map[string]any{"teamId": "Blue", "roundsWon": float64(1), "won": false},
+			map[string]any{"teamId": "Red", "roundsWon": float64(12), "won": true},
+		},
+		"roundResults": half,
+	}
+	row := finalizeRecent(detail, me, nil)
+	if row == nil || len(row.Rounds) != 13 {
+		t.Fatalf("competitive rounds = %+v", row)
+	}
+	for _, beat := range row.Rounds {
+		want := beat.N < 12
+		if beat.You != want {
+			t.Fatalf("competitive 12-1 Red round %d: You=%v, want %v (%+v)", beat.N, beat.You, want, beat)
+		}
+	}
+}
+
 func TestPartyOfThree(t *testing.T) {
 	a := "11111111-1111-1111-1111-111111111111"
 	b := "22222222-2222-2222-2222-222222222222"

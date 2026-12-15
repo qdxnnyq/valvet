@@ -429,7 +429,7 @@
               <div>
                 <div class="eyebrow">This PC</div>
                 <h1>Settings</h1>
-                <p class="sub">Sounds and colours stay on this computer.</p>
+                <p class="sub">Everything in Settings is saved on this PC.</p>
               </div>
               <button type="button" class="tiny" id="tour-again">Replay tutorial</button>
             </header>
@@ -460,7 +460,7 @@
                   <option value="quiet">Quiet</option>
                 </select>
               </div>
-              <p class="sub">Profiles set local sound and Windows notice preferences. Discord options stay unchanged.</p>
+              <p class="sub">Profiles pick sound and Windows notice defaults. Your Discord options stay the same.</p>
               <label class="set-row"><span>Interface sounds</span><input id="set-sound" type="checkbox" /></label>
               <label class="set-row"><span>Volume <b id="set-volume-n">15%</b></span><input id="set-volume" type="range" min="0" max="100" /></label>
               <label class="set-row"><span>Win / loss volume <b id="set-result-volume-n">40%</b></span><input id="set-result-volume" type="range" min="0" max="100" /></label>
@@ -501,7 +501,7 @@
                 </select>
               </div>
               <label class="set-row"><span>Custom alert</span><input id="set-notify-file" type="file" accept="audio/*" /></label>
-              <div class="set-row" id="row-friend-sound"><span>Friend in your game, not your party</span>
+              <div class="set-row" id="row-friend-sound"><span>Friend in your match, not your party</span>
                 <select id="set-friend-sound" aria-label="Sound for a friend in your game, not your party">
                   <option value="none">None</option>
                   <option value="pack">Same as alert</option>
@@ -580,7 +580,7 @@
               <label class="set-row"><span>Sound when queue pops</span><input id="set-pop" type="checkbox" /></label>
               <label class="set-row"><span>Ping when night market opens</span><input id="set-night" type="checkbox" /></label>
               <label class="set-row"><span>Windows notice when a wish is in the store</span><input id="set-wish-note" type="checkbox" /></label>
-              <p class="sub">Off unless you turn it on. Windows shows a notice for a wishlisted item in today's store.</p>
+              <p class="sub">Only works when switched on. Windows shows a notice when a wishlisted item is in today's store.</p>
               <label class="set-row"><span>Compact friend cards</span><input id="set-compact" type="checkbox" /></label>
               <div class="quiet-hours" role="group" aria-label="Quiet hours">
                 <div class="quiet-field">
@@ -592,12 +592,12 @@
                   <input id="set-quiet-to" type="time" />
                 </div>
               </div>
-              <p class="sub">A friend sound plays only if they are in your match and not in your party.</p>
+              <p class="sub">The friend sound plays only when a friend is in your match and not in your party.</p>
             </section>
               <section class="set-card" id="look-sample" data-set="look">
-                <div class="eyebrow">Sample</div>
-                <h2>This is the look</h2>
-                <p class="sub">Change colour, corners, motion, and glass. The row updates here.</p>
+                <div class="eyebrow">Preview</div>
+                <h2>Preview your look</h2>
+                <p class="sub">Pick colours, corner shape, motion, and glass. The preview updates as you go.</p>
                 <div class="swatches" id="sample-swatches"></div>
                 <div id="pickers"></div>
                 <div class="sample-shape" id="sample-shape">
@@ -627,7 +627,7 @@
                   </select>
                 </label>
                 <label class="set-row"><span>Higher contrast</span><input id="set-high-contrast" type="checkbox" /></label>
-                <p class="sub">Text size scales the interface. Higher contrast brightens secondary text and borders.</p>
+                <p class="sub">Text size makes everything bigger. Higher contrast brightens muted text and borders.</p>
                 <div class="set-actions"><button type="button" class="tiny" id="reset-look">Reset look</button></div>
                 <div class="sample-board">
                   <div class="sample-row">
@@ -642,7 +642,7 @@
               <section class="set-card" id="feedback-card" data-set="backup">
                 <div class="eyebrow">Contact</div>
                 <h2>Report a bug or send feedback</h2>
-                <p class="sub">Send a note. Twitter is on this card.</p>
+                <p class="sub">Send a note about a bug or an idea. You can also reach us on Twitter.</p>
                 <textarea id="set-feedback" aria-label="Feedback message" maxlength="2000" placeholder="What broke, or what you want changed" spellcheck="true"></textarea>
                 <div class="set-actions">
                   <button class="tiny solid" id="set-feedback-send" type="button">Send</button>
@@ -653,7 +653,7 @@
               <section class="set-card" id="share-card" data-set="share">
                 <div class="eyebrow">Friends</div>
                 <h2>Share Valvet with a friend</h2>
-                <p class="sub">Paste their id to share queue, map, and score. Yours stays hidden until you show it.</p>
+                <p class="sub">Paste a friend's id to share queue, map, and score. Your id stays hidden until you press Show.</p>
                 <div class="idline"><b id="my-code">········</b><button type="button" class="tiny" id="show-code">Show</button><button type="button" class="tiny" id="copy-code">Copy</button><button type="button" class="tiny" id="copy-invite">Copy invite</button></div>
                 <form class="add" id="add-code">
                   <input id="add-code-q" aria-label="Their player id" placeholder="Paste their id" maxlength="12" />
@@ -663,8 +663,8 @@
               <section class="set-card set-split" id="window-card" data-set="window">
                 <div>
                 <div class="eyebrow">Window</div>
-                <h2>Size</h2>
-                <p class="sub">Valvet fits the window size you pick.</p>
+                <h2>Window size</h2>
+                <p class="sub">Pick how big Valvet opens.</p>
                 <div class="sizes" id="sizes">
                   <button type="button" data-size="compact"><b>Compact</b><span>1100 × 700</span></button>
                   <button type="button" data-size="standard"><b>Standard</b><span>1280 × 780</span></button>
@@ -672,33 +672,33 @@
                   <button type="button" data-size="large"><b>Large</b><span>1760 × 1000</span></button>
                 </div>
                 <h2>Startup</h2>
-                <p class="sub">Start with Windows, or wait until the Riot Client is open.</p>
+                <p class="sub">Choose when Valvet starts.</p>
                 <div class="sizes" id="launch">
                   <button type="button" data-launch="off"><b>Off</b><span>Start it yourself</span></button>
                   <button type="button" data-launch="windows"><b>Windows</b><span>Open at login</span></button>
                   <button type="button" data-launch="riot"><b>Riot</b><span>When the client opens</span></button>
                 </div>
-                <p class="sub">The window also reopens on the same monitor, in the same place.</p>
+                <p class="sub">Valvet reopens on the same monitor and in the same spot.</p>
                 </div>
                 <div>
                 <h2>Refresh</h2>
-                <label class="set-row"><span>Polling preset</span>
+                <label class="set-row"><span>Check frequency</span>
                   <select id="set-polling">
                     <option value="responsive">Responsive</option>
                     <option value="balanced">Balanced</option>
                     <option value="low-impact">Low impact</option>
                   </select>
                 </label>
-                <p class="sub">Responsive checks the active match about every 5 seconds; Balanced about every 15; Low impact about every 30. Background checks are slower.</p>
+                <p class="sub">Responsive checks a live match about every 5 seconds, Balanced every 15, and Low impact every 30. Checks slow down when nothing is happening.</p>
                 <label class="set-row"><span>Shaders</span><input id="set-fx" type="checkbox" /></label>
-                <p class="sub">A soft light that follows the cursor, a gentle glow on the selected gun, a subtle sheen on cards and ranks, and fine film grain.</p>
+                <p class="sub">Adds a soft light that follows the cursor, a glow on the selected gun, a subtle sheen on cards and ranks, and fine film grain.</p>
                 <label class="set-row"><span>Live only</span><input id="set-minimal" type="checkbox" /></label>
-                <p class="sub">Shows only the Live page and pauses background lookups. Turn it off here or with the button on Live.</p>
+                <p class="sub">Shows only Live and Settings, and pauses background lookups. You can also turn it off with the button on Live.</p>
                 <h2>Pages</h2>
-                <p class="sub">Hide pages you do not use. Live and Settings stay.</p>
+                <p class="sub">Hide pages you don't use. Live and Settings always stay.</p>
                 <div id="hide-pages" class="hide-pages"></div>
                 <h2>Log</h2>
-                <p class="sub">Riot client closed, a match found, a match lost, and a failed update land here.</p>
+                <p class="sub">Events like the Riot Client closing, a match found, a match lost, and a failed update are listed here.</p>
                 <div class="set-actions"><button class="tiny" id="set-log" type="button">Open log</button></div>
                 <pre id="app-log" class="app-log" hidden></pre>
                 </div>
@@ -706,15 +706,15 @@
               <section class="set-card" id="backup-card" data-set="backup">
                 <div class="eyebrow">This PC · __VALVET__</div>
                 <h2>Backup</h2>
-                <p class="sub">One file for this PC: settings, watch list, wishes, crosshairs, and the sounds you picked. Import puts that file back. The pink update bar still reads the public version list.</p>
+                <p class="sub">Save your settings, watch list, wishes, crosshairs, and custom sounds to one file. Import restores them on this PC. Updates still come from the pink update bar.</p>
                 <h2>Update</h2>
                 <p class="sub" id="build-line">Valvet __VALVET__</p>
                 <div class="set-actions">
                   <button class="tiny" id="set-update" type="button">Check for update</button>
                 </div>
-                <p class="sub" id="set-update-note">Looks at GitHub now, without waiting on the usual check.</p>
+                <p class="sub" id="set-update-note">Checks GitHub right now instead of waiting for the next check.</p>
                 <label class="set-row"><span>Gmail</span><input id="set-gmail" type="email" placeholder="you@gmail.com" spellcheck="false" /></label>
-                <p class="sub">Email a backup. Valvet does not ask for your Gmail password.</p>
+                <p class="sub">Send the backup to your email. Valvet never asks for your Gmail password.</p>
                 <label class="set-row"><span>Weekly RR goal</span><input id="set-goal" type="number" min="0" max="500" step="5" /></label>
                 <div class="set-actions">
                   <button class="tiny" id="set-export" type="button">Export</button>
@@ -723,7 +723,7 @@
                   <input id="set-file" type="file" accept="application/json" aria-label="Settings backup file" hidden />
                 </div>
                 <h2>Restore points</h2>
-                <p class="sub">Valvet saves a snapshot of your saved matches and settings about every half hour and keeps the newest 12 on this PC. Restoring takes a safety snapshot first, so you can undo it.</p>
+                <p class="sub">Valvet saves a copy of your matches and settings about every half hour and keeps the newest 12. Before a restore it saves a safety copy, so you can undo it.</p>
                 <div id="backup-list" class="backup-list"></div>
                 <div class="set-actions">
                   <button class="tiny solid" id="backup-create" type="button">Create restore point</button>
@@ -734,7 +734,7 @@
               <section class="set-card set-wide" id="developer-card" data-set="developer" hidden>
                 <div class="eyebrow">Local tools</div>
                 <h2>Developer settings</h2>
-                <p class="sub">The diagnostic writer runs for up to 20 minutes and saves a local JSONL file. It records request categories, timings, status codes, and error classes only. It never records URLs, headers, response bodies, player names, IDs, or match content.</p>
+                <p class="sub">Starts a diagnostic log for up to 20 minutes and saves it as a local file. It records request types, timings, status codes, and error types only. It never records URLs, headers, responses, player names, ids, or match content.</p>
                 <div class="set-actions">
                   <button class="tiny solid" id="devlog-start" type="button">Start 20-minute log</button>
                   <button class="tiny" id="devlog-stop" type="button">Stop</button>
@@ -759,7 +759,7 @@
                 <div class="eyebrow">Replays</div>
                 <h2>Replay archive</h2>
                 <p class="sub" id="replay-use">Checking replays…</p>
-                <label class="set-row"><span>Keep archive under</span>
+                <label class="set-row"><span>Keep replays under</span>
                   <select id="set-replay-cap" aria-label="Replay archive size cap">
                     <option value="1">1 GB</option>
                     <option value="2">2 GB</option>
@@ -767,7 +767,7 @@
                     <option value="8">8 GB</option>
                   </select>
                 </label>
-                <label class="set-row"><span>Delete archived replays after</span>
+                <label class="set-row"><span>Delete old replays after</span>
                   <select id="set-replay-keep" aria-label="Replay archive age limit">
                     <option value="30">30 days</option>
                     <option value="90" selected>90 days</option>
@@ -775,7 +775,7 @@
                   </select>
                 </label>
                 <div class="set-actions">
-                  <button class="tiny" id="set-replay-prune" type="button">Prune now</button>
+                  <button class="tiny" id="set-replay-prune" type="button">Clean up now</button>
                   <button class="tiny" id="set-replays-folder" type="button">Open replay folder</button>
                 </div>
                 <p class="sub" id="replay-note" role="status"></p>
@@ -784,7 +784,7 @@
               <section class="set-card" data-set="backup" id="token-card">
                 <div class="eyebrow">Local API</div>
                 <h2>Access token</h2>
-                <p class="sub">Other local tools and the broadcast overlay need this token. It is a random secret generated for this PC and saved in <b>api.token</b> in the Valvet data folder. Valvet sends it as the X-Valvet-Token header or the valvet_token cookie.</p>
+                <p class="sub">Other local tools and the broadcast overlay use this token to talk to Valvet. It is a random secret made for this PC and saved as <b>api.token</b> in the Valvet data folder.</p>
                 <div class="set-actions">
                   <button class="tiny" id="set-token-rotate" type="button">Rotate token</button>
                 </div>
@@ -792,7 +792,7 @@
               </section>
               <section class="set-card" id="discord-card" data-set="discord">
                 <div class="eyebrow">Discord</div>
-                <h2>Channel and profile</h2>
+                <h2>Alerts and status</h2>
                 <label class="set-row"><span>Send to Discord</span><input id="set-discord" type="checkbox" /></label>
                 <label class="set-row"><span>Webhook</span><input id="set-discord-url" type="text" placeholder="https://discord.com/api/webhooks/…" spellcheck="false" /></label>
                 <label class="set-row"><span>Map and phase status</span><input id="set-discord-status" type="checkbox" /></label>
@@ -803,7 +803,7 @@
                 <label class="set-row"><span>Watched player or friend</span><input id="set-discord-watch" type="checkbox" /></label>
                 <label class="set-row"><span>Someone unfriends you</span><input id="set-discord-unfriend" type="checkbox" /></label>
                 <div class="set-actions"><button class="tiny solid" id="set-discord-test" type="button">Test Discord</button></div>
-                <p class="sub" id="discord-note">A Discord webhook for alerts. Discord has to be open.</p>
+                <p class="sub" id="discord-note">Sends alerts to a Discord channel through a webhook URL. Paste the channel webhook above, then press Test Discord.</p>
               </section>
               <section class="set-card set-wide" data-set="look">
                 <div class="eyebrow">Look</div>
@@ -811,7 +811,7 @@
                 <label class="set-row"><span>Cats on history</span><input id="set-cats" type="checkbox" checked /></label>
                 <h2>Engine</h2>
                 <h2>Diagnostics</h2>
-                <p class="sub">Last synchronous live refresh; background rank lookups are separate.</p>
+                <p class="sub">Time for the latest live refresh. Rank lookups run separately in the background.</p>
                 <p class="sub" id="set-live-diagnostics">Waiting for the first refresh.</p>
                 <label class="set-row"><span>Mouse light</span>
                   <select id="set-light">
@@ -830,7 +830,7 @@
                     <option value="bright">Bright</option>
                   </select>
                 </label>
-                <p class="sub">Off until you pick a colour.</p>
+                <p class="sub">A soft glow for the mouse cursor. Off until you choose a colour.</p>
                 <h2>Lights</h2>
                 <label class="set-row"><span>Follow the round</span>
                   <select id="set-lights">
@@ -846,14 +846,14 @@
                 <label class="set-row"><span>Death</span><input id="light-death" type="color" value="#dc2846" /></label>
                 <label class="set-row"><span>Clutch</span><input id="light-clutch" type="color" value="#ffc440" /></label>
                 <label class="set-row"><span>Queue pop</span><input id="light-queue" type="color" value="#ff5fa2" /></label>
-                <p class="sub">Each event can use its own colour.</p>
+                <p class="sub">Give each event its own colour.</p>
                 <div class="set-actions">
                   <button class="tiny" id="set-broadcast" type="button">Open broadcast</button>
                   <button class="tiny" id="set-light-test" type="button">Test lights</button>
                 </div>
-                <p class="sub">OpenRGB, WLED, or a window for OBS.</p>
+                <p class="sub">Use OpenRGB or WLED lights, or open a window for OBS.</p>
                 <h2>Background</h2>
-                <p class="sub">Upload a picture and Valvet uses its colours.</p>
+                <p class="sub">Upload a picture and Valvet builds its colours from it.</p>
                 <div class="set-actions">
                   <button class="tiny" id="set-bg" type="button">Upload background</button>
                   <button class="tiny" id="set-bg-clear" type="button">Clear</button>
@@ -863,7 +863,7 @@
               <section class="set-card set-wide" id="extras-card" data-set="extras">
                 <div class="eyebrow">Extras</div>
                 <h2>Streamer mode and overlay</h2>
-                <p class="sub">Streamer mode blurs Riot IDs and notes on screen and in the broadcast overlay. Press Ctrl+Shift+S anywhere to toggle it.</p>
+                <p class="sub">Streamer mode blurs Riot IDs and notes on screen and in the broadcast overlay. Press Ctrl+Shift+S anywhere to switch it on or off.</p>
                 <label class="set-row"><span>Streamer mode</span><input id="set-streamer" type="checkbox" /></label>
                 <label class="set-row"><span>Broadcast overlay layout</span>
                   <select id="set-broadcast-layout">
@@ -875,13 +875,13 @@
                 <div class="set-actions"><button class="tiny" id="set-broadcast-open" type="button">Open overlay</button></div>
                 <label class="set-row"><span>Compact density</span><input id="set-density" type="checkbox" /></label>
                 <h2>Session guard</h2>
-                <p class="sub">A gentle nudge after a long session or a loss streak. Quiet hours from Sounds are respected.</p>
+                <p class="sub">A gentle reminder after a long session or a losing streak. Quiet hours from Sounds are respected.</p>
                 <label class="set-row"><span>Nudge me during long sessions or loss streaks</span><input id="set-guard" type="checkbox" /></label>
                 <label class="set-row"><span>Long session after (minutes)</span><input id="set-guard-minutes" type="number" min="30" max="720" step="15" /></label>
                 <label class="set-row"><span>Loss streak length</span><input id="set-guard-streak" type="number" min="2" max="10" step="1" /></label>
                 <p class="sub" id="set-guard-status" role="status"></p>
                 <h2>Outbound webhooks</h2>
-                <p class="sub">Valvet posts a small JSON message to your URL when a match is found, a match ends, or your rank changes. Discord alerts live under Discord.</p>
+                <p class="sub">Valvet sends a small message to your URL when a match is found, a match ends, or your rank changes. Discord alerts are in the Discord tab.</p>
                 <label class="set-row"><span>Webhook URL</span><input id="set-webhook-url" type="url" placeholder="https://example.com/valvet-hook" spellcheck="false" /></label>
                 <label class="set-row"><span>Match found</span><input id="set-webhook-found" type="checkbox" /></label>
                 <label class="set-row"><span>Match ended</span><input id="set-webhook-ended" type="checkbox" /></label>
@@ -892,7 +892,7 @@
                 </div>
                 <p class="sub" id="set-webhook-note" role="status">No webhook yet.</p>
                 <h2>Encrypted folder sync</h2>
-                <p class="sub">Sync saved matches and settings between PCs through a folder you choose, such as one inside OneDrive or Google Drive. The sync file is encrypted with your passphrase and there is no account. The passphrase is never saved.</p>
+                <p class="sub">Sync matches and settings between PCs with a folder you choose, such as OneDrive or Google Drive. The sync file is locked with your passphrase, there is no account, and the passphrase is never saved.</p>
                 <label class="set-row"><span>Sync folder</span><input id="set-sync-folder" type="text" placeholder="C:/Users/you/OneDrive/Valvet" spellcheck="false" /></label>
                 <label class="set-row"><span>Passphrase (at least 6 characters)</span><input id="set-sync-pass" type="password" autocomplete="off" /></label>
                 <div class="set-actions">
@@ -902,7 +902,7 @@
                 </div>
                 <p class="sub" id="set-sync-note" role="status">Use the same folder and passphrase on each PC.</p>
                 <h2>Sidebar</h2>
-                <p class="sub">Pin, reorder, or fold sidebar groups. Click a group label in the sidebar to collapse it.</p>
+                <p class="sub">Pin, reorder, or fold sidebar groups. Click a group name in the sidebar to fold it.</p>
                 <div class="set-actions"><button class="tiny" id="set-nav-edit" type="button">Edit sidebar</button></div>
               </section>
             </div>

@@ -385,3 +385,12 @@
       @keyframes lockflip { from { transform: rotateY(78deg); } to { transform: none; } }
       #pane-live .agent.just-locked { animation: lockflip .48s ease; transform-origin: center; }
       .mood { display: block; flex: none; pointer-events: none; }
+
+      /* Scrollbar at the real right edge of the app: panes hide the native
+         bar and a thin thumb fades in while scrolling, then fades out. */
+      main > section:not(#pane-settings), .settings-scroll, #pane-live, #board { scrollbar-width: none; }
+      main > section:not(#pane-settings)::-webkit-scrollbar, .settings-scroll::-webkit-scrollbar, #pane-live::-webkit-scrollbar, #board::-webkit-scrollbar { width: 0; height: 0; }
+      .app-scroll { position: fixed; top: 42px; right: 2px; width: 5px; height: 40vh; pointer-events: none; opacity: 0; transition: opacity .38s ease; z-index: 60; }
+      .app-scroll.on { opacity: 1; }
+      .app-scroll i { position: absolute; left: 0; right: 0; top: 0; height: 40px; border-radius: 99px; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 78%, #fff 14%), color-mix(in srgb, var(--accent) 62%, #2a1020)); box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 50%, transparent); will-change: transform; }
+      body[data-motion="still"] .app-scroll, body[data-motion="still"] .app-scroll i { transition: none; }

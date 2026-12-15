@@ -1313,17 +1313,37 @@ func matchRounds(detail map[string]any, players []player) []roundBeat {
 		round := asMap(item)
 		n := num(pick(round, "roundNum", "RoundNum"))
 		winner := str(pick(round, "winningTeam", "WinningTeam"))
-		you := mine != "" && (strings.EqualFold(winner, mine) || strings.EqualFold(roleWord(winner), mine) || strings.EqualFold(teamSide(winner, queue, n), mine))
+		side := roundSide(rawMine, mine, queue, n, lastN)
+		you := roundWonBy(winner, rawMine, mine, side, queue, n)
 		if you {
 			ys++
 		} else if winner != "" {
 			ns++
 		}
-		side := roundSide(rawMine, mine, queue, n, lastN)
 		vs := clutchCount(round, me, players)
 		out = append(out, roundBeat{N: n, You: you, How: roundHow(round), Side: side, ScoreY: ys, ScoreN: ns, Vs: vs, Fail: vs > 0 && !you})
 	}
 	return out
+}
+
+// roundWonBy reports whether the round winner is the player's team. Teams swap
+// sides at halftime, so the player's side after the match cannot be compared
+// with the winning team's side in an earlier round; compare raw team ids first
+// and fall back to the side each team had in that round.
+func roundWonBy(winner, rawMine, mine, side, queue string, roundN int) bool {
+	if strings.TrimSpace(winner) == "" || (strings.TrimSpace(rawMine) == "" && strings.TrimSpace(mine) == "") {
+		return false
+	}
+	if rawMine != "" {
+		if strings.EqualFold(winner, rawMine) {
+			return true
+		}
+		w, m := colorOf(winner), colorOf(rawMine)
+		if (w == "blue" || w == "red") && (m == "blue" || m == "red") {
+			return w == m
+		}
+	}
+	return side != "" && strings.EqualFold(teamSide(winner, queue, roundN), side)
 }
 
 func roundSide(raw, labeled, queue string, roundN, lastN int) string {

@@ -1225,6 +1225,56 @@ const VALVET_EXTRA = (() => {
 
   setTimeout(() => { try { init(); } catch (error) {} }, 0);
 
+
+  // Thin scroll indicator pinned to the window's right edge. It shows only
+  // while a pane is scrolling, then fades out.
+  (() => {
+    const bar = document.createElement("div");
+    bar.className = "app-scroll";
+    bar.setAttribute("aria-hidden", "true");
+    const thumb = document.createElement("i");
+    bar.append(thumb);
+    document.body.append(bar);
+    let timer = 0;
+    let last = null;
+    const scroller = (node) => {
+      if (!node || node.nodeType !== 1) return null;
+      if (node.matches && node.matches(".settings-scroll, #board")) return node;
+      if (node.tagName === "SECTION" && node.id && node.id !== "pane-settings" && node.closest && node.closest("main")) return node;
+      return null;
+    };
+    const paint = (target) => {
+      const max = target.scrollHeight - target.clientHeight;
+      const rect = target.getBoundingClientRect();
+      if (max <= 2 || rect.height < 120) { bar.classList.remove("on"); return; }
+      const top = Math.max(42, rect.top + 6);
+      const bottom = Math.min(window.innerHeight - 8, rect.bottom - 6);
+      const track = Math.max(24, bottom - top);
+      const h = Math.max(30, Math.min(track, (target.clientHeight / target.scrollHeight) * track));
+      const y = top + Math.max(0, Math.min(1, target.scrollTop / max)) * (track - h);
+      bar.style.top = top + "px";
+      bar.style.height = track + "px";
+      thumb.style.height = h + "px";
+      thumb.style.transform = "translateY(" + (y - top).toFixed(1) + "px)";
+      bar.classList.add("on");
+      clearTimeout(timer);
+      timer = setTimeout(() => { if (last === target) bar.classList.remove("on"); }, 1000);
+    };
+    document.addEventListener("scroll", (event) => {
+      const target = scroller(event.target);
+      if (!target) return;
+      last = target;
+      paint(target);
+    }, true);
+    document.addEventListener("wheel", (event) => {
+      const target = scroller(event.target);
+      if (!target) return;
+      last = target;
+      requestAnimationFrame(() => paint(target));
+    }, { capture: true, passive: true });
+    window.addEventListener("resize", () => { if (last && bar.classList.contains("on")) paint(last); });
+  })();
+
   return {
     rankPlan, percentile, rankGroup, benchRows, bestAgent, passesSmart, searchBlob, metaBadges, tagBar, reviewButton,
     reviewSheetText, inQuietHours, broadcastURL, syncSidebar, openPalette, closePalette, openNavEdit, resetTab,
