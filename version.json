@@ -4,5 +4,5 @@
   "name": "1.10.11",
   "notes": "Security and usability update. The local API token can be rotated from Settings, replays get size and age limits with a Prune now button, and storage gets one per-category panel with Clear buttons. The Session page copies a day's recap as JSON or CSV and shows a weekly digest. Friends can be pinned as a duo, ? opens a keyboard shortcuts overlay, legacy Velvet names are fully renamed to Valvet, and the Riot JSON and log parsers have golden and fuzz tests.",
   "url": "https://github.com/qdxnnyq/valvet/releases/download/v235/Valvet.exe",
-  "sha256": ""
+  "sha256": "d54b9eb5dbc5b26fa9549d790c525203dbd42c0bb894a077e0c5b1aec4c89004"
 }
