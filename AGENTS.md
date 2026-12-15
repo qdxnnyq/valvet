@@ -26,3 +26,9 @@ node --test js/*.test.cjs
 - Caps to keep: JSON bodies use `http.MaxBytesReader` (buy/loadout 8 KB, launch 4 KB); `/api/picture` 48 MB with content sniffing; `valvet.log` rotates at 256 KiB; diagnostics captures older than 30 days are pruned; WebM stays `.webm` when ffmpeg is missing.
 - `local/js/smoke.test.cjs` concatenates the ten app scripts in `html.go` order and runs them in a fake DOM; run it with `node --test js/*.test.cjs`. Staticcheck `SA*` and govulncheck are clean; the remaining staticcheck findings are unused symbols and error-string style only.
 - Local API reference lives in `docs/api.md`; update it when routes change.
+
+- HTTP routes live in `local/routes_*.go` (`registerXxxRoutes(mux, app, token)`); `main.go` only wires them. Keep `/` as the only route needing `token`.
+- `live.go` `read()` calls `openPollEnv`, `lobbyPhase`, `clientOnlySnapshot` and `matchBoard`; keep phase behaviour identical.
+- Frontend sources are `local/js/*.js` listed in `local/js/manifest.json`; `node js/build.mjs` regenerates embedded `local/js/app.js`. Run it after editing any JS source and commit the bundle (CI checks the diff is empty).
+- `data-i18n` keys resolve through `tr(key)` in `local/js/i18n.js` (en-GB/en-US); `announce(text)` writes to `#sr-status`.
+- Replay archive caps: `replayKeepAge` (90 days) and `replayMaxBytes` (4 GB) in `replays.go`.

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.10.10
+
+Local HTTP routes are split into per-domain route files and `read()` now runs as named phases (Riot Client session, lobby, live match, snapshot) with the same output.
+
+The frontend is assembled from `js/manifest.json` into one `app.js` bundle by `js/build.mjs` (run before builds and checked in CI). A small i18n stub adds en-GB/en-US formatting helpers and a nav strings table.
+
+Archived replays are pruned after 90 days and kept under a 4 GB total cap. Sidebar tabs now expose tablist/tab/tabpanel roles, arrow/Home/End keys, a polite live region for tab changes, and a global reduced-motion rule.
+
 ## 1.10.9
 
 Updates are verified against a SHA-256 checksum in `version.json` before the installed binary is replaced; releases without a matching checksum are refused. Tag pushes now build, verify, and publish the GitHub Release automatically, with the checksum written back to `version.json`.

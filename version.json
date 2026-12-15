@@ -1,8 +1,8 @@
 {
-  "version": 233,
-  "label": "1.10.9",
-  "name": "1.10.9",
-  "notes": "Security and reliability update. Updates are now checksum-verified before installing, the local API requires a per-install token and sends security headers, live party tags record which evidence source they came from (shown in the live footnote and diagnostics), the room card asks before posting to the public relay, WebM clips keep a correct extension without ffmpeg, logs and diagnostics clean up after themselves, and the broadcast overlay stops polling while hidden.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v233/Valvet.exe",
-  "sha256": "4cd54db95a813d651c76a6276859f1706b2181495a585d4f099deb347ba3dca7"
+  "version": 234,
+  "label": "1.10.10",
+  "name": "1.10.10",
+  "notes": "Release hygiene and accessibility update. Routes and the live poll are split into smaller, named pieces, the frontend is built from a manifest into one bundle with a small en-GB/en-US i18n stub, the replay archive prunes old or oversized files, and the sidebar tabs are keyboard-navigable with screen-reader roles and a live status region.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v234/Valvet.exe",
+  "sha256": ""
 }
