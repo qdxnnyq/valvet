@@ -185,17 +185,63 @@ func archiveReplays() []savedReplay {
 	}
 	rows := make([]savedReplay, 0, len(have))
 	for _, row := range have {
-		if _, err := os.Stat(filepath.Join(dir, row.Name)); err != nil {
+		info, err := os.Stat(filepath.Join(dir, row.Name))
+		if err != nil {
 			continue
 		}
+		row.Bytes = info.Size()
 		rows = append(rows, row)
 	}
 	sort.Slice(rows, func(i, j int) bool { return rows[i].Saved > rows[j].Saved })
+	rows = pruneReplays(dir, rows, time.Now(), replayMaxBytes)
 	raw, err := json.Marshal(rows)
 	if err == nil {
 		_ = os.WriteFile(filepath.Join(dir, "index.json"), raw, 0o600)
 	}
 	return rows
+}
+
+const (
+	// Replay archives are copies of .vrf files, so they are capped both by
+	// age and by total size to keep app data from growing without limit.
+	replayKeepAge  = 90 * 24 * time.Hour
+	replayMaxBytes = 4 << 30
+)
+
+// pruneReplays removes archived replays older than replayKeepAge and then
+// the oldest remaining ones until the archive fits within maxBytes. The
+// input is expected to be sorted newest first; the kept list is returned in
+// the same order.
+func pruneReplays(dir string, rows []savedReplay, now time.Time, maxBytes int64) []savedReplay {
+	kept := make([]savedReplay, 0, len(rows))
+	var total int64
+	for _, row := range rows {
+		path := filepath.Join(dir, filepath.Base(row.Name))
+		expired := false
+		if when, err := time.Parse(time.RFC3339, row.Saved); err == nil {
+			expired = now.Sub(when) > replayKeepAge
+		} else if info, err := os.Stat(path); err == nil {
+			expired = now.Sub(info.ModTime()) > replayKeepAge
+		}
+		if expired {
+			_ = os.Remove(path)
+			continue
+		}
+		info, err := os.Stat(path)
+		if err != nil {
+			continue
+		}
+		row.Bytes = info.Size()
+		kept = append(kept, row)
+		total += row.Bytes
+	}
+	for len(kept) > 0 && total > maxBytes {
+		oldest := kept[len(kept)-1]
+		_ = os.Remove(filepath.Join(dir, filepath.Base(oldest.Name)))
+		total -= oldest.Bytes
+		kept = kept[:len(kept)-1]
+	}
+	return kept
 }
 
 func loadReplayIndex() []savedReplay {

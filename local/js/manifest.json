@@ -1,0 +1,13 @@
+[
+  "i18n.js",
+  "00-core.js",
+  "01-live.js",
+  "02-history.js",
+  "03-mid.js",
+  "session-logic.js",
+  "04-maps.js",
+  "05-rest.js",
+  "06-rest.js",
+  "07-extra.js",
+  "08-review.js"
+]

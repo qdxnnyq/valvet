@@ -1057,6 +1057,10 @@
         if (tabHidden(next)) next = "live";
         if (document.body.classList.contains("minimal") && next !== "live" && next !== "settings") next = "live";
         tab = next;
+        if (user) {
+          const active = document.getElementById("tab-" + next);
+          announce(tr("status.tab", { name: active && active.textContent ? active.textContent : next }));
+        }
         localStorage.setItem("valvet-tab", next);
         for (const name of TABS) {
           const pane = document.getElementById("pane-" + name);
@@ -1066,6 +1070,8 @@
           pane.hidden = !on;
           button.hidden = tabHidden(name);
           button.className = on ? "on" : "";
+          button.setAttribute("aria-selected", on ? "true" : "false");
+          if (button.tabIndex !== undefined) button.tabIndex = on ? 0 : -1;
           if (!on && freshSig[name] && localStorage.getItem("valvet-seen-" + name) !== freshSig[name]) button.classList.add("fresh");
           if (on && freshSig[name]) localStorage.setItem("valvet-seen-" + name, freshSig[name]);
           if (on) {
@@ -1285,8 +1291,24 @@
         draw();
         return box;
       }
+      function moveTab(from, step) {
+        const order = TABS.map((name) => document.getElementById("tab-" + name)).filter((btn) => btn && !btn.hidden);
+        if (!order.length) return;
+        const at = order.indexOf(from);
+        const target = order[(at + step + order.length) % order.length];
+        if (!target) return;
+        target.focus();
+        target.click();
+      }
       for (const name of TABS) {
-        document.getElementById("tab-" + name).onclick = () => setTab(name, true);
+        const btn = document.getElementById("tab-" + name);
+        btn.onclick = () => setTab(name, true);
+        btn.addEventListener("keydown", (event) => {
+          if (event.key === "ArrowDown" || event.key === "ArrowRight") { event.preventDefault(); moveTab(btn, 1); }
+          else if (event.key === "ArrowUp" || event.key === "ArrowLeft") { event.preventDefault(); moveTab(btn, -1); }
+          else if (event.key === "Home") { event.preventDefault(); moveTab(btn, -TABS.length); }
+          else if (event.key === "End") { event.preventDefault(); moveTab(btn, TABS.length); }
+        });
       }
       document.getElementById("zoom-close").onclick = () => { document.getElementById("zoom").hidden = true; };
       document.getElementById("close").onclick = () => { document.getElementById("scrim").hidden = true; };

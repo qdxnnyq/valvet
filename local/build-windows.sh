@@ -9,6 +9,8 @@ cd "$(dirname "$0")"
 OUT=${1:-../dist}
 mkdir -p "$OUT"
 OUT=$(cd "$OUT" && pwd)
+# Frontend bundle is generated from js/manifest.json; rebuild when node exists.
+if command -v node >/dev/null 2>&1; then node js/build.mjs; fi
 PY=${PYTHON:-python3}
 if ! command -v "$PY" >/dev/null 2>&1; then PY=python; fi
 

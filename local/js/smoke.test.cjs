@@ -7,10 +7,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const files = [
-  "00-core.js", "01-live.js", "02-history.js", "03-mid.js", "session-logic.js",
-  "04-maps.js", "05-rest.js", "06-rest.js", "07-extra.js", "08-review.js",
-];
+const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "manifest.json"), "utf8"));
+const files = manifest;
 
 function fakeElement() {
   const store = {};
