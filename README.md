@@ -20,7 +20,7 @@ Settings, the saved match archive, and custom audio live on this PC. A new insta
 
 The installer is for the first setup. It asks which folder to use. After that, Valvet reads `version.json` in this repository. A newer build is a pink bar inside the app. That action downloads the app from the matching release, checks its SHA-256 against the published checksum, replaces the installed binary only if they match, and restarts. It does not download the installer again. If the checksum is missing or does not match, the update is refused and the app tells you to download it from GitHub instead.
 
-Valvet's local server only listens on `127.0.0.1`. The app window authenticates with a per-install token stored in `%LOCALAPPDATA%\Valvet\api.token`; state-changing requests also need a matching token header and same-origin check. The broadcast overlay URL includes that token, so copy the address from the overlay window when adding it to OBS.
+Valvet's local server only listens on `127.0.0.1`. The app window authenticates with a per-install token stored in `%LOCALAPPDATA%\Valvet\api.token`; state-changing requests also need a matching token header and same-origin check. The broadcast overlay URL includes that token, so copy the address from the overlay window when adding it to OBS. The token can be rotated in Settings → Backup and feedback → Access token; the old token stops working immediately and the broadcast overlay link must be updated to the new one. The token can be rotated in Settings → Backup and feedback → Access token; the old token stops working immediately, and the broadcast overlay link must be updated to the new one.
 
 ## How a read works
 
@@ -81,6 +81,14 @@ The Game page reads the graphics and sensitivity Valorant is using on this PC. S
 
 A background image can recolor the app from the picture. Live-only mode loads Live and Settings and skips the rest.
 
+## Session and shortcuts
+
+Session shows the playtime calendar, the selected day, a Recap card that copies that day's matches as JSON or CSV, and a Weekly digest comparing this week with last week: games, win rate, K/D, top agent, and most-played map.
+
+Friends cards have a Pin duo button. The pinned player sorts first in the lobby and friend lists, is summarized at the top of History, and can be filtered to only their games.
+
+Press `?` outside a text box for the keyboard shortcuts overlay. It lists the sidebar arrow keys and Home/End, `/` to focus player search, and Esc to close panels.
+
 ## Share
 
 The public Find Duo board is not in the app. Settings still creates a private id. That id is a second channel between two installs: queue, map, score, shared wishes, and watch-list pings.
@@ -104,4 +112,6 @@ Bug reports and feedback go from Settings. [Twitter](https://x.com/qdxnnyq).
 Click the Valvet logo 10 times within 5 seconds to reveal Developer settings. Start the optional diagnostic writer there; it stops after 20 minutes or at an 8 MiB safety limit. The JSONL file is saved under `%LOCALAPPDATA%\Valvet\diagnostics` and can be downloaded from the same panel.
 
 The capture records local API and allowlisted upstream endpoint categories, elapsed time, HTTP status, sanitized network error classes, UI tab timings, and JavaScript error types. Endpoint labels can identify categories such as party-roster or match data, but never include request paths or IDs. It does not record request URLs or query strings, headers or tokens, response bodies, player names or IDs, or match content. Review the file before sharing it. Locking Developer settings stops an active capture.
+
+Parser fixtures, table tests, and fuzz targets live in `local/parsers_test.go` and `local/testdata/parsers/`. Run a fuzz target from `local/` with `go test -run=^$ -fuzz=FuzzParseLockfile -fuzztime=10s .`.
 

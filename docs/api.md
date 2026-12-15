@@ -4,11 +4,12 @@ Valvet serves its UI from `http://127.0.0.1:<port>/` on the first free port in 4
 
 ## Authentication
 
+- The token is a random per-install secret generated on first run and stored in `<app data>/api.token` (mode 0600). It is not tied to your Riot account and is never sent anywhere.
 - `GET /` sets an HttpOnly, SameSite=Strict cookie named `valvet_token` and embeds the token in a `valvet-token` meta tag.
-- `/api/*` requires the token either as the `X-Valvet-Token` header or as that cookie. The bundled frontend adds the header automatically on same-origin non-GET requests.
+- `/api/*` requires the token either as the `X-Valvet-Token` header or as that cookie. The bundled frontend adds the header automatically on same-origin non-GET requests. Other local processes do not know the token, and a web page cannot read it back (the cookie is HttpOnly and the meta tag is only served to the app window's own loopback origin), so neither can call `/api/*`.
 - State-changing requests (anything other than GET, HEAD, OPTIONS) also require the `X-Valvet-Token` header, a same-origin `Sec-Fetch-Site`, and an `Origin` that matches the server's own host and port. Cookie-only POSTs are rejected.
 - Requests whose `Host` is not `127.0.0.1:<port>` or `localhost:<port>` are rejected with 403.
-- The token is persistent per install, stored in `<app data>/api.token` (mode 0600).
+- `GET /api/token` returns `{"ok": true, "file": "<app data>/api.token"}`. `POST /api/token` rotates the token: it writes a new random secret to the file, updates the live request guard and the `valvet_token` cookie, and returns `{"ok": true, "rotated": true, "file": ...}`. The old token stops working immediately, so update any overlay link (`/broadcast?t=<token>`) after rotating. The UI offers the same action in Settings → Backup and feedback → Access token.
 - `/broadcast?t=<token>` is the only way to open the OBS overlay; it checks the query token, sets the cookie and serves the overlay page.
 
 ## Routes
@@ -32,7 +33,11 @@ Most routes return JSON with `Cache-Control: no-store`. Failures use `{"ok": fal
 
 ### History and records
 
-`/api/history`, `/api/search`, `/api/storage` (POST to rescan), `/api/replays` (POST with `{"name": ...}` to open a replay), `/api/game`, `/api/social` (POST with `?q=name#tag` to look up; DELETE to remove), `/api/notify` (POST desktop notification).
+`/api/history`, `/api/search`, `/api/game`, `/api/social` (POST with `?q=name#tag` to look up; DELETE to remove), `/api/notify` (POST desktop notification).
+
+`/api/replays` — GET returns the replay archive view: `replays`, `bytes`, `count`, `cap_gb`, `cap_bytes`, `keep_days`. The limits come from the `valvet-replay-cap` (1, 2, 4 or 8 GB, default 4) and `valvet-replay-keep` (30, 90 or 180 days, default 90) prefs. POST `{"name": "..."}` opens a replay; POST `{"prune": true}` applies the saved limits immediately and returns the view plus `pruned`, `freed_bytes` and `freed`.
+
+`/api/storage` — GET returns the storage summary with `items`, one row per category: `history`, `settings`, `cache`, `art`, `replays`, `diagnostics`, `log`, `media`, `pictures`, plus `webdata` and `videos` when present. Each item has `id`, `label`, `detail`, `bytes`, `size`, `count` and `clearable`. POST `{"clear": "<id>"}` clears a clearable category (`cache`, `art`, `diagnostics`, `pictures`) and returns the refreshed view with `cleared`; any other id answers "Nothing to delete there." POST without a `clear` field runs the bulk clear of cache, artwork cache, diagnostics and pictures and reports the result in `cleared`.
 
 ### Store, collection and content
 
@@ -45,7 +50,8 @@ Most routes return JSON with `Cache-Control: no-store`. Failures use `{"ok": fal
 | GET | `/api/update?fresh=1` | Returns the update offer, including `sha256` when published. |
 | POST | `/api/update` | Downloads the offer, verifies its SHA-256, then replaces the binary and restarts. Refuses updates without a checksum. |
 | POST | `/api/open?url=...` | Opens an allowlisted https URL in the system browser (see `local/open_url.go`). |
-| POST | `/api/folder?which=rounds\|videos` | Reveals the app data or video folder. |
+| POST | `/api/folder?which=rounds\|videos\|replays` | Reveals the app data folder, the recording folder, or the replay archive folder (created if missing). |
+| GET, POST | `/api/token` | Reads the token file path; POST rotates the token (see Authentication). |
 | POST | `/api/launch` | Set launch-at-startup mode (`{"mode": ...}`). |
 | POST | `/api/room` | Post to the ntfy-backed room card. |
 | POST | `/api/rate` | Publish a player rating. |

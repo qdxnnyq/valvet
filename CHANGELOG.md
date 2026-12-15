@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+Maintenance: dead Go helpers are gone, and the Windows target now runs staticcheck with U1000 so unused code fails the gate. Large Go files were split into topical files. Internal Velvet names were renamed to Valvet; legacy Velvet paths are only read to migrate old installs. A script-bundle freshness check (`node js/build.mjs --check`) runs with the Go tests. The app got a pass on form labels, focus-visible outlines, reduced motion, tab roles, and a language choice with localised date and number formatting.
+
+Storage: Settings → Backup and feedback now shows one storage list with per-category sizes and Clear buttons for cache, artwork, diagnostics, and pictures, while keeping history, settings, replays, media, and logs. The replay archive now has a size cap (1/2/4/8 GB, default 4) and an age limit (30/90/180 days, default 90), a Prune now button, and a shortcut to open the replay folder.
+
+Local API security: the per-install token can be rotated from Settings → Backup and feedback → Access token or `POST /api/token`. Rotation writes a new secret to `api.token` and updates the live guard and cookie; old tokens stop working immediately. `docs/api.md` explains what the token is for.
+
+Session and friends: the Session page can copy a day's recap as JSON or CSV and shows a weekly digest (this week versus last week: games, win rate, K/D, top agent, most-played map). Friends can be pinned as a duo: the pinned player sorts first in lobby and friend lists, appears at the top of History, and can be filtered to only their games. Press `?` for a keyboard shortcuts overlay.
+
+Parser tests: Riot JSON and log parsers have golden fixtures plus table tests, and the lockfile, chat participant, name, region/version, and presence decoders have fuzz targets. Fuzzing fixed an empty-region acceptance in `parseRegion` and a non-ASCII log slicing panic in `parseClientVersion`.
+
 ## 1.10.10
 
 Local HTTP routes are split into per-domain route files and `read()` now runs as named phases (Riot Client session, lobby, live match, snapshot) with the same output.
