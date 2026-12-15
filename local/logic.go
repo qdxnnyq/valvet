@@ -917,8 +917,10 @@ func parseRegion(logText string) (region, shard string) {
 			chunk := text[start:idx]
 			rest := strings.TrimPrefix(chunk, "glz-")
 			parts := strings.Split(rest, ".")
-			if len(parts) == 2 && strings.HasSuffix(parts[0], "-1") {
-				return strings.TrimSuffix(parts[0], "-1"), parts[1]
+			if len(parts) == 2 && strings.HasSuffix(parts[0], "-1") && parts[1] != "" {
+				if region := strings.TrimSuffix(parts[0], "-1"); region != "" {
+					return region, parts[1]
+				}
 			}
 		}
 		if start <= 0 {
@@ -938,11 +940,18 @@ func parseClientVersion(logText string) string {
 				return strings.TrimSpace(parts[1])
 			}
 		}
-		if i := strings.Index(low, "release-"); i >= 0 {
-			token := strings.Fields(line[i:])
-			if len(token) > 0 && strings.Contains(token[0], "-shipping-") {
-				return strings.Trim(token[0], "\",")
+		// Scan fields instead of slicing the original line at an index from the
+		// lowercased copy: invalid UTF-8 or non-ASCII text can change byte length.
+		for _, field := range strings.Fields(line) {
+			clean := strings.Trim(field, "\",()[]")
+			lower := strings.ToLower(clean)
+			if !strings.Contains(lower, "release-") || !strings.Contains(lower, "-shipping-") {
+				continue
 			}
+			if i := strings.Index(lower, "release-"); i < len(clean) && strings.HasPrefix(strings.ToLower(clean[i:]), "release-") {
+				return clean[i:]
+			}
+			return clean
 		}
 	}
 	return ""

@@ -162,18 +162,32 @@ func (c *riotClient) foldChat(ctx context.Context, port, auth, self, ourColor st
 	if len(parts) == 0 {
 		return stamp(players)
 	}
+	names := chatNames(parts)
+	applyNames(players, names)
+	c.rememberNames(names)
+	return stamp(addChatPlayers(players, parts, self, ourColor, match))
+}
+
+type chatPart struct{ id, cid, name, tag string }
+
+func chatNames(parts []chatPart) map[string][2]string {
 	names := map[string][2]string{}
 	for _, part := range parts {
 		if !blankName(part.name) {
 			names[strings.ToLower(part.id)] = [2]string{part.name, part.tag}
 		}
 	}
-	applyNames(players, names)
-	c.rememberNames(names)
+	return names
+}
+
+// addChatPlayers is the pure half of foldChat: it knows which team each chat
+// participant belongs to and fills the roster up to ten when the match document
+// is missing someone the local chat service knows about.
+func addChatPlayers(players []player, parts []chatPart, self, ourColor string, match map[string]any) []player {
 	teamMUC := strings.ToLower(str(pick(match, "TeamMUCName", "teamMUCName", "MUCName", "mucName")))
 	allMUC := strings.ToLower(str(pick(match, "AllMUCName", "allMUCName")))
 	if teamMUC == "" && allMUC == "" {
-		return stamp(players)
+		return players
 	}
 	ally := ourColor
 	for _, p := range players {
@@ -217,40 +231,39 @@ func (c *riotClient) foldChat(ctx context.Context, port, auth, self, ourColor st
 			break
 		}
 	}
-	return stamp(mergePlayers(players, extra))
+	return mergePlayers(players, extra)
 }
 
-type chatPart struct{ id, cid, name, tag string }
+func parseChatParticipants(body map[string]any) []chatPart {
+	rows := asArr(pick(body, "participants", "Participants"))
+	out := []chatPart{}
+	for _, item := range rows {
+		row := asMap(item)
+		id := str(pick(row, "puuid", "pid"))
+		if !looksUUID(id) {
+			continue
+		}
+		name := str(pick(row, "game_name", "gameName", "name"))
+		tag := str(pick(row, "game_tag", "gameTag"))
+		if tag == "" && strings.Contains(name, "#") {
+			name, tag = splitDisplay(name)
+		}
+		out = append(out, chatPart{id: id, cid: str(pick(row, "cid")), name: name, tag: tag})
+	}
+	return out
+}
 
 func (c *riotClient) chatParts(ctx context.Context, port, auth string) []chatPart {
-	var out []chatPart
 	for _, path := range []string{"/chat/v5/participants", "/chat/v4/participants", "/chat/v6/participants"} {
 		body, err := c.localJSON(ctx, "GET", "https://127.0.0.1:"+port+path, auth, nil)
 		if err != nil {
 			continue
 		}
-		rows := asArr(pick(body, "participants", "Participants"))
-		if len(rows) == 0 {
-			rows = asArr(body["participants"])
-		}
-		for _, item := range rows {
-			row := asMap(item)
-			id := str(pick(row, "puuid", "pid"))
-			if !looksUUID(id) {
-				continue
-			}
-			name := str(pick(row, "game_name", "gameName", "name"))
-			tag := str(pick(row, "game_tag", "gameTag"))
-			if tag == "" && strings.Contains(name, "#") {
-				name, tag = splitDisplay(name)
-			}
-			out = append(out, chatPart{id: id, cid: str(pick(row, "cid")), name: name, tag: tag})
-		}
-		if len(out) > 0 {
+		if out := parseChatParticipants(body); len(out) > 0 {
 			return out
 		}
 	}
-	return out
+	return nil
 }
 
 func (c *riotClient) kickHistory(sess riotSession) {

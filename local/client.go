@@ -432,11 +432,18 @@ func readLockfile() (string, string, error) {
 	if err != nil {
 		return "", "", errClosed
 	}
-	parts := strings.Split(strings.TrimSpace(string(b)), ":")
-	if len(parts) < 5 || parts[2] == "" || parts[3] == "" {
-		return "", "", errClosed
+	if port, password, ok := parseLockfile(string(b)); ok {
+		return port, password, nil
 	}
-	return parts[2], parts[3], nil
+	return "", "", errClosed
+}
+
+func parseLockfile(data string) (port, password string, ok bool) {
+	parts := strings.Split(strings.TrimSpace(data), ":")
+	if len(parts) < 5 || parts[2] == "" || parts[3] == "" {
+		return "", "", false
+	}
+	return parts[2], parts[3], true
 }
 
 func readTail(path string, n int64) string {
