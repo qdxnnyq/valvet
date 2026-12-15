@@ -4,5 +4,5 @@
   "name": "1.10.9",
   "notes": "Security and reliability update. Updates are now checksum-verified before installing, the local API requires a per-install token and sends security headers, live party tags record which evidence source they came from (shown in the live footnote and diagnostics), the room card asks before posting to the public relay, WebM clips keep a correct extension without ffmpeg, logs and diagnostics clean up after themselves, and the broadcast overlay stops polling while hidden.",
   "url": "https://github.com/qdxnnyq/valvet/releases/download/v233/Valvet.exe",
-  "sha256": ""
+  "sha256": "4cd54db95a813d651c76a6276859f1706b2181495a585d4f099deb347ba3dca7"
 }
