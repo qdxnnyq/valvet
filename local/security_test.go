@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -22,8 +23,12 @@ func TestLoadAPITokenIsStableAndPrivate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if perm := info.Mode().Perm(); perm != 0o600 {
-		t.Fatalf("token file mode = %o, want 600", perm)
+	// Windows does not carry POSIX permission bits; the 0600 request only
+	// applies on Unix-like systems (where the token file is also tested).
+	if runtime.GOOS != "windows" {
+		if perm := info.Mode().Perm(); perm != 0o600 {
+			t.Fatalf("token file mode = %o, want 600", perm)
+		}
 	}
 }
 
