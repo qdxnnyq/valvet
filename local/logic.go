@@ -561,17 +561,6 @@ func labelSides(players []player, queue string, roundsPlayed int) {
 	}
 }
 
-func roleWord(raw string) string {
-	text := strings.ToLower(raw)
-	if strings.Contains(text, "attack") {
-		return "Attackers"
-	}
-	if strings.Contains(text, "defend") {
-		return "Defenders"
-	}
-	return ""
-}
-
 func sideMode(queue string) bool {
 	return !ffaQueue(queue) && !rawTeamQueue(queue)
 }
