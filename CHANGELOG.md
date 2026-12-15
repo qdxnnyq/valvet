@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+Days now start at local midnight instead of 6:00 am, so a late-night session counts toward the day it was actually played on. Session and daily stats use the same midnight boundary everywhere, and the related wording in Session and on the website says local midnight.
+
+The top window bar is now just 28px tall and holds only the minimise, maximise, and close buttons at the right edge. The logo wordmark and version text are gone from the bar, while the empty part stays draggable as before.
+
+Live: the explanatory helper text under the live game area is gone, including the party evidence note and the "Stays here until a game is found." line. The queue and party summary lines above it are kept, and a blank line is hidden instead of taking space.
+
+Live parties: players who joined through a party other than your own now get grouped more reliably. Party IDs from the match token used to mark players as already resolved, which skipped Riot's per-player party lookup for everyone else; those unverified IDs are now only used as a fallback when a lookup finds nothing. Lookups that fail with a temporary error are retried on the next poll instead of being cached as empty, and Brazil and Latin America now use the correct Riot shard when looking up parties.
+
 ## 1.10.23
 
 Sidebar: every group starts expanded each time Valvet opens, so a stray click can never leave a group hidden after a restart. Folding a group still works while the app is open.

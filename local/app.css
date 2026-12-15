@@ -18,13 +18,9 @@
         radial-gradient(900px 420px at -10% -20%, color-mix(in srgb, var(--accent) 28%, transparent), transparent 60%),
         radial-gradient(700px 380px at 110% 0%, color-mix(in srgb, var(--you) 16%, transparent), transparent 55%),
         var(--bg); }
-      .app-frame { height: 34px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 12px; background: var(--bg); color: var(--accent); -webkit-app-region: drag; user-select: none; border-bottom: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
-      .app-frame img { width: 18px; height: 18px; border-radius: 5px; }
-      .app-frame b.word { color: var(--ink); letter-spacing: .18em; font-size: 13px; font-weight: 780; }
-      .app-frame b.word span { color: var(--accent); letter-spacing: inherit; font-size: inherit; font-weight: inherit; opacity: 1; }
-      .app-frame span { color: var(--ink); font-size: 12px; opacity: .72; }
+      .app-frame { height: 28px; flex: none; display: flex; align-items: center; justify-content: flex-end; padding: 0; background: var(--bg); color: var(--accent); -webkit-app-region: drag; user-select: none; border-bottom: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
       .frame-acts { margin-left: auto; display: flex; -webkit-app-region: no-drag; }
-      .frame-acts button { width: 40px; height: 28px; border: 0; background: transparent; color: var(--ink); cursor: pointer; border-radius: 8px; }
+      .frame-acts button { width: 40px; height: 28px; border: 0; background: transparent; color: var(--ink); cursor: pointer; border-radius: 8px; padding: 0; line-height: 1; }
       .frame-acts button:hover { background: color-mix(in srgb, var(--accent) 24%, transparent); color: var(--accent); }
       #frame-close:hover { background: #ff3355; color: #fff; }
       button, input { font: inherit; color: inherit; }

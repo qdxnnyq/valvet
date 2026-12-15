@@ -38,7 +38,8 @@ func frameHit(hwnd, msg, wp, lp uintptr) uintptr {
 		var rc rawRect
 		procGetWindowRect.Call(hwnd, uintptr(unsafe.Pointer(&rc)))
 		width := rc.Right - rc.Left
-		if pt.Y >= 0 && pt.Y < 34 && pt.X >= 0 && pt.X < width-128 {
+		// Keep in sync with .app-frame in app.css: 28px tall, buttons 3 x 40px.
+		if pt.Y >= 0 && pt.Y < 28 && pt.X >= 0 && pt.X < width-120 {
 			return 2
 		}
 	}

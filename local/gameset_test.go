@@ -170,15 +170,22 @@ func TestLiveEventsOnly(t *testing.T) {
 	}
 }
 
-func TestStatDayCutsAtSix(t *testing.T) {
+func TestStatDayCutsAtLocalMidnight(t *testing.T) {
 	loc := time.Local
-	early := time.Date(2026, 11, 14, 5, 30, 0, 0, loc)
-	late := time.Date(2026, 11, 14, 6, 0, 0, 0, loc)
-	if statDayStart(early).Day() != 13 {
-		t.Fatal(statDayStart(early))
+	before := time.Date(2026, 11, 13, 23, 59, 59, 0, loc)
+	start := time.Date(2026, 11, 14, 0, 0, 0, 0, loc)
+	mid := time.Date(2026, 11, 14, 15, 30, 0, 0, loc)
+	if got := statDayStart(before); got.Day() != 13 || got.Hour() != 0 {
+		t.Fatalf("before midnight = %v", got)
 	}
-	if statDayStart(late).Day() != 14 {
-		t.Fatal(statDayStart(late))
+	if got := statDayStart(start); got.Day() != 14 || got.Hour() != 0 {
+		t.Fatalf("midnight = %v", got)
+	}
+	if got := statDayStart(mid); got.Day() != 14 || got.Hour() != 0 || !got.Equal(start) {
+		t.Fatalf("afternoon = %v, want %v", got, start)
+	}
+	if statDayStart(start).Location() != loc {
+		t.Fatalf("location = %v, want local", statDayStart(start).Location())
 	}
 }
 

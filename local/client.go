@@ -415,9 +415,11 @@ func normalizeRegion(raw string) (string, string) {
 	case "kr", "korea":
 		return "kr", "kr"
 	case "br", "brazil":
-		return "br", "br"
+		return "br", "na"
 	case "latam", "latinamerica":
-		return "latam", "latam"
+		return "latam", "na"
+	case "oc", "oce", "oceania", "sg", "singapore":
+		return "ap", "ap"
 	default:
 		return "", ""
 	}

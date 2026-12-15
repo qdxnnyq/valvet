@@ -593,3 +593,121 @@ func TestNestedPresencePartyAndLocalLookup(t *testing.T) {
 		t.Fatalf("local party members = %+v", got)
 	}
 }
+
+func TestLivePartyLookupsOverrideUnverifiedMatchPartyIDs(t *testing.T) {
+	const (
+		ally1  = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+		ally2  = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+		enemy1 = "cccccccc-cccc-cccc-cccc-cccccccccccc"
+		enemy2 = "dddddddd-dddd-dddd-dddd-dddddddddddd"
+		solo   = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee"
+		wrong  = "99999999-9999-9999-9999-999999999999"
+		partyA = "11111111-1111-1111-1111-111111111111"
+		partyB = "22222222-2222-2222-2222-222222222222"
+	)
+	partyByPlayer := map[string]string{
+		ally1: partyA, ally2: partyA,
+		enemy1: partyB, enemy2: partyB,
+	}
+	var mu sync.Mutex
+	requests := map[string]int{}
+	c := &riotClient{
+		remote: &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+			id := strings.TrimPrefix(req.URL.Path, "/parties/v1/players/")
+			mu.Lock()
+			requests[id]++
+			partyID := partyByPlayer[id]
+			mu.Unlock()
+			if partyID == "" {
+				return &http.Response{StatusCode: http.StatusNotFound, Header: make(http.Header), Body: io.NopCloser(strings.NewReader("{}")), Request: req}, nil
+			}
+			return &http.Response{
+				StatusCode: http.StatusOK,
+				Header:     make(http.Header),
+				Body:       io.NopCloser(strings.NewReader(`{"CurrentPartyID":"` + partyID + `"}`)),
+				Request:    req,
+			}, nil
+		})},
+	}
+	sess := riotSession{region: "na", shard: "na", access: "access", entitlement: "entitlement", version: "release-11.00-shipping-1"}
+	players := []player{
+		{PUUID: ally1, Team: "Blue", You: true, PartyID: wrong},
+		{PUUID: ally2, Team: "Blue", PartyID: wrong},
+		{PUUID: enemy1, Team: "Red", PartyID: wrong},
+		{PUUID: enemy2, Team: "Red", PartyID: wrong},
+		{PUUID: solo, Team: "Red", PartyID: wrong},
+	}
+	rows := []any{}
+	for _, p := range players {
+		rows = append(rows, map[string]any{"Subject": p.PUUID, "PartyID": wrong})
+	}
+	match := map[string]any{"Players": rows}
+	hints := c.completeLivePartyHints(context.Background(), sess, "token-match", players, activeMatchHints(match, players))
+	if hints[ally1].id != partyA || hints[ally2].id != partyA {
+		t.Fatalf("ally lookup did not replace token party: %+v", hints)
+	}
+	if hints[enemy1].id != partyB || hints[enemy2].id != partyB {
+		t.Fatalf("enemy lookup did not replace token party: %+v", hints)
+	}
+	if hints[solo].id != "" {
+		t.Fatalf("solo player got a party: %+v", hints[solo])
+	}
+	markActiveParties(players, hints)
+	if players[0].Party == "?" || players[0].Party != players[1].Party {
+		t.Fatalf("ally stack not labelled: %+v", players[:2])
+	}
+	if players[2].Party == "?" || players[2].Party != players[3].Party || players[2].Party == players[0].Party {
+		t.Fatalf("enemy stack not labelled separately: %+v", players[2:4])
+	}
+	if players[4].Party != "?" {
+		t.Fatalf("solo player should stay unknown, got %q", players[4].Party)
+	}
+	for _, p := range players {
+		if requests[p.PUUID] != 1 {
+			t.Fatalf("lookup requests for %s = %d, want 1 (token PartyID must not skip lookups)", p.PUUID[:8], requests[p.PUUID])
+		}
+	}
+}
+
+func TestLivePartyLookupTransientFailureRetriesWithoutWaiting(t *testing.T) {
+	const (
+		ally1  = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+		ally2  = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+		partyA = "11111111-1111-1111-1111-111111111111"
+	)
+	var mu sync.Mutex
+	requests := 0
+	c := &riotClient{
+		remote: &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+			mu.Lock()
+			requests++
+			attempt := requests
+			mu.Unlock()
+			if attempt <= 2 {
+				return &http.Response{StatusCode: http.StatusServiceUnavailable, Header: make(http.Header), Body: io.NopCloser(strings.NewReader("{}")), Request: req}, nil
+			}
+			return &http.Response{
+				StatusCode: http.StatusOK,
+				Header:     make(http.Header),
+				Body:       io.NopCloser(strings.NewReader(`{"CurrentPartyID":"` + partyA + `"}`)),
+				Request:    req,
+			}, nil
+		})},
+	}
+	sess := riotSession{region: "na", shard: "na", access: "access", entitlement: "entitlement", version: "release-11.00-shipping-1"}
+	players := []player{{PUUID: ally1, Team: "Blue"}, {PUUID: ally2, Team: "Blue"}}
+	hints := c.completeLivePartyHints(context.Background(), sess, "retry-match", players, activeMatchHints(nil, players))
+	if hints[ally1].id != "" || hints[ally2].id != "" {
+		t.Fatalf("failed lookups invented a party: %+v", hints)
+	}
+	hints = c.completeLivePartyHints(context.Background(), sess, "retry-match", players, activeMatchHints(nil, players))
+	if hints[ally1].id != partyA || hints[ally2].id != partyA {
+		t.Fatalf("retry did not recover party grouping: %+v", hints)
+	}
+	mu.Lock()
+	got := requests
+	mu.Unlock()
+	if got != 4 {
+		t.Fatalf("lookup requests = %d, want 4", got)
+	}
+}

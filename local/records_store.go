@@ -129,13 +129,11 @@ func lengthMillis(length int) int {
 	return 0
 }
 
+// statDayStart returns local midnight for the day containing t.
 func statDayStart(t time.Time) time.Time {
 	t = t.In(time.Local)
-	if t.Hour() < 6 {
-		t = t.Add(-6 * time.Hour)
-	}
 	y, m, d := t.Date()
-	return time.Date(y, m, d, 6, 0, 0, 0, t.Location())
+	return time.Date(y, m, d, 0, 0, 0, 0, t.Location())
 }
 
 func gameFromRecent(row recentMatch) recordGame {

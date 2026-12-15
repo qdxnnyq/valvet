@@ -455,6 +455,9 @@ func (c *riotClient) openPollEnv(ctx context.Context) (pollEnv, bool) {
 		if prevVer != "" {
 			sess.version = prevVer
 		} else {
+			if c.version == "" {
+				c.ensureVersion(ctx)
+			}
 			sess.version = c.version
 		}
 	} else {

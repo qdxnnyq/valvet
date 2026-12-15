@@ -753,15 +753,6 @@
         const stage = document.getElementById("stage");
         const pane = document.getElementById("pane-live");
         const inMatch = data.phase === "Agent select" || data.phase === "In game" || data.phase === "Loading lobby";
-        const partyEvidenceNote = document.getElementById("party-evidence-note");
-        if (partyEvidenceNote) {
-          partyEvidenceNote.hidden = !inMatch;
-          const baseNote = "Party tags combine grouping evidence from the live match, Riot presence, local party lookups, and saved or archived matches. Groups with no usable evidence stay marked with ?.";
-          const sources = data.partySources || null;
-          const names = { match: "Match", presence: "Presence", local: "Local", saved: "Saved", archive: "Archive", lookup: "Lookup", unknown: "Unknown" };
-          const parts = sources ? Object.keys(names).filter((key) => sources[key] > 0).map((key) => names[key] + " " + sources[key]) : [];
-          partyEvidenceNote.textContent = baseNote + (inMatch && parts.length ? " Players per evidence source on this read: " + parts.join(", ") + "." : "");
-        }
         const demo = sampleLive && document.body.classList.contains("touring") && !inMatch;
         const party = (data.party || []).filter((person) => person && !isLeague(person));
         const stageWant = party.length >= 2 && !inMatch ? party.map((person) => [person.puuid, person.name, person.card, person.rank, person.state, person.partySize].join(":")).join("|") : "";
@@ -789,7 +780,8 @@
         }
         if (waitSub) {
           const partyRank = averageRank(party);
-          const next = !data.ok ? (data.error || "Start the Riot Client, then leave this window open.") : data.phase === "In queue" ? [data.mode, "In queue", queueAverage(data.mode || data.queue), data.penalty].filter(Boolean).join(" · ") : inMatch ? "" : [partyRank ? "Party " + partyRank : "", data.penalty, "Stays here until a game is found."].filter(Boolean).join(" · ");
+          const next = !data.ok ? (data.error || "Start the Riot Client, then leave this window open.") : data.phase === "In queue" ? [data.mode, "In queue", queueAverage(data.mode || data.queue), data.penalty].filter(Boolean).join(" · ") : inMatch ? "" : [partyRank ? "Party " + partyRank : "", data.penalty].filter(Boolean).join(" · ");
+          if (waitSub.hidden !== !next) waitSub.hidden = !next;
           if (waitSub.textContent !== next) waitSub.textContent = next;
         }
         paintVeto(data);

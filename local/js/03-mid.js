@@ -972,8 +972,7 @@
       }
       function dayStart(ts) {
         const d = new Date(ts);
-        if (d.getHours() < 6) d.setDate(d.getDate() - 1);
-        d.setHours(6, 0, 0, 0);
+        d.setHours(0, 0, 0, 0);
         return d.getTime();
       }
       function clockSpan(ms) {

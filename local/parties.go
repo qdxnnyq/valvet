@@ -71,6 +71,14 @@ func partyEvidenceName(counts map[string]int) string {
 	return strings.Join(parts, ",")
 }
 
+// isWeakPartyHint reports whether a hint came from unverified match or token
+// document fields rather than live presence, local Riot Client state, saved
+// evidence or a Riot lookup. Weak hints may be filled in as a fallback but
+// must never block a fresh lookup.
+func isWeakPartyHint(hint partyHint) bool {
+	return hint.src == "" || hint.src == "match"
+}
+
 // tagPartySource records which evidence established hints that do not already
 // carry a source, so the first (strongest) evidence keeps ownership.
 func tagPartySource(hints map[string]partyHint, source string) map[string]partyHint {

@@ -3508,15 +3508,6 @@ function announce(text) {
         const stage = document.getElementById("stage");
         const pane = document.getElementById("pane-live");
         const inMatch = data.phase === "Agent select" || data.phase === "In game" || data.phase === "Loading lobby";
-        const partyEvidenceNote = document.getElementById("party-evidence-note");
-        if (partyEvidenceNote) {
-          partyEvidenceNote.hidden = !inMatch;
-          const baseNote = "Party tags combine grouping evidence from the live match, Riot presence, local party lookups, and saved or archived matches. Groups with no usable evidence stay marked with ?.";
-          const sources = data.partySources || null;
-          const names = { match: "Match", presence: "Presence", local: "Local", saved: "Saved", archive: "Archive", lookup: "Lookup", unknown: "Unknown" };
-          const parts = sources ? Object.keys(names).filter((key) => sources[key] > 0).map((key) => names[key] + " " + sources[key]) : [];
-          partyEvidenceNote.textContent = baseNote + (inMatch && parts.length ? " Players per evidence source on this read: " + parts.join(", ") + "." : "");
-        }
         const demo = sampleLive && document.body.classList.contains("touring") && !inMatch;
         const party = (data.party || []).filter((person) => person && !isLeague(person));
         const stageWant = party.length >= 2 && !inMatch ? party.map((person) => [person.puuid, person.name, person.card, person.rank, person.state, person.partySize].join(":")).join("|") : "";
@@ -3544,7 +3535,8 @@ function announce(text) {
         }
         if (waitSub) {
           const partyRank = averageRank(party);
-          const next = !data.ok ? (data.error || "Start the Riot Client, then leave this window open.") : data.phase === "In queue" ? [data.mode, "In queue", queueAverage(data.mode || data.queue), data.penalty].filter(Boolean).join(" · ") : inMatch ? "" : [partyRank ? "Party " + partyRank : "", data.penalty, "Stays here until a game is found."].filter(Boolean).join(" · ");
+          const next = !data.ok ? (data.error || "Start the Riot Client, then leave this window open.") : data.phase === "In queue" ? [data.mode, "In queue", queueAverage(data.mode || data.queue), data.penalty].filter(Boolean).join(" · ") : inMatch ? "" : [partyRank ? "Party " + partyRank : "", data.penalty].filter(Boolean).join(" · ");
+          if (waitSub.hidden !== !next) waitSub.hidden = !next;
           if (waitSub.textContent !== next) waitSub.textContent = next;
         }
         paintVeto(data);
@@ -6759,8 +6751,7 @@ function announce(text) {
       }
       function dayStart(ts) {
         const d = new Date(ts);
-        if (d.getHours() < 6) d.setDate(d.getDate() - 1);
-        d.setHours(6, 0, 0, 0);
+        d.setHours(0, 0, 0, 0);
         return d.getTime();
       }
       function clockSpan(ms) {
@@ -7174,8 +7165,7 @@ function announce(text) {
   function dayStart(value) {
     const date = new Date(Number(value));
     if (Number.isNaN(date.getTime())) return 0;
-    if (date.getHours() < 6) date.setDate(date.getDate() - 1);
-    date.setHours(6, 0, 0, 0);
+    date.setHours(0, 0, 0, 0);
     return date.getTime();
   }
 
@@ -7893,7 +7883,7 @@ function announce(text) {
         const first = new Date(cursor.getFullYear(), cursor.getMonth() + (Number(offset) || 0), 1);
         const count = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
         const keys = [];
-        // Noon keeps each day in its own Valvet day (days start at 6am).
+        // Noon keeps each day in its own Valvet day (days start at local midnight).
         for (let day = 1; day <= count; day++) keys.push(sessionLogic.dayStart(new Date(first.getFullYear(), first.getMonth(), day, 12).getTime()));
         const grouped = new Map(keys.map((key) => [key, []]));
         const add = (start, end) => {
@@ -11229,8 +11219,6 @@ function announce(text) {
         audio.play().catch(() => {});
       }
       playHello();
-      const frameTitle = document.getElementById("frame-title");
-      if (frameTitle) frameTitle.textContent = NOTES_VER;
       checkUpdate(false);
       tick();
       armTick();
@@ -11251,7 +11239,7 @@ function announce(text) {
         { tab: "friends", mark: "friend-switch", kicker: "Friends", title: "Friends", body: "Valorant, League, and the Riot Client, from the friends on this PC. Online and offline are the switch. Streamer mode (Ctrl+Shift+S) blurs names anywhere in the app." },
         { tab: "history", mark: "hist-picks", kicker: "History", title: "Matches", body: "This act's games with a smart filter for agent, map, result, and mode. Last act is the previous act when it is saved on this PC. Turn on Live only in Settings to show just the Live page." },
         { tab: "history", mark: "recent", kicker: "History", title: "A game", body: "Click a game to open it. The two teams are sorted, and the performance card compares you with same-rank benchmarks. Play the round draws the kill lines on the map and can save an mp4." },
-        { tab: "session", mark: "session", kicker: "Session", title: "Time played", body: "The chart is the last 30 days. Click a day for the matches from that day. The clock is the length of today's games from 6:00 am. Restore points and the session guard are here too." },
+        { tab: "session", mark: "session", kicker: "Session", title: "Time played", body: "The chart is the last 30 days. Click a day for the matches from that day. The clock is the length of today's games from local midnight. Restore points and the session guard are here too." },
         { tab: "seen", mark: "seen", kicker: "Seen", title: "Who is around", body: "Green is on the client or in a game, with where they are. Yellow is AFK. The rest is the last time and place. Riot Mobile is ignored." },
         { tab: "store", mark: "store", kicker: "Store", title: "Today's store", body: "Daily offers, the night market, and Kingdom Credits. Wish sits under the price. Owned stays on the card." },
         { tab: "bundle", mark: "bundle", kicker: "Bundle", title: "Featured bundle", body: "The poster is the bundle. Click it to open the items. Click again to close it. The cards match the store." },

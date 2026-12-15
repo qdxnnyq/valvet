@@ -2,15 +2,27 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const logic = require("./session-logic.js");
 
-test("session intervals split at the 6am day boundary", () => {
-  const start = new Date(2026, 11, 12, 5, 40).getTime();
-  const end = new Date(2026, 11, 12, 6, 20).getTime();
+test("session intervals split at local midnight", () => {
+  const start = new Date(2026, 11, 12, 23, 40).getTime();
+  const end = new Date(2026, 11, 13, 0, 20).getTime();
   const rows = logic.splitInterval(start, end);
 
   assert.equal(rows.length, 2);
   assert.equal(rows[0].end - rows[0].start, 20 * 60000);
   assert.equal(rows[1].end - rows[1].start, 20 * 60000);
   assert.notEqual(rows[0].key, rows[1].key);
+  assert.equal(rows[0].key, new Date(2026, 11, 12, 0, 0).getTime());
+  assert.equal(rows[1].key, new Date(2026, 11, 13, 0, 0).getTime());
+});
+
+test("day start is local midnight, not 6am", () => {
+  assert.equal(logic.dayStart(new Date(2026, 11, 12, 0, 0, 0, 0).getTime()), new Date(2026, 11, 12, 0, 0, 0, 0).getTime());
+  assert.equal(logic.dayStart(new Date(2026, 11, 12, 5, 30).getTime()), new Date(2026, 11, 12, 0, 0, 0, 0).getTime());
+  assert.equal(logic.dayStart(new Date(2026, 11, 12, 6, 30).getTime()), new Date(2026, 11, 12, 0, 0, 0, 0).getTime());
+  assert.equal(logic.dayStart(new Date(2026, 11, 12, 23, 59, 59).getTime()), new Date(2026, 11, 12, 0, 0, 0, 0).getTime());
+  const keys = logic.dayKeys(new Date(2026, 11, 12, 3, 0).getTime(), 2);
+  assert.equal(keys[0], new Date(2026, 11, 11, 0, 0, 0, 0).getTime());
+  assert.equal(keys[1], new Date(2026, 11, 12, 0, 0, 0, 0).getTime());
 });
 
 test("overlapping session and match intervals count once", () => {

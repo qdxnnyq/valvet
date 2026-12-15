@@ -6,8 +6,7 @@
   function dayStart(value) {
     const date = new Date(Number(value));
     if (Number.isNaN(date.getTime())) return 0;
-    if (date.getHours() < 6) date.setDate(date.getDate() - 1);
-    date.setHours(6, 0, 0, 0);
+    date.setHours(0, 0, 0, 0);
     return date.getTime();
   }
 

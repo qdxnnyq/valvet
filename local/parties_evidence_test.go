@@ -59,3 +59,23 @@ func TestPartyEvidenceNameIsSanitizedCountsOnly(t *testing.T) {
 		t.Fatalf("unexpected id-like token in %q", got)
 	}
 }
+
+func TestNormalizeRegionMapsShards(t *testing.T) {
+	cases := []struct{ in, region, shard string }{
+		{"na", "na", "na"},
+		{"eu", "eu", "eu"},
+		{"ap", "ap", "ap"},
+		{"kr", "kr", "kr"},
+		{"br", "br", "na"},
+		{"latam", "latam", "na"},
+		{"oc", "ap", "ap"},
+		{"sg", "ap", "ap"},
+		{"unknown", "", ""},
+	}
+	for _, c := range cases {
+		region, shard := normalizeRegion(c.in)
+		if region != c.region || shard != c.shard {
+			t.Fatalf("normalizeRegion(%q) = (%q, %q), want (%q, %q)", c.in, region, shard, c.region, c.shard)
+		}
+	}
+}

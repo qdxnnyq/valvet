@@ -395,7 +395,7 @@
         const first = new Date(cursor.getFullYear(), cursor.getMonth() + (Number(offset) || 0), 1);
         const count = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
         const keys = [];
-        // Noon keeps each day in its own Valvet day (days start at 6am).
+        // Noon keeps each day in its own Valvet day (days start at local midnight).
         for (let day = 1; day <= count; day++) keys.push(sessionLogic.dayStart(new Date(first.getFullYear(), first.getMonth(), day, 12).getTime()));
         const grouped = new Map(keys.map((key) => [key, []]));
         const add = (start, end) => {

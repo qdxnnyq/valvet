@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"net/http"
 	"strings"
 	"sync"
 	"time"
@@ -355,26 +356,45 @@ func (c *riotClient) currentPartyID(ctx context.Context, sess riotSession) strin
 }
 
 func (c *riotClient) fetchCurrentPartyID(ctx context.Context, sess riotSession, puuid string) string {
-	if sess.region == "" || sess.shard == "" || !looksUUID(puuid) {
-		return ""
+	id, _ := c.lookupCurrentPartyID(ctx, sess, puuid)
+	return id
+}
+
+// lookupCurrentPartyID asks the GLZ parties service for one player's current
+// party. The second result reports whether Riot gave a definitive answer
+// (including "no party" or a 4xx refusal); transient errors, rate limits and
+// incomplete sessions return false so the caller retries on the next poll
+// instead of caching the failure for the rest of the match.
+func (c *riotClient) lookupCurrentPartyID(ctx context.Context, sess riotSession, puuid string) (string, bool) {
+	if sess.region == "" || sess.shard == "" || sess.access == "" || sess.entitlement == "" || !looksUUID(puuid) {
+		return "", false
 	}
+	// Without a client version Riot rejects the call; treat its answer as
+	// transient so the lookup retries once the version is resolved.
+	known := sess.version != ""
 	puuid = strings.ToLower(puuid)
 	url := "https://glz-" + sess.region + "-1." + sess.shard + ".a.pvp.net/parties/v1/players/" + puuid
 	status, payload, err := c.remoteCall(ctx, sess, "GET", url, nil)
-	if err != nil || status >= 400 {
-		return ""
+	if err != nil {
+		return "", false
+	}
+	if status == http.StatusTooManyRequests || status >= http.StatusInternalServerError {
+		return "", false
+	}
+	if status >= http.StatusBadRequest {
+		return "", known
 	}
 	var body map[string]any
 	if err := json.Unmarshal(payload, &body); err != nil {
-		return ""
+		return "", false
 	}
 	if id := partyKey(body); validPartyID(id) {
-		return strings.ToLower(id)
+		return strings.ToLower(id), true
 	}
 	if id, _ := findParty(body); validPartyID(id) {
-		return strings.ToLower(id)
+		return strings.ToLower(id), true
 	}
-	return ""
+	return "", known
 }
 
 func (c *riotClient) completeLivePartyHintsWithLocal(ctx context.Context, sess riotSession, matchID string, players []player, hints map[string]partyHint, port, auth string, presenceHints map[string]partyHint) map[string]partyHint {
@@ -415,7 +435,7 @@ func (c *riotClient) completeLivePartyHintsWithLocal(ctx context.Context, sess r
 		localCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 		local := map[string]partyHint{}
 		for id := range roster {
-			if out[id].id != "" {
+			if prev := out[id]; prev.id != "" && !isWeakPartyHint(prev) {
 				continue
 			}
 			if partyID := c.localPartyID(localCtx, port, auth, id); validPartyID(partyID) {
@@ -424,6 +444,11 @@ func (c *riotClient) completeLivePartyHintsWithLocal(ctx context.Context, sess r
 		}
 		cancel()
 		if len(local) > 0 {
+			for id := range local {
+				if prev := out[id]; prev.id != "" && isWeakPartyHint(prev) {
+					delete(out, id)
+				}
+			}
 			fillGroups(out, tagPartySource(local, "local"))
 		}
 	}
@@ -467,6 +492,12 @@ func (c *riotClient) completeLivePartyHintsWithLocal(ctx context.Context, sess r
 		mine = "mine"
 	}
 	if mine != "" && len(members) >= 2 {
+		for _, id := range members {
+			id = strings.ToLower(id)
+			if prev := out[id]; prev.id != "" && !strings.EqualFold(prev.id, mine) && isWeakPartyHint(prev) {
+				delete(out, id)
+			}
+		}
 		forceParty(out, mine, members, roster)
 	}
 
@@ -502,6 +533,12 @@ func (c *riotClient) completeLivePartyHintsWithLocal(ctx context.Context, sess r
 		wg.Wait()
 		for _, job := range results {
 			if len(job.members) >= 2 {
+				for _, id := range job.members {
+					id = strings.ToLower(id)
+					if prev := out[id]; prev.id != "" && !strings.EqualFold(prev.id, job.partyID) && isWeakPartyHint(prev) {
+						delete(out, id)
+					}
+				}
 				pinMembers(out, job.partyID, job.members, roster)
 			}
 		}
@@ -634,24 +671,27 @@ func (c *riotClient) completeLivePartyHints(ctx context.Context, sess riotSessio
 	c.mu.Unlock()
 
 	activeIDs := make(map[string]bool, len(players))
-	explicitIDs := make(map[string]bool, len(players))
 	for _, person := range players {
 		id := strings.ToLower(person.PUUID)
-		if !looksUUID(id) {
-			continue
-		}
-		activeIDs[id] = true
-		if person.PartyID != "" {
-			explicitIDs[id] = true
+		if looksUUID(id) {
+			activeIDs[id] = true
 		}
 	}
-	for id := range hints {
-		explicitIDs[strings.ToLower(id)] = true
+	// Presence-backed hints are fresh and trusted. TeamMatchToken and match
+	// document PartyID values are not: they can be absent, shared across the
+	// whole lobby, or stale. Never let them skip the per-player lookup.
+	trusted := map[string]partyHint{}
+	for id, hint := range hints {
+		id = strings.ToLower(id)
+		if !activeIDs[id] || hint.id == "" || isWeakPartyHint(hint) {
+			continue
+		}
+		trusted[id] = hint
 	}
 
 	ids := make([]string, 0, len(players))
 	for id := range activeIDs {
-		if explicitIDs[id] {
+		if _, ok := trusted[id]; ok {
 			continue
 		}
 		cached, ok := cache.lookups[id]
@@ -676,14 +716,14 @@ func (c *riotClient) completeLivePartyHints(ctx context.Context, sess riotSessio
 				case limit <- struct{}{}:
 					defer func() { <-limit }()
 				case <-lookupCtx.Done():
-					foundMu.Lock()
-					found[id] = livePartyLookup{at: time.Now()}
-					foundMu.Unlock()
 					return
 				}
 				playerCtx, cancelPlayer := context.WithTimeout(lookupCtx, 2*time.Second)
-				partyID := c.fetchCurrentPartyID(playerCtx, sess, id)
+				partyID, definitive := c.lookupCurrentPartyID(playerCtx, sess, id)
 				cancelPlayer()
+				if partyID == "" && !definitive {
+					return
+				}
 				foundMu.Lock()
 				found[id] = livePartyLookup{id: partyID, at: time.Now()}
 				foundMu.Unlock()
@@ -691,29 +731,40 @@ func (c *riotClient) completeLivePartyHints(ctx context.Context, sess riotSessio
 		}
 		wg.Wait()
 
-		c.mu.Lock()
-		if !strings.EqualFold(c.partyCache.match.matchID, matchID) {
-			c.partyCache.match = livePartyLookupCache{matchID: matchID, lookups: map[string]livePartyLookup{}}
+		if len(found) > 0 {
+			c.mu.Lock()
+			if !strings.EqualFold(c.partyCache.match.matchID, matchID) {
+				c.partyCache.match = livePartyLookupCache{matchID: matchID, lookups: map[string]livePartyLookup{}}
+			}
+			for id, result := range found {
+				c.partyCache.match.lookups[id] = result
+			}
+			cache = c.partyCache.match
+			c.mu.Unlock()
 		}
-		for id, result := range found {
-			c.partyCache.match.lookups[id] = result
-		}
-		cache = c.partyCache.match
-		c.mu.Unlock()
 	}
 
-	out := make(map[string]partyHint, len(hints)+len(activeIDs))
-	for id, hint := range hints {
-		if activeIDs[strings.ToLower(id)] {
-			out[id] = hint
-		}
-	}
+	out := make(map[string]partyHint, len(activeIDs))
+	fillGroups(out, trusted)
+
 	lookedUp := make(map[string]partyHint, len(activeIDs))
 	for id := range activeIDs {
-		if result := cache.lookups[id]; result.id != "" {
+		if result, ok := cache.lookups[id]; ok && result.id != "" {
 			lookedUp[id] = partyHint{id: result.id}
 		}
 	}
 	fillGroups(out, lookedUp)
+
+	// Unverified match/token hints only fill players that neither presence
+	// nor a lookup resolved, and cannot override a conflicting real group.
+	weak := map[string]partyHint{}
+	for id, hint := range hints {
+		id = strings.ToLower(id)
+		if !activeIDs[id] || hint.id == "" || !isWeakPartyHint(hint) {
+			continue
+		}
+		weak[id] = hint
+	}
+	fillGroups(out, weak)
 	return out
 }
