@@ -1,8 +1,8 @@
 {
-  "version": 243,
-  "label": "1.10.19",
-  "name": "1.10.19",
-  "notes": "Fixed Download and install saying Valvet is already up to date when a newer release exists. The update check now uses the release's published checksum when the raw version file is stale or missing it, and says plainly if an update is not ready yet.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v243/Valvet.exe",
-  "sha256": "ec59033881bd8e56e477af931733a372aa0a2833324cd3cfeb423d04fd372c0f"
+  "version": 244,
+  "label": "1.10.20",
+  "name": "1.10.20",
+  "notes": "Check for update and Download and install now find the newest Valvet reliably, including from older builds such as 1.10.17, and no longer depend on a cached version file.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v244/Valvet.exe",
+  "sha256": ""
 }

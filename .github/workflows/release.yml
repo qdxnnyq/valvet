@@ -51,16 +51,6 @@ jobs:
           print("SHA-256 (Valvet.exe): `" + sys.argv[1] + "`")
           print("__RELEASE_NOTES__")
           PY
-      - name: Publish GitHub release
-        uses: softprops/action-gh-release@v3
-        with:
-          tag_name: ${{ github.ref_name }}
-          name: Valvet ${{ steps.meta.outputs.label }}
-          body: ${{ steps.meta.outputs.body }}
-          files: |
-            dist/Valvet.exe
-            dist/ValvetSetup.exe
-          fail_on_unmatched_files: true
       - name: Record checksum in version.json
         shell: bash
         env:
@@ -124,3 +114,13 @@ jobs:
           print(f"::error::Could not record the checksum in version.json: {last}")
           raise SystemExit(1)
           PY
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Valvet ${{ steps.meta.outputs.label }}
+          body: ${{ steps.meta.outputs.body }}
+          files: |
+            dist/Valvet.exe
+            dist/ValvetSetup.exe
+          fail_on_unmatched_files: true

@@ -1,10 +1,12 @@
 # Changelog
 
-## Unreleased
+## 1.10.20
+
+Check for update and Download and install now show the newest release reliably, including from older builds such as 1.10.17. The release workflow records the built checksum in `version.json` on `main` before it publishes the release, so a new version never sits on GitHub without its checksum, and 1.10.19 and newer still fall back to the release's published checksum if the raw version file is briefly stale.
 
 Settings: native controls follow the chosen accent instead of the browser blue. Pages checkboxes are custom pink checks, select arrows are drawn with the accent so themes change them too, colour swatches and file buttons match, and `accent-color` covers any remaining checkbox, radio, or range.
 
-Release workflow: the checksum step now records the built SHA-256 in `version.json` on `main` through the GitHub Contents API with retries and a clear error annotation, instead of a git push that failed on v235. CI and release workflows use actions/checkout@v7, setup-go@v7, setup-node@v7, and action-gh-release@v3.
+Release workflow: CI and release workflows use actions/checkout@v7, setup-go@v7, setup-node@v7, and action-gh-release@v3. The checksum step records the built SHA-256 in `version.json` on `main` through the GitHub Contents API with retries and a clear error annotation.
 
 ## 1.10.19
 
