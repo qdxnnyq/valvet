@@ -381,6 +381,8 @@
         const next = document.getElementById("tour-next");
         const dots = document.getElementById("tour-dots");
         if (!kicker || !title || !body || !next || !dots) return;
+        const prev = document.getElementById("tour-prev");
+        if (prev) { prev.hidden = tourAt === 0; prev.disabled = tourAt === 0; }
         kicker.textContent = (tourAt + 1) + " / " + steps.length + " · " + step.kicker;
         title.textContent = step.title;
         body.textContent = step.body;
@@ -496,6 +498,25 @@
         if (tourAt >= steps.length - 1) closeTour();
         else { tourAt += 1; renderTour(); }
       };
+      const tourPrev = document.getElementById("tour-prev");
+      if (tourPrev) tourPrev.onclick = () => {
+        if (tourAt <= 0) return;
+        tourAt -= 1;
+        renderTour();
+      };
+      document.addEventListener("keydown", (event) => {
+        const box = document.getElementById("tour");
+        if (!box || box.hidden) return;
+        const tag = event.target && event.target.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+        if (event.key === "ArrowLeft") {
+          event.preventDefault();
+          if (tourAt > 0) { tourAt -= 1; renderTour(); }
+        } else if (event.key === "ArrowRight") {
+          event.preventDefault();
+          document.getElementById("tour-next").click();
+        }
+      });
       document.getElementById("tour-again").onclick = () => openTour("all");
       function openTwitter() {
         fetch("/api/open?url=" + encodeURIComponent("https://x.com/qdxnnyq")).catch(() => {});

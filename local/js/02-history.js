@@ -404,6 +404,11 @@
             if (lead) sub.append(document.createTextNode(" · "));
             sub.append(el("span", "rr-delta " + (delta > 0 ? "up" : delta < 0 ? "down" : ""), (delta > 0 ? "+" : "") + delta + " RR"));
           }
+          if (typeof VALVET_EXTRA !== "undefined" && VALVET_EXTRA.metaBadges) {
+            const badges = VALVET_EXTRA.metaBadges(match);
+            if (badges.star) sub.append(el("span", "pin-star", " ★"));
+            if (badges.tags.length) sub.append(el("span", "pin-tags", " " + badges.tags.map((t) => "#" + t).join(" ")));
+          }
           if (sub.childNodes.length) grow.append(sub);
           const yours = match.side === "Attack" ? "Attackers" : match.side === "Defense" ? "Defenders" : "";
           const result = el("div", "result");
@@ -442,6 +447,10 @@
               if (scrub) details.append(scrub);
             }
             details.append(statTable(match.players, shape));
+            if (typeof VALVET_EXTRA !== "undefined" && VALVET_EXTRA.tagBar) {
+              const tagBar = VALVET_EXTRA.tagBar(match);
+              if (tagBar) details.append(tagBar);
+            }
           };
           button.onclick = (event) => {
             event.preventDefault();
@@ -451,10 +460,6 @@
           };
           fillOpen();
           card.append(button);
-          if (typeof VALVET_EXTRA !== "undefined" && VALVET_EXTRA.tagBar) {
-            const tagBar = VALVET_EXTRA.tagBar(match);
-            if (tagBar) card.append(tagBar);
-          }
           if (strip) card.append(strip);
           card.append(summary, details);
           wireHover(card);

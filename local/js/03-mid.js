@@ -904,6 +904,7 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.18", big: true, title: "Valvet", lines: ["The tutorial has a Back button, and the left and right arrow keys move between steps.", "Stars and tags on History sit inside a game you open instead of on every row; starred and tagged games show a small mark on the row.", "The Game page wording now says Valorant's own video settings."] },
         { ver: "1.10.17", big: true, title: "Valvet", lines: ["Game shows Valorant's own video settings with Valorant's names: Material, Texture, Detail, and UI quality are Low, Medium, or High. Resolution, display mode, aspect ratio, frame limits, VSync, Reflex, and Multithreaded rendering are listed too.", "Live only now hides every page except Live and Settings again.", "What's new shows the notes for the version you updated to.", "The tutorial is refreshed for the current app."] },
         { ver: "1.9.29", title: "Valvet", lines: ["Live refresh timing is available in Settings. Keyboard focus is easier to see."] },
         { ver: "1.9.28", title: "Valvet", lines: ["Offline view now shows only offline friends. What's new shows only this release and scrolls when needed."] },

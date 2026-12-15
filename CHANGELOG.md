@@ -6,6 +6,10 @@ Settings: native controls follow the chosen accent instead of the browser blue. 
 
 Release workflow: the checksum step now records the built SHA-256 in `version.json` on `main` through the GitHub Contents API with retries and a clear error annotation, instead of a git push that failed on v235. CI and release workflows use actions/checkout@v7, setup-go@v7, setup-node@v7, and action-gh-release@v3.
 
+## 1.10.18
+
+The tutorial has a Back button and arrow-key navigation. History stars and tags moved inside an opened game so rows stay compact, with a small mark on starred or tagged games. The Game page wording now names Valorant's own video settings. Live only docs updated.
+
 ## 1.10.17
 
 The Game tab now lists Valorant's own video settings with Valorant's names: Material, Texture, Detail, and UI quality are Low/Medium/High, plus resolution, display mode, aspect ratio, frame limits, VSync, Reflex, Multithreaded rendering, Vignette, Bloom, Distortion, Anisotropic filtering, and Improve clarity. Live only hides every page except Live and Settings again, with a Turn off button at the top of Live. What's new shows the notes for the version you updated to, the tutorial is refreshed, and the rank-baseline disclaimer on History is gone.

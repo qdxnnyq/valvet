@@ -278,6 +278,7 @@ const VALVET_EXTRA = (() => {
       default: return true;
     }
   }
+  function metaBadges(match) { return metaOf(match); }
   function searchBlob(match) {
     const meta = metaOf(match);
     return (meta.star ? "starred " : "") + meta.tags.join(" ");
@@ -1225,7 +1226,7 @@ const VALVET_EXTRA = (() => {
   setTimeout(() => { try { init(); } catch (error) {} }, 0);
 
   return {
-    rankPlan, percentile, rankGroup, benchRows, bestAgent, passesSmart, searchBlob, tagBar, reviewButton,
+    rankPlan, percentile, rankGroup, benchRows, bestAgent, passesSmart, searchBlob, metaBadges, tagBar, reviewButton,
     reviewSheetText, inQuietHours, broadcastURL, syncSidebar, openPalette, closePalette, openNavEdit, resetTab,
     paintBench, paintAdvice, paintGuard, paintVctRemind, applyStreamer, applyDensity, hookEvent, afterTab, navOrder, RESET_KEYS,
   };

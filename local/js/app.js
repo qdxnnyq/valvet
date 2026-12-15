@@ -3119,6 +3119,11 @@ function announce(text) {
             if (lead) sub.append(document.createTextNode(" · "));
             sub.append(el("span", "rr-delta " + (delta > 0 ? "up" : delta < 0 ? "down" : ""), (delta > 0 ? "+" : "") + delta + " RR"));
           }
+          if (typeof VALVET_EXTRA !== "undefined" && VALVET_EXTRA.metaBadges) {
+            const badges = VALVET_EXTRA.metaBadges(match);
+            if (badges.star) sub.append(el("span", "pin-star", " ★"));
+            if (badges.tags.length) sub.append(el("span", "pin-tags", " " + badges.tags.map((t) => "#" + t).join(" ")));
+          }
           if (sub.childNodes.length) grow.append(sub);
           const yours = match.side === "Attack" ? "Attackers" : match.side === "Defense" ? "Defenders" : "";
           const result = el("div", "result");
@@ -3157,6 +3162,10 @@ function announce(text) {
               if (scrub) details.append(scrub);
             }
             details.append(statTable(match.players, shape));
+            if (typeof VALVET_EXTRA !== "undefined" && VALVET_EXTRA.tagBar) {
+              const tagBar = VALVET_EXTRA.tagBar(match);
+              if (tagBar) details.append(tagBar);
+            }
           };
           button.onclick = (event) => {
             event.preventDefault();
@@ -3166,10 +3175,6 @@ function announce(text) {
           };
           fillOpen();
           card.append(button);
-          if (typeof VALVET_EXTRA !== "undefined" && VALVET_EXTRA.tagBar) {
-            const tagBar = VALVET_EXTRA.tagBar(match);
-            if (tagBar) card.append(tagBar);
-          }
           if (strip) card.append(strip);
           card.append(summary, details);
           wireHover(card);
@@ -6591,6 +6596,7 @@ function announce(text) {
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.18", big: true, title: "Valvet", lines: ["The tutorial has a Back button, and the left and right arrow keys move between steps.", "Stars and tags on History sit inside a game you open instead of on every row; starred and tagged games show a small mark on the row.", "The Game page wording now says Valorant's own video settings."] },
         { ver: "1.10.17", big: true, title: "Valvet", lines: ["Game shows Valorant's own video settings with Valorant's names: Material, Texture, Detail, and UI quality are Low, Medium, or High. Resolution, display mode, aspect ratio, frame limits, VSync, Reflex, and Multithreaded rendering are listed too.", "Live only now hides every page except Live and Settings again.", "What's new shows the notes for the version you updated to.", "The tutorial is refreshed for the current app."] },
         { ver: "1.9.29", title: "Valvet", lines: ["Live refresh timing is available in Settings. Keyboard focus is easier to see."] },
         { ver: "1.9.28", title: "Valvet", lines: ["Offline view now shows only offline friends. What's new shows only this release and scrolls when needed."] },
@@ -11235,6 +11241,8 @@ function announce(text) {
         const next = document.getElementById("tour-next");
         const dots = document.getElementById("tour-dots");
         if (!kicker || !title || !body || !next || !dots) return;
+        const prev = document.getElementById("tour-prev");
+        if (prev) { prev.hidden = tourAt === 0; prev.disabled = tourAt === 0; }
         kicker.textContent = (tourAt + 1) + " / " + steps.length + " · " + step.kicker;
         title.textContent = step.title;
         body.textContent = step.body;
@@ -11350,6 +11358,25 @@ function announce(text) {
         if (tourAt >= steps.length - 1) closeTour();
         else { tourAt += 1; renderTour(); }
       };
+      const tourPrev = document.getElementById("tour-prev");
+      if (tourPrev) tourPrev.onclick = () => {
+        if (tourAt <= 0) return;
+        tourAt -= 1;
+        renderTour();
+      };
+      document.addEventListener("keydown", (event) => {
+        const box = document.getElementById("tour");
+        if (!box || box.hidden) return;
+        const tag = event.target && event.target.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+        if (event.key === "ArrowLeft") {
+          event.preventDefault();
+          if (tourAt > 0) { tourAt -= 1; renderTour(); }
+        } else if (event.key === "ArrowRight") {
+          event.preventDefault();
+          document.getElementById("tour-next").click();
+        }
+      });
       document.getElementById("tour-again").onclick = () => openTour("all");
       function openTwitter() {
         fetch("/api/open?url=" + encodeURIComponent("https://x.com/qdxnnyq")).catch(() => {});
@@ -13537,6 +13564,7 @@ const VALVET_EXTRA = (() => {
       default: return true;
     }
   }
+  function metaBadges(match) { return metaOf(match); }
   function searchBlob(match) {
     const meta = metaOf(match);
     return (meta.star ? "starred " : "") + meta.tags.join(" ");
@@ -14484,7 +14512,7 @@ const VALVET_EXTRA = (() => {
   setTimeout(() => { try { init(); } catch (error) {} }, 0);
 
   return {
-    rankPlan, percentile, rankGroup, benchRows, bestAgent, passesSmart, searchBlob, tagBar, reviewButton,
+    rankPlan, percentile, rankGroup, benchRows, bestAgent, passesSmart, searchBlob, metaBadges, tagBar, reviewButton,
     reviewSheetText, inQuietHours, broadcastURL, syncSidebar, openPalette, closePalette, openNavEdit, resetTab,
     paintBench, paintAdvice, paintGuard, paintVctRemind, applyStreamer, applyDensity, hookEvent, afterTab, navOrder, RESET_KEYS,
   };
