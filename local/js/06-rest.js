@@ -540,7 +540,7 @@
       const jumpSounds = document.getElementById("jump-sounds");
       if (jumpSounds) jumpSounds.onclick = () => setTab("sounds");
       function applySetTab(name) {
-        const allowed = ["look", "sound", "window", "share", "discord", "backup"];
+        const allowed = ["look", "sound", "window", "share", "discord", "backup", "extras"];
         if (localStorage.getItem("valvet-devmode") === "on") allowed.push("developer");
         const pick = allowed.indexOf(name) >= 0 ? name : (localStorage.getItem("valvet-set-tab") || "look");
         const use = allowed.indexOf(pick) >= 0 ? pick : "look";

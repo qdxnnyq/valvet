@@ -87,6 +87,9 @@
       <main>
         <section id="pane-live" role="tabpanel">
           <div class="map-wash" id="map-wash"></div>
+          <div id="guard-nudge" class="nudge" hidden></div>
+          <div id="vct-remind" class="nudge" hidden></div>
+          <div id="agent-advice" class="advice" hidden></div>
           <div class="live-top" id="live-top">
             <div id="today" class="today"></div>
             <section class="post" id="post" hidden>
@@ -213,8 +216,20 @@
             <div class="filters" id="filters"></div>
             <div class="hist-picks" id="hist-picks"></div>
             <button type="button" class="tiny" id="hist-stats">Hide stats</button>
-            <label class="query"><input id="match-query" placeholder="Player, map, or agent" spellcheck="false" /></label>
+            <select id="hist-smart" class="hist-smart" aria-label="Smart filter">
+              <option value="">Smart filter: off</option>
+              <option value="wins">Wins</option>
+              <option value="losses">Losses</option>
+              <option value="close">Close games (13-11)</option>
+              <option value="stomp">Stomps (13-4 or better)</option>
+              <option value="starred">Starred</option>
+              <option value="tagged">Tagged</option>
+              <option value="week">This week</option>
+              <option value="friend">With a friend</option>
+            </select>
+            <label class="query"><input id="match-query" placeholder="Player, map, agent, or tag" spellcheck="false" /></label>
           </div>
+          <div id="bench-card" class="bench-card"></div>
           <div id="recent"></div>
         </section>
         <section id="pane-loadout" role="tabpanel" hidden>
@@ -425,8 +440,14 @@
               <button type="button" role="tab" aria-selected="false" data-set="share">Share</button>
               <button type="button" role="tab" aria-selected="false" data-set="discord">Discord</button>
               <button type="button" role="tab" aria-selected="false" data-set="backup">Backup and feedback</button>
+              <button type="button" role="tab" aria-selected="false" data-set="extras">Extras</button>
               <button type="button" role="tab" aria-selected="false" data-set="developer" id="developer-tab" hidden>Developer</button>
             </div>
+            <div class="set-tools">
+              <label class="query"><input id="set-search" placeholder="Search settings" spellcheck="false" aria-label="Search settings" /></label>
+              <button class="tiny" id="set-reset-tab" type="button">Reset this tab</button>
+            </div>
+            <p class="sub" id="set-search-note" role="status" hidden></p>
             <div class="set-grid">
             <section class="set-card sound-grid" id="sound-card" data-set="sound">
               <div class="eyebrow">Sound</div>
@@ -703,6 +724,14 @@
                   <button class="tiny solid" id="set-gmail-send" type="button">Email backup</button>
                   <input id="set-file" type="file" accept="application/json" aria-label="Settings backup file" hidden />
                 </div>
+                <h2>Restore points</h2>
+                <p class="sub">Valvet saves a snapshot of your saved matches and settings about every half hour and keeps the newest 12 on this PC. Restoring takes a safety snapshot first, so you can undo it.</p>
+                <div id="backup-list" class="backup-list"></div>
+                <div class="set-actions">
+                  <button class="tiny solid" id="backup-create" type="button">Create restore point</button>
+                  <button class="tiny" id="backup-undo" type="button" hidden>Undo last restore</button>
+                </div>
+                <p class="sub" id="backup-note" role="status"></p>
               </section>
               <section class="set-card set-wide" id="developer-card" data-set="developer" hidden>
                 <div class="eyebrow">Local tools</div>
@@ -833,6 +862,51 @@
                   <input id="set-bg-file" type="file" accept="image/*" aria-label="Background image file" hidden />
                 </div>
               </section>
+              <section class="set-card set-wide" id="extras-card" data-set="extras">
+                <div class="eyebrow">Extras</div>
+                <h2>Streamer mode and overlay</h2>
+                <p class="sub">Streamer mode blurs Riot IDs and notes on screen and in the broadcast overlay. Press Ctrl+Shift+S anywhere to toggle it.</p>
+                <label class="set-row"><span>Streamer mode</span><input id="set-streamer" type="checkbox" /></label>
+                <label class="set-row"><span>Broadcast overlay layout</span>
+                  <select id="set-broadcast-layout">
+                    <option value="full">Full</option>
+                    <option value="compact">Compact</option>
+                    <option value="score">Score only</option>
+                  </select>
+                </label>
+                <div class="set-actions"><button class="tiny" id="set-broadcast-open" type="button">Open overlay</button></div>
+                <label class="set-row"><span>Compact density</span><input id="set-density" type="checkbox" /></label>
+                <h2>Session guard</h2>
+                <p class="sub">A gentle nudge after a long session or a loss streak. Quiet hours from Sounds are respected.</p>
+                <label class="set-row"><span>Nudge me during long sessions or loss streaks</span><input id="set-guard" type="checkbox" /></label>
+                <label class="set-row"><span>Long session after (minutes)</span><input id="set-guard-minutes" type="number" min="30" max="720" step="15" /></label>
+                <label class="set-row"><span>Loss streak length</span><input id="set-guard-streak" type="number" min="2" max="10" step="1" /></label>
+                <p class="sub" id="set-guard-status" role="status"></p>
+                <h2>Outbound webhooks</h2>
+                <p class="sub">Valvet posts a small JSON message to your URL when a match is found, a match ends, or your rank changes. Discord alerts live under Discord.</p>
+                <label class="set-row"><span>Webhook URL</span><input id="set-webhook-url" type="url" placeholder="https://example.com/valvet-hook" spellcheck="false" /></label>
+                <label class="set-row"><span>Match found</span><input id="set-webhook-found" type="checkbox" /></label>
+                <label class="set-row"><span>Match ended</span><input id="set-webhook-ended" type="checkbox" /></label>
+                <label class="set-row"><span>Rank changed</span><input id="set-webhook-rank" type="checkbox" /></label>
+                <div class="set-actions">
+                  <button class="tiny solid" id="set-webhook-save" type="button">Save webhook</button>
+                  <button class="tiny" id="set-webhook-test" type="button">Send test</button>
+                </div>
+                <p class="sub" id="set-webhook-note" role="status">No webhook yet.</p>
+                <h2>Encrypted folder sync</h2>
+                <p class="sub">Sync saved matches and settings between PCs through a folder you choose, such as one inside OneDrive or Google Drive. The sync file is encrypted with your passphrase and there is no account. The passphrase is never saved.</p>
+                <label class="set-row"><span>Sync folder</span><input id="set-sync-folder" type="text" placeholder="C:/Users/you/OneDrive/Valvet" spellcheck="false" /></label>
+                <label class="set-row"><span>Passphrase (at least 6 characters)</span><input id="set-sync-pass" type="password" autocomplete="off" /></label>
+                <div class="set-actions">
+                  <button class="tiny solid" id="set-sync-now" type="button">Sync both ways</button>
+                  <button class="tiny" id="set-sync-push" type="button">Push this PC</button>
+                  <button class="tiny" id="set-sync-pull" type="button">Pull and merge</button>
+                </div>
+                <p class="sub" id="set-sync-note" role="status">Use the same folder and passphrase on each PC.</p>
+                <h2>Sidebar</h2>
+                <p class="sub">Pin, reorder, or fold sidebar groups. Click a group label in the sidebar to collapse it.</p>
+                <div class="set-actions"><button class="tiny" id="set-nav-edit" type="button">Edit sidebar</button></div>
+              </section>
             </div>
           </div>
         </section>
@@ -937,6 +1011,35 @@
       <div class="drawer">
         <button class="close" id="close" type="button">Close</button>
         <div id="dossier"></div>
+      </div>
+    </div>
+    <div class="cmdk" id="cmdk" hidden>
+      <div class="cmdk-card" role="dialog" aria-modal="true" aria-label="Command palette">
+        <input id="cmdk-input" placeholder="Jump to a page, player, map, match, or setting" spellcheck="false" autocomplete="off" aria-label="Command palette search" />
+        <div id="cmdk-list" class="cmdk-list" role="listbox"></div>
+        <p class="sub" id="cmdk-hint">Up and down to move, Enter to open, Esc to close</p>
+      </div>
+    </div>
+    <div class="review-ws" id="review-ws" hidden>
+      <div class="review-ws-card" role="dialog" aria-modal="true" aria-label="Match review workspace">
+        <div class="review-ws-head">
+          <div><div class="eyebrow" id="review-ws-kicker">Match review</div><h2 id="review-ws-title">Match</h2></div>
+          <button type="button" class="tiny" id="review-ws-close">Close</button>
+        </div>
+        <div id="review-ws-body"></div>
+      </div>
+    </div>
+    <div class="nav-edit" id="nav-edit" hidden>
+      <div class="nav-edit-card" role="dialog" aria-modal="true" aria-label="Edit sidebar">
+        <div class="nav-edit-head">
+          <div><div class="eyebrow">Sidebar</div><h2>Pin, reorder, and fold groups</h2></div>
+          <button type="button" class="tiny" id="nav-edit-close">Close</button>
+        </div>
+        <div id="nav-edit-body"></div>
+        <div class="set-actions">
+          <button type="button" class="tiny" id="nav-edit-reset">Reset sidebar</button>
+          <button type="button" class="tiny solid" id="nav-edit-done">Done</button>
+        </div>
       </div>
     </div>
     <div id="flash" class="flash" hidden></div>
