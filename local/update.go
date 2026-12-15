@@ -134,10 +134,15 @@ func fetchUpdate(ctx context.Context, fresh bool) (updateOffer, error) {
 			offer.Notes = "A newer Valvet is on GitHub."
 		}
 	} else if relRes.err == nil && (relRes.ver > 0 || relRes.label != "") {
-		// Same version in version.json and the release. The raw version file
-		// can be served from a stale cache without its checksum, so fill in
-		// whatever the release knows when the file is missing it.
-		if !validSHA256(offer.SHA256) {
+		// The raw version file can be served from a stale cache without its
+		// checksum, so fill in whatever the release knows when the file is
+		// missing it. Only do that when the release is the same version as the
+		// offer: right after a tag is pushed, version.json names the next
+		// version before GitHub's newest release is published, and borrowing
+		// that older release's asset and digest would reinstall the old build.
+		sameRelease := (relRes.ver > 0 && relRes.ver == offer.Version) ||
+			(relRes.ver == 0 && relRes.label != "" && strings.EqualFold(relRes.label, offer.Name))
+		if sameRelease && !validSHA256(offer.SHA256) {
 			if digest := releaseDigest(relRes.sha); validSHA256(digest) {
 				offer.SHA256 = digest
 				if relRes.url != "" {

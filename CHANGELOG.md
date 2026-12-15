@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+Update check: while a new release was still building, the check could pair the next version number from `version.json` with the previous release's download link and checksum. Download and install then reinstalled the version you already had and left the update bar showing. It now waits and says the update isn't ready yet until the release for that version is published, and never takes a link or checksum from a different release. Added tests for that merge and for the `/api/update` POST response in that state.
+
 ## 1.10.22
 
 Sidebar groups: folding a group no longer hides the group name. The name stays in the sidebar with a small arrow and a count of the hidden pages, and clicking it again (or pressing Enter on it) opens the group. The page you are on stays visible even if its group is folded, and each group name says what clicking it does.

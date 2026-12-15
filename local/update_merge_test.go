@@ -141,3 +141,31 @@ func TestFetchUpdateSameVersionIsNotAnUpdate(t *testing.T) {
 		t.Fatalf("same version offered as update: %+v", offer)
 	}
 }
+
+func TestFetchUpdateDoesNotBorrowOlderReleaseWhileNewOneBuilds(t *testing.T) {
+	// Right after a tag is pushed, version.json on main already names the next
+	// version without a checksum while GitHub's newest release is still the
+	// previous one. Borrowing that release's asset and digest would install the
+	// old version again and leave the update bar showing.
+	next := appVersion + 1
+	versionFile := fmt.Sprintf(`{"version":%d,"label":"9.9.9","name":"9.9.9","notes":"from file","url":"https://github.com/qdxnnyq/valvet/releases/download/v%d/Valvet.exe","sha256":""}`, next, next)
+	olderRelease := releaseJSON(fmt.Sprintf("v%d", appVersion), "Valvet "+appLabel, "sha256:"+testDigest)
+	withUpdateServer(t, versionFile, olderRelease)
+
+	offer, err := fetchUpdate(context.Background(), true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if offer.Version != next || offer.Name != "9.9.9" {
+		t.Fatalf("offer = %+v, want the version file's newer version", offer)
+	}
+	if offer.Update {
+		t.Fatalf("offered an update before its release exists: %+v", offer)
+	}
+	if offer.SHA256 != "" {
+		t.Fatalf("checksum leaked from the older release: %q", offer.SHA256)
+	}
+	if want := fmt.Sprintf("https://github.com/qdxnnyq/valvet/releases/download/v%d/Valvet.exe", next); offer.URL != want {
+		t.Fatalf("url = %q, want %q", offer.URL, want)
+	}
+}
