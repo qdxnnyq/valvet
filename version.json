@@ -4,5 +4,5 @@
   "name": "1.10.13",
   "notes": "Esports cleanup: VCT event reminders are no longer shown on the Live page. They now sit on the Esports page with the calendar button, restyled as compact pink pills and a custom pink checkbox instead of the default blue link and checkbox.",
   "url": "https://github.com/qdxnnyq/valvet/releases/download/v237/Valvet.exe",
-  "sha256": ""
+  "sha256": "07e1eeb711aedfc524b23aa6ff750253b894742558bad182405b8164dcff34e5"
 }
