@@ -57,8 +57,7 @@ func pushWLED(host string, r, g, b int) error {
 		return err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	client := &http.Client{Timeout: 1200 * time.Millisecond}
-	res, err := client.Do(req)
+	res, err := shortHTTP.Do(req)
 	if err != nil {
 		return err
 	}

@@ -151,7 +151,7 @@ func publishRoom(ctx context.Context, topic string, person roomPerson) error {
 	}
 	req.Header.Set("Content-Type", "text/plain")
 	req.Header.Set("Title", "Valvet")
-	res, err := http.DefaultClient.Do(req)
+	res, err := ntfyHTTP.Do(req)
 	if err != nil {
 		return err
 	}
@@ -323,7 +323,7 @@ func publishRate(ctx context.Context, rate boardRate) error {
 	}
 	req.Header.Set("Content-Type", "text/plain")
 	req.Header.Set("Title", "Valvet")
-	res, err := http.DefaultClient.Do(req)
+	res, err := ntfyHTTP.Do(req)
 	if err != nil {
 		return err
 	}
@@ -371,7 +371,7 @@ func ntfyPoll(ctx context.Context, topic, since string) []byte {
 	if err != nil {
 		return nil
 	}
-	res, err := http.DefaultClient.Do(req)
+	res, err := ntfyHTTP.Do(req)
 	if err != nil {
 		return nil
 	}

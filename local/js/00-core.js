@@ -983,13 +983,13 @@
             const me = players.find((player) => player.you);
             if (!them || !me) continue;
             if (them.enemy || (me.team && them.team && me.team !== them.team)) continue;
+            const won = resultOf(match);
+            if (won !== true && won !== false) continue;
             games++;
             const s1 = Number(match.score1);
             const s2 = Number(match.score2);
             if (Number.isFinite(s1) && Number.isFinite(s2)) rounds += s1 + s2;
-            if (match.won === true) wins++;
-            else if (match.won == null && me.team === "Attackers" && s1 > s2) wins++;
-            else if (match.won == null && me.team === "Defenders" && s2 > s1) wins++;
+            if (won) wins++;
           }
           return {
             name: mate.name || "Player",

@@ -170,7 +170,7 @@ func postFeedback(ctx context.Context, text, riot string) error {
 	req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
 	req.Header.Set("Origin", "http://127.0.0.1")
 	req.Header.Set("Referer", "http://127.0.0.1/")
-	res, err := http.DefaultClient.Do(req)
+	res, err := feedbackHTTP.Do(req)
 	if err != nil {
 		return fail(feedbackFail("send", "network"))
 	}

@@ -942,7 +942,7 @@ func (c *riotClient) localPartyID(ctx context.Context, port, auth, puuid string)
 	}
 	client := c.local
 	if client == nil {
-		client = &http.Client{Timeout: 2 * time.Second, Transport: localRiotTransport(2)}
+		client = newRiotLocalClient(2, 2*time.Second)
 	}
 	callCtx, cancel := context.WithTimeout(ctx, 400*time.Millisecond)
 	defer cancel()

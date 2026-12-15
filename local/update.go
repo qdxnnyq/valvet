@@ -66,7 +66,7 @@ func releaseDigest(value string) string {
 }
 
 func updateClient() *http.Client {
-	return &http.Client{Timeout: 20 * time.Second}
+	return newHTTPClient(20 * time.Second)
 }
 
 func allowedUpdateHost(host string) bool {

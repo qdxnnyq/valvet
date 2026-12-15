@@ -22,8 +22,6 @@ type savedReplay struct {
 	Saved string `json:"saved"`
 }
 
-var quietLocal = &http.Client{Timeout: 1200 * time.Millisecond, Transport: localRiotTransport(2)}
-
 func valorantSessions() map[string]any {
 	port, password, err := readLockfile()
 	if err != nil || port == "" {

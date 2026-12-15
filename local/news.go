@@ -419,7 +419,7 @@ func (c *riotClient) esportsCatalog(ctx context.Context) []bundleView {
 		if icon == "" {
 			icon = "https://media.valorant-api.com/bundles/" + id + "/displayicon.png"
 		}
-		out = append(out, bundleView{Name: info.Name, Icon: icon, Desc: notes[id]})
+		out = append(out, bundleView{Name: info.Name, Icon: artPath(icon), Desc: notes[id]})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out
@@ -476,6 +476,7 @@ func loadEsportPage() (esportPage, time.Duration, bool) {
 	if !ok || !esportPageFilled(disk) {
 		return esportPage{}, 0, false
 	}
+	normalizeEsportPage(&disk)
 	esportPageMu.Lock()
 	esportPageMem = disk
 	esportPageAt = time.Now().Add(-age)
@@ -484,7 +485,29 @@ func loadEsportPage() (esportPage, time.Duration, bool) {
 }
 
 func esportPageFilled(page esportPage) bool {
-	return len(page.Catalog)+len(page.Offers)+len(page.Events) > 0
+	if len(page.Catalog)+len(page.Offers)+len(page.Events) == 0 {
+		return false
+	}
+	// Old caches stored raw remote artwork or had none at all. Force a
+	// refresh until events carry proxied image paths.
+	if len(page.Events) > 0 {
+		for _, event := range page.Events {
+			if strings.HasPrefix(event.Image, "/api/art?") {
+				return true
+			}
+		}
+		return false
+	}
+	return true
+}
+
+func normalizeEsportPage(page *esportPage) {
+	for i := range page.Events {
+		page.Events[i].Image = artPath(page.Events[i].Image)
+	}
+	for i := range page.Catalog {
+		page.Catalog[i].Icon = artPath(page.Catalog[i].Icon)
+	}
 }
 
 func (c *riotClient) refreshEsports() esportPage {
@@ -543,6 +566,7 @@ func (c *riotClient) esportsEvents(ctx context.Context) []sportEvent {
 	eventMu.Unlock()
 	var disk []sportEvent
 	if age, ok := readCache("events", &disk); ok && len(disk) > 0 && disk[0].URL != "" {
+		normalizeEvents(disk)
 		eventMu.Lock()
 		eventCache = disk
 		eventWhen = time.Now().Add(-age)
@@ -557,6 +581,12 @@ func (c *riotClient) esportsEvents(ctx context.Context) []sportEvent {
 		return out
 	}
 	return []sportEvent{}
+}
+
+func normalizeEvents(rows []sportEvent) {
+	for i := range rows {
+		rows[i].Image = artPath(rows[i].Image)
+	}
 }
 
 func (c *riotClient) refreshEvents() []sportEvent {
@@ -587,7 +617,7 @@ func (c *riotClient) refreshEvents() []sportEvent {
 			Status: str(row["status"]),
 			Dates:  str(row["dates"]),
 			Prize:  str(row["prizepool"]),
-			Image:  str(row["img"]),
+			Image:  artPath(str(row["img"])),
 			URL:    url,
 		})
 	}

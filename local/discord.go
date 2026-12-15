@@ -72,14 +72,12 @@ func sendDiscord(ctx context.Context, raw, title, text, messageID string, status
 	if err != nil {
 		return "", err
 	}
-	client := &http.Client{
-		Timeout: 12 * time.Second,
-		CheckRedirect: func(next *http.Request, via []*http.Request) error {
-			if len(via) >= 2 || !discordHost(next.URL.Hostname()) {
-				return errors.New("webhook redirect was blocked")
-			}
-			return nil
-		},
+	client := newHTTPClient(12 * time.Second)
+	client.CheckRedirect = func(next *http.Request, via []*http.Request) error {
+		if len(via) >= 2 || !discordHost(next.URL.Hostname()) {
+			return errors.New("webhook redirect was blocked")
+		}
+		return nil
 	}
 	messageID = strings.TrimSpace(messageID)
 	if status && discordMessageID.MatchString(messageID) {

@@ -170,8 +170,10 @@
         for (const match of history || []) {
           const hit = (match.players || []).find((player) => String(player.name || "").toLowerCase() === cut[0].toLowerCase() && String(player.tag || "").toLowerCase() === cut[1].toLowerCase());
           if (!hit) continue;
+          const won = resultOf(match);
+          if (won !== true && won !== false) continue;
           games += 1;
-          if (match.won === true) wins += 1;
+          if (won) wins += 1;
           if (!last) last = match.map || "";
         }
         if (!games) return "No recent games together";
@@ -679,6 +681,7 @@
           img.alt = "";
           img.loading = "lazy";
           img.decoding = "async";
+          img.onerror = () => img.remove();
           img.src = item.icon;
           card.append(img);
         }
@@ -731,8 +734,8 @@
       function esportKey(data) {
         if (!data) return "";
         const offers = (data.offers || []).map((item) => (item.name || "") + ":" + (item.price || 0) + ":" + (item.offer || "")).join(",");
-        const catalog = (data.catalog || []).map((item) => item.name || "").join(",");
-        const events = (data.events || []).map((item) => (item.name || "") + ":" + (item.status || "")).join(",");
+        const catalog = (data.catalog || []).map((item) => (item.name || "") + ":" + (item.icon || "")).join(",");
+        const events = (data.events || []).map((item) => (item.name || "") + ":" + (item.status || "") + ":" + (item.image || "")).join(",");
         return offers + "|" + catalog + "|" + events;
       }
       async function loadEsports(live) {
@@ -754,7 +757,9 @@
           root.replaceChildren(el("div", "empty", "Loading the esports store…"));
         }
         const force = live === "force";
-        const need = force || !ok || !cacheFresh(key, 6 * 60 * 60 * 1000);
+        const cachedEvents = (esportCache && esportCache.events) || [];
+        const missingArt = ok && cachedEvents.length > 0 && !cachedEvents.some((event) => /^\/api\/art\?/.test(String((event && event.image) || "")));
+        const need = force || !ok || missingArt || !cacheFresh(key, 6 * 60 * 60 * 1000);
         if (!need) return;
         if (root.dataset.fetching === "1") return;
         root.dataset.fetching = "1";
@@ -812,6 +817,9 @@
               if (event.image) {
                 const img = document.createElement("img");
                 img.alt = "";
+                img.loading = "lazy";
+                img.decoding = "async";
+                img.onerror = () => img.remove();
                 img.src = event.image;
                 card.append(img);
               }
@@ -1021,10 +1029,12 @@
         for (const match of history || []) {
           const you = (match.players || []).find((player) => player.you);
           if (!you || !you.agent) continue;
+          const won = resultOf(match);
+          if (won !== true && won !== false) continue;
           const row = book[you.agent] || { name: you.agent, wins: 0, losses: 0, games: 0, hsSum: 0, hsN: 0, acsSum: 0, acsN: 0, kills: 0, deaths: 0 };
           row.games += 1;
-          if (match.won === true) row.wins += 1;
-          if (match.won === false) row.losses += 1;
+          if (won) row.wins += 1;
+          else row.losses += 1;
           row.kills += Number(you.kills || 0);
           row.deaths += Number(you.deaths || 0);
           const hs = parseInt(you.hs, 10);
@@ -1100,11 +1110,13 @@
             if (!isFriendRow(player)) continue;
             const id = String(player.puuid || "").toLowerCase();
             if (!id) continue;
+            const won = resultOf(match);
+            if (won !== true && won !== false) continue;
             const row = book[id] || { name: player.name || "Player", tag: player.tag || "", puuid: player.puuid || "", wins: 0, losses: 0, games: 0, ms: 0 };
             row.games += 1;
             row.ms += matchMs(match);
-            if (match.won === true) row.wins += 1;
-            if (match.won === false) row.losses += 1;
+            if (won) row.wins += 1;
+            else row.losses += 1;
             if (player.name) row.name = player.name;
             book[id] = row;
           }

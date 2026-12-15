@@ -262,6 +262,36 @@ func aliasFrom(payload []byte) (string, string, string) {
 	return name, tag, id
 }
 
+// abilitySlotName turns Riot's internal slot keys into labels a player
+// recognises from the in-game ability bar.
+func abilitySlotName(raw string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "ability1":
+		return "Basic · C"
+	case "ability2":
+		return "Basic · Q"
+	case "grenade":
+		return "Signature · E"
+	case "ultimate":
+		return "Ultimate · X"
+	case "passive":
+		return "Passive"
+	default:
+		return cleanCopy(raw)
+	}
+}
+
+func normalizeAgents(cards []agentCard) {
+	for i := range cards {
+		cards[i].Icon = artPath(cards[i].Icon)
+		for j := range cards[i].Abilities {
+			ab := &cards[i].Abilities[j]
+			ab.Slot = abilitySlotName(ab.Slot)
+			ab.Icon = artPath(ab.Icon)
+		}
+	}
+}
+
 func (c *riotClient) playableAgents(ctx context.Context) []agentCard {
 	c.mu.Lock()
 	if len(c.agentBook) > 0 && time.Since(c.agentBookAt) < 12*time.Hour {
@@ -272,6 +302,7 @@ func (c *riotClient) playableAgents(ctx context.Context) []agentCard {
 	c.mu.Unlock()
 	var disk []agentCard
 	if age, ok := readCache("agents", &disk); ok && len(disk) > 0 {
+		normalizeAgents(disk)
 		c.mu.Lock()
 		c.agentBook = disk
 		c.agentBookAt = time.Now().Add(-age)
@@ -315,16 +346,16 @@ func (c *riotClient) fetchAgents(ctx context.Context) []agentCard {
 		card := agentCard{
 			ID:   strings.ToLower(str(pick(row, "uuid"))),
 			Name: str(pick(row, "displayName")),
-			Icon: str(pick(row, "displayIcon")),
+			Icon: artPath(str(pick(row, "displayIcon"))),
 			Role: str(pick(role, "displayName")),
 			Desc: cleanCopy(str(pick(row, "description"))),
 		}
 		for _, raw := range asArr(pick(row, "abilities")) {
 			ab := asMap(raw)
 			card.Abilities = append(card.Abilities, ability{
-				Slot: str(pick(ab, "slot")),
+				Slot: abilitySlotName(str(pick(ab, "slot"))),
 				Name: str(pick(ab, "displayName")),
-				Icon: str(pick(ab, "displayIcon")),
+				Icon: artPath(str(pick(ab, "displayIcon"))),
 				Desc: cleanCopy(str(pick(ab, "description"))),
 			})
 		}

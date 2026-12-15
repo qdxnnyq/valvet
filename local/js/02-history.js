@@ -1130,10 +1130,22 @@
       function cleanText(text) {
         return String(text || "").replace(/<\/?[^<>]*>/g, "").replace(/&nbsp;/g, " ").replace(/\s{2,}/g, " ").trim();
       }
+      let agentLastFocus = null;
+      function agentSlotLabel(raw) {
+        const key = String(raw || "").trim();
+        if (!key) return "";
+        const map = { ability1: "Basic · C", ability2: "Basic · Q", grenade: "Signature · E", ultimate: "Ultimate · X", passive: "Passive" };
+        return map[key.toLowerCase()] || key;
+      }
       function closeAgent() {
         const sheet = document.getElementById("agent-sheet");
-        if (sheet) sheet.hidden = true;
+        if (!sheet || sheet.hidden) return;
+        sheet.hidden = true;
         document.querySelectorAll(".agent-pick.on").forEach((node) => node.classList.remove("on"));
+        if (agentLastFocus && typeof agentLastFocus.focus === "function" && document.contains(agentLastFocus)) {
+          agentLastFocus.focus();
+        }
+        agentLastFocus = null;
       }
       function drawAgents(list) {
         const root = document.getElementById("agents");
@@ -1144,52 +1156,80 @@
         const grid = el("div", "agents");
         async function show(agent, card) {
           if (!sheet || !body) return;
+          if (sheet.hidden) agentLastFocus = card || document.activeElement;
           document.querySelectorAll(".agent-pick.on").forEach((node) => node.classList.remove("on"));
           if (card) card.classList.add("on");
           sheet.hidden = false;
           const role = agent.role || "Agent";
           sheet.style.setProperty("--role", ROLE_COLOR[role] || "#ff5fa2");
           body.replaceChildren();
+          body.scrollTop = 0;
+          sheet.dataset.agent = agent.id || "";
           const top = el("div", "sheet-top");
           const titles = el("div");
-          titles.append(el("div", "eyebrow role-ink", role));
-          titles.append(el("h1", null, agent.name));
+          titles.append(el("div", "eyebrow role-ink", role + " · Agent"));
           top.append(titles);
-          const close = el("button", "tiny", "Close");
+          const close = el("button", "tiny sheet-close", "Close");
           close.type = "button";
+          close.setAttribute("aria-label", "Close agent details");
           close.onclick = (event) => { event.stopPropagation(); closeAgent(); };
           top.append(close);
           body.append(top);
+          const hero = el("div", "agent-hero");
           if (agent.icon) {
             const portrait = el("div", "portrait");
             const img = document.createElement("img");
-            img.alt = "";
+            img.alt = agent.name || "";
+            img.decoding = "async";
+            img.onerror = () => img.remove();
             img.src = agent.icon;
             portrait.append(img);
-            body.append(portrait);
+            hero.append(portrait);
           }
-          if (agent.desc) body.append(el("p", "sub", cleanText(agent.desc)));
-          body.append(el("p", "sub", agentRecord(agent.name)));
-          for (const ability of agent.abilities || []) {
-            const row = el("div", "ability");
-            if (ability.icon) {
-              const img = document.createElement("img");
-              img.alt = "";
-              img.src = ability.icon;
-              row.append(img);
-            } else row.append(el("div"));
-            const text = el("div");
-            text.append(el("b", null, (ability.slot ? ability.slot + " · " : "") + (ability.name || "Ability")));
-            if (ability.desc) text.append(el("div", "sub", cleanText(ability.desc)));
-            row.append(text);
-            body.append(row);
+          const intro = el("div", "agent-intro");
+          const heading = el("h1", null, agent.name || "Agent");
+          heading.id = "agent-sheet-title";
+          intro.append(heading);
+          if (agent.desc) intro.append(el("p", "agent-bio", cleanText(agent.desc)));
+          intro.append(el("div", "agent-rec", agentRecord(agent.name)));
+          hero.append(intro);
+          body.append(hero);
+          const abilities = (agent.abilities || []).filter((ability) => ability && (ability.name || ability.desc));
+          if (abilities.length) {
+            body.append(el("h2", null, "Abilities"));
+            const list = el("div", "ability-list");
+            for (const ability of abilities) {
+              const row = el("div", "ability");
+              if (ability.icon) {
+                const img = document.createElement("img");
+                img.alt = "";
+                img.loading = "lazy";
+                img.decoding = "async";
+                img.onerror = () => img.remove();
+                img.src = ability.icon;
+                row.append(img);
+              } else {
+                row.append(el("div", "glyph", String(ability.name || "?").slice(0, 1).toUpperCase()));
+              }
+              const text = el("div", "ability-text");
+              const head = el("div", "ability-head");
+              head.append(el("b", null, ability.name || "Ability"));
+              const slot = agentSlotLabel(ability.slot);
+              if (slot) head.append(el("span", "slot-chip", slot));
+              text.append(head);
+              if (ability.desc) text.append(el("p", "sub", cleanText(ability.desc)));
+              row.append(text);
+              list.append(row);
+            }
+            body.append(list);
           }
-          const gear = el("div");
-          gear.append(el("h2", null, "Mastery"));
+          const gear = el("div", "agent-mastery");
           gear.append(el("div", "empty", "Loading act and lifetime levels…"));
           body.append(gear);
+          requestAnimationFrame(() => close.focus({ preventScroll: true }));
           try {
             const data = await (await fetch("/api/gear?id=" + encodeURIComponent(agent.id || ""), { cache: "no-store" })).json();
+            if (sheet.dataset.agent !== (agent.id || "")) return;
             const row = ((data.agents || [])[0]) || null;
             gear.replaceChildren();
             if (data.error && !row) {
@@ -1202,12 +1242,16 @@
               gear.append(masteryView(row));
             }
           } catch {
-            gear.replaceChildren(el("div", "empty", "Couldn't load Agent Mastery."));
+            if (sheet.dataset.agent === (agent.id || "")) {
+              gear.replaceChildren(el("h2", null, "Mastery"), el("div", "empty", "Couldn't load Agent Mastery."));
+            }
           }
         }
         for (const agent of list || []) {
           const card = el("button", "agent-pick");
           card.type = "button";
+          card.setAttribute("aria-haspopup", "dialog");
+          card.setAttribute("aria-controls", "agent-sheet");
           if (agent.icon) {
             const img = document.createElement("img");
             img.alt = "";
@@ -1236,8 +1280,11 @@
         for (const match of matches || []) {
           const you = (match.players || []).find((player) => player.you);
           if (!you) continue;
-          games += 1;
-          if (match.won === true) wins += 1;
+          const won = resultOf(match);
+          if (won === true || won === false) {
+            games += 1;
+            if (won) wins += 1;
+          }
           const k = Number(you.kills) || 0;
           const d = Number(you.deaths) || 0;
           kills += k;
@@ -1250,9 +1297,9 @@
             const n = Number(count) || 0;
             if (name && n) guns.set(name, (guns.get(name) || 0) + n);
           }
-          if (match.map && (match.won === true || match.won === false)) {
+          if (match.map && (won === true || won === false)) {
             const row = maps.get(match.map) || { name: match.map, wins: 0, losses: 0 };
-            if (match.won === true) row.wins += 1;
+            if (won === true) row.wins += 1;
             else row.losses += 1;
             maps.set(match.map, row);
           }
@@ -1264,12 +1311,12 @@
             const friend = friends && friends.has(id);
             if (same && !friend) continue;
             if (!same && friend) continue;
-            if (match.won !== true && match.won !== false) continue;
+            if (won !== true && won !== false) continue;
             const book = same ? pals : rivals;
             const row = book.get(id) || { name: shownName(player), wins: 0, losses: 0, games: 0 };
             if (player.name && player.name !== "Player" && player.name !== "Hidden") row.name = shownName(player);
             row.games += 1;
-            if (same ? match.won === true : match.won === false) row.wins += 1;
+            if (same ? won === true : won === false) row.wins += 1;
             else row.losses += 1;
             book.set(id, row);
           }
@@ -1653,9 +1700,14 @@
       }
       function paintActCompare(root) {
         if (!root) return;
-        const games = (history || []).length;
+        let games = 0;
         let wins = 0;
-        for (const match of history || []) if (match && match.won === true) wins++;
+        for (const match of history || []) {
+          const won = resultOf(match);
+          if (won !== true && won !== false) continue;
+          games += 1;
+          if (won) wins++;
+        }
         const box = el("div", "act-compare");
         box.id = "act-compare";
         box.append(el("div", "eyebrow", "Acts"));
@@ -2021,8 +2073,9 @@
             const id = String(mate.puuid).toLowerCase();
             const row = book.get(id) || { name: shownName(mate), wins: 0, losses: 0, pistol: 0, pistolN: 0, trades: 0, first: 0 };
             if (mate.name && mate.name !== "Player" && mate.name !== "Hidden") row.name = shownName(mate);
-            if (match.won === true) row.wins += 1;
-            else if (match.won === false) row.losses += 1;
+            const won = resultOf(match);
+            if (won === true) row.wins += 1;
+            else if (won === false) row.losses += 1;
             book.set(id, row);
           }
           for (const round of match.rounds || []) {
@@ -2135,7 +2188,7 @@
         canvas.height = H;
         const ctx = canvas.getContext("2d");
         if (!ctx) return;
-        const games = (history || []).length;
+        let games = 0;
         let wins = 0;
         let kills = 0;
         let deaths = 0;
@@ -2144,7 +2197,11 @@
         const agents = {};
         const maps = {};
         for (const match of history || []) {
-          if (match.won === true) wins += 1;
+          const won = resultOf(match);
+          if (won === true || won === false) {
+            games += 1;
+            if (won) wins += 1;
+          }
           const you = (match.players || []).find((player) => player.you);
           if (you) {
             kills += Number(you.kills) || 0;

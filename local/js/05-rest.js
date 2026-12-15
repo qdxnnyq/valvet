@@ -1292,7 +1292,22 @@
       document.getElementById("close").onclick = () => { document.getElementById("scrim").hidden = true; };
       document.getElementById("zoom").onclick = (event) => { if (event.target.id === "zoom") event.currentTarget.hidden = true; };
       const agentSheet = document.getElementById("agent-sheet");
-      if (agentSheet) agentSheet.onclick = (event) => { if (event.target.id === "agent-sheet") closeAgent(); };
+      if (agentSheet) {
+        agentSheet.onclick = (event) => { if (event.target.id === "agent-sheet") closeAgent(); };
+        agentSheet.addEventListener("keydown", (event) => {
+          if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); closeAgent(); return; }
+          if (event.key !== "Tab") return;
+          const focusable = [...agentSheet.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter((node) => !node.disabled && node.getClientRects().length > 0);
+          if (!focusable.length) return;
+          const first = focusable[0];
+          const last = focusable[focusable.length - 1];
+          if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+          else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+        });
+        document.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && !agentSheet.hidden) closeAgent();
+        });
+      }
       function lastSeenMap(item) {
         if (!item) return "";
         const id = String(item.puuid || "").toLowerCase();

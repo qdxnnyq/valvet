@@ -9,7 +9,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
 )
 
 func artHandler(w http.ResponseWriter, r *http.Request) {
@@ -35,8 +34,7 @@ func artHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "bad", http.StatusBadRequest)
 		return
 	}
-	client := &http.Client{Timeout: 12 * time.Second}
-	res, err := client.Do(req)
+	res, err := imageHTTP.Do(req)
 	if err != nil || res.StatusCode >= 400 {
 		if res != nil {
 			res.Body.Close()
@@ -57,7 +55,30 @@ func artHandler(w http.ResponseWriter, r *http.Request) {
 
 func artHost(host string) bool {
 	host = strings.ToLower(host)
+	if i := strings.LastIndex(host, ":"); i > 0 {
+		host = host[:i]
+	}
+	if host == "owcdn.net" || host == "www.owcdn.net" {
+		return true
+	}
 	return host == "media.valorant-api.com" || host == "valorant-api.com" || strings.HasSuffix(host, ".valorant-api.com")
+}
+
+// artPath turns an allowlisted remote image URL into a local proxy path so
+// the UI never has to reach third-party image hosts directly.
+func artPath(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return ""
+	}
+	if strings.HasPrefix(raw, "/api/art?") {
+		return raw
+	}
+	parsed, err := url.Parse(raw)
+	if err != nil || parsed.Scheme != "https" || parsed.User != nil || !artHost(parsed.Host) {
+		return ""
+	}
+	return "/api/art?u=" + url.QueryEscape(raw)
 }
 
 func writeArt(w http.ResponseWriter, ext string, body []byte) {

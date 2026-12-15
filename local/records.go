@@ -713,16 +713,17 @@ func buildRecordView(rows []recordGame, friends map[string]bool) recordView {
 	}{}
 	var hsSum, hsN, acsSum, acsN int
 	for _, row := range rows {
-		view.Games++
-		view.Kills += row.Kills
-		view.Deaths += row.Deaths
-		if row.Won != nil {
+		decided := row.Won != nil
+		if decided {
+			view.Games++
 			if *row.Won {
 				view.Wins++
 			} else {
 				view.Losses++
 			}
 		}
+		view.Kills += row.Kills
+		view.Deaths += row.Deaths
 		if row.Kills > view.BestKills {
 			view.BestKills = row.Kills
 			view.BestKillsMap = row.Map
@@ -747,16 +748,16 @@ func buildRecordView(rows []recordGame, friends map[string]bool) recordView {
 				}{}
 				agents[row.Agent] = ag
 			}
-			ag.games++
-			ag.kills += row.Kills
-			ag.deaths += row.Deaths
-			if row.Won != nil {
+			if decided {
+				ag.games++
 				if *row.Won {
 					ag.wins++
 				} else {
 					ag.losses++
 				}
 			}
+			ag.kills += row.Kills
+			ag.deaths += row.Deaths
 			if row.HS > 0 || row.Kills > 0 {
 				ag.hsSum += row.HS
 				ag.hsN++
@@ -797,6 +798,9 @@ func buildRecordView(rows []recordGame, friends map[string]bool) recordView {
 			g.shots += pair[1]
 		}
 		for _, face := range row.Faces {
+			if !decided {
+				continue
+			}
 			id := strings.ToLower(strings.TrimSpace(face.ID))
 			if id == "" {
 				continue
@@ -818,7 +822,9 @@ func buildRecordView(rows []recordGame, friends map[string]bool) recordView {
 				}{label: start.Format("Jan 2")}
 				days[key] = day
 			}
-			day.games++
+			if decided {
+				day.games++
+			}
 			day.kills += row.Kills
 			if row.HS > 0 || row.Kills > 0 {
 				day.hsSum += row.HS
