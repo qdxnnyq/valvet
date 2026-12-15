@@ -6,6 +6,10 @@ Settings: native controls follow the chosen accent instead of the browser blue. 
 
 Release workflow: the checksum step now records the built SHA-256 in `version.json` on `main` through the GitHub Contents API with retries and a clear error annotation, instead of a git push that failed on v235. CI and release workflows use actions/checkout@v7, setup-go@v7, setup-node@v7, and action-gh-release@v3.
 
+## 1.10.19
+
+Fixed Download and install saying Valvet is already up to date when a newer release exists. The update check now uses the release's published checksum when the raw version file is stale or missing it, and says plainly if an update is not ready yet.
+
 ## 1.10.18
 
 The tutorial has a Back button and arrow-key navigation. History stars and tags moved inside an opened game so rows stay compact, with a small mark on starred or tagged games. The Game page wording now names Valorant's own video settings. Live only docs updated.

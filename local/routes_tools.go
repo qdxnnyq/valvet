@@ -16,7 +16,8 @@ func registerToolsRoutes(mux *http.ServeMux, app *riotClient, token string) {
 		w.Header().Set("Cache-Control", "no-store")
 		ctx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
 		defer cancel()
-		offer, err := fetchUpdate(ctx, r.URL.Query().Get("fresh") == "1")
+		fresh := r.Method == http.MethodPost || r.URL.Query().Get("fresh") == "1"
+		offer, err := fetchUpdate(ctx, fresh)
 		if r.Method != http.MethodPost {
 			if err != nil && !offer.Update {
 				appLog("update failed")
@@ -27,10 +28,14 @@ func registerToolsRoutes(mux *http.ServeMux, app *riotClient, token string) {
 			return
 		}
 		if err != nil || !offer.Update {
+			message := "Valvet is already up to date."
 			if err != nil {
 				appLog("update failed")
+				message = "Couldn't check for an update. Try again."
+			} else if offer.Version > appVersion || labelNewer(offer.Name, appLabel) {
+				message = "The update isn't ready yet. Try again in a minute, or download it from GitHub."
 			}
-			_ = json.NewEncoder(w).Encode(map[string]any{"ok": false, "error": "Valvet is already up to date."})
+			_ = json.NewEncoder(w).Encode(map[string]any{"ok": false, "error": message})
 			return
 		}
 		if !validSHA256(offer.SHA256) {

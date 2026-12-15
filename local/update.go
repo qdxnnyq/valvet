@@ -15,8 +15,8 @@ import (
 
 // appVersion is only the update counter, so older builds can still see a newer one.
 // appLabel is the version people see. A small change adds 0.0.1. A big change bumps the minor or major.
-const appVersion = 242
-const appLabel = "1.10.18"
+const appVersion = 243
+const appLabel = "1.10.19"
 
 // updateMetaURL and updateReleasesURL are variables so tests can point them at
 // a local server. Production code never overrides them.
@@ -132,6 +132,24 @@ func fetchUpdate(ctx context.Context, fresh bool) (updateOffer, error) {
 		}
 		if staleNotes {
 			offer.Notes = "A newer Valvet is on GitHub."
+		}
+	} else if relRes.err == nil && (relRes.ver > 0 || relRes.label != "") {
+		// Same version in version.json and the release. The raw version file
+		// can be served from a stale cache without its checksum, so fill in
+		// whatever the release knows when the file is missing it.
+		if !validSHA256(offer.SHA256) {
+			if digest := releaseDigest(relRes.sha); validSHA256(digest) {
+				offer.SHA256 = digest
+				if relRes.url != "" {
+					offer.URL = relRes.url
+				}
+			}
+		}
+		if offer.Version <= 0 && relRes.ver > 0 {
+			offer.Version = relRes.ver
+		}
+		if offer.Name == "" && relRes.label != "" {
+			offer.Name = relRes.label
 		}
 	}
 	if fileRes.err != nil && relRes.err != nil {

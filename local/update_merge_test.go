@@ -113,6 +113,22 @@ func TestFetchUpdateRefusesNewerReleaseWithoutDigest(t *testing.T) {
 	}
 }
 
+func TestFetchUpdateUsesReleaseDigestWhenStaleFileLacksChecksum(t *testing.T) {
+	versionFile := fmt.Sprintf(`{"version":%d,"label":%q,"name":%q,"notes":"from stale file","url":"https://github.com/qdxnnyq/valvet/releases/download/v%d/Valvet.exe","sha256":""}`, appVersion+1, "9.9.9", "9.9.9", appVersion+1)
+	withUpdateServer(t, versionFile, releaseJSON(fmt.Sprintf("v%d", appVersion+1), "Valvet 9.9.9", "sha256:"+testDigest))
+
+	offer, err := fetchUpdate(context.Background(), true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !offer.Update || offer.SHA256 != testDigest {
+		t.Fatalf("offer = %+v, want update with release checksum", offer)
+	}
+	if offer.URL != "https://github.com/qdxnnyq/valvet/releases/download/v999/Valvet.exe" {
+		t.Fatalf("url = %q", offer.URL)
+	}
+}
+
 func TestFetchUpdateSameVersionIsNotAnUpdate(t *testing.T) {
 	versionFile := fmt.Sprintf(`{"version":%d,"label":%q,"name":%q,"notes":"same","url":"https://github.com/qdxnnyq/valvet/releases/download/v%d/Valvet.exe","sha256":"%s"}`, appVersion, appLabel, appLabel, appVersion, testDigest)
 	withUpdateServer(t, versionFile, releaseJSON(fmt.Sprintf("v%d", appVersion), "Valvet "+appLabel, "sha256:"+testDigest))
