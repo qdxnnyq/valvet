@@ -39,7 +39,9 @@ func main() {
 	token := loadAPIToken(valvetBase())
 	app := newRiotClient()
 	mux := http.NewServeMux()
+	setCurrentAPIToken(token)
 	registerDiagnosticRoutes(mux)
+	registerSecurityRoutes(mux)
 	registerShellRoutes(mux, app, token)
 	registerLiveRoutes(mux, app, token)
 	registerProfileRoutes(mux, app, token)
@@ -64,6 +66,7 @@ func main() {
 	url := fmt.Sprintf("http://127.0.0.1:%d/", port)
 	go func() {
 		guard := newLocalGuard(token, port)
+		setActiveGuard(guard)
 		server := &http.Server{Handler: guard.middleware(diagnosticMiddleware(mux)), ReadHeaderTimeout: 5 * time.Second}
 		_ = server.Serve(listener)
 	}()

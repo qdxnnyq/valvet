@@ -169,6 +169,6 @@ func registerShellRoutes(mux *http.ServeMux, app *riotClient, token string) {
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
-		_, _ = w.Write(bytes.Replace(indexHTML, []byte("__VALVET_TOKEN__"), []byte(token), 1))
+		_, _ = w.Write(bytes.Replace(indexHTML, []byte("__VALVET_TOKEN__"), []byte(liveAPIToken(token)), 1))
 	})
 }

@@ -8791,6 +8791,24 @@ function announce(text) {
       }
       const replayPrune = document.getElementById("set-replay-prune");
       if (replayPrune) replayPrune.onclick = () => pruneReplaysNow();
+      const tokenRotate = document.getElementById("set-token-rotate");
+      const tokenNote = document.getElementById("set-token-note");
+      if (tokenRotate) tokenRotate.onclick = async () => {
+        tokenRotate.disabled = true;
+        if (tokenNote) tokenNote.textContent = "Creating a new token…";
+        try {
+          const data = await (await fetch("/api/token", { method: "POST" })).json();
+          if (data && data.ok) {
+            if (tokenNote) tokenNote.textContent = "New token saved. Reloading…";
+            setTimeout(() => location.reload(), 500);
+            return;
+          }
+          if (tokenNote) tokenNote.textContent = (data && data.error) || "Couldn't rotate the token.";
+        } catch {
+          if (tokenNote) tokenNote.textContent = "Couldn't rotate the token.";
+        }
+        tokenRotate.disabled = false;
+      };
       loadStorage();
       loadReplays();
       document.getElementById("set-export").onclick = async () => {

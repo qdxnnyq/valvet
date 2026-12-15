@@ -10,6 +10,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
+	"sync/atomic"
 )
 
 const (
@@ -30,6 +32,68 @@ const appCSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-
 const broadcastCSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; " +
 	"connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
+// apiTokenBox holds the token currently in use so a rotation can update both
+// the HTTP guard and the token embedded into the next page load.
+var apiTokenBox struct {
+	mu    sync.RWMutex
+	value string
+}
+
+func currentAPIToken() string {
+	apiTokenBox.mu.RLock()
+	defer apiTokenBox.mu.RUnlock()
+	return apiTokenBox.value
+}
+
+func setCurrentAPIToken(token string) {
+	apiTokenBox.mu.Lock()
+	apiTokenBox.value = token
+	apiTokenBox.mu.Unlock()
+}
+
+func liveAPIToken(fallback string) string {
+	if token := currentAPIToken(); token != "" {
+		return token
+	}
+	return fallback
+}
+
+var activeGuard atomic.Pointer[localGuard]
+
+func setActiveGuard(g *localGuard) {
+	activeGuard.Store(g)
+}
+
+func newAPIToken() (string, error) {
+	buf := make([]byte, 32)
+	if _, err := rand.Read(buf); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(buf), nil
+}
+
+// writeAPITokenFile replaces the token file atomically so a crash or a
+// concurrent reader never sees a half-written secret.
+func writeAPITokenFile(dir, token string) error {
+	if dir == "" {
+		return nil
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	path := filepath.Join(dir, apiTokenFile)
+	tmp := path + ".tmp"
+	_ = os.Remove(tmp)
+	if err := os.WriteFile(tmp, []byte(token), 0o600); err != nil {
+		return err
+	}
+	if err := os.Rename(tmp, path); err != nil {
+		_ = os.Remove(tmp)
+		return err
+	}
+	return nil
+}
+
 // loadAPIToken returns a persistent random token for this install. It lives
 // beside the app data so an OBS overlay URL keeps working across restarts.
 func loadAPIToken(dir string) string {
@@ -40,16 +104,28 @@ func loadAPIToken(dir string) string {
 			return token
 		}
 	}
-	buf := make([]byte, 32)
-	if _, err := rand.Read(buf); err != nil {
+	token, err := newAPIToken()
+	if err != nil {
 		return ""
 	}
-	token := hex.EncodeToString(buf)
-	if dir != "" {
-		_ = os.MkdirAll(dir, 0o755)
-		_ = os.WriteFile(path, []byte(token), 0o600)
-	}
+	_ = writeAPITokenFile(dir, token)
 	return token
+}
+
+// rotateAPIToken generates a fresh secret and writes it to api.token. The
+// caller is responsible for switching the running guard to the new value.
+func rotateAPIToken(dir string) (string, error) {
+	if dir == "" {
+		return "", fmt.Errorf("no app data folder")
+	}
+	token, err := newAPIToken()
+	if err != nil {
+		return "", err
+	}
+	if err := writeAPITokenFile(dir, token); err != nil {
+		return "", err
+	}
+	return token, nil
 }
 
 func validAPIToken(value string) bool {
@@ -57,6 +133,7 @@ func validAPIToken(value string) bool {
 }
 
 type localGuard struct {
+	mu    sync.RWMutex
 	token string
 	hosts map[string]bool
 }
@@ -79,11 +156,24 @@ func isMutatingMethod(method string) bool {
 	}
 }
 
+func (g *localGuard) getToken() string {
+	g.mu.RLock()
+	defer g.mu.RUnlock()
+	return g.token
+}
+
+func (g *localGuard) setToken(token string) {
+	g.mu.Lock()
+	g.token = token
+	g.mu.Unlock()
+}
+
 func (g *localGuard) tokenMatches(value string) bool {
-	if g.token == "" || value == "" {
+	token := g.getToken()
+	if token == "" || value == "" {
 		return false
 	}
-	return subtle.ConstantTimeCompare([]byte(value), []byte(g.token)) == 1
+	return subtle.ConstantTimeCompare([]byte(value), []byte(token)) == 1
 }
 
 func (g *localGuard) hostAllowed(host string) bool {
@@ -172,12 +262,13 @@ func (g *localGuard) middleware(next http.Handler) http.Handler {
 }
 
 func (g *localGuard) setCookie(w http.ResponseWriter) {
-	if g.token == "" {
+	token := g.getToken()
+	if token == "" {
 		return
 	}
 	http.SetCookie(w, &http.Cookie{
 		Name:     apiTokenCookie,
-		Value:    g.token,
+		Value:    token,
 		Path:     "/",
 		HttpOnly: true,
 		SameSite: http.SameSiteStrictMode,

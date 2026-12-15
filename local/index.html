@@ -750,6 +750,15 @@
                 <p class="sub" id="replay-note" role="status"></p>
                 <div id="replay-list" class="storage-list"></div>
               </section>
+              <section class="set-card" data-set="backup" id="token-card">
+                <div class="eyebrow">Local API</div>
+                <h2>Access token</h2>
+                <p class="sub">Other local tools and the broadcast overlay need this token. It is a random secret generated for this PC and saved in <b>api.token</b> in the Valvet data folder. Valvet sends it as the X-Valvet-Token header or the valvet_token cookie.</p>
+                <div class="set-actions">
+                  <button class="tiny" id="set-token-rotate" type="button">Rotate token</button>
+                </div>
+                <p class="sub" id="set-token-note" role="status"></p>
+              </section>
               <section class="set-card" id="discord-card" data-set="discord">
                 <div class="eyebrow">Discord</div>
                 <h2>Channel and profile</h2>
