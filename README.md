@@ -1,6 +1,6 @@
 # Valvet
 
-Valvet is a local Windows companion for the Valorant session already running on that PC. It reads the Riot Client lockfile, then uses the local port and token the client already created. It does not ask for a Riot password, it does not inject into the Valorant process, and it is not made by Riot Games.
+Valvet is a local Windows 10/11 companion for the Valorant session already running on that PC. It does not run on macOS or Linux. It reads the Riot Client lockfile, then uses the local port and token the client already created. It does not ask for a Riot password, it does not inject into the Valorant process, and it is not made by Riot Games.
 
 The file is not bound to an account. Valvet can only see the account signed into the Riot Client on that machine.
 
@@ -18,7 +18,9 @@ Settings, the saved match archive, and custom audio live on this PC. A new insta
 
 ## Updates
 
-The installer is for the first setup. It asks which folder to use. After that, Valvet reads `version.json` in this repository. A newer build is a pink bar inside the app. That action downloads the app from the matching release, replaces the installed binary, and restarts. It does not download the installer again.
+The installer is for the first setup. It asks which folder to use. After that, Valvet reads `version.json` in this repository. A newer build is a pink bar inside the app. That action downloads the app from the matching release, checks its SHA-256 against the published checksum, replaces the installed binary only if they match, and restarts. It does not download the installer again. If the checksum is missing or does not match, the update is refused and the app tells you to download it from GitHub instead.
+
+Valvet's local server only listens on `127.0.0.1`. The app window authenticates with a per-install token stored in `%LOCALAPPDATA%\Valvet\api.token`; state-changing requests also need a matching token header and same-origin check. The broadcast overlay URL includes that token, so copy the address from the overlay window when adding it to OBS.
 
 ## How a read works
 
@@ -32,7 +34,7 @@ Match history uses the same session and the same rank fields as the live board. 
 
 ## Live
 
-During agent select and in game, each row is the agent, the name, the current rank, the peak, and the party. Rank and party are the same bubbles as match history. They pop in when they load. A party is a 2px edge and the letter bubble, not a glow across the row. Live party labels use only grouping evidence in the active match's player rows. If that payload has no grouping evidence, the label is unknown; Valvet does not infer a live party from presence or archived matches, and cannot guarantee every party will be identified. The side header is the average competitive tier on that side.
+During agent select and in game, each row is the agent, the name, the current rank, the peak, and the party. Rank and party are the same bubbles as match history. They pop in when they load. A party is a 2px edge and the letter bubble, not a glow across the row. Live party labels combine grouping evidence: party data in the active match's player rows, nested party data from Riot presence, local party lookups through the Riot Client, and saved same-match evidence from earlier reads or the local archive. Presence and archive evidence only count when they match a player in the current match. Groups with no usable evidence stay marked with ?; Valvet cannot guarantee every party will be identified. The side header is the average competitive tier on that side.
 
 On a ranked agent select, an enemy row also shows the last five shared competitive games, the agent they play most, and whether you have beaten them. Other modes stay the same row.
 

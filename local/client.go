@@ -3,7 +3,6 @@ package main
 import (
 	"bytes"
 	"context"
-	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"io"
@@ -165,11 +164,7 @@ func newRiotClient() *riotClient {
 		saveMatchArchive(recent)
 	}
 	return &riotClient{
-		local: &http.Client{Timeout: 8 * time.Second, Transport: diagnosticTransport{name: "riot_local", base: &http.Transport{
-			TLSClientConfig:     &tls.Config{InsecureSkipVerify: true},
-			MaxConnsPerHost:     8,
-			MaxIdleConnsPerHost: 8,
-		}}},
+		local: &http.Client{Timeout: 8 * time.Second, Transport: diagnosticTransport{name: "riot_local", base: localRiotTransport(8)}},
 		remote: &http.Client{Timeout: 12 * time.Second, Transport: diagnosticTransport{name: "riot_api", base: &http.Transport{
 			MaxConnsPerHost:     6,
 			MaxIdleConnsPerHost: 4,

@@ -3,6 +3,9 @@
 package main
 
 import (
+	"crypto/sha256"
+	"crypto/subtle"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -14,7 +17,11 @@ import (
 	"syscall"
 )
 
-func installUpdate(raw string) error {
+func installUpdate(raw, wantSHA string) error {
+	wantSHA = normalizeSHA256(wantSHA)
+	if !validSHA256(wantSHA) {
+		return errors.New("update has no published checksum; download it from GitHub")
+	}
 	req, err := http.NewRequest(http.MethodGet, raw, nil)
 	if err != nil {
 		return err
@@ -34,21 +41,42 @@ func installUpdate(raw string) error {
 	if res.Request != nil && res.Request.URL != nil && !allowedUpdateHost(res.Request.URL.Hostname()) {
 		return errors.New("update host not allowed")
 	}
+	if res.ContentLength > updateMaxBytes {
+		return errors.New("update file was too large")
+	}
 	next := filepath.Join(os.TempDir(), "Valvet-next.exe")
+	_ = os.Remove(next)
 	file, err := os.Create(next)
 	if err != nil {
 		return err
 	}
-	n, copyErr := io.Copy(file, io.LimitReader(res.Body, 40<<20))
-	closeErr := file.Close()
-	if copyErr != nil {
-		return copyErr
+	drop := func(cause error) error {
+		_ = file.Close()
+		_ = os.Remove(next)
+		return cause
 	}
-	if closeErr != nil {
-		return closeErr
+	// Hash what is actually written, and read one byte past the cap so a
+	// larger response fails instead of being truncated into a "valid" file.
+	hasher := sha256.New()
+	n, copyErr := io.Copy(io.MultiWriter(file, hasher), io.LimitReader(res.Body, updateMaxBytes+1))
+	if copyErr != nil {
+		return drop(copyErr)
+	}
+	if n > updateMaxBytes {
+		return drop(errors.New("update file was too large"))
+	}
+	if err := file.Close(); err != nil {
+		_ = os.Remove(next)
+		return err
 	}
 	if n < 100000 {
+		_ = os.Remove(next)
 		return errors.New("update file looked empty")
+	}
+	got := hex.EncodeToString(hasher.Sum(nil))
+	if subtle.ConstantTimeCompare([]byte(got), []byte(wantSHA)) != 1 {
+		_ = os.Remove(next)
+		return errors.New("update failed its checksum check; download it from GitHub")
 	}
 	head := make([]byte, 2)
 	check, err := os.Open(next)
@@ -58,6 +86,7 @@ func installUpdate(raw string) error {
 	_, _ = check.Read(head)
 	_ = check.Close()
 	if string(head) != "MZ" {
+		_ = os.Remove(next)
 		return errors.New("update file was not an app")
 	}
 	current, err := os.Executable()

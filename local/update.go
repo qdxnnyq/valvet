@@ -26,9 +26,40 @@ type updateOffer struct {
 	Label   string `json:"label,omitempty"`
 	Notes   string `json:"notes"`
 	URL     string `json:"url"`
+	SHA256  string `json:"sha256,omitempty"`
 	Current int    `json:"current"`
 	Update  bool   `json:"update"`
 	Error   string `json:"error,omitempty"`
+}
+
+// updateMaxBytes caps the downloaded installer. installUpdate reads one extra
+// byte past this so a larger file is rejected instead of silently truncated.
+const updateMaxBytes = 40 << 20
+
+func validSHA256(value string) bool {
+	value = strings.TrimSpace(value)
+	if len(value) != 64 {
+		return false
+	}
+	for _, c := range value {
+		if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')) {
+			return false
+		}
+	}
+	return true
+}
+
+func normalizeSHA256(value string) string {
+	return strings.ToLower(strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(value), "sha256:")))
+}
+
+// releaseDigest accepts the GitHub release asset "digest" field.
+func releaseDigest(value string) string {
+	value = normalizeSHA256(value)
+	if !validSHA256(value) {
+		return ""
+	}
+	return value
 }
 
 func updateClient() *http.Client {
@@ -53,6 +84,7 @@ func fetchUpdate(ctx context.Context, fresh bool) (updateOffer, error) {
 	relCh := make(chan struct {
 		ver        int
 		url, label string
+		sha        string
 		err        error
 	}, 1)
 	go func() {
@@ -63,12 +95,13 @@ func fetchUpdate(ctx context.Context, fresh bool) (updateOffer, error) {
 		}{offer, err}
 	}()
 	go func() {
-		ver, url, label, err := latestRelease(ctx, fresh)
+		ver, url, label, sha, err := latestRelease(ctx, fresh)
 		relCh <- struct {
 			ver        int
 			url, label string
+			sha        string
 			err        error
-		}{ver, url, label, err}
+		}{ver, url, label, sha, err}
 	}()
 	fileRes := <-fileCh
 	relRes := <-relCh
@@ -79,6 +112,7 @@ func fetchUpdate(ctx context.Context, fresh bool) (updateOffer, error) {
 		offer.Name = fileRes.offer.Name
 		offer.Notes = fileRes.offer.Notes
 		offer.URL = fileRes.offer.URL
+		offer.SHA256 = releaseDigest(fileRes.offer.SHA256)
 	}
 	if relRes.err == nil && (relRes.ver > offer.Version || labelNewer(relRes.label, offer.Name)) {
 		staleNotes := fileRes.err != nil || fileRes.offer.Version != relRes.ver
@@ -90,6 +124,8 @@ func fetchUpdate(ctx context.Context, fresh bool) (updateOffer, error) {
 		}
 		if relRes.url != "" {
 			offer.URL = relRes.url
+			// The checksum belongs to the release asset we just switched to.
+			offer.SHA256 = releaseDigest(relRes.sha)
 		}
 		if staleNotes {
 			offer.Notes = "A newer Valvet is on GitHub."
@@ -106,9 +142,10 @@ func fetchUpdate(ctx context.Context, fresh bool) (updateOffer, error) {
 	offer.Update = false
 	newer := offer.Version > appVersion || labelNewer(offer.Name, appLabel)
 	if newer {
-		if parsed, err := http.NewRequest(http.MethodGet, offer.URL, nil); err == nil && allowedUpdateHost(parsed.URL.Hostname()) {
+		parsed, err := http.NewRequest(http.MethodGet, offer.URL, nil)
+		if err == nil && allowedUpdateHost(parsed.URL.Hostname()) && validSHA256(offer.SHA256) {
 			offer.Update = true
-		} else {
+		} else if err != nil || !allowedUpdateHost(parsed.URL.Hostname()) {
 			offer.URL = ""
 		}
 	}
@@ -150,6 +187,7 @@ var releaseAt time.Time
 var releaseVer int
 var releaseURL string
 var releaseLabel string
+var releaseSHA string
 
 func labelNewer(remote, local string) bool {
 	parse := func(s string) (int, int, int, bool) {
@@ -186,117 +224,128 @@ func parseReleaseTag(tag string) (int, string) {
 	return 0, ""
 }
 
-func latestOne(ctx context.Context) (int, string, string, error) {
+type releaseAsset struct {
+	Name   string `json:"name"`
+	URL    string `json:"browser_download_url"`
+	Digest string `json:"digest"`
+}
+
+// releaseExe returns the Windows app asset and its published SHA-256 digest.
+// Releases without a digest leave sha empty, and installUpdate then refuses
+// to run the download.
+func releaseExe(assets []releaseAsset) (url, sha string) {
+	for _, item := range assets {
+		isExe := strings.EqualFold(item.Name, "Valvet.exe") || strings.EqualFold(item.Name, "Velvet.exe")
+		if !isExe {
+			continue
+		}
+		if url == "" || strings.EqualFold(item.Name, "Valvet.exe") {
+			url = item.URL
+			sha = releaseDigest(item.Digest)
+		}
+	}
+	return url, sha
+}
+
+func latestOne(ctx context.Context) (int, string, string, string, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.github.com/repos/qdxnnyq/valvet/releases/latest", nil)
 	if err != nil {
-		return 0, "", "", err
+		return 0, "", "", "", err
 	}
 	req.Header.Set("User-Agent", "Valvet")
 	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("Cache-Control", "no-cache")
 	res, err := updateClient().Do(req)
 	if err != nil {
-		return 0, "", "", err
+		return 0, "", "", "", err
 	}
 	defer res.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(res.Body, 1<<20))
 	if err != nil {
-		return 0, "", "", err
+		return 0, "", "", "", err
 	}
 	if res.StatusCode >= 400 {
-		return 0, "", "", fmt.Errorf("status %d", res.StatusCode)
+		return 0, "", "", "", fmt.Errorf("status %d", res.StatusCode)
 	}
 	var rel struct {
-		Tag    string `json:"tag_name"`
-		Name   string `json:"name"`
-		Draft  bool   `json:"draft"`
-		Pre    bool   `json:"prerelease"`
-		Assets []struct {
-			Name string `json:"name"`
-			URL  string `json:"browser_download_url"`
-		} `json:"assets"`
+		Tag    string         `json:"tag_name"`
+		Name   string         `json:"name"`
+		Draft  bool           `json:"draft"`
+		Pre    bool           `json:"prerelease"`
+		Assets []releaseAsset `json:"assets"`
 	}
 	if json.Unmarshal(body, &rel) != nil {
-		return 0, "", "", errors.New("bad release")
+		return 0, "", "", "", errors.New("bad release")
 	}
 	if rel.Draft || rel.Pre {
-		return 0, "", "", errors.New("no release")
+		return 0, "", "", "", errors.New("no release")
 	}
 	tagVer, tagLabel := parseReleaseTag(rel.Tag)
-	asset := ""
-	for _, item := range rel.Assets {
-		if strings.EqualFold(item.Name, "Valvet.exe") || strings.EqualFold(item.Name, "Velvet.exe") {
-			if asset == "" || strings.EqualFold(item.Name, "Valvet.exe") {
-				asset = item.URL
-			}
-		}
-	}
+	asset, sha := releaseExe(rel.Assets)
 	if asset == "" {
-		return 0, "", "", errors.New("no build")
+		return 0, "", "", "", errors.New("no build")
 	}
 	label := tagLabel
 	if label == "" {
 		label = semverName(rel.Name)
 	}
 	if tagVer <= 0 && label == "" {
-		return 0, "", "", errors.New("no release")
+		return 0, "", "", "", errors.New("no release")
 	}
-	return tagVer, asset, label, nil
+	return tagVer, asset, label, sha, nil
 }
 
-func latestRelease(ctx context.Context, fresh bool) (int, string, string, error) {
+func latestRelease(ctx context.Context, fresh bool) (int, string, string, string, error) {
 	releaseMu.Lock()
 	if !fresh && !releaseAt.IsZero() && time.Since(releaseAt) < 45*time.Second {
-		ver, url, label := releaseVer, releaseURL, releaseLabel
+		ver, url, label, sha := releaseVer, releaseURL, releaseLabel, releaseSHA
 		releaseMu.Unlock()
 		if ver <= 0 && label == "" {
-			return 0, "", "", errors.New("no release")
+			return 0, "", "", "", errors.New("no release")
 		}
-		return ver, url, label, nil
+		return ver, url, label, sha, nil
 	}
 	releaseMu.Unlock()
-	if ver, url, label, err := latestOne(ctx); err == nil && (ver > 0 || label != "") {
+	if ver, url, label, sha, err := latestOne(ctx); err == nil && (ver > 0 || label != "") {
 		releaseMu.Lock()
 		releaseAt = time.Now()
 		releaseVer = ver
 		releaseURL = url
 		releaseLabel = label
+		releaseSHA = sha
 		releaseMu.Unlock()
-		return ver, url, label, nil
+		return ver, url, label, sha, nil
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.github.com/repos/qdxnnyq/valvet/releases?per_page=30", nil)
 	if err != nil {
-		return 0, "", "", err
+		return 0, "", "", "", err
 	}
 	req.Header.Set("User-Agent", "Valvet")
 	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("Cache-Control", "no-cache")
 	res, err := updateClient().Do(req)
 	if err != nil {
-		return 0, "", "", err
+		return 0, "", "", "", err
 	}
 	defer res.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(res.Body, 1<<20))
 	if err != nil {
-		return 0, "", "", err
+		return 0, "", "", "", err
 	}
 	if res.StatusCode >= 400 {
-		return 0, "", "", fmt.Errorf("status %d", res.StatusCode)
+		return 0, "", "", "", fmt.Errorf("status %d", res.StatusCode)
 	}
 	var payload []struct {
-		Tag    string `json:"tag_name"`
-		Name   string `json:"name"`
-		Draft  bool   `json:"draft"`
-		Pre    bool   `json:"prerelease"`
-		Assets []struct {
-			Name string `json:"name"`
-			URL  string `json:"browser_download_url"`
-		} `json:"assets"`
+		Tag    string         `json:"tag_name"`
+		Name   string         `json:"name"`
+		Draft  bool           `json:"draft"`
+		Pre    bool           `json:"prerelease"`
+		Assets []releaseAsset `json:"assets"`
 	}
 	if json.Unmarshal(body, &payload) != nil {
-		return 0, "", "", errors.New("bad release")
+		return 0, "", "", "", errors.New("bad release")
 	}
-	ver, url, label := 0, "", ""
+	ver, url, label, sha := 0, "", "", ""
 	for _, rel := range payload {
 		if rel.Draft || rel.Pre {
 			continue
@@ -305,14 +354,7 @@ func latestRelease(ctx context.Context, fresh bool) (int, string, string, error)
 		if tagVer <= 0 || tagVer < ver {
 			continue
 		}
-		asset := ""
-		for _, item := range rel.Assets {
-			if strings.EqualFold(item.Name, "Valvet.exe") || strings.EqualFold(item.Name, "Velvet.exe") {
-				if asset == "" || strings.EqualFold(item.Name, "Valvet.exe") {
-					asset = item.URL
-				}
-			}
-		}
+		asset, digest := releaseExe(rel.Assets)
 		if asset == "" {
 			continue
 		}
@@ -321,7 +363,7 @@ func latestRelease(ctx context.Context, fresh bool) (int, string, string, error)
 			nextLabel = semverName(rel.Name)
 		}
 		if tagVer > ver || label == "" {
-			ver, url, label = tagVer, asset, nextLabel
+			ver, url, label, sha = tagVer, asset, nextLabel, digest
 		}
 	}
 	releaseMu.Lock()
@@ -329,11 +371,12 @@ func latestRelease(ctx context.Context, fresh bool) (int, string, string, error)
 	releaseVer = ver
 	releaseURL = url
 	releaseLabel = label
+	releaseSHA = sha
 	releaseMu.Unlock()
 	if ver <= 0 {
-		return 0, "", "", errors.New("no release")
+		return 0, "", "", "", errors.New("no release")
 	}
-	return ver, url, label, nil
+	return ver, url, label, sha, nil
 }
 
 func semverName(raw string) string {

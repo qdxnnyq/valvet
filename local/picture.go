@@ -2,6 +2,8 @@ package main
 
 import (
 	"encoding/base64"
+	"errors"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -11,13 +13,30 @@ import (
 )
 
 func saveUserFile(name, dataURL string, video, reveal bool) (string, error) {
-	raw := dataURL
-	if i := strings.Index(dataURL, ","); i >= 0 {
-		raw = dataURL[i+1:]
+	comma := strings.Index(dataURL, ",")
+	if comma < 0 {
+		return "", errors.New("expected a data URL")
+	}
+	prefix := strings.ToLower(dataURL[:comma])
+	raw := dataURL[comma+1:]
+	if !strings.HasPrefix(prefix, "data:") {
+		return "", errors.New("expected a data URL")
 	}
 	buf, err := base64.StdEncoding.DecodeString(raw)
 	if err != nil {
 		return "", err
+	}
+	sniffed := http.DetectContentType(buf)
+	if video {
+		if !isMP4(buf) && !isWebM(buf) {
+			return "", errors.New("unsupported video type")
+		}
+	} else {
+		switch sniffed {
+		case "image/png", "image/jpeg", "image/gif", "image/webp":
+		default:
+			return "", errors.New("unsupported image type")
+		}
 	}
 	var dir string
 	if video {

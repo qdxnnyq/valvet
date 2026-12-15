@@ -1,5 +1,45 @@
 # Changelog
 
+## Unreleased
+
+Updates are verified against a SHA-256 checksum in `version.json` before the installed binary is replaced; releases without a matching checksum are refused. Tag pushes now build, verify, and publish the GitHub Release automatically, with the checksum written back to `version.json`. The local API requires a per-install token, checks Host and Origin, enforces small JSON limits on buy and loadout, sniffs uploaded media, and sends CSP and related security headers. The system-browser open allowlist now matches exact hosts and path shapes, including esports and lineup links. Riot's local self-signed transport is loopback-only in one shared helper. README and in-app text now describe live party evidence accurately. Adds an MIT licence and backfills this changelog.
+
+## 1.10.8
+
+Fixes live party groups not showing in matches. Restores nested presence party parsing, local party lookups, saved same-match party evidence, and resolves the session region before lobby party lookups. Backend only; no visual changes.
+
+## 1.10.7
+
+Live party labels now use party IDs from current Valorant presence and the current party roster, matched only against active-match players. Current-party lookups remain for other active participants. Lookup and presence results do not alter saved history party evidence.
+
+## 1.10.6
+
+Live party groups now resolve from authenticated current-party responses for players in the active match, with bounded parallel requests and match-scoped caching. Match history continues using its own saved evidence; unavailable or ungrouped live responses remain unknown.
+
+## 1.10.5
+
+Fixes live party labels by preserving explicit party IDs embedded in Riot's active-match TeamMatchToken. This remains based solely on current live match data; no historical match party inference is used. Also improves Your lobby membership when current presence omits your party ID.
+
+## 1.10.4
+
+Improves live lobby presence parsing and resolves your active party from Riot's current-party response when presence omits it. Live match party badges remain based on explicit active-match roster data; history is not used as a fallback.
+
+## 1.10.3
+
+Fixes live Valorant lobby membership when a friend is present in multiple games and preserves party-roster members missing from presence results.
+
+## 1.10.2
+
+Restores live party labels for the partyID field casing and resolves missing live player names through the authorized Riot name service.
+
+## 1.10.1
+
+Tightens live party-ID parsing to explicit match evidence and adds privacy-safe upstream endpoint categories to diagnostics.
+
+## 1.10.0
+
+Records adds local trends, patch comparisons, practice goals, and data tools. History keeps HBL and ACS readable. Optional developer diagnostics capture redacted timing and error metadata for up to 20 minutes.
+
 ## 1.9.33
 
 The updater reports the installed release version correctly. Expanded match scoreboards keep party labels from saved match history.

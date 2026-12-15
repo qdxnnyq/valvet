@@ -3,14 +3,19 @@ on:
   push:
     tags:
       - "v*"
+permissions:
+  contents: write
 jobs:
   windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.25"
+          go-version-file: local/go.mod
           cache-dependency-path: local/go.sum
       - uses: actions/setup-node@v4
         with:
@@ -24,19 +29,63 @@ jobs:
           for file in js/*.js; do
             node --check "$file"
           done
+          node --test js/*.test.cjs
       - name: Build app and installer
         working-directory: local
         shell: bash
+        run: sh ./build-windows.sh ../dist
+      - name: Read release metadata
+        id: meta
+        shell: bash
         run: |
           set -eu
-          go build -trimpath -ldflags "-s -w -H windowsgui" -o ../Valvet.exe .
-          cp ../Valvet.exe setup/Valvet.exe
-          cp rsrc_windows_amd64.syso setup/rsrc_windows_amd64.syso
-          (cd setup && go build -tags setup -trimpath -ldflags "-s -w -H windowsgui" -o ../../ValvetSetup.exe .)
-          rm -f setup/Valvet.exe setup/rsrc_windows_amd64.syso
-      - uses: actions/upload-artifact@v4
+          sha=$(sha256sum dist/Valvet.exe | cut -d" " -f1)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          python - "$sha" <<'PY' >> "$GITHUB_OUTPUT"
+          import json, sys
+          meta = json.load(open("version.json", encoding="utf-8"))
+          print("label=" + meta["label"])
+          print("body<<__RELEASE_NOTES__")
+          print(meta["notes"])
+          print()
+          print("SHA-256 (Valvet.exe): `" + sys.argv[1] + "`")
+          print("__RELEASE_NOTES__")
+          PY
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
         with:
-          name: Valvet
-          path: |
-            Valvet.exe
-            ValvetSetup.exe
+          tag_name: ${{ github.ref_name }}
+          name: Valvet ${{ steps.meta.outputs.label }}
+          body: ${{ steps.meta.outputs.body }}
+          files: |
+            dist/Valvet.exe
+            dist/ValvetSetup.exe
+          fail_on_unmatched_files: true
+      - name: Record checksum in version.json
+        shell: bash
+        run: |
+          set -eu
+          sha="${{ steps.meta.outputs.sha }}"
+          current=$(python -c 'import json; print(json.load(open("version.json", encoding="utf-8")).get("sha256", ""))')
+          if [ "$current" = "$sha" ]; then
+            echo "version.json already has the built checksum"
+            exit 0
+          fi
+          python - "$sha" <<'PY'
+          import json, sys
+          data = json.load(open("version.json", encoding="utf-8"))
+          data["sha256"] = sys.argv[1]
+          open("version.json", "w", encoding="utf-8").write(json.dumps(data, indent=2) + "\n")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add version.json
+          git commit -m "Record ${GITHUB_REF_NAME} checksum [skip ci]"
+          for i in 1 2 3; do
+            if git pull --rebase origin main && git push origin HEAD:main; then
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "::error::Could not push the checksum to version.json on main"
+          exit 1

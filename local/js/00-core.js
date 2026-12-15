@@ -1,3 +1,25 @@
+      (function valvetFetchToken() {
+        const meta = document.querySelector('meta[name="valvet-token"]');
+        const token = (meta && meta.content) || "";
+        if (!token || typeof window.fetch !== "function") return;
+        const raw = window.fetch.bind(window);
+        window.valvetToken = token;
+        window.fetch = function (input, init) {
+          const req = Object.assign({}, init || {});
+          const url = typeof input === "string" ? input : (input && input.url) || "";
+          const same = !/^[a-z][a-z0-9+.-]*:\/\//i.test(url) || url.startsWith(location.origin + "/") || url === location.origin;
+          if (same) {
+            const method = String(req.method || (input && input.method) || "GET").toUpperCase();
+            if (method !== "GET" && method !== "HEAD") {
+              const headers = new Headers(req.headers || (input && input.headers) || undefined);
+              headers.set("X-Valvet-Token", token);
+              req.headers = headers;
+            }
+            req.credentials = "same-origin";
+          }
+          return raw(input, req);
+        };
+      })();
       (function migrateValvetKeys() {
         const legacy = "velvet-";
         const found = [];

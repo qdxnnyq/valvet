@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"crypto/tls"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -943,7 +942,7 @@ func (c *riotClient) localPartyID(ctx context.Context, port, auth, puuid string)
 	}
 	client := c.local
 	if client == nil {
-		client = &http.Client{Timeout: 2 * time.Second, Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}}
+		client = &http.Client{Timeout: 2 * time.Second, Transport: localRiotTransport(2)}
 	}
 	callCtx, cancel := context.WithTimeout(ctx, 400*time.Millisecond)
 	defer cancel()

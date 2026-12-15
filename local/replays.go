@@ -3,7 +3,6 @@ package main
 import (
 	"bytes"
 	"context"
-	"crypto/tls"
 	"encoding/base64"
 	"encoding/json"
 	"io"
@@ -23,7 +22,7 @@ type savedReplay struct {
 	Saved string `json:"saved"`
 }
 
-var quietLocal = &http.Client{Timeout: 1200 * time.Millisecond, Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}}
+var quietLocal = &http.Client{Timeout: 1200 * time.Millisecond, Transport: localRiotTransport(2)}
 
 func valorantSessions() map[string]any {
 	port, password, err := readLockfile()

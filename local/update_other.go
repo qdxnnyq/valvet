@@ -4,6 +4,6 @@ package main
 
 import "errors"
 
-func installUpdate(raw string) error {
+func installUpdate(raw, wantSHA string) error {
 	return errors.New("updates install from the Windows app")
 }

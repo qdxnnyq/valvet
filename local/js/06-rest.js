@@ -1643,7 +1643,7 @@
       const lightTest = document.getElementById("set-light-test");
       if (lightTest) lightTest.onclick = () => lightRoom(255, 95, 162);
       const broadcast = document.getElementById("set-broadcast");
-      if (broadcast) broadcast.onclick = () => window.open("/broadcast", "valvet-broadcast", "width=1100,height=260");
+      if (broadcast) broadcast.onclick = () => window.open("/broadcast?t=" + encodeURIComponent(window.valvetToken || ""), "valvet-broadcast", "width=1100,height=260");
       startEngine();
       paintQueueClock();
       const thanks = document.getElementById("thanks");

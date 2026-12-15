@@ -1,10 +1,42 @@
 #!/bin/sh
-# Windows GUI build. -H windowsgui stops the black console window.
+# Windows GUI build for Valvet and the setup installer.
+# Usage: build-windows.sh [output-dir]   (default: ../dist next to local/)
+# Checks version metadata, fills the installer version placeholder, builds both
+# GUI binaries, verifies their PE subsystem and embedded label, then prints the
+# SHA-256 of Valvet.exe used by version.json and the updater.
 set -eu
 cd "$(dirname "$0")"
-LABEL=$(python3 -c 'import re; t=open("update.go",encoding="utf-8").read(); m=re.search(r"appLabel = \"([^\"]+)\"", t); assert m; print(m.group(1))')
+OUT=${1:-../dist}
+mkdir -p "$OUT"
+OUT=$(cd "$OUT" && pwd)
+PY=${PYTHON:-python3}
+if ! command -v "$PY" >/dev/null 2>&1; then PY=python; fi
+
+LABEL=$("$PY" -c 'import re; t=open("update.go",encoding="utf-8").read(); m=re.search(r"appLabel = \"([^\"]+)\"", t); assert m; print(m.group(1))')
+
+"$PY" - "$LABEL" <<'PY'
+import json, os, re, sys
+label = sys.argv[1]
+src = open("update.go", encoding="utf-8").read()
+ver = int(re.search(r"appVersion = (\d+)", src).group(1))
+meta = json.load(open("../version.json", encoding="utf-8"))
+want_url = f"https://github.com/qdxnnyq/valvet/releases/download/v{ver}/Valvet.exe"
+problems = []
+if meta.get("version") != ver:
+    problems.append(f"version.json version {meta.get('version')} != appVersion {ver}")
+if meta.get("label") != label or meta.get("name") != label:
+    problems.append("version.json label/name != appLabel")
+if meta.get("url") != want_url:
+    problems.append(f"version.json url != {want_url}")
+tag = os.environ.get("GITHUB_REF_NAME", "")
+if tag.startswith("v") and tag != f"v{ver}":
+    problems.append(f"tag {tag} != v{ver}")
+if problems:
+    raise SystemExit("version metadata mismatch:\n  " + "\n  ".join(problems))
+PY
+
 restore_setup() {
-  python3 - << 'PY'
+  "$PY" - <<'PY'
 import pathlib
 for path in (pathlib.Path("setup/ui.html"), pathlib.Path("setup/main.go")):
     bak = pathlib.Path(str(path) + ".bak")
@@ -14,41 +46,47 @@ for path in (pathlib.Path("setup/ui.html"), pathlib.Path("setup/main.go")):
 PY
 }
 trap restore_setup EXIT
-python3 - "$LABEL" << 'PY'
+
+"$PY" - "$LABEL" <<'PY'
 import pathlib, sys
 label = sys.argv[1]
 for path in (pathlib.Path("setup/ui.html"), pathlib.Path("setup/main.go")):
     text = path.read_text(encoding="utf-8")
     pathlib.Path(str(path) + ".bak").write_text(text, encoding="utf-8")
-    path.write_text(text.replace("__VALVET__", label), encoding="utf-8")
+    swapped = text.replace("__VALVET__", label)
+    if "__VALVET__" in swapped:
+        raise SystemExit(f"{path}: version placeholder was not replaced")
+    path.write_text(swapped, encoding="utf-8")
 PY
+
 export CGO_ENABLED=0
 export GOOS=windows
 export GOARCH=amd64
-go build -trimpath -ldflags "-s -w -H windowsgui" -o /workspace/public/Valvet.exe .
-cp -f /workspace/public/Valvet.exe ./setup/Valvet.exe
+go build -trimpath -ldflags "-s -w -H windowsgui" -o "$OUT/Valvet.exe" .
+cp -f "$OUT/Valvet.exe" ./setup/Valvet.exe
 cp -f ./rsrc_windows_amd64.syso ./setup/rsrc_windows_amd64.syso
 (
   cd setup
-  go build -tags setup -trimpath -ldflags "-s -w -H windowsgui" -o /workspace/public/ValvetSetup.exe .
+  go build -tags setup -trimpath -ldflags "-s -w -H windowsgui" -o "$OUT/ValvetSetup.exe" .
 )
 rm -f ./setup/Valvet.exe ./setup/rsrc_windows_amd64.syso
-rm -f /workspace/public/Velvet.exe /workspace/public/VelvetSetup.exe /workspace/artifacts/Velvet.exe /workspace/artifacts/VelvetSetup.exe
-cp -f /workspace/public/Valvet.exe /workspace/artifacts/Valvet.exe
-cp -f /workspace/public/ValvetSetup.exe /workspace/artifacts/ValvetSetup.exe
-python3 - "$LABEL" << 'PY'
-import struct, sys
-label = sys.argv[1].encode()
-for p in ("/workspace/public/Valvet.exe", "/workspace/public/ValvetSetup.exe"):
-    d=open(p,"rb").read(4096)
-    e=struct.unpack_from("<I", d, 0x3C)[0]
-    sub=struct.unpack_from("<H", d, e+24+68)[0]
-    print(p, "subsystem", sub, "bytes", __import__("os").path.getsize(p))
+rm -f "$OUT/Velvet.exe" "$OUT/VelvetSetup.exe"
+
+"$PY" - "$OUT" "$LABEL" <<'PY'
+import hashlib, os, struct, sys
+out, label = sys.argv[1], sys.argv[2].encode()
+for name in ("Valvet.exe", "ValvetSetup.exe"):
+    p = os.path.join(out, name)
+    d = open(p, "rb").read(4096)
+    e = struct.unpack_from("<I", d, 0x3C)[0]
+    sub = struct.unpack_from("<H", d, e + 24 + 68)[0]
+    print(p, "subsystem", sub, "bytes", os.path.getsize(p))
     if sub != 2:
-        raise SystemExit("expected GUI subsystem 2")
-blob=open("/workspace/public/Valvet.exe","rb").read()
+        raise SystemExit(f"{p}: expected GUI subsystem 2")
+blob = open(os.path.join(out, "Valvet.exe"), "rb").read()
 if label not in blob:
-    raise SystemExit("missing version label")
+    raise SystemExit("Valvet.exe is missing the version label")
 if b"Velvet.exe" in blob and b"Valvet.exe" not in blob:
-    raise SystemExit("unexpected velvet-only binary")
+    raise SystemExit("Valvet.exe looks like a Velvet-only binary")
+print("sha256", hashlib.sha256(blob).hexdigest())
 PY

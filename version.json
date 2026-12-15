@@ -3,5 +3,6 @@
   "label": "1.10.8",
   "name": "1.10.8",
   "notes": "Fixes live party groups not showing in matches. Restores nested presence party parsing, local party lookups, saved same-match party evidence, and resolves the session region before lobby party lookups. No visual changes.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v232/Valvet.exe"
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v232/Valvet.exe",
+  "sha256": "f1cf20324b3e86260b4013ec2c19dcd5ec1419f30a45c818bd6ef8dba02994c6"
 }

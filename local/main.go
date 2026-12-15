@@ -1,13 +1,13 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net"
 	"net/http"
-	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -42,6 +42,7 @@ func main() {
 		return
 	}
 	registerInstalled()
+	token := loadAPIToken(velvetBase())
 	app := newRiotClient()
 	mux := http.NewServeMux()
 	registerDiagnosticRoutes(mux)
@@ -187,7 +188,7 @@ func main() {
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
-		_, _ = w.Write(indexHTML)
+		_, _ = w.Write(bytes.Replace(indexHTML, []byte("__VALVET_TOKEN__"), []byte(token), 1))
 	})
 	mux.HandleFunc("/api/pause", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -268,7 +269,10 @@ func main() {
 				Slot     int    `json:"slot"`
 				Type     string `json:"type"`
 			}
-			_ = json.NewDecoder(r.Body).Decode(&req)
+			if json.NewDecoder(http.MaxBytesReader(w, r.Body, 8<<10)).Decode(&req) != nil {
+				http.Error(w, "bad body", http.StatusBadRequest)
+				return
+			}
 			if req.Kind == "spray" || req.Kind == "flex" {
 				_ = json.NewEncoder(w).Encode(app.equipFlair(ctx, req.Slot, req.Skin, req.Kind, req.Type))
 				return
@@ -401,7 +405,10 @@ func main() {
 			Price    int    `json:"price"`
 			Currency string `json:"currency"`
 		}
-		_ = json.NewDecoder(r.Body).Decode(&req)
+		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 8<<10)).Decode(&req) != nil {
+			http.Error(w, "bad body", http.StatusBadRequest)
+			return
+		}
 		msg := app.buy(ctx, req.Offer, req.Price, req.Currency)
 		_ = json.NewEncoder(w).Encode(map[string]any{"ok": msg == "", "error": msg})
 	})
@@ -475,16 +482,12 @@ func main() {
 		_ = json.NewEncoder(w).Encode(map[string]bool{"ok": true})
 	})
 	mux.HandleFunc("/api/open", func(w http.ResponseWriter, r *http.Request) {
-		parsed, err := url.Parse(r.URL.Query().Get("url"))
-		host := ""
-		if err == nil {
-			host = parsed.Hostname()
-		}
-		if err != nil || parsed.Scheme != "https" || (host != "vtl.lol" && host != "tracker.gg" && host != "www.tracker.gg" && host != "x.com" && host != "twitter.com" && host != "www.x.com" && host != "www.twitter.com" && host != "playvalorant.com" && host != "www.playvalorant.com" && host != "mail.google.com") {
+		target, ok := allowedOpenURL(r.URL.Query().Get("url"))
+		if !ok {
 			http.Error(w, "bad url", http.StatusBadRequest)
 			return
 		}
-		openBrowser(parsed.String())
+		openBrowser(target)
 		w.WriteHeader(http.StatusNoContent)
 	})
 	mux.HandleFunc("/api/folder", func(w http.ResponseWriter, r *http.Request) {
@@ -624,7 +627,11 @@ func main() {
 			_ = json.NewEncoder(w).Encode(map[string]any{"ok": false, "error": "Valvet is already up to date."})
 			return
 		}
-		if err := installUpdate(offer.URL); err != nil {
+		if !validSHA256(offer.SHA256) {
+			_ = json.NewEncoder(w).Encode(map[string]any{"ok": false, "error": "This update has no published checksum. Download it from GitHub."})
+			return
+		}
+		if err := installUpdate(offer.URL, offer.SHA256); err != nil {
 			appLog("update failed")
 			_ = json.NewEncoder(w).Encode(map[string]any{"ok": false, "error": err.Error()})
 			return
@@ -727,7 +734,7 @@ func main() {
 			Video bool   `json:"video"`
 			Quiet bool   `json:"quiet"`
 		}
-		if json.NewDecoder(io.LimitReader(r.Body, 48<<20)).Decode(&body) != nil || body.Data == "" {
+		if json.NewDecoder(io.LimitReader(http.MaxBytesReader(w, r.Body, 48<<20), 48<<20)).Decode(&body) != nil || body.Data == "" {
 			_ = json.NewEncoder(w).Encode(map[string]any{"ok": false, "error": "Nothing to save."})
 			return
 		}
@@ -799,7 +806,8 @@ func main() {
 	}
 	url := fmt.Sprintf("http://127.0.0.1:%d/", port)
 	go func() {
-		server := &http.Server{Handler: diagnosticMiddleware(mux), ReadHeaderTimeout: 5 * time.Second}
+		guard := newLocalGuard(token, port)
+		server := &http.Server{Handler: guard.middleware(diagnosticMiddleware(mux)), ReadHeaderTimeout: 5 * time.Second}
 		_ = server.Serve(listener)
 	}()
 	maybeWaitForRiot()
