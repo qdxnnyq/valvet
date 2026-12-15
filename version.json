@@ -4,5 +4,5 @@
   "name": "1.10.17",
   "notes": "The Game tab now lists Valorant's own video settings with Valorant's names: Material, Texture, Detail, and UI quality are Low/Medium/High, plus resolution, display mode, aspect ratio, frame limits, VSync, Reflex, Multithreaded rendering, Vignette, Bloom, Distortion, Anisotropic filtering, and Improve clarity. Live only hides every page except Live and Settings again, with a Turn off button at the top of Live. What's new shows the notes for the version you updated to, the tutorial is refreshed, and the rank-baseline disclaimer on History is gone.",
   "url": "https://github.com/qdxnnyq/valvet/releases/download/v241/Valvet.exe",
-  "sha256": ""
+  "sha256": "bd4533c4b77397b2670f5a790b1304ca727ab6af87ddf3e4b49023a6de7f8b9d"
 }
