@@ -33,3 +33,4 @@ node --test js/*.test.cjs
 - `data-i18n` keys resolve through `tr(key)` in `local/js/i18n.js` (en-GB/en-US); `announce(text)` writes to `#sr-status`.
 - Replay archive caps: `replayKeepAge` (90 days) and `replayMaxBytes` (4 GB) in `replays.go`.
 - CI staticcheck runs `-checks='SA*'` because U1000/ST1005 flag Windows-only helpers when vetting on Linux; run the same locally.
+- CI installs `go-version: stable` (not the go.mod minimum) so govulncheck sees patched stdlib fixes.
