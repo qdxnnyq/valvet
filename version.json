@@ -4,5 +4,5 @@
   "name": "1.10.18",
   "notes": "The tutorial has a Back button and arrow-key navigation. History stars and tags moved inside an opened game so rows stay compact, with a small mark on starred or tagged games. The Game page wording now names Valorant's own video settings. Live only docs updated.",
   "url": "https://github.com/qdxnnyq/valvet/releases/download/v242/Valvet.exe",
-  "sha256": ""
+  "sha256": "3d89dc2ee07d8223630b1f338bb32a20935274131df30e4c54f0a5bb05496558"
 }
