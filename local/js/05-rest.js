@@ -1242,7 +1242,6 @@
         hideSeenTip();
         if (next === "together") next = "live";
         if (tabHidden(next)) next = "live";
-        if (document.body.classList.contains("minimal") && next !== "live" && next !== "settings") next = "live";
         tab = next;
         if (user) {
           const active = document.getElementById("tab-" + next);
@@ -1682,7 +1681,6 @@
         }
       }
       async function loadSocial() {
-        if (document.body.classList.contains("minimal")) return;
         try { paintSocialBook(await (await fetch("/api/social", { cache: "no-store" })).json()); } catch {}
       }
       async function changeWatch(method, q) {
@@ -2814,9 +2812,30 @@
         }
         syncLook();
         const minimal = document.getElementById("set-minimal");
+        const paintLiveOnlyBar = () => {
+          const on = document.body.classList.contains("minimal");
+          const bar = document.getElementById("live-only-bar");
+          if (!bar) return;
+          bar.hidden = !on;
+          if (!on) return;
+          bar.replaceChildren();
+          const text = el("span", null, "Live only is on. The live match loads first and background lookups wait.");
+          const offBtn = el("button", "tiny", "Turn off");
+          offBtn.type = "button";
+          offBtn.onclick = () => {
+            localStorage.setItem("valvet-minimal", "off");
+            const box = document.getElementById("set-minimal");
+            if (box) box.checked = false;
+            rememberPrefs();
+            document.body.classList.remove("minimal");
+            bar.hidden = true;
+            announce("Live only is off");
+          };
+          bar.append(text, offBtn);
+        };
         const applyMinimal = (on) => {
           document.body.classList.toggle("minimal", !!on);
-          if (on && tab !== "live" && tab !== "settings") setTab("live");
+          paintLiveOnlyBar();
         };
         if (minimal) {
           minimal.checked = localStorage.getItem("valvet-minimal") === "on";
@@ -2826,17 +2845,6 @@
             applyMinimal(minimal.checked);
           };
           if (minimal.checked) applyMinimal(true);
-        }
-        const pauseLookups = document.getElementById("set-pause-lookups");
-        if (pauseLookups) {
-          pauseLookups.checked = localStorage.getItem("valvet-pause-lookups") === "on";
-          const pushPause = () => {
-            localStorage.setItem("valvet-pause-lookups", pauseLookups.checked ? "on" : "off");
-            rememberPrefs();
-            fetch("/api/pause", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ on: pauseLookups.checked }) }).catch(() => {});
-          };
-          pauseLookups.onchange = pushPause;
-          pushPause();
         }
         const gmail = document.getElementById("set-gmail");
         if (gmail) {

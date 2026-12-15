@@ -3431,11 +3431,6 @@ function announce(text) {
         data = latestState;
         try {
           if (data && data.map) data.map = mapName(data.map);
-          const pauseBox = document.getElementById("set-pause-lookups");
-          if (pauseBox && document.activeElement !== pauseBox && pauseBox.checked !== !!data.pauseLookups) {
-            pauseBox.checked = !!data.pauseLookups;
-            localStorage.setItem("valvet-pause-lookups", pauseBox.checked ? "on" : "off");
-          }
           if (data && data.tray === "settings") setTab("settings");
           syncRoomHits(data);
           if (data.recent && data.recent.length) mergeHistory(data.recent);
@@ -8638,7 +8633,6 @@ function announce(text) {
         hideSeenTip();
         if (next === "together") next = "live";
         if (tabHidden(next)) next = "live";
-        if (document.body.classList.contains("minimal") && next !== "live" && next !== "settings") next = "live";
         tab = next;
         if (user) {
           const active = document.getElementById("tab-" + next);
@@ -9078,7 +9072,6 @@ function announce(text) {
         }
       }
       async function loadSocial() {
-        if (document.body.classList.contains("minimal")) return;
         try { paintSocialBook(await (await fetch("/api/social", { cache: "no-store" })).json()); } catch {}
       }
       async function changeWatch(method, q) {
@@ -10210,9 +10203,30 @@ function announce(text) {
         }
         syncLook();
         const minimal = document.getElementById("set-minimal");
+        const paintLiveOnlyBar = () => {
+          const on = document.body.classList.contains("minimal");
+          const bar = document.getElementById("live-only-bar");
+          if (!bar) return;
+          bar.hidden = !on;
+          if (!on) return;
+          bar.replaceChildren();
+          const text = el("span", null, "Live only is on. The live match loads first and background lookups wait.");
+          const offBtn = el("button", "tiny", "Turn off");
+          offBtn.type = "button";
+          offBtn.onclick = () => {
+            localStorage.setItem("valvet-minimal", "off");
+            const box = document.getElementById("set-minimal");
+            if (box) box.checked = false;
+            rememberPrefs();
+            document.body.classList.remove("minimal");
+            bar.hidden = true;
+            announce("Live only is off");
+          };
+          bar.append(text, offBtn);
+        };
         const applyMinimal = (on) => {
           document.body.classList.toggle("minimal", !!on);
-          if (on && tab !== "live" && tab !== "settings") setTab("live");
+          paintLiveOnlyBar();
         };
         if (minimal) {
           minimal.checked = localStorage.getItem("valvet-minimal") === "on";
@@ -10222,17 +10236,6 @@ function announce(text) {
             applyMinimal(minimal.checked);
           };
           if (minimal.checked) applyMinimal(true);
-        }
-        const pauseLookups = document.getElementById("set-pause-lookups");
-        if (pauseLookups) {
-          pauseLookups.checked = localStorage.getItem("valvet-pause-lookups") === "on";
-          const pushPause = () => {
-            localStorage.setItem("valvet-pause-lookups", pauseLookups.checked ? "on" : "off");
-            rememberPrefs();
-            fetch("/api/pause", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ on: pauseLookups.checked }) }).catch(() => {});
-          };
-          pauseLookups.onchange = pushPause;
-          pushPause();
         }
         const gmail = document.getElementById("set-gmail");
         if (gmail) {
@@ -10846,7 +10849,7 @@ function announce(text) {
       } catch {}
 
       async function tickRR() {
-        if (document.body.classList.contains("minimal")) return;
+        if (document.body.classList.contains("minimal") && tab === "live") return;
         try {
           const data = await (await fetch("/api/rr", { cache: "no-store" })).json();
           rrPoints = data.points || [];
@@ -10918,7 +10921,6 @@ function announce(text) {
         else tick().finally(armTick);
       });
       async function tickMastery() {
-        if (document.body.classList.contains("minimal")) return;
         try {
           const data = await (await fetch("/api/card", { cache: "no-store" })).json();
           if (data.level) knownLevel = data.level;
@@ -13688,16 +13690,13 @@ const VALVET_EXTRA = (() => {
     const root = byId("esports");
     if (!root || root.querySelector(".vct-bar")) return;
     const bar = el("div", "vct-bar");
-    const cal = el("a", "tiny vct-cal", tr("ui.calendar"));
-    cal.href = "/api/esports/calendar.ics";
-    cal.setAttribute("download", "valvet-vct.ics");
     const remind = el("label", "vct-remind");
     const box = document.createElement("input");
     box.type = "checkbox";
     box.checked = pref("vct-remind") !== "off";
     box.onchange = () => { setPref("vct-remind", box.checked ? "on" : "off"); paintVctRemind(); };
-    remind.append(box, el("span", null, tr("ui.remind")));
-    bar.append(cal, remind);
+    remind.append(box, el("span", null, "Show VCT reminders here (live now or starting within two days)"));
+    bar.append(remind);
     const note = el("p", "sub vct-note");
     note.hidden = true;
     bar.append(note);
@@ -14058,7 +14057,7 @@ const VALVET_EXTRA = (() => {
   const RESET_KEYS = {
     look: ["valvet-colours", "valvet-corners", "valvet-motion", "valvet-glass", "valvet-text-scale", "valvet-high-contrast", "valvet-size", "valvet-compact", "valvet-minimal", "valvet-cats", "valvet-light", "valvet-light-power", "valvet-lights", "valvet-backdrop", "valvet-dpi", "valvet-edpi-target", "valvet-friend-edpi"],
     sound: ["valvet-sound", "valvet-volume", "valvet-result-volume", "valvet-pack", "valvet-soundpack", "valvet-chime", "valvet-win", "valvet-loss", "valvet-ready", "valvet-join", "valvet-alert-profile", "valvet-friend-sound", "valvet-watch-sound", "valvet-played-sound", "valvet-quiet-from", "valvet-quiet-to"],
-    window: ["valvet-hidden-tabs", "valvet-polling", "valvet-pause-lookups", "valvet-replay-cap", "valvet-replay-keep"],
+    window: ["valvet-hidden-tabs", "valvet-polling", "valvet-replay-cap", "valvet-replay-keep"],
     share: ["valvet-share-discord"],
     discord: ["valvet-discord", "valvet-discord-url", "valvet-discord-status", "valvet-discord-app", "valvet-discord-rounds", "valvet-discord-live", "valvet-discord-end", "valvet-discord-watch", "valvet-discord-unfriend"],
     backup: ["valvet-gmail", "valvet-rr-goal"],
@@ -14326,11 +14325,20 @@ const VALVET_EXTRA = (() => {
     const smart = byId("hist-smart");
     if (smart) {
       smart.value = pref("hist-smart");
+      const syncSmart = () => {
+        for (const opt of smart.options) {
+          if (!opt.dataset.label) opt.dataset.label = opt.textContent;
+          opt.textContent = smart.value && opt.value === smart.value ? "Smart filter: " + opt.dataset.label : opt.dataset.label;
+        }
+        smart.classList.toggle("on", !!smart.value);
+      };
       smart.onchange = () => {
         setPref("hist-smart", smart.value);
+        syncSmart();
         guard(() => { if (typeof recentKey !== "undefined") recentKey = ""; });
         guard(() => drawRecent(matches()));
       };
+      syncSmart();
     }
   }
 

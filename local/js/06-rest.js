@@ -1,5 +1,5 @@
       async function tickRR() {
-        if (document.body.classList.contains("minimal")) return;
+        if (document.body.classList.contains("minimal") && tab === "live") return;
         try {
           const data = await (await fetch("/api/rr", { cache: "no-store" })).json();
           rrPoints = data.points || [];
@@ -71,7 +71,6 @@
         else tick().finally(armTick);
       });
       async function tickMastery() {
-        if (document.body.classList.contains("minimal")) return;
         try {
           const data = await (await fetch("/api/card", { cache: "no-store" })).json();
           if (data.level) knownLevel = data.level;

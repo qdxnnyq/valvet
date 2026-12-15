@@ -85,6 +85,7 @@
         </div>
       </aside>
       <main>
+        <div id="live-only-bar" class="live-only-bar" hidden></div>
         <section id="pane-live" role="tabpanel">
           <div class="map-wash" id="map-wash"></div>
           <div id="guard-nudge" class="nudge" hidden></div>
@@ -216,7 +217,7 @@
             <div class="hist-picks" id="hist-picks"></div>
             <button type="button" class="tiny" id="hist-stats">Hide stats</button>
             <select id="hist-smart" class="hist-smart" aria-label="Smart filter">
-              <option value="">Smart filter: off</option>
+              <option value="">Smart filter</option>
               <option value="wins">Wins</option>
               <option value="losses">Losses</option>
               <option value="close">Close games (13-11)</option>
@@ -690,11 +691,9 @@
                 </label>
                 <p class="sub">Responsive checks the active match about every 5 seconds; Balanced about every 15; Low impact about every 30. Background checks are slower.</p>
                 <label class="set-row"><span>Shaders</span><input id="set-fx" type="checkbox" /></label>
-                <p class="sub">Grain, a rim on the selected gun, a streak on ranks, and a light that follows the cursor.</p>
+                <p class="sub">A soft light that follows the cursor, a gentle glow on the selected gun, a subtle sheen on cards and ranks, and fine film grain.</p>
                 <label class="set-row"><span>Live only</span><input id="set-minimal" type="checkbox" /></label>
-                <p class="sub">Only the live match loads until you turn this off.</p>
-                <label class="set-row"><span>Pause lookups in a game</span><input id="set-pause-lookups" type="checkbox" /></label>
-                <p class="sub">Off unless you turn it on. While it is on, headshot, damage, and combat score wait until the game ends. Parties, names, and the live board stay.</p>
+                <p class="sub">Focuses the app on the live match and pauses background lookups. Other pages stay listed and wait until you turn this off.</p>
                 <h2>Pages</h2>
                 <p class="sub">Hide pages you do not use. Live and Settings stay.</p>
                 <div id="hide-pages" class="hide-pages"></div>

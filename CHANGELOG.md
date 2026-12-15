@@ -6,6 +6,10 @@ Settings: native controls follow the chosen accent instead of the browser blue. 
 
 Release workflow: the checksum step now records the built SHA-256 in `version.json` on `main` through the GitHub Contents API with retries and a clear error annotation, instead of a git push that failed on v235. CI and release workflows use actions/checkout@v7, setup-go@v7, setup-node@v7, and action-gh-release@v3.
 
+## 1.10.15
+
+Polish: the Shaders toggle is subtler now: a soft cursor glow, a gentle glow on the selected gun, a quiet sheen on cards and ranks, and fine grain instead of heavy noise. Live only no longer hides the sidebar and redirects you to Live; a banner at the top says it is on and has a Turn off button, while every page stays usable. The Pause lookups in a game setting is removed because nothing used it. The History smart filter is a pink pill that matches the other filters and lights up when a filter is active. The VCT calendar download is gone; the Esports page keeps a single Show VCT reminders checkbox with a clearer label.
+
 ## 1.10.14
 
 Esports fix follow-up: the VCT calendar button and the one-day reminder checkbox stay in place when the events list refreshes instead of disappearing, and the reminder text is only shown on the Esports page.

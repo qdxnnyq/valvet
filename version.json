@@ -1,8 +1,8 @@
 {
-  "version": 238,
-  "label": "1.10.14",
-  "name": "1.10.14",
-  "notes": "Esports fix follow-up: the VCT calendar button and reminder checkbox now stay visible when the Esports events list refreshes, and the VCT reminder no longer appears on the Live page.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v238/Valvet.exe",
+  "version": 239,
+  "label": "1.10.15",
+  "name": "1.10.15",
+  "notes": "Polish pass: shaders are much subtler (softer cursor glow, gentle gun glow, quiet card sheen and fine grain). Live only no longer blanks the sidebar; it now shows a banner with a Turn off button and keeps all pages usable. The dead Pause lookups in a game setting is gone. The History smart filter is now a matching pill that highlights when active. The VCT calendar download is removed; the Esports page just has a Show VCT reminders checkbox with a clearer label.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v239/Valvet.exe",
   "sha256": ""
 }

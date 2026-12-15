@@ -435,16 +435,13 @@ const VALVET_EXTRA = (() => {
     const root = byId("esports");
     if (!root || root.querySelector(".vct-bar")) return;
     const bar = el("div", "vct-bar");
-    const cal = el("a", "tiny vct-cal", tr("ui.calendar"));
-    cal.href = "/api/esports/calendar.ics";
-    cal.setAttribute("download", "valvet-vct.ics");
     const remind = el("label", "vct-remind");
     const box = document.createElement("input");
     box.type = "checkbox";
     box.checked = pref("vct-remind") !== "off";
     box.onchange = () => { setPref("vct-remind", box.checked ? "on" : "off"); paintVctRemind(); };
-    remind.append(box, el("span", null, tr("ui.remind")));
-    bar.append(cal, remind);
+    remind.append(box, el("span", null, "Show VCT reminders here (live now or starting within two days)"));
+    bar.append(remind);
     const note = el("p", "sub vct-note");
     note.hidden = true;
     bar.append(note);
@@ -805,7 +802,7 @@ const VALVET_EXTRA = (() => {
   const RESET_KEYS = {
     look: ["valvet-colours", "valvet-corners", "valvet-motion", "valvet-glass", "valvet-text-scale", "valvet-high-contrast", "valvet-size", "valvet-compact", "valvet-minimal", "valvet-cats", "valvet-light", "valvet-light-power", "valvet-lights", "valvet-backdrop", "valvet-dpi", "valvet-edpi-target", "valvet-friend-edpi"],
     sound: ["valvet-sound", "valvet-volume", "valvet-result-volume", "valvet-pack", "valvet-soundpack", "valvet-chime", "valvet-win", "valvet-loss", "valvet-ready", "valvet-join", "valvet-alert-profile", "valvet-friend-sound", "valvet-watch-sound", "valvet-played-sound", "valvet-quiet-from", "valvet-quiet-to"],
-    window: ["valvet-hidden-tabs", "valvet-polling", "valvet-pause-lookups", "valvet-replay-cap", "valvet-replay-keep"],
+    window: ["valvet-hidden-tabs", "valvet-polling", "valvet-replay-cap", "valvet-replay-keep"],
     share: ["valvet-share-discord"],
     discord: ["valvet-discord", "valvet-discord-url", "valvet-discord-status", "valvet-discord-app", "valvet-discord-rounds", "valvet-discord-live", "valvet-discord-end", "valvet-discord-watch", "valvet-discord-unfriend"],
     backup: ["valvet-gmail", "valvet-rr-goal"],
@@ -1073,11 +1070,20 @@ const VALVET_EXTRA = (() => {
     const smart = byId("hist-smart");
     if (smart) {
       smart.value = pref("hist-smart");
+      const syncSmart = () => {
+        for (const opt of smart.options) {
+          if (!opt.dataset.label) opt.dataset.label = opt.textContent;
+          opt.textContent = smart.value && opt.value === smart.value ? "Smart filter: " + opt.dataset.label : opt.dataset.label;
+        }
+        smart.classList.toggle("on", !!smart.value);
+      };
       smart.onchange = () => {
         setPref("hist-smart", smart.value);
+        syncSmart();
         guard(() => { if (typeof recentKey !== "undefined") recentKey = ""; });
         guard(() => drawRecent(matches()));
       };
+      syncSmart();
     }
   }
 

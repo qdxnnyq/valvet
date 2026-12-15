@@ -716,11 +716,6 @@
         data = latestState;
         try {
           if (data && data.map) data.map = mapName(data.map);
-          const pauseBox = document.getElementById("set-pause-lookups");
-          if (pauseBox && document.activeElement !== pauseBox && pauseBox.checked !== !!data.pauseLookups) {
-            pauseBox.checked = !!data.pauseLookups;
-            localStorage.setItem("valvet-pause-lookups", pauseBox.checked ? "on" : "off");
-          }
           if (data && data.tray === "settings") setTab("settings");
           syncRoomHits(data);
           if (data.recent && data.recent.length) mergeHistory(data.recent);
