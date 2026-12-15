@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.10.21
+
+Round result marks now follow the team that won each round even after the sides swap at halftime, so History and match details show the right wins and losses. Older saved round packs built before this fix are fetched again from Riot, or have their old marks dropped when Riot isn't available.
+
+Settings: wording across all tabs is shorter and plainer.
 
 Visuals: round marks on History and match details now use gradient win/loss tiles, show a gold dot for planted or defused rounds and a gold ring for a won clutch, and add a small round legend. History cards get faint map art from the local map images, a staggered entrance, and crisp tabular numbers. Daily charts in Records and Profile have gradient areas under each line. Empty lists show a small cat badge. The live board highlights your own row with a soft accent halo. Glass mode blurs less and keeps text more readable. Hovering the thin scroll thumb at the window edge widens it and shows the name of the pane you are scrolling. When Riot provides ultimate status for the live match, the live board shows a small gold ULT badge next to that player. The timeline post keeps its spacing.
 

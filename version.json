@@ -1,8 +1,8 @@
 {
-  "version": 244,
-  "label": "1.10.20",
-  "name": "1.10.20",
-  "notes": "Check for update and Download and install now find the newest Valvet reliably, including from older builds such as 1.10.17, and no longer depend on a cached version file.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v244/Valvet.exe",
-  "sha256": "134171248a574ed07cc9de08005be27a403614d9856a76697f1d8248fa0a32be"
+  "version": 245,
+  "label": "1.10.21",
+  "name": "1.10.21",
+  "notes": "Round result marks now follow the right team after a side swap, round tiles and History cards are clearer, charts have gradient areas, and Settings wording is simpler.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v245/Valvet.exe",
+  "sha256": ""
 }
