@@ -40,11 +40,6 @@ func cleanDiscordWebhook(raw string) (string, error) {
 	return req.URL.String(), nil
 }
 
-func postDiscord(ctx context.Context, raw, title, text string) error {
-	_, err := sendDiscord(ctx, raw, title, text, "", false)
-	return err
-}
-
 func sendDiscord(ctx context.Context, raw, title, text, messageID string, status bool) (string, error) {
 	hook, err := cleanDiscordWebhook(raw)
 	if err != nil {

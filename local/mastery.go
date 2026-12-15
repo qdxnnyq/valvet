@@ -208,59 +208,6 @@ func (c *riotClient) loadMastery(ctx context.Context, sess riotSession) ([]maste
 	return kept, ""
 }
 
-func hasProgress(rows []masteryAgent) bool {
-	for _, row := range rows {
-		if row.Act > 0 || row.Lifetime > 0 || row.Points > 0 {
-			return true
-		}
-	}
-	return false
-}
-
-func (c *riotClient) gearMastery(ctx context.Context, sess riotSession, known map[string]agentInfo) []masteryAgent {
-	base := c.gearFor(ctx, sess, "")
-	if len(base) == 0 {
-		return nil
-	}
-	out := []masteryAgent{}
-	for _, agent := range base {
-		if !agent.Owned && agent.Level == 0 {
-			continue
-		}
-		info := known[agent.ID]
-		name := agent.Name
-		icon := agent.Icon
-		if info.Name != "" {
-			name = info.Name
-		}
-		if info.Icon != "" {
-			icon = info.Icon
-		}
-		rewards := []masteryReward{}
-		for _, level := range agent.Levels {
-			rewards = append(rewards, masteryReward{
-				Level: level.Level, Name: level.Name, Kind: level.Kind, Icon: level.Icon, Anim: level.Anim,
-				Cost: level.Cost, Got: level.Got, Open: level.Got || level.Next, Item: level.Item, Offer: level.Offer,
-			})
-		}
-		row := masteryAgent{
-			ID: agent.ID, Name: name, Icon: icon, Owned: agent.Owned, ActMax: 10,
-			Gear: agent.Level, Rewards: rewards, Accent: accentLabel(0),
-		}
-		if row.Name == "" {
-			row.Name = "Agent"
-		}
-		out = append(out, row)
-	}
-	sort.Slice(out, func(i, j int) bool {
-		if out[i].Lifetime != out[j].Lifetime {
-			return out[i].Lifetime > out[j].Lifetime
-		}
-		return out[i].Name < out[j].Name
-	})
-	return out
-}
-
 var masteryPath = regexp.MustCompile(`(?i)https://pd\.[a-z0-9.-]+\.a\.pvp\.net(/[a-z0-9_./{}-]{6,180})`)
 
 func masteryPaths(puuid string) []string {

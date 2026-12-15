@@ -819,8 +819,6 @@ type savedCrosshair struct {
 	Current bool   `json:"current,omitempty"`
 }
 
-var crosshairCode = regexp.MustCompile(`0;[A-Za-z];[0-9A-Za-z;.\-]{12,}`)
-
 func (c *riotClient) gameCrosshairs(ctx context.Context) ([]savedCrosshair, string) {
 	return []savedCrosshair{}, ""
 }
@@ -1169,103 +1167,6 @@ func (c *riotClient) rewardBook(ctx context.Context) map[string]agentInfo {
 	c.rewardsAt = time.Now()
 	c.mu.Unlock()
 	return book
-}
-
-func markCurrent(rows []savedCrosshair, name, code string) []savedCrosshair {
-	for i := range rows {
-		if code != "" && rows[i].Code == code {
-			rows[i].Current = true
-		}
-	}
-	any := false
-	for _, row := range rows {
-		if row.Current {
-			any = true
-			break
-		}
-	}
-	if !any && name != "" {
-		for i := range rows {
-			if strings.EqualFold(rows[i].Name, name) {
-				rows[i].Current = true
-			}
-		}
-	}
-	front, rest := []savedCrosshair{}, []savedCrosshair{}
-	for _, row := range rows {
-		if row.Current {
-			front = append(front, row)
-		} else {
-			rest = append(rest, row)
-		}
-	}
-	return append(front, rest...)
-}
-
-func harvestCrosshairs(text string, add func(string, string)) {
-	if code, name := codeFromINI(text); code != "" {
-		add(name, code)
-	}
-	var body any
-	if json.Unmarshal([]byte(text), &body) == nil {
-		walkProfiles(body, add)
-	}
-	for _, code := range crosshairCode.FindAllString(text, 24) {
-		add("", code)
-	}
-}
-
-func walkProfiles(v any, add func(string, string)) {
-	switch t := v.(type) {
-	case map[string]any:
-		key := str(pick(t, "settingEnum", "setting"))
-		val := str(pick(t, "value"))
-		if strings.Contains(key, "SavedCrosshairProfileData") && val != "" {
-			var nested any
-			if json.Unmarshal([]byte(val), &nested) == nil {
-				walkProfiles(nested, add)
-			}
-		}
-		if _, ok := t["Profiles"]; ok || t["ProfileName"] != nil || t["Primary"] != nil {
-			addProfiles(t, add)
-		}
-		for _, child := range t {
-			walkProfiles(child, add)
-		}
-	case []any:
-		for _, child := range t {
-			walkProfiles(child, add)
-		}
-	case string:
-		if strings.Contains(t, "InnerLines") || strings.Contains(t, "ProfileName") {
-			var nested any
-			if json.Unmarshal([]byte(t), &nested) == nil {
-				walkProfiles(nested, add)
-			}
-		}
-	}
-}
-
-func addProfiles(v any, add func(string, string)) {
-	row := asMap(v)
-	if profiles := asArr(pick(row, "Profiles", "profiles")); len(profiles) > 0 {
-		for _, item := range profiles {
-			addProfiles(item, add)
-		}
-		return
-	}
-	if list := asMap(pick(row, "ProfileList")); len(list) > 0 {
-		addProfiles(list, add)
-		return
-	}
-	if inner := asMap(pick(row, "CrosshairProfile")); len(inner) > 0 {
-		row = inner
-	}
-	code := encodeCrosshair(row)
-	if code == "" {
-		return
-	}
-	add(str(pick(row, "ProfileName", "profileName")), code)
 }
 
 func encodeCrosshair(profile map[string]any) string {

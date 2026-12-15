@@ -290,33 +290,6 @@ func gunsText(guns map[string]int) string {
 	return strings.Join(parts, ",")
 }
 
-func gunHSText(shots map[string][2]int) string {
-	type pair struct {
-		name  string
-		heads int
-		shots int
-	}
-	rows := []pair{}
-	for name, pairN := range shots {
-		name = strings.TrimSpace(name)
-		if name == "" || pairN[1] <= 0 {
-			continue
-		}
-		rows = append(rows, pair{name, pairN[0], pairN[1]})
-	}
-	sort.Slice(rows, func(i, j int) bool {
-		if rows[i].shots != rows[j].shots {
-			return rows[i].shots > rows[j].shots
-		}
-		return rows[i].name < rows[j].name
-	})
-	parts := make([]string, len(rows))
-	for i, row := range rows {
-		parts[i] = row.name + ":" + strconv.Itoa(row.heads) + "/" + strconv.Itoa(row.shots)
-	}
-	return strings.Join(parts, ",")
-}
-
 func plainInt(v string) int {
 	n := 0
 	any := false
@@ -1329,8 +1302,6 @@ func recentPings() []string {
 	}
 	return out
 }
-
-const matchArchiveCap = actSafetyCap
 
 type histHit struct {
 	ID    string

@@ -10,30 +10,6 @@ import (
 	"time"
 )
 
-type gearLevel struct {
-	Level int    `json:"level"`
-	Name  string `json:"name"`
-	Kind  string `json:"kind"`
-	Icon  string `json:"icon,omitempty"`
-	Anim  string `json:"anim,omitempty"`
-	Cost  int    `json:"cost"`
-	Got   bool   `json:"got"`
-	Next  bool   `json:"next,omitempty"`
-	Item  string `json:"item,omitempty"`
-	Offer string `json:"offer,omitempty"`
-}
-
-type gearAgent struct {
-	ID       string      `json:"id"`
-	Name     string      `json:"name"`
-	Icon     string      `json:"icon,omitempty"`
-	Level    int         `json:"level"`
-	Max      int         `json:"max"`
-	Owned    bool        `json:"owned"`
-	Contract string      `json:"contract,omitempty"`
-	Levels   []gearLevel `json:"levels,omitempty"`
-}
-
 type borderBit struct {
 	ID    string
 	Start int
@@ -50,96 +26,6 @@ type cardView struct {
 	KC     int            `json:"kc"`
 	Agents []masteryAgent `json:"agents"`
 	Error  string         `json:"error,omitempty"`
-}
-
-func (c *riotClient) gearCatalog(ctx context.Context) []gearAgent {
-	c.mu.Lock()
-	if len(c.gearBase) > 0 && time.Since(c.gearBaseAt) < 12*time.Hour {
-		out := c.gearBase
-		c.mu.Unlock()
-		return out
-	}
-	c.mu.Unlock()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://valorant-api.com/v1/contracts", nil)
-	if err != nil {
-		return nil
-	}
-	res, err := c.remote.Do(req)
-	if err != nil {
-		return nil
-	}
-	defer res.Body.Close()
-	payload, _ := io.ReadAll(io.LimitReader(res.Body, 20<<20))
-	var body map[string]any
-	if json.Unmarshal(payload, &body) != nil {
-		return nil
-	}
-	c.ensureAgents(ctx)
-	_ = c.rewardBook(ctx)
-	c.ensureCards(ctx)
-	c.mu.Lock()
-	agents := c.agents
-	rewards := c.rewards
-	cards := c.cards
-	c.mu.Unlock()
-	out := []gearAgent{}
-	for _, item := range asArr(pick(body, "data")) {
-		row := asMap(item)
-		content := asMap(pick(row, "content"))
-		if !strings.EqualFold(str(pick(content, "relationType")), "Agent") {
-			continue
-		}
-		id := strings.ToLower(str(pick(content, "relationUuid")))
-		if id == "" {
-			continue
-		}
-		agent := gearAgent{ID: id, Name: agents[id].Name, Icon: agents[id].Icon, Contract: strings.ToLower(str(pick(row, "uuid")))}
-		if agent.Name == "" {
-			agent.Name = strings.TrimSuffix(str(pick(row, "displayName")), " Gear")
-		}
-		n := 0
-		for _, chapter := range asArr(pick(content, "chapters")) {
-			for _, level := range asArr(pick(asMap(chapter), "levels")) {
-				n++
-				lv := asMap(level)
-				reward := asMap(pick(lv, "reward"))
-				rid := strings.ToLower(str(pick(reward, "uuid")))
-				kind := str(pick(reward, "type"))
-				info := rewards[rid]
-				icon := info.Icon
-				if strings.EqualFold(kind, "PlayerCard") && cards[rid] != "" {
-					icon = cards[rid]
-				}
-				if icon == "" {
-					icon = rewardIcon(kind, rid)
-				}
-				name := info.Name
-				if name == "" {
-					name = prettyReward(kind)
-				}
-				agent.Levels = append(agent.Levels, gearLevel{
-					Level: n,
-					Name:  name,
-					Kind:  prettyReward(kind),
-					Icon:  icon,
-					Anim:  info.Anim,
-					Cost:  num(pick(lv, "doughCost")),
-					Item:  rid,
-				})
-			}
-		}
-		agent.Max = len(agent.Levels)
-		if agent.Max > 0 {
-			out = append(out, agent)
-		}
-	}
-	if len(out) > 0 {
-		c.mu.Lock()
-		c.gearBase = out
-		c.gearBaseAt = time.Now()
-		c.mu.Unlock()
-	}
-	return out
 }
 
 func (c *riotClient) offerBook(ctx context.Context, sess riotSession) map[string]string {
@@ -220,58 +106,6 @@ func (c *riotClient) borderBook(ctx context.Context) []borderBit {
 		c.borders = out
 		c.bordersAt = time.Now()
 		c.mu.Unlock()
-	}
-	return out
-}
-
-func (c *riotClient) contractLevels(ctx context.Context, sess riotSession) map[string]int {
-	out := map[string]int{}
-	if sess.shard == "" || sess.puuid == "" {
-		return out
-	}
-	status, payload, err := c.remoteCall(ctx, sess, "GET", "https://pd."+sess.shard+".a.pvp.net/contracts/v1/contracts/"+sess.puuid, nil)
-	if err != nil || status >= 400 {
-		return out
-	}
-	var body map[string]any
-	if json.Unmarshal(payload, &body) != nil {
-		return out
-	}
-	for _, item := range asArr(pick(body, "Contracts", "contracts")) {
-		row := asMap(item)
-		id := strings.ToLower(str(pick(row, "ContractDefinitionID", "contractDefinitionID")))
-		prog := asMap(pick(row, "ContractProgression", "contractProgression"))
-		out[id] = num(pick(prog, "ProgressionLevelReached", "progressionLevelReached"))
-	}
-	return out
-}
-
-func (c *riotClient) gearFor(ctx context.Context, sess riotSession, agentID string) []gearAgent {
-	base := c.gearCatalog(ctx)
-	if len(base) == 0 {
-		return nil
-	}
-	levels := c.contractLevels(ctx, sess)
-	owned, _ := c.ownedIDs(ctx, sess, "01bb38e1-da47-4e6a-9b3d-945fe4655707")
-	offers := c.offerBook(ctx, sess)
-	out := []gearAgent{}
-	for _, agent := range base {
-		if agentID != "" && !strings.EqualFold(agent.ID, agentID) {
-			continue
-		}
-		copyAgent := agent
-		copyAgent.Levels = append([]gearLevel(nil), agent.Levels...)
-		reached := levels[agent.Contract]
-		if _, ok := owned[agent.ID]; ok || reached > 0 {
-			copyAgent.Owned = true
-		}
-		copyAgent.Level = reached
-		for n := range copyAgent.Levels {
-			copyAgent.Levels[n].Got = n < reached
-			copyAgent.Levels[n].Next = copyAgent.Owned && n == reached
-			copyAgent.Levels[n].Offer = offers[copyAgent.Levels[n].Item]
-		}
-		out = append(out, copyAgent)
 	}
 	return out
 }

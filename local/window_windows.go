@@ -326,7 +326,6 @@ func trayLoop() {
 	title, _ := syscall.UTF16PtrFromString("Valvet")
 	instance, _, _ := syscall.NewLazyDLL("kernel32.dll").NewProc("GetModuleHandleW").Call(0)
 	cb := syscall.NewCallback(trayProc)
-	trayProcKeep = cb
 	wc := struct {
 		Size       uint32
 		Style      uint32
@@ -387,7 +386,7 @@ func addTrayIcon(hwnd uintptr) {
 		return
 	}
 	var tip [128]uint16
-	copy(tip[:], syscall.StringToUTF16("Valvet"))
+	withUTF16(tip[:], "Valvet")
 	data := struct {
 		Size      uint32
 		Hwnd      uintptr
@@ -413,10 +412,13 @@ func addTrayIcon(hwnd uintptr) {
 		Tip:      tip,
 	}
 	data.Size = uint32(unsafe.Sizeof(data))
-	ok, _, _ := syscall.NewLazyDLL("shell32.dll").NewProc("Shell_NotifyIconW").Call(0, uintptr(unsafe.Pointer(&data)))
-	if ok != 0 {
-		trayOn = true
-	}
+	_, _, _ = syscall.NewLazyDLL("shell32.dll").NewProc("Shell_NotifyIconW").Call(0, uintptr(unsafe.Pointer(&data)))
+}
+
+// withUTF16 copies s into dst as NUL-terminated UTF-16 code units.
+func withUTF16(dst []uint16, s string) {
+	units, _ := syscall.UTF16FromString(s)
+	copy(dst, units)
 }
 
 func trayProc(hwnd, msg, wparam, lparam uintptr) uintptr {
@@ -502,11 +504,11 @@ func desktopNotify(title, text string) {
 		return value
 	}
 	var tip [128]uint16
-	copy(tip[:], syscall.StringToUTF16("Valvet"))
+	withUTF16(tip[:], "Valvet")
 	var info [256]uint16
 	var infoTitle [64]uint16
-	copy(info[:], syscall.StringToUTF16(clip(text, 200)))
-	copy(infoTitle[:], syscall.StringToUTF16(clip(title, 48)))
+	withUTF16(info[:], clip(text, 200))
+	withUTF16(infoTitle[:], clip(title, 48))
 	icon := taskbarSmall
 	if icon == 0 {
 		icon = taskbarBig
@@ -551,9 +553,7 @@ var (
 	taskbarSmall  uintptr
 	taskbarTries  int
 	taskbarPinned bool
-	trayOn        bool
 	trayHwnd      uintptr
-	trayProcKeep  uintptr
 )
 
 func setTaskbarIcon(hwnd uintptr) {
@@ -809,33 +809,4 @@ func colorRef(hex string) (uint32, bool) {
 	g := uint32((n >> 8) & 255)
 	b := uint32(n & 255)
 	return b<<16 | g<<8 | r, true
-}
-
-func appsUseDark() bool {
-	adv := syscall.NewLazyDLL("advapi32.dll")
-	var h syscall.Handle
-	key, _ := syscall.UTF16PtrFromString(`Software\Microsoft\Windows\CurrentVersion\Themes\Personalize`)
-	r, _, _ := adv.NewProc("RegOpenKeyExW").Call(
-		uintptr(0x80000001),
-		uintptr(unsafe.Pointer(key)),
-		0,
-		0x20019,
-		uintptr(unsafe.Pointer(&h)),
-	)
-	if r != 0 {
-		return false
-	}
-	defer adv.NewProc("RegCloseKey").Call(uintptr(h))
-	name, _ := syscall.UTF16PtrFromString("AppsUseLightTheme")
-	var val uint32
-	var n uint32 = 4
-	r, _, _ = adv.NewProc("RegQueryValueExW").Call(
-		uintptr(h),
-		uintptr(unsafe.Pointer(name)),
-		0,
-		0,
-		uintptr(unsafe.Pointer(&val)),
-		uintptr(unsafe.Pointer(&n)),
-	)
-	return r == 0 && val == 0
 }

@@ -102,10 +102,6 @@ type settingWant struct {
 	kind  string
 }
 
-func extractGameRows(text string) []gameRow {
-	return extractGameRowsFrom(text, "", "")
-}
-
 func extractGameRowsFrom(riot, game, account string) []gameRow {
 	if strings.TrimSpace(riot) == "" && strings.TrimSpace(game) == "" && strings.TrimSpace(account) == "" {
 		return nil

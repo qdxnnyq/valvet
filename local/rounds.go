@@ -11,26 +11,6 @@ import (
 	"time"
 )
 
-func roundPlayerName(detail map[string]any, id, me string) string {
-	id = strings.ToLower(strings.TrimSpace(id))
-	if id == "" {
-		return ""
-	}
-	if me != "" && id == me {
-		return "You"
-	}
-	for _, item := range asArr(pick(detail, "players", "Players")) {
-		row := asMap(item)
-		if !strings.EqualFold(str(pick(row, "subject", "Subject")), id) {
-			continue
-		}
-		if name := strings.TrimSpace(str(pick(row, "gameName", "GameName"))); name != "" {
-			return name
-		}
-	}
-	return ""
-}
-
 func buyWord(value int) string {
 	if value >= 3900 {
 		return "Full"

@@ -41,7 +41,6 @@ type riotClient struct {
 	agents       map[string]agentInfo
 	rankIcons    map[int]string
 	career       map[string]career
-	careerBusy   bool
 	rankCache    map[string]rankHit
 	rankHTTP     *http.Client
 	rankBusy     bool
@@ -51,8 +50,6 @@ type riotClient struct {
 	session      riotSession
 	skins        map[string]agentInfo
 	skinsAt      time.Time
-	cards        map[string]string
-	cardsAt      time.Time
 	skinLook     map[string]agentInfo
 	gunNames     map[string]gear
 	levelNames   map[string]string
@@ -80,8 +77,6 @@ type riotClient struct {
 	rewardsAt    time.Time
 	agentBook    []agentCard
 	agentBookAt  time.Time
-	gearBase     []gearAgent
-	gearBaseAt   time.Time
 	offerByItem  map[string]string
 	offerAt      time.Time
 	borders      []borderBit
@@ -101,8 +96,6 @@ type riotClient struct {
 	rankQuiet    bool
 	logAt        time.Time
 	gotAgents    time.Time
-	scoreScan    time.Time
-	partyAt      time.Time
 	version      string
 	versionAt    time.Time
 	rankSaved    time.Time
@@ -646,18 +639,6 @@ func (c *riotClient) matchDoc(ctx context.Context, port, auth string, sess riotS
 	return c.glzMatch(ctx, sess, kind)
 }
 
-func (c *riotClient) quickMatch(port, auth, puuid string) (map[string]any, string) {
-	ctx, cancel := context.WithTimeout(context.Background(), 2500*time.Millisecond)
-	defer cancel()
-	if m := c.localMatch(ctx, port, auth, "pregame", puuid); m != nil {
-		return m, "pregame"
-	}
-	if m := c.localMatch(ctx, port, auth, "core-game", puuid); m != nil {
-		return m, "core-game"
-	}
-	return nil, ""
-}
-
 func (c *riotClient) localMatch(ctx context.Context, port, auth, kind, puuid string) map[string]any {
 	if port == "" || puuid == "" {
 		return nil
@@ -692,22 +673,6 @@ func (c *riotClient) glzMatch(ctx context.Context, sess riotSession, kind string
 		return nil
 	}
 	status, payload, err = c.remoteCall(ctx, sess, "GET", base+"/matches/"+id, nil)
-	if err != nil || status >= 400 {
-		return nil
-	}
-	var match map[string]any
-	if json.Unmarshal(payload, &match) != nil {
-		return nil
-	}
-	return match
-}
-
-func (c *riotClient) glzByID(ctx context.Context, sess riotSession, kind, id string) map[string]any {
-	if id == "" || sess.region == "" || sess.shard == "" {
-		return nil
-	}
-	url := "https://glz-" + sess.region + "-1." + sess.shard + ".a.pvp.net/" + kind + "/v1/matches/" + id
-	status, payload, err := c.remoteCall(ctx, sess, "GET", url, nil)
 	if err != nil || status >= 400 {
 		return nil
 	}
@@ -769,36 +734,6 @@ func (c *riotClient) resolveMissingNames(ctx context.Context, sess riotSession, 
 	cancel()
 	applyNames(players, book)
 	c.rememberNames(book)
-}
-
-func (c *riotClient) resolveHidden(ctx context.Context, sess riotSession, players []player) {
-	ids := []string{}
-	for i := range players {
-		if blankName(players[i].Name) && players[i].PUUID != "" {
-			ids = append(ids, players[i].PUUID)
-		}
-	}
-	if len(ids) == 0 {
-		return
-	}
-	book := c.names(ctx, sess, ids)
-	if len(book) == 0 {
-		return
-	}
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if c.knownNames == nil {
-		c.knownNames = map[string][2]string{}
-	}
-	for i := range players {
-		pair, ok := book[strings.ToLower(players[i].PUUID)]
-		if !ok || blankName(pair[0]) {
-			continue
-		}
-		players[i].Name = pair[0]
-		players[i].Tag = pair[1]
-		c.knownNames[strings.ToLower(players[i].PUUID)] = pair
-	}
 }
 
 func (c *riotClient) names(ctx context.Context, sess riotSession, ids []string) map[string][2]string {
@@ -869,48 +804,6 @@ func (c *riotClient) stampLivePresence(ctx context.Context, port, auth string, p
 		}
 	}
 	return hints
-}
-
-func (c *riotClient) stampLiveRanks(ctx context.Context, port, auth string, players []player) {
-	c.mu.Lock()
-	icons := c.rankIcons
-	c.mu.Unlock()
-	byID := map[string]int{}
-	for i := range players {
-		if id := strings.ToLower(players[i].PUUID); id != "" {
-			byID[id] = i
-		}
-	}
-	grouped := map[string][]map[string]any{}
-	presences, _ := c.gatherPresences(ctx, port, auth)
-	for _, p := range presences {
-		id := strings.ToLower(str(pick(p, "puuid", "Puuid", "PUUID", "subject", "Subject")))
-		if !looksUUID(id) {
-			continue
-		}
-		grouped[id] = append(grouped[id], p)
-	}
-	for id, list := range grouped {
-		idx, ok := byID[id]
-		if !ok {
-			continue
-		}
-		for _, row := range list {
-			priv := presenceBlob(row)
-			if priv == nil {
-				continue
-			}
-			if players[idx].Level == 0 {
-				if level := num(presencePick(priv, "accountLevel", "AccountLevel")); level > 0 {
-					players[idx].Level = level
-				}
-			}
-			if tier := num(presencePick(priv, "competitiveTier", "CompetitiveTier")); tier >= 3 && players[idx].Tier < 3 {
-				applyPresenceTier(&players[idx], tier, icons)
-				c.rememberRank(id, tier, 0, 0)
-			}
-		}
-	}
 }
 
 func (c *riotClient) flushRanks() {

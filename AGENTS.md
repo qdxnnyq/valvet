@@ -32,5 +32,5 @@ node --test js/*.test.cjs
 - Frontend sources are `local/js/*.js` listed in `local/js/manifest.json`; `node js/build.mjs` regenerates embedded `local/js/app.js`. Run it after editing any JS source and commit the bundle (CI checks the diff is empty).
 - `data-i18n` keys resolve through `tr(key)` in `local/js/i18n.js` (en-GB/en-US); `announce(text)` writes to `#sr-status`.
 - Replay archive caps: `replayKeepAge` (90 days) and `replayMaxBytes` (4 GB) in `replays.go`.
-- CI staticcheck runs `-checks='SA*'` because U1000/ST1005 flag Windows-only helpers when vetting on Linux; run the same locally.
+- Staticcheck gate runs for `GOOS=windows` with `-checks='SA*,U1000'` so dead code is caught; run the same locally (`GOOS=windows GOARCH=amd64 CGO_ENABLED=0 staticcheck -checks='SA*,U1000' ./...`).
 - CI installs `go-version: stable` (not the go.mod minimum) so govulncheck sees patched stdlib fixes.

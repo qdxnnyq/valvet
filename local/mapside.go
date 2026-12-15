@@ -51,11 +51,6 @@ func ffaQueue(queue string) bool {
 	return low == "deathmatch" || low == "practice"
 }
 
-func gauntletQueue(queue string) bool {
-	low := strings.ToLower(queue)
-	return strings.Contains(low, "gauntlet") || strings.Contains(low, "glitched")
-}
-
 func rawTeamQueue(queue string) bool {
 	switch strings.ToLower(queue) {
 	case "hurm", "ggteam", "gauntlet", "glitched", "skirmish", "snowball":

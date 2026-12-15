@@ -7,8 +7,6 @@ import (
 	"unsafe"
 )
 
-var singleMutex uintptr
-
 func claimSingleInstance() bool {
 	name, err := syscall.UTF16PtrFromString("Local\\Valvet.SingleInstance")
 	if err != nil {
@@ -18,7 +16,6 @@ func claimSingleInstance() bool {
 	if handle == 0 {
 		return true
 	}
-	singleMutex = handle
 	if errno, ok := callErr.(syscall.Errno); ok && errno == 183 {
 		focusExisting()
 		return false

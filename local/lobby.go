@@ -354,19 +354,6 @@ func friendFromPresence(p map[string]any, self string, icons map[int]string) (fr
 	return person, party
 }
 
-func betterPresence(a, b map[string]any) map[string]any {
-	if a == nil {
-		return b
-	}
-	if b == nil {
-		return a
-	}
-	if presenceRank(b) > presenceRank(a) {
-		return b
-	}
-	return a
-}
-
 func presenceRank(p map[string]any) int {
 	state := strings.ToLower(str(pick(p, "state")))
 	product := strings.ToLower(str(pick(p, "product")))
@@ -632,48 +619,6 @@ func sortFriends(people []friend) {
 			people[j], people[j-1] = people[j-1], people[j]
 		}
 	}
-}
-
-func (c *riotClient) ensureCards(ctx context.Context) {
-	c.mu.Lock()
-	fresh := len(c.cards) > 0 && time.Since(c.cardsAt) < 12*time.Hour
-	c.mu.Unlock()
-	if fresh {
-		return
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://valorant-api.com/v1/playercards", nil)
-	if err != nil {
-		return
-	}
-	res, err := c.remote.Do(req)
-	if err != nil {
-		return
-	}
-	defer res.Body.Close()
-	payload, _ := io.ReadAll(io.LimitReader(res.Body, 16<<20))
-	var body map[string]any
-	if json.Unmarshal(payload, &body) != nil {
-		return
-	}
-	next := map[string]string{}
-	for _, item := range asArr(pick(body, "data")) {
-		row := asMap(item)
-		id := strings.ToLower(str(pick(row, "uuid")))
-		art := str(pick(row, "wideArt"))
-		if art == "" {
-			art = str(pick(row, "smallArt"))
-		}
-		if id != "" && art != "" {
-			next[id] = art
-		}
-	}
-	if len(next) == 0 {
-		return
-	}
-	c.mu.Lock()
-	c.cards = next
-	c.cardsAt = time.Now()
-	c.mu.Unlock()
 }
 
 func (c *riotClient) applyCardArt(people []friend) {

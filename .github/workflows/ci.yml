@@ -36,9 +36,9 @@ jobs:
         run: |
           set -eu
           go install honnef.co/go/tools/cmd/staticcheck@latest
-          # U1000/ST1005 false positives come from Windows-only helpers in a Linux build;
-          # SA checks are the gate here (same as the local check).
-          "$(go env GOPATH)/bin/staticcheck" -checks='SA*' ./...
+          # Run against the Windows target so Windows-only helpers are seen as used
+          # and U1000 (dead code) can be a real gate again.
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 "$(go env GOPATH)/bin/staticcheck" -checks='SA*,U1000' ./...
       - name: Govulncheck
         working-directory: local
         shell: bash

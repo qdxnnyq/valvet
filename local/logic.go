@@ -1165,14 +1165,6 @@ func applyCombat(p *player, tot combat) {
 	}
 }
 
-func aimApply(players []player) {
-	for i := range players {
-		if players[i].Shots > 0 {
-			players[i].Aim = strconv.Itoa(players[i].Heads*100/players[i].Shots) + "%"
-		}
-	}
-}
-
 func matchEdges(detail map[string]any, players []player) []killEdge {
 	names := map[string]string{}
 	for _, p := range players {
@@ -1448,20 +1440,6 @@ func notePlants(detail map[string]any, players []player) {
 			players[i].Defuses = strconv.Itoa(n)
 		}
 	}
-}
-
-func scoreForSide(detail map[string]any, side string) int {
-	for _, item := range asArr(pick(detail, "teams", "Teams")) {
-		team := asMap(item)
-		if strings.EqualFold(str(pick(team, "teamId", "TeamID")), side) {
-			return num(pick(team, "roundsWon", "RoundsWon"))
-		}
-	}
-	return 0
-}
-
-func scoreBySide(detail map[string]any) (int, int) {
-	return scoreForSide(detail, "Blue"), scoreForSide(detail, "Red")
 }
 
 func finalizeRecent(detail map[string]any, self string, agents map[string]agentInfo) *recentMatch {
