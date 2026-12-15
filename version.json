@@ -1,8 +1,8 @@
 {
-  "version": 234,
-  "label": "1.10.10",
-  "name": "1.10.10",
-  "notes": "Release hygiene and accessibility update. Routes and the live poll are split into smaller, named pieces, the frontend is built from a manifest into one bundle with a small en-GB/en-US i18n stub, the replay archive prunes old or oversized files, and the sidebar tabs are keyboard-navigable with screen-reader roles and a live status region.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v234/Valvet.exe",
-  "sha256": "fdffd37b3d49d3da9fc02dbc36bef4c8278235abb0898811fd08d2bd40f31d91"
+  "version": 235,
+  "label": "1.10.11",
+  "name": "1.10.11",
+  "notes": "Security and usability update. The local API token can be rotated from Settings, replays get size and age limits with a Prune now button, and storage gets one per-category panel with Clear buttons. The Session page copies a day's recap as JSON or CSV and shows a weekly digest. Friends can be pinned as a duo, ? opens a keyboard shortcuts overlay, legacy Velvet names are fully renamed to Valvet, and the Riot JSON and log parsers have golden and fuzz tests.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v235/Valvet.exe",
+  "sha256": ""
 }

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.10.11
 
 Maintenance: dead Go helpers are gone, and the Windows target now runs staticcheck with U1000 so unused code fails the gate. Large Go files were split into topical files. Internal Velvet names were renamed to Valvet; legacy Velvet paths are only read to migrate old installs. A script-bundle freshness check (`node js/build.mjs --check`) runs with the Go tests. The app got a pass on form labels, focus-visible outlines, reduced motion, tab roles, and a language choice with localised date and number formatting.
 
