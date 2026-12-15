@@ -1226,27 +1226,44 @@ const VALVET_EXTRA = (() => {
   setTimeout(() => { try { init(); } catch (error) {} }, 0);
 
 
-  // Thin scroll indicator pinned to the window's right edge. It shows only
-  // while a pane is scrolling, then fades out.
+  // Thin scroll indicator pinned to the window's right edge. It shows while
+  // a pane is scrolling, fades out, and names the pane when hovered.
   (() => {
     const bar = document.createElement("div");
     bar.className = "app-scroll";
     bar.setAttribute("aria-hidden", "true");
     const thumb = document.createElement("i");
-    bar.append(thumb);
+    const tip = document.createElement("b");
+    tip.className = "app-scroll-tip";
+    bar.append(thumb, tip);
     document.body.append(bar);
     let timer = 0;
     let last = null;
+    let hovering = false;
     const scroller = (node) => {
       if (!node || node.nodeType !== 1) return null;
       if (node.matches && node.matches(".settings-scroll, #board")) return node;
       if (node.tagName === "SECTION" && node.id && node.id !== "pane-settings" && node.closest && node.closest("main")) return node;
       return null;
     };
+    const labelFor = (target) => {
+      if (!target) return "";
+      if (target.matches && target.matches(".settings-scroll")) return "Settings";
+      if (target.id === "board") return "Live";
+      const pane = target.id || "";
+      const tab = pane.indexOf("pane-") === 0 ? document.getElementById("tab-" + pane.slice(5)) : null;
+      const name = tab && tab.textContent ? tab.textContent.trim() : "";
+      if (name) return name;
+      if (target.id && target.id !== "board" && target.matches && target.matches("section")) {
+        const title = target.querySelector("h1");
+        if (title && title.textContent) return title.textContent.trim().slice(0, 24);
+      }
+      return "";
+    };
     const paint = (target) => {
       const max = target.scrollHeight - target.clientHeight;
       const rect = target.getBoundingClientRect();
-      if (max <= 2 || rect.height < 120) { bar.classList.remove("on"); return; }
+      if (max <= 2 || rect.height < 120) { bar.classList.remove("on", "hover"); hovering = false; return; }
       const top = Math.max(42, rect.top + 6);
       const bottom = Math.min(window.innerHeight - 8, rect.bottom - 6);
       const track = Math.max(24, bottom - top);
@@ -1256,9 +1273,12 @@ const VALVET_EXTRA = (() => {
       bar.style.height = track + "px";
       thumb.style.height = h + "px";
       thumb.style.transform = "translateY(" + (y - top).toFixed(1) + "px)";
+      const text = labelFor(target);
+      if (text) { tip.textContent = text; tip.hidden = false; } else { tip.textContent = ""; tip.hidden = true; }
+      tip.style.top = Math.max(0, Math.min(track - 22, (y - top) + h / 2 - 11)).toFixed(1) + "px";
       bar.classList.add("on");
       clearTimeout(timer);
-      timer = setTimeout(() => { if (last === target) bar.classList.remove("on"); }, 1000);
+      timer = setTimeout(() => { if (last === target && !hovering) { bar.classList.remove("on", "hover"); hovering = false; } }, 1000);
     };
     document.addEventListener("scroll", (event) => {
       const target = scroller(event.target);
@@ -1272,6 +1292,13 @@ const VALVET_EXTRA = (() => {
       last = target;
       requestAnimationFrame(() => paint(target));
     }, { capture: true, passive: true });
+    bar.addEventListener("mouseenter", () => { hovering = true; if (last) { bar.classList.add("on", "hover"); clearTimeout(timer); } });
+    bar.addEventListener("mouseleave", () => {
+      hovering = false;
+      bar.classList.remove("hover");
+      clearTimeout(timer);
+      timer = setTimeout(() => bar.classList.remove("on"), 380);
+    });
     window.addEventListener("resize", () => { if (last && bar.classList.contains("on")) paint(last); });
   })();
 

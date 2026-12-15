@@ -44,6 +44,7 @@ type player struct {
 	Enemy     bool   `json:"enemy,omitempty"`
 	Fight     bool   `json:"fight,omitempty"`
 	Locked    bool   `json:"locked,omitempty"`
+	Ult       string `json:"ult,omitempty"`
 	PUUID     string `json:"puuid,omitempty"`
 	Party     string `json:"party,omitempty"`
 	PartyN    int    `json:"partyN,omitempty"`
@@ -440,6 +441,9 @@ func collectPlayers(node any, inheritedTeam string, agents map[string]agentInfo,
 			if strings.Contains(state, "lock") {
 				cur.Locked = true
 			}
+			if cur.Ult == "" {
+				cur.Ult = ultState(n)
+			}
 			if cur.Rank == "" {
 				tier := num(pick(n, "CompetitiveTier", "competitiveTier"))
 				if tier == 0 {
@@ -488,6 +492,41 @@ func collectPlayers(node any, inheritedTeam string, agents map[string]agentInfo,
 			collectPlayers(v, team, agents, acc)
 		}
 	}
+}
+
+// ultState reads an optional ultimate status from a live match player row.
+// Riot's local match data only includes this for some queues and phases, so an
+// empty result simply means the board shows no badge.
+func ultState(row map[string]any) string {
+	for _, key := range []string{"UltReady", "ultReady", "UltimateReady", "ultimateReady"} {
+		if v, ok := row[key].(bool); ok && v {
+			return "ready"
+		}
+	}
+	for _, key := range []string{"UltimatePoints", "ultimatePoints", "UltPoints", "ultPoints"} {
+		v, ok := row[key]
+		if !ok {
+			continue
+		}
+		pts := num(v)
+		if b, isBool := v.(bool); isBool {
+			if b {
+				return "ready"
+			}
+			continue
+		}
+		if pts >= 100 {
+			return "ready"
+		}
+		if pts > 0 {
+			if pts > 6 {
+				pts = 6
+			}
+			return strconv.Itoa(pts)
+		}
+		return ""
+	}
+	return ""
 }
 
 func roster(node any, agents map[string]agentInfo) []player {

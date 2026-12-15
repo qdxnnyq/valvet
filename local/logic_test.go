@@ -674,6 +674,33 @@ func TestSwiftplayRoundWinsFollowWinnerTeamNotFinalSide(t *testing.T) {
 	}
 }
 
+func TestLiveUltimateStatusIsOptional(t *testing.T) {
+	me := "11111111-1111-1111-1111-111111111111"
+	other := "22222222-2222-2222-2222-222222222222"
+	third := "33333333-3333-3333-3333-333333333333"
+	match := map[string]any{
+		"AllyTeam": map[string]any{"TeamID": "Blue", "Players": []any{
+			map[string]any{"Subject": me, "CharacterID": "agent-1", "UltReady": true},
+			map[string]any{"Subject": other, "CharacterID": "agent-2", "UltimatePoints": float64(100)},
+			map[string]any{"Subject": third, "CharacterID": "agent-3", "UltimatePoints": float64(4)},
+		}},
+	}
+	byID := map[string]player{}
+	for _, p := range namedPlayers(match, nil) {
+		byID[strings.ToLower(p.PUUID)] = p
+	}
+	if byID[me].Ult != "ready" || byID[other].Ult != "ready" || byID[third].Ult != "4" {
+		t.Fatalf("ult status = %q %q %q", byID[me].Ult, byID[other].Ult, byID[third].Ult)
+	}
+	if got := (player{}); got.Ult != "" {
+		t.Fatalf("players without ultimate data should keep an empty badge, got %q", got.Ult)
+	}
+	// Round results in a match detail carry no ultimate keys, so the badge stays empty.
+	if got := ultState(map[string]any{"Subject": me, "CharacterID": "agent-1"}); got != "" {
+		t.Fatalf("ultState without keys = %q", got)
+	}
+}
+
 func TestPartyOfThree(t *testing.T) {
 	a := "11111111-1111-1111-1111-111111111111"
 	b := "22222222-2222-2222-2222-222222222222"

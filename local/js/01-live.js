@@ -115,6 +115,8 @@
             const side = el("div", "live-side");
             const rank = rankMark(player);
             if (rank) side.append(rank);
+            if (player.ult === "ready") side.append(el("span", "ult-badge ready", "ULT"));
+            else if (player.ult) side.append(el("span", "ult-badge", "ULT " + player.ult));
             if (tone) side.append(el("span", "squad s" + tone, "P" + tone));
             else if (player.party === "?") side.append(el("span", "squad unknown", "P?"));
             row.append(img, id, side);

@@ -390,12 +390,18 @@
          bar and a thin thumb fades in while scrolling, then fades out. */
       main > section:not(#pane-settings), .settings-scroll, #pane-live, #board { scrollbar-width: none; }
       main > section:not(#pane-settings)::-webkit-scrollbar, .settings-scroll::-webkit-scrollbar, #pane-live::-webkit-scrollbar, #board::-webkit-scrollbar { width: 0; height: 0; }
-      .app-scroll { position: fixed; top: 42px; right: 2px; width: 5px; height: 40vh; pointer-events: none; opacity: 0; transition: opacity .38s ease; z-index: 60; }
-      .app-scroll.on { opacity: 1; }
-      .app-scroll i { position: absolute; left: 0; right: 0; top: 0; height: 40px; border-radius: 99px; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 78%, #fff 14%), color-mix(in srgb, var(--accent) 62%, #2a1020)); box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 50%, transparent); will-change: transform; }
+      .app-scroll { position: fixed; top: 42px; right: 0; width: 16px; height: 40vh; pointer-events: none; opacity: 0; transition: opacity .38s ease; z-index: 60; }
+      .app-scroll.on { opacity: 1; pointer-events: auto; }
+      .app-scroll i { position: absolute; right: 3px; top: 0; width: 5px; height: 40px; border-radius: 99px; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 78%, #fff 14%), color-mix(in srgb, var(--accent) 62%, #2a1020)); box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 50%, transparent); will-change: transform; transition: width .16s ease, right .16s ease; }
+      .app-scroll.hover i { right: 2px; width: 7px; }
+      .app-scroll-tip { position: absolute; right: 20px; top: 0; padding: 4px 9px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent); background: #1b1218; color: var(--ink); font-size: 10px; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; white-space: nowrap; box-shadow: 0 6px 18px rgba(0,0,0,.35); opacity: 0; transform: translateX(5px); transition: opacity .18s ease, transform .18s ease; pointer-events: none; }
+      .app-scroll.hover .app-scroll-tip { opacity: 1; transform: none; }
       body[data-motion="still"] .app-scroll, body[data-motion="still"] .app-scroll i { transition: none; }
 
       /* The player's own row on the live board gets a soft accent halo. */
       #pane-live.match .row.you { background: linear-gradient(90deg, color-mix(in srgb, var(--you) 16%, transparent), color-mix(in srgb, var(--you) 4%, transparent) 60%, transparent); box-shadow: inset 2px 0 0 var(--you), 0 0 18px color-mix(in srgb, var(--you) 22%, transparent); }
       #pane-live.match .row.you .live-sub b, #pane-live.match .row.you .live-id b { color: var(--you); }
       body[data-motion="still"] #pane-live.match .row.you { box-shadow: inset 2px 0 0 var(--you); }
+
+      .ult-badge { display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border-radius: 999px; border: 1px solid color-mix(in srgb, #ffc440 45%, transparent); background: color-mix(in srgb, #ffc440 12%, transparent); color: #ffd978; font-size: 9px; font-weight: 800; letter-spacing: .1em; white-space: nowrap; }
+      .ult-badge.ready { background: linear-gradient(180deg, #ffd35a, #f0a92e); border-color: #ffe08a; color: #2a1503; box-shadow: 0 0 12px rgba(255,196,64,.55); }
