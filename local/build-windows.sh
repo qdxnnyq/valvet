@@ -28,14 +28,28 @@ label = sys.argv[1]
 src = open("update.go", encoding="utf-8").read()
 ver = int(re.search(r"appVersion = (\d+)", src).group(1))
 meta = json.load(open("../version.json", encoding="utf-8"))
-want_url = f"https://github.com/qdxnnyq/valvet/releases/download/v{ver}/Valvet.exe"
 problems = []
-if meta.get("version") != ver:
-    problems.append(f"version.json version {meta.get('version')} != appVersion {ver}")
-if meta.get("label") != label or meta.get("name") != label:
-    problems.append("version.json label/name != appLabel")
-if meta.get("url") != want_url:
-    problems.append(f"version.json url != {want_url}")
+sha_ok = isinstance(meta.get("sha256"), str) and re.fullmatch(r"[0-9a-f]{64}", meta["sha256"]) is not None
+mver = meta.get("version")
+if mver == ver:
+    want_url = f"https://github.com/qdxnnyq/valvet/releases/download/v{ver}/Valvet.exe"
+    if meta.get("label") != label or meta.get("name") != label:
+        problems.append("version.json label/name != appLabel")
+    if meta.get("url") != want_url:
+        problems.append(f"version.json url != {want_url}")
+    if not sha_ok:
+        problems.append("version.json sha256 is missing or invalid for the current version")
+elif isinstance(mver, int) and mver < ver:
+    # The release workflow writes version.json only after the GitHub release
+    # is published, so while a new build runs main still names the last release.
+    if not meta.get("label") or meta.get("label") != meta.get("name"):
+        problems.append("version.json label/name differ")
+    if meta.get("url") != f"https://github.com/qdxnnyq/valvet/releases/download/v{mver}/Valvet.exe":
+        problems.append("version.json url does not match its own version")
+    if not sha_ok:
+        problems.append("version.json sha256 is missing or invalid")
+else:
+    problems.append(f"version.json version {mver} is ahead of appVersion {ver}; it must never advertise an unpublished build")
 tag = os.environ.get("GITHUB_REF_NAME", "")
 if tag.startswith("v") and tag != f"v{ver}":
     problems.append(f"tag {tag} != v{ver}")

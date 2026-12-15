@@ -47,38 +47,83 @@ jobs:
           set -eu
           sha=$(sha256sum dist/Valvet.exe | cut -d" " -f1)
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
-          python - "$sha" <<'PY' >> "$GITHUB_OUTPUT"
-          import json, sys
-          meta = json.load(open("version.json", encoding="utf-8"))
-          print("label=" + meta["label"])
+          python - "$sha" "$GITHUB_REF_NAME" <<'PY' >> "$GITHUB_OUTPUT"
+          import re, sys
+
+          sha, tag = sys.argv[1], sys.argv[2]
+          src = open("local/update.go", encoding="utf-8").read()
+          ver = int(re.search(r"appVersion = (\d+)", src).group(1))
+          label = re.search(r'appLabel = "([^"]+)"', src).group(1)
+          if tag and tag != f"v{ver}":
+              raise SystemExit(f"tag {tag} does not match appVersion v{ver}")
+          text = open("CHANGELOG.md", encoding="utf-8").read()
+          m = re.search(r"^## " + re.escape(label) + r"[ \t]*$(.*?)(?=^## |\Z)", text, re.M | re.S)
+          if not m or not m.group(1).strip():
+              raise SystemExit(f"CHANGELOG.md has no section for {label}")
+          section = m.group(1).strip()
+          paragraphs = [p.strip() for p in re.split(r"\n\s*\n", section) if p.strip()]
+          notes = " ".join(paragraphs[0].split()) if paragraphs else ""
+          print("label=" + label)
+          print("notes<<__RELEASE_SUMMARY__")
+          print(notes)
+          print("__RELEASE_SUMMARY__")
           print("body<<__RELEASE_NOTES__")
-          print(meta["notes"])
+          print(section)
           print()
-          print("SHA-256 (Valvet.exe): `" + sys.argv[1] + "`")
+          print("SHA-256 (Valvet.exe): `" + sha + "`")
           print("__RELEASE_NOTES__")
           PY
-      - name: Record checksum in version.json
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Valvet ${{ steps.meta.outputs.label }}
+          body: ${{ steps.meta.outputs.body }}
+          files: |
+            dist/Valvet.exe
+            dist/ValvetSetup.exe
+          fail_on_unmatched_files: true
+      - name: Record version and checksum in version.json
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          python - "${{ steps.meta.outputs.sha }}" <<'PY'
-          import base64, json, os, sys, time, urllib.error, urllib.request
+          python - "${{ steps.meta.outputs.sha }}" "$GITHUB_REF_NAME" <<'PY'
+          import base64, json, os, re, sys, time, urllib.error, urllib.request
 
-          sha = sys.argv[1]
+          sha, tag = sys.argv[1], sys.argv[2]
           repo = os.environ["GITHUB_REPOSITORY"]
           token = os.environ["GH_TOKEN"]
-          tag = os.environ.get("GITHUB_REF_NAME", "")
           api_root = os.environ.get("GITHUB_API_URL") or "https://api.github.com"
-          path = "version.json"
-          with open(path, encoding="utf-8") as fh:
-              meta = json.load(fh)
-          if meta.get("sha256") == sha:
-              print("version.json already has the built checksum")
-              raise SystemExit(0)
-          meta["sha256"] = sha
+          if not re.fullmatch(r"[0-9a-f]{64}", sha):
+              raise SystemExit(f"unexpected checksum: {sha!r}")
+
+          # This runs only after the GitHub release is published. main's
+          # version.json must never name a version that cannot be downloaded
+          # yet: older builds pair the version file with the newest published
+          # release, so an early bump made them reinstall the old build.
+          src = open("local/update.go", encoding="utf-8").read()
+          ver = int(re.search(r"appVersion = (\d+)", src).group(1))
+          label = re.search(r'appLabel = "([^"]+)"', src).group(1)
+          if tag and tag != f"v{ver}":
+              raise SystemExit(f"tag {tag} does not match appVersion v{ver}")
+          text = open("CHANGELOG.md", encoding="utf-8").read()
+          m = re.search(r"^## " + re.escape(label) + r"[ \t]*$(.*?)(?=^## |\Z)", text, re.M | re.S)
+          if not m or not m.group(1).strip():
+              raise SystemExit(f"CHANGELOG.md has no section for {label}")
+          paragraphs = [p.strip() for p in re.split(r"\n\s*\n", m.group(1).strip()) if p.strip()]
+          notes = " ".join(paragraphs[0].split()) if paragraphs else ""
+          meta = {
+              "version": ver,
+              "label": label,
+              "name": label,
+              "notes": notes,
+              "url": f"https://github.com/qdxnnyq/valvet/releases/download/v{ver}/Valvet.exe",
+              "sha256": sha,
+          }
           body = json.dumps(meta, indent=2, ensure_ascii=False) + "\n"
+          path = "version.json"
           api = f"{api_root}/repos/{repo}/contents/{path}"
           headers = {
               "Authorization": f"Bearer {token}",
@@ -99,17 +144,20 @@ jobs:
           for attempt in range(1, 5):
               try:
                   cur = call("GET", api + "?ref=main")
-                  text = base64.b64decode(cur["content"]).decode("utf-8")
-                  if json.loads(text).get("sha256") == sha:
-                      print("version.json already has the built checksum")
+                  current = base64.b64decode(cur["content"]).decode("utf-8")
+                  if current == body:
+                      print("version.json already has the release metadata and checksum")
+                      raise SystemExit(0)
+                  if int(json.loads(current).get("version", 0) or 0) > ver:
+                      print("version.json already names a newer release; leaving it alone")
                       raise SystemExit(0)
                   call("PUT", api, {
-                      "message": f"Record {tag} checksum [skip ci]",
+                      "message": f"Record {tag} version and checksum [skip ci]",
                       "content": base64.b64encode(body.encode("utf-8")).decode("ascii"),
                       "sha": cur["sha"],
                       "branch": "main",
                   })
-                  print(f"Recorded {tag} checksum in version.json")
+                  print(f"Recorded {tag} version and checksum in version.json")
                   raise SystemExit(0)
               except urllib.error.HTTPError as err:
                   last = f"HTTP {err.code}: {err.read().decode('utf-8', 'replace')[:300]}"
@@ -117,16 +165,6 @@ jobs:
                   last = str(err)
               print(f"attempt {attempt}: {last}", file=sys.stderr)
               time.sleep(3)
-          print(f"::error::Could not record the checksum in version.json: {last}")
+          print(f"::error::Could not record {tag} in version.json: {last}", file=sys.stderr)
           raise SystemExit(1)
           PY
-      - name: Publish GitHub release
-        uses: softprops/action-gh-release@v3
-        with:
-          tag_name: ${{ github.ref_name }}
-          name: Valvet ${{ steps.meta.outputs.label }}
-          body: ${{ steps.meta.outputs.body }}
-          files: |
-            dist/Valvet.exe
-            dist/ValvetSetup.exe
-          fail_on_unmatched_files: true
