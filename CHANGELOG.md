@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+Settings: native controls follow the chosen accent instead of the browser blue. Pages checkboxes are custom pink checks, select arrows are drawn with the accent so themes change them too, colour swatches and file buttons match, and `accent-color` covers any remaining checkbox, radio, or range.
+
+Release workflow: the checksum step now records the built SHA-256 in `version.json` on `main` through the GitHub Contents API with retries and a clear error annotation, instead of a git push that failed on v235. CI and release workflows use actions/checkout@v7, setup-go@v7, setup-node@v7, and action-gh-release@v3.
+
 ## 1.10.11
 
 Maintenance: dead Go helpers are gone, and the Windows target now runs staticcheck with U1000 so unused code fails the gate. Large Go files were split into topical files. Internal Velvet names were renamed to Valvet; legacy Velvet paths are only read to migrate old installs. A script-bundle freshness check (`node js/build.mjs --check`) runs with the Go tests. The app got a pass on form labels, focus-visible outlines, reduced motion, tab roles, and a language choice with localised date and number formatting.

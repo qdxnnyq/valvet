@@ -16,7 +16,7 @@ node --test js/*.test.cjs
 
 ## Decisions worth keeping
 
-- Updates verify a SHA-256 from `version.json` (`sha256` field) or the GitHub release asset `digest`; `installUpdate` refuses a missing or mismatched checksum. Release workflow rewrites `sha256` in `version.json` on tag pushes.
+- Updates verify a SHA-256 from `version.json` (`sha256` field) or the GitHub release asset `digest`; `installUpdate` refuses a missing or mismatched checksum. Release workflow records the built `sha256` in `version.json` on `main` through the GitHub Contents API (four attempts, commit message ends `[skip ci]`) instead of a runner git push; actions are pinned to checkout/setup-go/setup-node v7 and action-gh-release v3.
 - Local API auth: persistent token in `<app data>/api.token`. `/api/*` requires the token header or the HttpOnly `valvet_token` cookie; mutating requests also need the `X-Valvet-Token` header and same-origin. The JS `fetch` wrapper in `00-core.js` adds the header from the `valvet-token` meta tag. `/broadcast?t=<token>` is the only way to open the overlay; it sets the cookie for its own state reads.
 - `allowedOpenURL` in `open_url.go` is the only allowlist for `/api/open`; keep it to exact hosts and path shapes, and add test cases for new links.
 - Riot local `https://127.0.0.1:<port>` clients use `localRiotTransport` (loopback-only dialer, intentional `InsecureSkipVerify`).
@@ -41,3 +41,4 @@ node --test js/*.test.cjs
 - Pinned duo is a local pref `valvet-pinned-duo` `{puuid,name,tag}`; helpers `pinnedDuo/isPinnedDuo/pinnedFirst/pinDuo` live in `js/00-core.js`. Shortcuts overlay is `#shortcuts` in `index.html`; `?` opens it unless a text field has focus or `#tour` is open, Esc closes it.
 - Parser tests live in `local/parsers_test.go` with fixtures in `local/testdata/parsers/`. Fuzz targets: `FuzzParseLockfile`, `FuzzParseChatParticipants`, `FuzzParseNames`, `FuzzRegionAndVersion`, `FuzzPresenceDecoding` (`go test -run=^$ -fuzz=^FuzzParseLockfile$ -fuzztime=10s .`). Keep pure helpers (`parseLockfile`, `parseChatParticipants`, `addChatPlayers`) free of network I/O so tests stay fast.
 - `parseClientVersion` scans whitespace fields instead of slicing the original line at an index from the lowercased copy (non-ASCII/invalid UTF-8 changes byte length). `parseRegion` rejects an empty region or shard.
+- Native form controls follow `--accent` from the tail of `local/app-maps.css`: select arrows use a two-gradient chevron, `#hide-pages` checkboxes are custom pink checks, `.set-row` colour inputs and file buttons are styled, and `accent-color` covers other checkboxes, radios, and ranges. Do not hardcode a hex accent in those rules.

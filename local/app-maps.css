@@ -369,3 +369,21 @@
 
     
 
+      /* Form controls follow the app accent instead of the browser blue. */
+      input[type="checkbox"], input[type="radio"], input[type="range"], progress { accent-color: var(--accent); }
+      .hide-pages label { cursor: pointer; }
+      #hide-pages input[type="checkbox"] { appearance: none; -webkit-appearance: none; display: inline-grid; place-items: center; flex: none; width: 18px; height: 18px; margin: 0; padding: 0; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 6px; background: #140c11; cursor: pointer; transition: background .12s ease, border-color .12s ease; }
+      #hide-pages input[type="checkbox"]::after { content: ""; width: 5px; height: 9px; margin-top: -2px; border: solid var(--accent); border-width: 0 2px 2px 0; transform: rotate(45deg) scale(0); transition: transform .12s ease; }
+      #hide-pages input[type="checkbox"]:hover { border-color: var(--accent); }
+      #hide-pages input[type="checkbox"]:checked { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, #140c11); }
+      #hide-pages input[type="checkbox"]:checked::after { transform: rotate(45deg) scale(1); }
+      .set-row input[type="color"] { appearance: none; -webkit-appearance: none; width: 44px; height: 26px; padding: 0; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 8px; background: transparent; cursor: pointer; overflow: hidden; }
+      .set-row input[type="color"]::-webkit-color-swatch-wrapper { padding: 2px; }
+      .set-row input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 5px; }
+      .set-row input[type="color"]:hover { border-color: var(--accent); }
+      input[type="file"] { color: var(--muted); font-size: 12px; max-width: 100%; }
+      input[type="file"]::file-selector-button { border: 1px solid color-mix(in srgb, var(--accent) 50%, var(--line)); border-radius: 9px; background: color-mix(in srgb, var(--accent) 18%, #140c11); color: var(--ink); font: inherit; font-weight: 650; padding: 5px 10px; margin-right: 10px; cursor: pointer; }
+      input[type="file"]::file-selector-button:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 28%, #140c11); }
+      summary { cursor: pointer; }
+      summary::marker { color: var(--accent); }
+      select:not([multiple]) { appearance: none; -webkit-appearance: none; color-scheme: dark; background-image: linear-gradient(45deg, transparent 50%, var(--accent) 50%), linear-gradient(135deg, var(--accent) 50%, transparent 50%) !important; background-position: calc(100% - 18px) calc(50% - 2px), calc(100% - 13px) calc(50% - 2px) !important; background-size: 5px 5px, 5px 5px !important; background-repeat: no-repeat !important; padding-right: 30px !important; }
