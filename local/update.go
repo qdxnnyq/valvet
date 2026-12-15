@@ -15,8 +15,8 @@ import (
 
 // appVersion is only the update counter, so older builds can still see a newer one.
 // appLabel is the version people see. A small change adds 0.0.1. A big change bumps the minor or major.
-const appVersion = 247
-const appLabel = "1.10.23"
+const appVersion = 248
+const appLabel = "1.10.24"
 
 // updateMetaURL and updateReleasesURL are variables so tests can point them at
 // a local server. Production code never overrides them.

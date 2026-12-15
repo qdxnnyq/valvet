@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.10.24
 
 Session guard: the loss-streak warning is gone. The nudge now only appears after a long session, and the loss streak setting was removed.
 
