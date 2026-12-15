@@ -424,7 +424,7 @@ const VALVET_EXTRA = (() => {
     return out.slice(0, 3);
   }
   function paintVctRemind() {
-    const note = document.querySelector("#esports .vct-note");
+    const note = document.querySelector(".vct-bar .vct-note");
     if (!note) return;
     const rows = vctUpcoming();
     if (!rows.length || pref("vct-remind") === "off") { note.hidden = true; note.textContent = ""; return; }
@@ -1104,6 +1104,16 @@ const VALVET_EXTRA = (() => {
       paintRR = function wrappedPaintRR(slot) {
         basePaintRR(slot);
         guard(() => paintPlanner(slot));
+      };
+    }
+  });
+  // Esports re-renders wipe #esports, so put the VCT controls back after each paint.
+  guard(() => {
+    if (typeof paintEsports === "function") {
+      const basePaintEsports = paintEsports;
+      paintEsports = function wrappedPaintEsports(data) {
+        basePaintEsports(data);
+        guard(() => vctButton());
       };
     }
   });

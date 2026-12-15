@@ -6,6 +6,10 @@ Settings: native controls follow the chosen accent instead of the browser blue. 
 
 Release workflow: the checksum step now records the built SHA-256 in `version.json` on `main` through the GitHub Contents API with retries and a clear error annotation, instead of a git push that failed on v235. CI and release workflows use actions/checkout@v7, setup-go@v7, setup-node@v7, and action-gh-release@v3.
 
+## 1.10.14
+
+Esports fix follow-up: the VCT calendar button and the one-day reminder checkbox stay in place when the events list refreshes instead of disappearing, and the reminder text is only shown on the Esports page.
+
 ## 1.10.13
 
 Esports cleanup: the VCT event reminder is gone from the Live page. It now lives on the Esports page beside the Add VCT calendar button, and both controls are compact pink pills and a custom pink checkbox that match the app instead of the browser's blue link and plain checkbox.
