@@ -427,7 +427,7 @@ const VALVET_EXTRA = (() => {
     const note = document.querySelector(".vct-bar .vct-note");
     if (!note) return;
     const rows = vctUpcoming();
-    if (!rows.length || pref("vct-remind") === "off") { note.hidden = true; note.textContent = ""; return; }
+    if (!rows.length || pref("vct-remind") !== "on") { note.hidden = true; note.textContent = ""; return; }
     note.textContent = rows.map((r) => r.name + " " + r.when).join(" · ");
     note.hidden = false;
   }
@@ -438,7 +438,7 @@ const VALVET_EXTRA = (() => {
     const remind = el("label", "vct-remind");
     const box = document.createElement("input");
     box.type = "checkbox";
-    box.checked = pref("vct-remind") !== "off";
+    box.checked = pref("vct-remind") === "on";
     box.onchange = () => { setPref("vct-remind", box.checked ? "on" : "off"); paintVctRemind(); };
     remind.append(box, el("span", null, "Show VCT reminders here (live now or starting within two days)"));
     bar.append(remind);
@@ -1123,6 +1123,106 @@ const VALVET_EXTRA = (() => {
       };
     }
   });
+  // ---------- 17. Every dropdown uses the Sound settings menu ----------
+  (function selectMenus() {
+    let open = null;
+    const close = (restore) => {
+      if (!open) return;
+      const current = open;
+      open = null;
+      document.removeEventListener("mousedown", current.onOutside, true);
+      document.removeEventListener("keydown", current.onKeydown, true);
+      window.removeEventListener("scroll", current.onScroll, true);
+      window.removeEventListener("resize", current.onScroll, true);
+      current.menu.remove();
+      current.trigger.setAttribute("aria-expanded", "false");
+      if (restore) guard(() => current.trigger.focus());
+    };
+    const show = (node) => {
+      close(false);
+      const menu = el("div", "sound-menu select-menu");
+      menu.setAttribute("role", "listbox");
+      menu.setAttribute("aria-label", node.getAttribute("aria-label") || "Choose an option");
+      const rect = node.getBoundingClientRect();
+      menu.style.left = Math.max(8, rect.left) + "px";
+      menu.style.top = Math.min(window.innerHeight - 12, rect.bottom + 4) + "px";
+      menu.style.width = Math.max(180, rect.width) + "px";
+      menu.style.maxHeight = Math.max(140, window.innerHeight - rect.bottom - 16) + "px";
+      for (const option of [...node.options]) {
+        if (!option.value && option.hidden) continue;
+        const row = el("button", null, option.textContent);
+        row.type = "button";
+        row.setAttribute("role", "option");
+        const on = option.value === node.value;
+        row.setAttribute("aria-selected", on ? "true" : "false");
+        if (on) row.classList.add("on");
+        row.addEventListener("click", (event) => {
+          event.preventDefault();
+          if (node.value !== option.value) {
+            node.value = option.value;
+            node.dispatchEvent(new Event("change", { bubbles: true }));
+          }
+          close(true);
+        });
+        menu.append(row);
+      }
+      const onOutside = (event) => {
+        if (event.target === node || node.contains(event.target) || menu.contains(event.target)) return;
+        close(false);
+      };
+      const onKeydown = (event) => {
+        const options = [...menu.querySelectorAll('[role="option"]')];
+        const index = options.indexOf(document.activeElement);
+        if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); close(true); return; }
+        if (event.key === "Tab") { close(false); return; }
+        if (event.key === "Enter" || event.key === " ") {
+          if (index >= 0) { event.preventDefault(); event.stopPropagation(); options[index].click(); }
+          return;
+        }
+        if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key) || !options.length) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const next = event.key === "Home" ? 0 : event.key === "End" ? options.length - 1
+          : (index + (event.key === "ArrowDown" ? 1 : -1) + options.length) % options.length;
+        options[next].focus();
+      };
+      const onScroll = (event) => { if (event && event.target && menu.contains(event.target)) return; close(false); };
+      open = { trigger: node, menu, onOutside, onKeydown, onScroll };
+      document.body.append(menu);
+      document.addEventListener("mousedown", onOutside, true);
+      document.addEventListener("keydown", onKeydown, true);
+      window.addEventListener("scroll", onScroll, true);
+      window.addEventListener("resize", onScroll, true);
+      node.setAttribute("aria-haspopup", "listbox");
+      node.setAttribute("aria-expanded", "true");
+      const active = menu.querySelector('[role="option"].on') || menu.querySelector('[role="option"]');
+      if (active) active.focus();
+    };
+    const eligible = (target) => {
+      const node = target && target.closest ? target.closest("select") : null;
+      if (!node || node.multiple || Number(node.size) > 1) return null;
+      if (node.dataset.hear === "1" || node.closest(".sound-menu")) return null;
+      return node;
+    };
+    document.addEventListener("mousedown", (event) => {
+      if (event.button !== 0) return;
+      const node = eligible(event.target);
+      if (!node) return;
+      event.preventDefault();
+      event.stopPropagation();
+      node.focus();
+      if (open && open.trigger === node) close(false); else show(node);
+    }, true);
+    document.addEventListener("keydown", (event) => {
+      if (!["Enter", " ", "ArrowDown", "ArrowUp"].includes(event.key)) return;
+      const node = eligible(event.target);
+      if (!node || open) return;
+      event.preventDefault();
+      event.stopPropagation();
+      show(node);
+    }, true);
+  })();
+
   setTimeout(() => { try { init(); } catch (error) {} }, 0);
 
   return {

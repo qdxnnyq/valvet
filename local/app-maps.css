@@ -473,3 +473,5 @@
       .vct-bar input[type="checkbox"]:hover { border-color: var(--accent); }
       .vct-bar input[type="checkbox"]:checked { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, #140c11); }
       .vct-bar input[type="checkbox"]:checked::after { transform: rotate(45deg) scale(1); }
+      .sound-menu.select-menu { z-index: 200; min-width: 180px; max-width: min(360px, calc(100vw - 16px)); }
+      .sound-menu.select-menu button { flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

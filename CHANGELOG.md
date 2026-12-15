@@ -6,6 +6,10 @@ Settings: native controls follow the chosen accent instead of the browser blue. 
 
 Release workflow: the checksum step now records the built SHA-256 in `version.json` on `main` through the GitHub Contents API with retries and a clear error annotation, instead of a git push that failed on v235. CI and release workflows use actions/checkout@v7, setup-go@v7, setup-node@v7, and action-gh-release@v3.
 
+## 1.10.16
+
+Every dropdown in the app now opens the same dark, pink-accented menu used in Sound settings instead of the grey Windows menu. VCT reminders on the Esports page are off by default and only appear after you tick the box. The README and GitHub Pages site were rewritten in plain customer language, and the screenshots were refreshed (sample match data, real game art).
+
 ## 1.10.15
 
 Polish: the Shaders toggle is subtler now: a soft cursor glow, a gentle glow on the selected gun, a quiet sheen on cards and ranks, and fine grain instead of heavy noise. Live only no longer hides the sidebar and redirects you to Live; a banner at the top says it is on and has a Turn off button, while every page stays usable. The Pause lookups in a game setting is removed because nothing used it. The History smart filter is a pink pill that matches the other filters and lights up when a filter is active. The VCT calendar download is gone; the Esports page keeps a single Show VCT reminders checkbox with a clearer label.

@@ -1,8 +1,8 @@
 {
-  "version": 239,
-  "label": "1.10.15",
-  "name": "1.10.15",
-  "notes": "Polish pass: shaders are much subtler (softer cursor glow, gentle gun glow, quiet card sheen and fine grain). Live only no longer blanks the sidebar; it now shows a banner with a Turn off button and keeps all pages usable. The dead Pause lookups in a game setting is gone. The History smart filter is now a matching pill that highlights when active. The VCT calendar download is removed; the Esports page just has a Show VCT reminders checkbox with a clearer label.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v239/Valvet.exe",
-  "sha256": "b57011b5d932d27b851f0257f812c6ce29066e4f29ea11525691c8736a064e81"
+  "version": 240,
+  "label": "1.10.16",
+  "name": "1.10.16",
+  "notes": "Smoother everything: every dropdown now uses the same dark pink menu as Sound settings instead of the grey Windows one. VCT reminders on Esports are off unless you turn them on. The README and GitHub page are rewritten in plain language and the screenshots are new.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v240/Valvet.exe",
+  "sha256": ""
 }

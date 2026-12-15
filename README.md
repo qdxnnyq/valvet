@@ -1,117 +1,117 @@
 # Valvet
 
-Valvet is a local Windows 10/11 companion for the Valorant session already running on that PC. It does not run on macOS or Linux. It reads the Riot Client lockfile, then uses the local port and token the client already created. It does not ask for a Riot password, it does not inject into the Valorant process, and it is not made by Riot Games.
+Valvet is a free companion app for Valorant on Windows 10 and 11. It sits on your PC next to the game and shows who you are playing with and against, how your matches went, your stats, and what is in your store and battle pass. It is one clean window, no browser needed.
 
-The file is not bound to an account. Valvet can only see the account signed into the Riot Client on that machine.
+Valvet is not made by Riot Games. It does not ask for your Riot password and does not touch or modify the game. It simply reads what the Riot Client on your PC already knows, so it only works for the account signed in there.
 
-![Live board. Each row is the agent, the name, the rank, the peak, and the party.](docs/shots/live.png)
+![Valvet's Live page during a match](docs/shots/live.png)
 
 ## Install
 
-1. Download [ValvetSetup.exe](https://github.com/qdxnnyq/valvet/releases/latest/download/ValvetSetup.exe).
-2. Run it. The installer copies `Valvet.exe` into the folder you pick. The suggested folder is `%LOCALAPPDATA%\Valvet`. It adds Start menu and Desktop shortcuts named Valvet, then opens the app.
-3. Keep the Riot Client open on the same PC.
+1. Download **[ValvetSetup.exe](https://github.com/qdxnnyq/valvet/releases/latest/download/ValvetSetup.exe)**.
+2. Run it and pick a folder if you want a different one. It installs Valvet, puts shortcuts on your Desktop and Start menu, and opens the app.
+3. Keep the Riot Client open and signed in on the same PC.
 
-Windows SmartScreen can warn the first time. The build is unsigned. The file to trust is the installer attached to the GitHub release.
+Windows may show a SmartScreen warning the first time because the app is not signed with a paid certificate. Choose "More info" and "Run anyway" to continue.
 
-Settings, the saved match archive, and custom audio live on this PC. A new install uses `%LOCALAPPDATA%\Valvet`. A PC that already has games keeps that folder. They are not compiled into the exe. A new install with no saved volume starts at 15%.
+To remove Valvet, uninstall it from Windows Settings → Apps. It closes Valvet if it is open, removes the app and its shortcuts, and asks whether you want to keep your saved matches and settings.
 
-## Updates
+## Updating
 
-The installer is for the first setup. It asks which folder to use. After that, Valvet reads `version.json` in this repository. A newer build is a pink bar inside the app. That action downloads the app from the matching release, checks its SHA-256 against the published checksum, replaces the installed binary only if they match, and restarts. It does not download the installer again. If the checksum is missing or does not match, the update is refused and the app tells you to download it from GitHub instead.
+You do not need to download the installer again. When a new version is ready, a pink update bar appears inside Valvet. Click it and the app updates itself and restarts. Your settings and saved matches are kept.
 
-Valvet's local server only listens on `127.0.0.1`. The app window authenticates with a per-install token stored in `%LOCALAPPDATA%\Valvet\api.token`; state-changing requests also need a matching token header and same-origin check. The broadcast overlay URL includes that token, so copy the address from the overlay window when adding it to OBS. The token can be rotated in Settings → Backup and feedback → Access token; the old token stops working immediately and the broadcast overlay link must be updated to the new one. The token can be rotated in Settings → Backup and feedback → Access token; the old token stops working immediately, and the broadcast overlay link must be updated to the new one.
+## What you can do with Valvet
 
-## How a read works
+### Live — during agent select and matches
 
-Startup finds the Riot Client lockfile and keeps a short-lived session from it. Live state is polled from that session: phase, map, mode, server, score, and the current roster.
+See both teams at a glance: agent, name, rank, rank progress (RR), peak rank, and who is queuing together in a party. During a match you also get KDA, headshot percentage, and damage, plus the average rank on each side.
 
-Settings shows the last synchronous poll duration, request count, and slowest endpoint category. It does not expose request URLs, player IDs, or credentials. Background rank lookups are timed separately.
+The top of the page tells you the server, how your party and the enemy team compare, how you have done on this map, and roughly how long the queue might take. In ranked agent select, Valvet also points out enemies you have faced before, the agent they play most, and whether you have beaten them.
 
-Competitive rank is a separate MMR request per player. A known rank is cached for several hours. An unknown rank is retried sooner. If the current act has no competitive tier and Riot still returns a peak tier, the row shows that peak with a Not active mark. Peak is not current RR.
+If you have turned on VCT reminders on the Esports page, a small note appears here when a VCT match is live or starting soon. This is off by default.
 
-Match history uses the same session and the same rank fields as the live board. A name that arrives late stays on the row it was already drawn into, so identities do not swap while the request is in flight.
+### History — every finished match
 
-## Live
+Valvet saves your finished matches on your PC so you can look back at them. Filter by mode, map, agent, party, or use the **Smart filter** to jump straight to wins, losses, close games, stomps, starred matches, tagged matches, or games with a friend. You can also search and give matches a star or your own tags.
 
-During agent select and in game, each row is the agent, the name, the current rank, the peak, and the party. Rank and party are the same bubbles as match history. They pop in when they load. A party is a 2px edge and the letter bubble, not a glow across the row. Live party labels combine grouping evidence: party data in the active match's player rows, nested party data from Riot presence, local party lookups through the Riot Client, and saved same-match evidence from earlier reads or the local archive. Presence and archive evidence only count when they match a player in the current match. Groups with no usable evidence stay marked with ?; Valvet cannot guarantee every party will be identified. The side header is the average competitive tier on that side.
+Open a match to see the full scoreboard sorted by KDA, with MVP and SVP marked, each round's result, and a review sheet where you can write notes and export a summary. You can also copy a finished match as an image to share.
 
-On a ranked agent select, an enemy row also shows the last five shared competitive games, the agent they play most, and whether you have beaten them. Other modes stay the same row.
+![Match history with filters, ranks, and past games](docs/shots/history.png)
 
-The phase line shows server, party average, enemy average, and this PC's record on the current map. While you sit in queue, the wait line shows the usual wait for that mode. A custom or Premier lobby shows your map win rates.
+### Profile — your record this act
 
-## Match history
+Your player card, level, and agent mastery come from your account. Below that is your record for the current act: win rate, KDA, best agents and maps, weapon finishes and headshot rates, your daily form chart, how you do when queuing with Riot friends, and your rivals (enemies you have faced more than once).
 
-![Match history with ranks, peak ranks, MVP, and side averages](docs/shots/history.png)
+History, Profile, Session, Clutches, and Records all follow the same act. When a new act begins, they start fresh.
 
-Queues are filterable. Inside a finished match, each side is sorted by KDA, highest first. Highlighting a name highlights the same player in the stat table. MVP is the best KDA on the winning side. SVP is the best KDA on the losing side. Opening a player shows that MVP mark on their older games as well.
+![Profile with player card, stats, and top agents](docs/shots/profile.png)
 
-History ranks are the same MMR result as the live board, including the Peak label, the Not active mark, and the side average. A finished match shows each round: whether you won it, how it ended, and which side you were on. A finished match can be copied as an image.
+### Friends, Session, and Seen
 
-The expanded scoreboard keeps HBL and ACS readable; narrow windows can scroll the table horizontally instead of cutting off the stats.
+- **Friends** lists your Riot friends and shows who is online, what they are playing, and who is in your lobby. Pin a friend as your duo and they show up first in your lobby and at the top of History.
+- **Session** shows how long you have played, a playtime calendar, a recap of any day you pick, and a weekly digest comparing this week with last week.
+- **Seen** shows when each friend was last online. It only updates when Valvet actually sees them come online, so the times are reliable.
 
-## Profile
+![Friends page](docs/shots/friends.png)
 
-![Profile card and saved-game stats](docs/shots/profile.png)
+![Seen page](docs/shots/seen.png)
 
-The player card, title, level, and agent mastery come from the local account. Under that, Valvet keeps every decided game from the current act. History, duos, clutches, heat, and records use that same act. When the next act starts, the previous one drops off.
+### Store, Battle Pass, Collection, and Esports
 
-Friend win rate counts only Riot friends, and only after two decided games together. Random teammates are excluded. A rival is an enemy faced at least twice. Each weapon shows finishing kills and headshot percent. Each map shows its win rate. A daily chart tracks HS, ACS, and kills. A new day starts at 6:00 am local time on that PC. History, queues, clutches, spots, and records all use the current act.
+- **Store** shows today's four offers, the night market when it is open, and Kingdom Credits items. Pin anything you like to your wishlist and it moves to the top when it shows up in your store.
+- **Bundle** shows the featured bundle and what is inside it.
+- **Pass** shows the current battle pass with a countdown to the end of the act, your missions, and the rewards you have unlocked.
+- **Collection** is everything you own: weapons, skins, sprays, buddies, cards, and more.
+- **Agents** shows every agent and lets you study their abilities.
+- **Esports** shows live and upcoming VCT events and the bundles tied to them. Turn on **Show VCT reminders here** if you want a note on Live when a VCT match is live or starting within two days. It is off unless you tick it.
+- **Game** shows the sensitivity and video settings Valvet can find for Valorant on your PC, so you can copy them to a friend or keep them handy.
+- **Crosshairs** is a place to save your crosshair codes, name them, and share the list.
 
-## Watch
+![Battle pass with time left in the act and reward tiles](docs/shots/pass.png)
 
-Trace is not match history. The page is Watch.
+### Records and the Book
 
-- **Watch list.** Any `Name#Tag`, friend or not. If they are in your lobby or your match, the row is marked and the watch-list notification can play. If they finish a match you were not in, Valvet reports that new match id once.
-- **Unfriends.** Riot friends present on one read and missing on the next.
-- **Name changes.** The previous Riot ID and the new one.
-- **Wallet.** Timestamped deltas for VP, Kingdom Credits, and Radianite when the store balance changes.
+The **Book** pages help you spot patterns in your own play:
 
-The wishlist is a pin list across weapon skins and the Kingdom Credits catalog. Open a picture to see it larger. If a pinned item is in the daily store or the night market, it is sorted to the top of Store.
+- **Records** — your best agents and maps, records, and a personal patch journal that compares your results before and after each update. You can also export your stats or import team practice results from a spreadsheet.
+- **Maps** — win rates and your record on every map.
+- **Spots** — where you tend to die and get kills on the map, shown on the minimap.
+- **Clutches** — rounds you won or lost as the last player standing.
+- **Queues** — which Riot friends you have queued with and how you did together.
+- **Premier** — keep a roster and notes for your team.
+- **News** — recent official Valorant news.
+- **Patches** — patch notes in the app.
 
-## Locker
+### Watch list
 
-Store covers daily offers, Kingdom Credits, and the night market. The featured bundle, esports capsules, equipped collection, agent kits, battle pass, missions, patch notes, and news are separate pages. Esports shows active and upcoming events in a row, moved with Previous and Next. A card opens the event page. Capsules open to the items inside. If Riot ships a free pass, it shows on the Pass page next to the current one, with how long is left in the act. Crosshairs are paste and export only. Valvet does not read a crosshair off the PC.
+Add any Riot ID (friend or not) to your Watch list. Valvet tells you when they are in your lobby or match, or when they finish a match you were not in. Watch also lists friends who removed you, Riot ID changes, and changes to your VP, Kingdom Credits, and Radianite balance.
 
-The Book pages are records, maps, spots, clutches, queues, session time, last seen, and Premier. Queues count Riot friends only. Seen ignores Riot Mobile and shows when Valvet last observed a friend online from fresh presence data; cached or failed reads do not refresh that time. Maps and spots use the minimap. Bigger fits that map in the window. The session clock and the 30-day chart are the length of the games, not only the time the window was open.
+## Settings
 
-Records also includes personal agent/map splits, a local patch journal with 14-day comparisons, weekly practice check-ins, and CSV/JSON exports. Match exports omit Riot IDs, player IDs, and other players' names. You can import aggregate team/scrim round counts from the provided CSV template; extra identity columns are ignored and the data stays on this PC. A screenshot entry uses a locally displayed image as a manual transcription reference. Valvet does not run OCR, save the image, add the entry to official Riot history, or include it in Session totals.
+- **Look** — choose the accent colour, corner style, background picture, motion and glass effects, text size, language and date format, and higher contrast. Shaders add a soft cursor light, a gentle glow on the selected gun, and a light sheen on cards and ranks.
+- **Sounds** — pick the sounds for alerts, match found, win and loss, a friend in your match, watched players, and the night market. You can use the built-in sounds, one of your own files, or turn each one off. Adjust volume, set quiet hours, and choose whether sounds play in game only or everywhere.
+- **Window** — window size, start with Windows or when the Riot Client opens, how often Valvet refreshes, and which pages appear in the sidebar. **Live only** shows a banner with a Turn off button and pauses background rank lookups while you are on Live. All other pages stay usable.
+- **Share** — share Valvet with a friend, or show your queue, map, and score with one other Valvet user. Your status stays hidden until you choose to show it.
+- **Discord** — show your map and score on Discord with a webhook, and choose which events Valvet announces there.
+- **Backup and feedback** — back up or import settings, watch list, wishes, crosshairs, and sounds as one file. Valvet also keeps automatic restore points so you can undo changes, shows how much storage each part uses, lets you manage the replay archive, and checks for updates. This is also where you report a bug or send feedback.
+- **Extras** — streamer mode blurs names and notes on screen and in the broadcast overlay (press `Ctrl+Shift+S` to toggle), the broadcast overlay for OBS, optional webhooks, a session guard that nudges you after a long session or loss streak, compact density, and encrypted folder sync if you use Valvet on more than one PC.
 
-The Game page reads the graphics and sensitivity Valorant is using on this PC. Sensitivity is the slider from RiotUserSettings, not the Unreal default. Copy puts that list on the clipboard.
+And a few handy shortcuts everywhere in the app:
 
-A background image can recolor the app from the picture. Live-only mode loads Live and Settings and skips the rest.
+- `Ctrl+K` opens a quick search for pages, players, maps, matches, and settings.
+- `?` shows all keyboard shortcuts.
+- `/` jumps to player search.
+- `Esc` closes whatever is open.
+- `Ctrl+Shift+S` turns streamer mode on or off.
 
-## Session and shortcuts
+## Your data stays on your PC
 
-Session shows the playtime calendar, the selected day, a Recap card that copies that day's matches as JSON or CSV, and a Weekly digest comparing this week with last week: games, win rate, K/D, top agent, and most-played map.
+Settings, your saved matches, notes, tags, custom sounds, and backups are stored on your PC in `%LOCALAPPDATA%\Valvet`. Nothing is uploaded to us. The only time Valvet talks to the internet is to load game data (agents, store, esports, news), check for updates, or when you turn on an optional feature like Discord alerts or folder sync.
 
-Friends cards have a Pin duo button. The pinned player sorts first in the lobby and friend lists, is summarized at the top of History, and can be filtered to only their games.
+Valvet is not affiliated with or endorsed by Riot Games.
 
-Press `?` outside a text box for the keyboard shortcuts overlay. It lists the sidebar arrow keys and Home/End, `/` to focus player search, and Esc to close panels.
+## Feedback
 
-## Share
+Found a bug or have an idea? Use **Settings → Backup and feedback → Report a bug or send feedback**, or reach out on [Twitter](https://x.com/qdxnnyq).
 
-The public Find Duo board is not in the app. Settings still creates a private id. That id is a second channel between two installs: queue, map, score, shared wishes, and watch-list pings.
-
-## Sounds
-
-Alerts, a friend appearing in your match who is not already in your party, a watched player appearing in your lobby or match, a watched player finishing their own match, wishlist, win, and loss are separate controls. The night market has its own sound. Win and loss play only after the match result is written, not when a round ends. The result card has one thin line across the top. Changing tabs does not play a sound.
-
-Quiet hours mute alerts, including post-match win or loss sounds. Any of those sounds can be replaced with a local file. Preview plays the selected file immediately.
-
-## Install notes
-
-The installer adds Valvet to Windows apps, the Start menu, and the Desktop, then opens Valvet and closes. Uninstall from Apps closes Valvet if it is still open, removes the program and the shortcuts, and asks before deleting saved games and settings.
-
-Agents, patches, the battle pass, and the esports list open from a copy saved on this PC, then refresh when the source changes.
-
-Bug reports and feedback go from Settings. [Twitter](https://x.com/qdxnnyq).
-
-## Developer diagnostics
-
-Click the Valvet logo 10 times within 5 seconds to reveal Developer settings. Start the optional diagnostic writer there; it stops after 20 minutes or at an 8 MiB safety limit. The JSONL file is saved under `%LOCALAPPDATA%\Valvet\diagnostics` and can be downloaded from the same panel.
-
-The capture records local API and allowlisted upstream endpoint categories, elapsed time, HTTP status, sanitized network error classes, UI tab timings, and JavaScript error types. Endpoint labels can identify categories such as party-roster or match data, but never include request paths or IDs. It does not record request URLs or query strings, headers or tokens, response bodies, player names or IDs, or match content. Review the file before sharing it. Locking Developer settings stops an active capture.
-
-Parser fixtures, table tests, and fuzz targets live in `local/parsers_test.go` and `local/testdata/parsers/`. Run a fuzz target from `local/` with `go test -run=^$ -fuzz=FuzzParseLockfile -fuzztime=10s .`.
-
+Developers looking for the local API and build notes can check [docs/api.md](docs/api.md).
