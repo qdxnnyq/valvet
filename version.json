@@ -4,5 +4,5 @@
   "name": "1.10.10",
   "notes": "Release hygiene and accessibility update. Routes and the live poll are split into smaller, named pieces, the frontend is built from a manifest into one bundle with a small en-GB/en-US i18n stub, the replay archive prunes old or oversized files, and the sidebar tabs are keyboard-navigable with screen-reader roles and a live status region.",
   "url": "https://github.com/qdxnnyq/valvet/releases/download/v234/Valvet.exe",
-  "sha256": ""
+  "sha256": "fdffd37b3d49d3da9fc02dbc36bef4c8278235abb0898811fd08d2bd40f31d91"
 }

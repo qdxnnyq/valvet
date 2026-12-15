@@ -9,7 +9,10 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 
 export function bundle() {
   const manifest = JSON.parse(fs.readFileSync(path.join(here, "manifest.json"), "utf8"));
-  const parts = manifest.map((name) => fs.readFileSync(path.join(here, name), "utf8").replace(/\s+$/, "") + "\n");
+  // Normalise CRLF so a Windows checkout produces the same bundle as CI's
+  // committed js/app.js (otherwise the release checksum push sees a dirty tree).
+  const read = (name) => fs.readFileSync(path.join(here, name), "utf8").replace(/\r\n?/g, "\n");
+  const parts = manifest.map((name) => read(name).replace(/\s+$/, "") + "\n");
   return parts.join("\n");
 }
 
