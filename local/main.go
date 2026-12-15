@@ -649,7 +649,10 @@ func main() {
 			var body struct {
 				Mode string `json:"mode"`
 			}
-			_ = json.NewDecoder(r.Body).Decode(&body)
+			if json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<12)).Decode(&body) != nil {
+				http.Error(w, "bad body", http.StatusBadRequest)
+				return
+			}
 			_ = json.NewEncoder(w).Encode(map[string]string{"mode": setLaunchMode(body.Mode)})
 			return
 		}

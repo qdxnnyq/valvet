@@ -321,13 +321,25 @@ func (c *riotClient) read(ctx context.Context) snapshot {
 		c.ensureAgents(ctx)
 		c.ensureRanks(ctx)
 	}
-	store := shop{Offers: []storeItem{}, Night: []storeItem{}, Bundles: []bundleView{}, Kingdom: []storeItem{}}
+	var store shop
 	if hot || liveOnly || skipStore {
 		c.mu.Lock()
 		store = c.shop
 		c.mu.Unlock()
 	} else {
 		store = c.dailyStore(ctx, sess)
+	}
+	if store.Offers == nil {
+		store.Offers = []storeItem{}
+	}
+	if store.Night == nil {
+		store.Night = []storeItem{}
+	}
+	if store.Bundles == nil {
+		store.Bundles = []bundleView{}
+	}
+	if store.Kingdom == nil {
+		store.Kingdom = []storeItem{}
 	}
 
 	priv := c.selfPresence(ctx, port, auth, sess.puuid)
@@ -524,11 +536,9 @@ func (c *riotClient) read(ctx context.Context) snapshot {
 		}
 	}
 	hints := map[string]partyHint{}
-	activeHints := map[string]partyHint{}
-	documentHints := map[string]partyHint{}
 	if live && len(players) > 0 {
-		documentHints = activeMatchHints(match, players)
-		activeHints = clonePartyHints(documentHints)
+		documentHints := activeMatchHints(match, players)
+		activeHints := clonePartyHints(documentHints)
 		fillGroups(activeHints, activePresencePartyHints(players, livePartyIDs))
 		hints = c.completeLivePartyHintsWithLocal(ctx, sess, matchID, players, activeHints, port, auth, presenceHints)
 	}
@@ -539,6 +549,21 @@ func (c *riotClient) read(ctx context.Context) snapshot {
 		markActiveParties(players, hints)
 	} else {
 		markParties(players, hints)
+	}
+	partySources := map[string]int{}
+	if live && len(players) > 0 {
+		for _, p := range players {
+			if p.Party == "" || p.Party == "?" {
+				partySources["unknown"]++
+				continue
+			}
+			source := hints[strings.ToLower(p.PUUID)].src
+			if source == "" {
+				source = "lookup"
+			}
+			partySources[source]++
+		}
+		diagnosticLog.record(diagnosticEvent{Category: "party", Name: partyEvidenceName(partySources)})
 	}
 	if live && matchID != "" {
 		c.flushRanks()
@@ -557,6 +582,7 @@ func (c *riotClient) read(ctx context.Context) snapshot {
 		Recent:        recent,
 		Party:         []friend{},
 		Friends:       []friend{},
+		PartySources:  partySources,
 		PresenceAt:    presenceStamp,
 		PresenceFresh: presenceFresh,
 		Store:         shop{Offers: []storeItem{}, Night: []storeItem{}, Bundles: []bundleView{}, Kingdom: []storeItem{}},

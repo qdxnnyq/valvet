@@ -63,8 +63,8 @@ func saveUserFile(name, dataURL string, video, reveal bool) (string, error) {
 			clean = "valvet.png"
 		}
 	}
-	if video && isMP4(buf) && !strings.HasSuffix(strings.ToLower(clean), ".mp4") {
-		clean = strings.TrimSuffix(clean, filepath.Ext(clean)) + ".mp4"
+	if video {
+		clean = videoFileName(clean, buf)
 	}
 	path := filepath.Join(dir, clean)
 	if err := os.WriteFile(path, buf, 0o644); err != nil {
@@ -73,11 +73,6 @@ func saveUserFile(name, dataURL string, video, reveal bool) (string, error) {
 	if video && isWebM(buf) {
 		if next, convErr := transcodeToMP4(path); convErr == nil && next != "" {
 			path = next
-		} else if strings.HasSuffix(strings.ToLower(path), ".mp4") {
-			alt := strings.TrimSuffix(path, filepath.Ext(path)) + ".webm"
-			if renameErr := os.Rename(path, alt); renameErr == nil {
-				path = alt
-			}
 		}
 	}
 	if reveal {
@@ -161,6 +156,21 @@ func collectRoundVideos(dst, home string) {
 			return nil
 		})
 	}
+}
+
+// videoFileName gives a clip the extension that matches its bytes. WebM is
+// saved as .webm first; if ffmpeg is available saveUserFile transcodes it to
+// MP4 and removes the WebM. Without ffmpeg the file stays an honest .webm
+// instead of WebM bytes sitting in a file named .mp4.
+func videoFileName(clean string, buf []byte) string {
+	lower := strings.ToLower(clean)
+	if isMP4(buf) && !strings.HasSuffix(lower, ".mp4") {
+		return strings.TrimSuffix(clean, filepath.Ext(clean)) + ".mp4"
+	}
+	if isWebM(buf) && !strings.HasSuffix(lower, ".webm") {
+		return strings.TrimSuffix(clean, filepath.Ext(clean)) + ".webm"
+	}
+	return clean
 }
 
 func isWebM(buf []byte) bool {

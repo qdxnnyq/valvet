@@ -1,0 +1,60 @@
+name: CI
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: local/go.mod
+          cache-dependency-path: local/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Vet and test
+        working-directory: local
+        shell: bash
+        run: |
+          set -eu
+          go vet ./...
+          go test ./...
+      - name: Race test
+        working-directory: local
+        shell: bash
+        run: go test -race ./...
+      - name: Staticcheck
+        working-directory: local
+        shell: bash
+        run: |
+          set -eu
+          go install honnef.co/go/tools/cmd/staticcheck@latest
+          "$(go env GOPATH)/bin/staticcheck" ./...
+      - name: Govulncheck
+        working-directory: local
+        shell: bash
+        run: |
+          set -eu
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+          "$(go env GOPATH)/bin/govulncheck" ./...
+      - name: Frontend syntax and tests
+        working-directory: local
+        shell: bash
+        run: |
+          set -eu
+          for file in js/*.js; do
+            node --check "$file"
+          done
+          node --test js/*.test.cjs
+      - name: Windows cross-build check
+        working-directory: local
+        shell: bash
+        run: |
+          set -eu
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H windowsgui" -o /tmp/Valvet.exe .

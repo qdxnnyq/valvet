@@ -799,16 +799,16 @@ func (c *riotClient) fetchCurrentPartyID(ctx context.Context, sess riotSession, 
 }
 
 func (c *riotClient) completeLivePartyHintsWithLocal(ctx context.Context, sess riotSession, matchID string, players []player, hints map[string]partyHint, port, auth string, presenceHints map[string]partyHint) map[string]partyHint {
-	out := c.completeLivePartyHints(ctx, sess, matchID, players, hints)
+	out := tagPartySource(c.completeLivePartyHints(ctx, sess, matchID, players, hints), "lookup")
 	if len(out) == 0 {
 		out = map[string]partyHint{}
 	}
 	// Restore same-match evidence first so a transient Riot miss does not erase
 	// parties already proven for this exact match in a previous poll.
-	fillGroups(out, c.restoreSavedParties(matchID))
-	fillGroups(out, c.lockedStacks(matchID))
-	fillGroups(out, c.cachedParties(players))
-	fillGroups(out, c.archiveStacks(players))
+	fillGroups(out, tagPartySource(c.restoreSavedParties(matchID), "saved"))
+	fillGroups(out, tagPartySource(c.lockedStacks(matchID), "saved"))
+	fillGroups(out, tagPartySource(c.cachedParties(players), "saved"))
+	fillGroups(out, tagPartySource(c.archiveStacks(players), "archive"))
 
 	roster := map[string]bool{}
 	for _, person := range players {
@@ -826,7 +826,7 @@ func (c *riotClient) completeLivePartyHintsWithLocal(ctx context.Context, sess r
 	// Local presence hints are cheap and cover friends/unknowns announced by
 	// the Riot Client, including nested partyPresenceData shapes.
 	if len(presenceHints) > 0 {
-		fillGroups(out, presenceHints)
+		fillGroups(out, tagPartySource(presenceHints, "presence"))
 	}
 
 	// Try the local Riot Client parties endpoint for anyone still missing.
@@ -845,7 +845,7 @@ func (c *riotClient) completeLivePartyHintsWithLocal(ctx context.Context, sess r
 		}
 		cancel()
 		if len(local) > 0 {
-			fillGroups(out, local)
+			fillGroups(out, tagPartySource(local, "local"))
 		}
 	}
 

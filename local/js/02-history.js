@@ -684,7 +684,14 @@
         const pane = document.getElementById("pane-live");
         const inMatch = data.phase === "Agent select" || data.phase === "In game" || data.phase === "Loading lobby";
         const partyEvidenceNote = document.getElementById("party-evidence-note");
-        if (partyEvidenceNote) partyEvidenceNote.hidden = !inMatch;
+        if (partyEvidenceNote) {
+          partyEvidenceNote.hidden = !inMatch;
+          const baseNote = "Party tags combine grouping evidence from the live match, Riot presence, local party lookups, and saved or archived matches. Groups with no usable evidence stay marked with ?.";
+          const sources = data.partySources || null;
+          const names = { match: "Match", presence: "Presence", local: "Local", saved: "Saved", archive: "Archive", lookup: "Lookup", unknown: "Unknown" };
+          const parts = sources ? Object.keys(names).filter((key) => sources[key] > 0).map((key) => names[key] + " " + sources[key]) : [];
+          partyEvidenceNote.textContent = baseNote + (inMatch && parts.length ? " Players per evidence source on this read: " + parts.join(", ") + "." : "");
+        }
         const demo = sampleLive && document.body.classList.contains("touring") && !inMatch;
         const party = (data.party || []).filter((person) => person && !isLeague(person));
         const stageWant = party.length >= 2 && !inMatch ? party.map((person) => [person.puuid, person.name, person.card, person.rank, person.state, person.partySize].join(":")).join("|") : "";

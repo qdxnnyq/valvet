@@ -155,6 +155,7 @@ type snapshot struct {
 	FriendIDs     []string        `json:"friendIds,omitempty"`
 	PresenceAt    string          `json:"presenceAt,omitempty"`
 	PresenceFresh bool            `json:"presenceFresh,omitempty"`
+	PartySources  map[string]int  `json:"partySources,omitempty"`
 	Records       recordView      `json:"records"`
 	Pings         []string        `json:"pings,omitempty"`
 	Tray          string          `json:"tray,omitempty"`
@@ -226,6 +227,10 @@ type shop struct {
 type partyHint struct {
 	id   string
 	size int
+	// src names the evidence that established this group: match, presence,
+	// local, saved, archive or lookup. It is internal and never leaves the
+	// process per player; only counts are exposed for diagnostics.
+	src string
 }
 
 func pick(m map[string]any, keys ...string) any {

@@ -19,7 +19,31 @@ import (
 const (
 	diagnosticDuration = 20 * time.Minute
 	diagnosticMaxBytes = 8 << 20
+	diagnosticKeepAge  = 30 * 24 * time.Hour
 )
+
+// pruneDiagnostics removes old capture files so the diagnostics folder does
+// not grow forever. Only files created by this app's capture are considered.
+func pruneDiagnostics(dir string, now time.Time, maxAge time.Duration) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return
+	}
+	for _, entry := range entries {
+		if entry.IsDir() {
+			continue
+		}
+		name := entry.Name()
+		if !strings.HasPrefix(name, "valvet-diagnostics-") || !strings.HasSuffix(name, ".jsonl") {
+			continue
+		}
+		info, err := entry.Info()
+		if err != nil || now.Sub(info.ModTime()) < maxAge {
+			continue
+		}
+		_ = os.Remove(filepath.Join(dir, name))
+	}
+}
 
 type diagnosticEvent struct {
 	Time       string `json:"time"`
@@ -93,6 +117,7 @@ func (d *diagnosticCapture) startIn(dir string) (diagnosticStatus, error) {
 		return d.statusLocked(), fmt.Errorf("create diagnostics folder: %w", err)
 	}
 	now := d.now()
+	pruneDiagnostics(dir, now, diagnosticKeepAge)
 	path := filepath.Join(dir, "valvet-diagnostics-"+now.Format("20060102-150405.000")+".jsonl")
 	file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 	if err != nil {

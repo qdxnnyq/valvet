@@ -13,7 +13,7 @@ func activeMatchHints(match map[string]any, players []player) map[string]partyHi
 	harvestParties(match, ids)
 	hints := hintsFromIDs(ids)
 	fillGroups(hints, partyHintsFrom(players))
-	return hints
+	return tagPartySource(hints, "match")
 }
 
 func livePresencePartyIDs(presences map[string][]map[string]any) map[string]string {
@@ -47,7 +47,40 @@ func activePresencePartyHints(players []player, livePartyIDs map[string]string) 
 			ids[id] = strings.ToLower(partyID)
 		}
 	}
-	return groupsOf(hintsFromIDs(ids))
+	return tagPartySource(groupsOf(hintsFromIDs(ids)), "presence")
+}
+
+// partyEvidenceName summarizes how many players got their party label from
+// each evidence source. It contains counts only, never player IDs, and only
+// counts sources that are present so diagnostic lines stay short.
+func partyEvidenceName(counts map[string]int) string {
+	keys := make([]string, 0, len(counts))
+	for key, n := range counts {
+		if n > 0 {
+			keys = append(keys, key)
+		}
+	}
+	sort.Strings(keys)
+	parts := make([]string, 0, len(keys))
+	for _, key := range keys {
+		parts = append(parts, key+"="+strconv.Itoa(counts[key]))
+	}
+	if len(parts) == 0 {
+		return "none"
+	}
+	return strings.Join(parts, ",")
+}
+
+// tagPartySource records which evidence established hints that do not already
+// carry a source, so the first (strongest) evidence keeps ownership.
+func tagPartySource(hints map[string]partyHint, source string) map[string]partyHint {
+	for id, hint := range hints {
+		if hint.src == "" {
+			hint.src = source
+			hints[id] = hint
+		}
+	}
+	return hints
 }
 
 func addCurrentPartyIDs(dst map[string]string, members []friend, partyID string) {
@@ -128,7 +161,11 @@ func overlayParties(dst, src map[string]partyHint) {
 			continue
 		}
 		for _, id := range members {
-			dst[id] = partyHint{id: partyID, size: len(members)}
+			source := src[id].src
+			if prev := dst[id]; prev.id == partyID && prev.src != "" {
+				source = prev.src
+			}
+			dst[id] = partyHint{id: partyID, size: len(members), src: source}
 		}
 	}
 }
@@ -154,7 +191,11 @@ func fillGroups(dst, src map[string]partyHint) {
 			continue
 		}
 		for _, id := range members {
-			dst[id] = partyHint{id: partyID, size: len(members)}
+			source := src[id].src
+			if prev := dst[id]; prev.id == partyID && prev.src != "" {
+				source = prev.src
+			}
+			dst[id] = partyHint{id: partyID, size: len(members), src: source}
 		}
 	}
 }
@@ -425,7 +466,11 @@ func forceParty(dst map[string]partyHint, partyID string, members []string, rost
 		return
 	}
 	for _, id := range free {
-		dst[id] = partyHint{id: partyID, size: len(free)}
+		source := "lookup"
+		if prev := dst[id]; prev.id == partyID && prev.src != "" {
+			source = prev.src
+		}
+		dst[id] = partyHint{id: partyID, size: len(free), src: source}
 	}
 }
 
@@ -451,7 +496,11 @@ func pinMembers(dst map[string]partyHint, partyID string, members []string, rost
 		return
 	}
 	for _, id := range in {
-		dst[id] = partyHint{id: partyID, size: len(in)}
+		source := "lookup"
+		if prev := dst[id]; prev.id == partyID && prev.src != "" {
+			source = prev.src
+		}
+		dst[id] = partyHint{id: partyID, size: len(in), src: source}
 	}
 }
 

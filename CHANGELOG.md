@@ -2,7 +2,11 @@
 
 ## Unreleased
 
-Updates are verified against a SHA-256 checksum in `version.json` before the installed binary is replaced; releases without a matching checksum are refused. Tag pushes now build, verify, and publish the GitHub Release automatically, with the checksum written back to `version.json`. The local API requires a per-install token, checks Host and Origin, enforces small JSON limits on buy and loadout, sniffs uploaded media, and sends CSP and related security headers. The system-browser open allowlist now matches exact hosts and path shapes, including esports and lineup links. Riot's local self-signed transport is loopback-only in one shared helper. README and in-app text now describe live party evidence accurately. Adds an MIT licence and backfills this changelog.
+Updates are verified against a SHA-256 checksum in `version.json` before the installed binary is replaced; releases without a matching checksum are refused. Tag pushes now build, verify, and publish the GitHub Release automatically, with the checksum written back to `version.json`.
+
+The local API requires a per-install token, checks Host and Origin, enforces small JSON limits on every JSON body including buy, loadout and launch, sniffs uploaded media, and sends CSP and related security headers. The system-browser open allowlist now matches exact hosts and path shapes, including esports and lineup links. Riot's local self-signed transport is loopback-only in one shared helper.
+
+Live party evidence now tracks which source established each group (match, presence, local, saved, archive, lookup) and shows per-source player counts in the live footnote and in diagnostics capture events. The room card asks for confirmation before the first post to the public ntfy relay. WebM clips are saved with a real `.webm` extension when ffmpeg is unavailable. Diagnostics files older than 30 days are pruned on capture start, and `valvet.log` rotates at 256 KiB. The broadcast overlay stops polling while hidden. The Go module is renamed to `valvet` and `golang.org/x/sys` is updated. Adds CI (vet, tests, race, staticcheck, govulncheck, frontend checks), dependabot, a frontend load-order smoke test, updater merge tests, and `docs/api.md`. README and in-app text describe live party evidence accurately. Adds an MIT licence and backfills this changelog.
 
 ## 1.10.8
 

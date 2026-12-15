@@ -1,3 +1,4 @@
 public/*.exe
 *.exe
 *.webm
+/local/valvet

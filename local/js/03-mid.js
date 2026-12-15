@@ -517,6 +517,17 @@
         if (doPrivate && !force && privateSig === lastPrivateSig && now - lastPrivateAt < 4 * 60 * 1000) doPrivate = false;
         if (doPrivate && !force && now - lastPrivateAt < 15000) doPrivate = false;
         if (!doPrivate) return;
+        if (posted || sharing) {
+          if (!localStorage.getItem("valvet-room-consent")) {
+            const ok = window.confirm(
+              "Valvet shares your room card through ntfy.sh, a public message relay.\n\n" +
+              "The channel name is derived from your room code, so anyone who knows or guesses that code could read what is posted: Riot ID, Discord name, rank range, party size and notes.\n\n" +
+              "Do not share your room code publicly. Continue and post your card?"
+            );
+            if (!ok) return;
+            localStorage.setItem("valvet-room-consent", "on");
+          }
+        }
         lastPrivateAt = now;
         lastPrivateSig = privateSig;
         const quiet = { ...person, looking: false, board: false, note: "", age: 0, gender: "", ping: "" };

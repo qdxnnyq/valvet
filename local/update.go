@@ -18,7 +18,10 @@ import (
 const appVersion = 232
 const appLabel = "1.10.8"
 
-const updateMetaURL = "https://raw.githubusercontent.com/qdxnnyq/valvet/main/version.json"
+// updateMetaURL and updateReleasesURL are variables so tests can point them at
+// a local server. Production code never overrides them.
+var updateMetaURL = "https://raw.githubusercontent.com/qdxnnyq/valvet/main/version.json"
+var updateReleasesURL = "https://api.github.com/repos/qdxnnyq/valvet/releases"
 
 type updateOffer struct {
 	Version int    `json:"version"`
@@ -248,7 +251,7 @@ func releaseExe(assets []releaseAsset) (url, sha string) {
 }
 
 func latestOne(ctx context.Context) (int, string, string, string, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.github.com/repos/qdxnnyq/valvet/releases/latest", nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, updateReleasesURL+"/latest", nil)
 	if err != nil {
 		return 0, "", "", "", err
 	}
@@ -316,7 +319,7 @@ func latestRelease(ctx context.Context, fresh bool) (int, string, string, string
 		releaseMu.Unlock()
 		return ver, url, label, sha, nil
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.github.com/repos/qdxnnyq/valvet/releases?per_page=30", nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, updateReleasesURL+"?per_page=30", nil)
 	if err != nil {
 		return 0, "", "", "", err
 	}

@@ -13,6 +13,19 @@ var (
 	logLast = map[string]time.Time{}
 )
 
+// appLogMaxBytes caps valvet.log. Once it is reached the current file is kept
+// as valvet.log.1 and a fresh log starts, so the log cannot grow forever.
+const appLogMaxBytes = 256 << 10
+
+func rotateAppLog(path string, maxBytes int64) {
+	info, err := os.Stat(path)
+	if err != nil || info.Size() < maxBytes {
+		return
+	}
+	_ = os.Remove(path + ".1")
+	_ = os.Rename(path, path+".1")
+}
+
 func appLog(msg string) {
 	msg = strings.TrimSpace(msg)
 	if msg == "" {
@@ -29,7 +42,9 @@ func appLog(msg string) {
 	if dir == "" {
 		return
 	}
-	file, err := os.OpenFile(filepath.Join(dir, "valvet.log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+	logPath := filepath.Join(dir, "valvet.log")
+	rotateAppLog(logPath, appLogMaxBytes)
+	file, err := os.OpenFile(logPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
 	if err != nil {
 		return
 	}

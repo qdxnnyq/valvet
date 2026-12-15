@@ -27,7 +27,11 @@ const broadcastHTML = `<!doctype html>
     <div class="score" id="score">–</div>
   </div>
 <script>
+let wasHidden = false;
 async function tick() {
+  // A hidden or minimised OBS browser source stops polling until it is visible again.
+  if (document.hidden) { wasHidden = true; return; }
+  if (wasHidden) { wasHidden = false; }
   try {
     const data = await (await fetch("/api/state", { cache: "no-store" })).json();
     document.getElementById("mode").textContent = [data.phase, data.mode].filter(Boolean).join(" · ") || "Valvet";
