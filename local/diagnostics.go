@@ -93,12 +93,6 @@ func diagnosticLabel(value string) string {
 	}, value)
 }
 
-// noteDiagnostic adds a label-only event to the global capture. It is a no-op
-// when no capture is running.
-func noteDiagnostic(category, name, detail string) {
-	diagnosticLog.record(diagnosticEvent{Category: category, Name: name, Detail: diagnosticLabel(detail)})
-}
-
 type diagnosticStatus struct {
 	Enabled    bool      `json:"enabled"`
 	Active     bool      `json:"active"`
