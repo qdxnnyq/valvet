@@ -1113,6 +1113,44 @@
         if (text != null) node.textContent = text;
         return node;
       }
+      // App-styled question card used instead of the browser's native confirm box.
+      function appAsk(title, lines, okText, cancelText) {
+        return new Promise((resolve) => {
+          const lastFocus = document.activeElement;
+          const wrap = el("div", "app-ask");
+          const card = el("div", "app-ask-card");
+          card.setAttribute("role", "alertdialog");
+          card.setAttribute("aria-modal", "true");
+          card.setAttribute("aria-labelledby", "app-ask-title");
+          const head = el("h2", null, title);
+          head.id = "app-ask-title";
+          card.append(head);
+          for (const line of lines || []) card.append(el("p", null, line));
+          const actions = el("div", "app-ask-actions");
+          const cancel = el("button", "tiny", cancelText || "Cancel");
+          cancel.type = "button";
+          const ok = el("button", "tiny solid", okText || "Continue");
+          ok.type = "button";
+          actions.append(cancel, ok);
+          card.append(actions);
+          wrap.append(card);
+          const close = (answer) => {
+            document.removeEventListener("keydown", onKey, true);
+            wrap.remove();
+            if (lastFocus && lastFocus.focus) { try { lastFocus.focus(); } catch (err) {} }
+            resolve(answer);
+          };
+          const onKey = (event) => {
+            if (event.key === "Escape") { event.preventDefault(); close(false); }
+          };
+          wrap.addEventListener("click", (event) => { if (event.target === wrap) close(false); });
+          cancel.onclick = () => close(false);
+          ok.onclick = () => close(true);
+          document.addEventListener("keydown", onKey, true);
+          document.body.append(wrap);
+          ok.focus();
+        });
+      }
       function score(n) { return n == null || Number.isNaN(Number(n)) ? "–" : String(n); }
       function sideLabel(name) {
         if (name === "Attackers") return "ATK";

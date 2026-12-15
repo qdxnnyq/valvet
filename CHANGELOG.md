@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+Sidebar groups: folding a group no longer hides the group name. The name stays in the sidebar with a small arrow and a count of the hidden pages, and clicking it again (or pressing Enter on it) opens the group. The page you are on stays visible even if its group is folded, and each group name says what clicking it does.
+
+Tooltips: every tooltip now uses the app's own tooltip style instead of the browser's grey box. This covers sidebar group names, the star and tag buttons on matches, player names, your profile box, the update chip, and the rest. The room card sharing question uses an app-styled card instead of the browser's confirm dialog.
+
 ## 1.10.21
 
 Round result marks now follow the team that won each round even after the sides swap at halftime, so History and match details show the right wins and losses. Older saved round packs built before this fix are fetched again from Riot, or have their old marks dropped when Riot isn't available.

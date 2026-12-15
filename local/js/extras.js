@@ -679,6 +679,10 @@ const VALVET_EXTRA = (() => {
   function navPins() { const rows = readBag("valvet-nav-order"); return Array.isArray(rows.pins) ? rows.pins : []; }
   function foldedGroups() { return readBag("valvet-nav-folded"); }
   function saveNav(order, pins) { writeBag("valvet-nav-order", { order: order || navOrder(), pins: pins || navPins() }); syncSidebar(); }
+  function navGroupKey(label) {
+    if (!label.dataset.navKey) label.dataset.navKey = label.textContent.trim();
+    return label.dataset.navKey;
+  }
   function syncSidebar() {
     const nav = document.querySelector("nav.nav");
     if (!nav) return;
@@ -691,42 +695,60 @@ const VALVET_EXTRA = (() => {
       const labelAt = group.label ? kids.indexOf(group.label) : -1;
       let end = null;
       if (labelAt >= 0) { for (let i = labelAt + 1; i < kids.length; i++) { if (kids[i].classList && kids[i].classList.contains("nav-label")) { end = kids[i]; break; } } }
-      if (pins.size && !order.length && !Object.keys(folded).length) continue;
       const sorted = group.buttons.slice().sort((a, b) => {
         const pa = pins.has(a.id) ? 0 : 1, pb = pins.has(b.id) ? 0 : 1;
         if (pa !== pb) return pa - pb;
         const ia = order.indexOf(a.id), ib = order.indexOf(b.id);
         return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
       });
+      const key = group.label ? navGroupKey(group.label) : "";
+      const isFolded = !!folded[key];
       for (const button of sorted) {
         if (button.nextSibling !== end && (end ? button !== end.previousSibling || true : nav.lastChild !== button)) nav.insertBefore(button, end);
         button.classList.toggle("nav-pinned", pins.has(button.id));
         if (group.label) {
-          const key = group.label.textContent.trim();
-          const isFolded = !!folded[key] && group.label.dataset.foldedManual === "1";
+          // A folded group keeps the page you are on visible; the rest wait behind
+          // the group label, which always stays so it can be opened again.
+          const keep = isFolded && button.classList.contains("on");
           button.dataset.folded = isFolded ? "1" : "0";
-          button.hidden = guard(() => tabHidden(button.id.replace(/^tab-/, "")), false) || isFolded;
+          button.hidden = guard(() => tabHidden(button.id.replace(/^tab-/, "")), false) || (isFolded && !keep);
         }
       }
-      if (group.label && group.label.dataset.bound !== "1") {
-        group.label.dataset.bound = "1";
-        group.label.title = "Click to fold or unfold this group";
-        group.label.onclick = () => {
-          const key = group.label.textContent.trim();
+      if (!group.label) continue;
+      const label = group.label;
+      if (label.dataset.bound !== "1") {
+        label.dataset.bound = "1";
+        label.classList.add("nav-fold");
+        label.setAttribute("role", "button");
+        label.setAttribute("tabindex", "0");
+        const toggle = () => {
           const next = foldedGroups();
-          next[key] = !next[key];
+          const name = navGroupKey(label);
+          next[name] = !next[name];
           writeBag("valvet-nav-folded", next);
-          group.label.dataset.foldedManual = "1";
           syncSidebar();
         };
+        label.addEventListener("click", toggle);
+        label.addEventListener("keydown", (event) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          event.preventDefault();
+          toggle();
+        });
       }
-      if (group.label) {
-        const key = group.label.textContent.trim();
-        const isFolded = !!folded[key];
-        group.label.dataset.foldedManual = isFolded ? "1" : "";
-        group.label.setAttribute("aria-expanded", isFolded ? "false" : "true");
-        group.label.classList.toggle("folded", isFolded);
+      const avail = group.buttons.filter((button) => !guard(() => tabHidden(button.id.replace(/^tab-/, "")), false));
+      const hidden = isFolded ? avail.filter((button) => button.hidden).length : 0;
+      const pages = (n) => n + " " + (n === 1 ? "page" : "pages");
+      let count = label.querySelector(".nav-fold-count");
+      if (hidden > 0) {
+        if (!count) { count = el("span", "nav-fold-count"); label.append(count); }
+        count.textContent = String(hidden);
+      } else if (count) {
+        count.remove();
       }
+      label.classList.toggle("folded", isFolded);
+      label.setAttribute("aria-expanded", isFolded ? "false" : "true");
+      label.setAttribute("aria-label", isFolded ? "Show " + (hidden > 0 ? pages(hidden) + " hidden in " : "") + key : "Fold " + key + " (" + pages(avail.length) + ")");
+      label.title = isFolded ? (hidden > 0 ? "Show " + pages(hidden) + " hidden in " + key : "Show " + key) : "Fold " + key + " (" + pages(avail.length) + ")";
     }
     guard(() => applyHiddenNav());
   }
@@ -739,7 +761,7 @@ const VALVET_EXTRA = (() => {
     const pins = new Set(navPins());
     for (const group of navGroups()) {
       const wrap = el("div", "nav-edit-group");
-      if (group.label) wrap.append(el("h3", null, group.label.textContent.trim()));
+      if (group.label) wrap.append(el("h3", null, navGroupKey(group.label)));
       const ids = group.buttons.map((b) => b.id).sort((a, b) => {
         const ia = order.indexOf(a), ib = order.indexOf(b);
         return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
@@ -1300,6 +1322,75 @@ const VALVET_EXTRA = (() => {
       timer = setTimeout(() => bar.classList.remove("on"), 380);
     });
     window.addEventListener("resize", () => { if (last && bar.classList.contains("on")) paint(last); });
+  })();
+
+  // ---------- 14. App-styled tooltips for every title ----------
+  // Elements that carry a title get the app's own tooltip instead of the
+  // browser's grey box. The title text is moved aside while hovered so the
+  // browser never draws its own, then put back when the pointer leaves.
+  (() => {
+    let tip = null;
+    let current = null;
+    const tipEl = () => {
+      if (tip && tip.isConnected) return tip;
+      tip = document.createElement("div");
+      tip.className = "app-tip";
+      tip.id = "app-tip";
+      tip.setAttribute("role", "tooltip");
+      tip.hidden = true;
+      document.body.append(tip);
+      return tip;
+    };
+    const restore = () => {
+      if (current && current.dataset && current.dataset.tipTitle !== undefined) {
+        if (!current.getAttribute("title")) current.setAttribute("title", current.dataset.tipTitle);
+        delete current.dataset.tipTitle;
+      }
+      current = null;
+    };
+    const hide = () => {
+      restore();
+      if (tip) tip.hidden = true;
+    };
+    const show = (node) => {
+      if (!node || node.nodeType !== 1) return;
+      if (node.dataset && node.dataset.tip === "1") return;
+      const raw = node.getAttribute("title");
+      if (!raw || !raw.trim()) return;
+      node.dataset.tipTitle = raw;
+      node.removeAttribute("title");
+      current = node;
+      const box = tipEl();
+      box.textContent = raw.trim();
+      box.hidden = false;
+      const r = node.getBoundingClientRect();
+      const b = box.getBoundingClientRect();
+      let left = r.left + (r.width - b.width) / 2;
+      let top = r.bottom + 8;
+      if (top + b.height > window.innerHeight - 6) top = r.top - b.height - 8;
+      left = Math.max(6, Math.min(left, window.innerWidth - b.width - 6));
+      if (top < 6) top = Math.min(r.bottom + 8, Math.max(6, window.innerHeight - b.height - 6));
+      box.style.left = Math.round(left) + "px";
+      box.style.top = Math.round(top) + "px";
+    };
+    document.addEventListener("mouseover", (event) => {
+      const from = event.target;
+      if (!from || !from.closest) return;
+      if (current && (from === current || (current.contains && current.contains(from)))) return;
+      const node = from.closest("[title]");
+      if (node) show(node);
+    });
+    document.addEventListener("mouseout", (event) => {
+      if (!current) return;
+      const to = event.relatedTarget;
+      if (to && ((current.contains && current.contains(to)) || (to.closest && to.closest("[title]") === current))) return;
+      hide();
+    });
+    document.addEventListener("click", hide, true);
+    document.addEventListener("scroll", hide, true);
+    document.addEventListener("wheel", hide, { capture: true, passive: true });
+    window.addEventListener("blur", hide);
+    window.addEventListener("resize", hide);
   })();
 
   return {

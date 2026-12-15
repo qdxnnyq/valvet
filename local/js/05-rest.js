@@ -1225,10 +1225,13 @@
         const kids = [...nav.children];
         for (let i = 0; i < kids.length; i++) {
           if (!kids[i].classList || !kids[i].classList.contains("nav-label")) continue;
+          // A folded group header always stays in place so it can be clicked to open again.
+          const folded = kids[i].classList.contains("folded");
           let any = false;
           for (let j = i + 1; j < kids.length; j++) {
             if (kids[j].classList && kids[j].classList.contains("nav-label")) break;
-            if (kids[j].tagName === "BUTTON" && !kids[j].hidden) any = true;
+            if (kids[j].tagName !== "BUTTON") continue;
+            if (folded ? !tabHidden(kids[j].id.replace(/^tab-/, "")) : !kids[j].hidden) any = true;
           }
           kids[i].hidden = !any;
         }

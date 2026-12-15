@@ -521,11 +521,11 @@
         if (!doPrivate) return;
         if (posted || sharing) {
           if (!localStorage.getItem("valvet-room-consent")) {
-            const ok = window.confirm(
-              "Valvet shares your room card through ntfy.sh, a public message relay.\n\n" +
-              "The channel name is derived from your room code, so anyone who knows or guesses that code could read what is posted: Riot ID, Discord name, rank range, party size and notes.\n\n" +
-              "Do not share your room code publicly. Continue and post your card?"
-            );
+            const ok = await appAsk("Post your room card?", [
+              "Valvet shares your room card through ntfy.sh, a public message relay.",
+              "The channel name comes from your room code, so anyone who knows or guesses that code could read what is posted: Riot ID, Discord name, rank range, party size and notes.",
+              "Do not share your room code publicly.",
+            ], "Post my card", "Cancel");
             if (!ok) return;
             localStorage.setItem("valvet-room-consent", "on");
           }
