@@ -325,6 +325,51 @@
           if (pane) pane.scrollTop = scroll;
           return;
         }
+        const pinned = pinnedDuo();
+        if (pinned) {
+          const banner = el("section", "pinned-duo-card");
+          const line = duoLineFor({ name: pinned.name, tag: pinned.tag, puuid: pinned.puuid }, history || []);
+          const copy = el("div");
+          copy.append(el("div", "eyebrow", "Pinned duo"));
+          copy.append(el("h2", null, (line.name || "Player") + (line.tag ? "#" + line.tag : "")));
+          copy.append(el("p", "sub", line.games ? line.games + " games together · " + line.text : "No saved games together yet."));
+          const actions = el("div", "set-actions");
+          const pinnedID = String(pinned.puuid || "").toLowerCase();
+          const filtering = !!(pinnedID && histWith === pinnedID);
+          if (pinnedID) {
+            const filterBtn = el("button", "tiny" + (filtering ? " solid" : ""), filtering ? "Show all" : "Only their games");
+            filterBtn.type = "button";
+            filterBtn.onclick = () => {
+              if (filtering) {
+                histWith = "";
+              } else {
+                histWith = pinnedID;
+                histMap = "";
+                histAgent = "";
+                histParty = "";
+              }
+              recentKey = "";
+              drawRecent(modeQueue ? modeMatches || [] : history);
+            };
+            actions.append(filterBtn);
+          }
+          const unpin = el("button", "tiny", "Unpin");
+          unpin.type = "button";
+          unpin.onclick = () => {
+            localStorage.removeItem("valvet-pinned-duo");
+            partyKey = "";
+            if (lastPeople) drawPeople(lastPeople);
+            if (typeof paintDuos === "function" && typeof lastPeople !== "undefined") {
+              const party = ((lastPeople && lastPeople.party) || []).filter((row) => row && !isLeague(row));
+              paintDuos("duos", party, history);
+            }
+            recentKey = "";
+            drawRecent(modeQueue ? modeMatches || [] : history);
+          };
+          actions.append(unpin);
+          banner.append(copy, actions);
+          recent.append(banner);
+        }
         const perf = hideHistStats ? null : performanceCard(showing);
         if (perf) recent.append(perf);
         const form = hideHistStats ? null : formStrip(showing);

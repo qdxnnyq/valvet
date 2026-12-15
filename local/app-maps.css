@@ -308,6 +308,7 @@
       .note-pin { position: absolute; top: auto; bottom: 6px; right: 6px; z-index: 2; height: 20px; padding: 0 7px; border-radius: 999px; border: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 90%, #000); color: var(--muted); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; opacity: 0; }
       .pcard-wrap:hover .note-pin, .pcard-wrap:focus-within .note-pin, .note-pin.on { opacity: 1; }
       .note-pin.on { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+      .pcard-wrap .note-pin.duo-pin { right: 62px; }
       .note-pop { position: fixed; inset: 0; z-index: 140; display: grid; place-items: center; padding: 24px; background: rgba(8, 2, 6, .62); }
       .note-pop[hidden] { display: none !important; }
       .note-sheet { width: min(420px, 100%); background: var(--panel); color: var(--ink); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 18px; padding: 16px 16px 12px; box-shadow: 0 24px 60px rgba(0,0,0,.45); }

@@ -971,33 +971,87 @@
           if (result && result.message) localStorage.setItem("valvet-discord-msg", result.message);
         } catch {}
       }
+      function pinnedDuo() {
+        const row = readJSON("valvet-pinned-duo");
+        return row && (row.puuid || row.name) ? row : null;
+      }
+      function samePinnedDuo(a, b) {
+        if (!a || !b) return false;
+        const ap = String(a.puuid || "").toLowerCase();
+        const bp = String(b.puuid || "").toLowerCase();
+        if (ap && bp && ap === bp) return true;
+        const an = String(a.name || "").toLowerCase();
+        const bn = String(b.name || "").toLowerCase();
+        if (!an || an !== bn) return false;
+        const at = String(a.tag || "").toLowerCase();
+        const bt = String(b.tag || "").toLowerCase();
+        return !at || !bt || at === bt;
+      }
+      function isPinnedDuo(person) {
+        const pin = pinnedDuo();
+        return !!(pin && person && !person.you && samePinnedDuo(pin, person));
+      }
+      function pinnedFirst(rows) {
+        return [...(rows || [])].sort((a, b) => (isPinnedDuo(b) ? 1 : 0) - (isPinnedDuo(a) ? 1 : 0));
+      }
+      function pinDuo(person) {
+        if (!person || person.you) return;
+        if (isPinnedDuo(person)) {
+          localStorage.removeItem("valvet-pinned-duo");
+        } else {
+          writeJSON("valvet-pinned-duo", { puuid: person.puuid || "", name: person.name || "", tag: person.tag || "" });
+        }
+        partyKey = "";
+        if (lastPeople) drawPeople(lastPeople);
+        const party = ((lastPeople && lastPeople.party) || []).filter((row) => row && !isLeague(row));
+        if (typeof paintDuos === "function") paintDuos("duos", party, history);
+        if (tab === "history") {
+          recentKey = "";
+          drawRecent(modeQueue ? modeMatches || [] : history);
+        }
+      }
+      function duoLineFor(mate, matches) {
+        const id = String(mate.puuid || "").toLowerCase();
+        const name = String(mate.name || "").toLowerCase();
+        const tag = String(mate.tag || "").toLowerCase();
+        let games = 0;
+        let wins = 0;
+        let rounds = 0;
+        for (const match of matches || []) {
+          const players = match.players || [];
+          const them = players.find((player) => {
+            const pid = String(player.puuid || "").toLowerCase();
+            if (id && pid && pid === id) return true;
+            if (!name) return false;
+            return String(player.name || "").toLowerCase() === name && (!tag || String(player.tag || "").toLowerCase() === tag);
+          });
+          const me = players.find((player) => player.you);
+          if (!them || !me) continue;
+          if (them.enemy || (me.team && them.team && me.team !== them.team)) continue;
+          const won = resultOf(match);
+          if (won !== true && won !== false) continue;
+          games++;
+          const s1 = Number(match.score1);
+          const s2 = Number(match.score2);
+          if (Number.isFinite(s1) && Number.isFinite(s2)) rounds += s1 + s2;
+          if (won) wins++;
+        }
+        return {
+          name: mate.name || "Player",
+          tag: mate.tag || "",
+          games,
+          text: games ? wins + "–" + (games - wins) + " · " + Math.round((wins / games) * 100) + "% · " + (rounds / games).toFixed(1) + " rounds" : "No games together in recent history",
+        };
+      }
       function duoLines(party, matches) {
-        return (party || []).filter((person) => person && !person.you && person.puuid).map((mate) => {
-          const id = String(mate.puuid).toLowerCase();
-          let games = 0;
-          let wins = 0;
-          let rounds = 0;
-          for (const match of matches || []) {
-            const players = match.players || [];
-            const them = players.find((player) => String(player.puuid || "").toLowerCase() === id);
-            const me = players.find((player) => player.you);
-            if (!them || !me) continue;
-            if (them.enemy || (me.team && them.team && me.team !== them.team)) continue;
-            const won = resultOf(match);
-            if (won !== true && won !== false) continue;
-            games++;
-            const s1 = Number(match.score1);
-            const s2 = Number(match.score2);
-            if (Number.isFinite(s1) && Number.isFinite(s2)) rounds += s1 + s2;
-            if (won) wins++;
-          }
-          return {
-            name: mate.name || "Player",
-            tag: mate.tag || "",
-            games,
-            text: games ? wins + "–" + (games - wins) + " · " + Math.round((wins / games) * 100) + "% · " + (rounds / games).toFixed(1) + " rounds" : "No games together in recent history",
-          };
-        });
+        const rows = [];
+        const pin = pinnedDuo();
+        if (pin) rows.push({ ...duoLineFor({ name: pin.name, tag: pin.tag, puuid: pin.puuid }, matches), pinned: true });
+        for (const mate of (party || []).filter((person) => person && !person.you && person.puuid)) {
+          if (pin && samePinnedDuo(pin, mate)) continue;
+          rows.push(duoLineFor(mate, matches));
+        }
+        return rows;
       }
       function paintDuos(id, party, matches) {
         const root = document.getElementById(id);
@@ -1008,8 +1062,8 @@
         root.dataset.key = key;
         root.replaceChildren();
         for (const line of lines) {
-          const row = el("div", "duo");
-          row.append(el("b", null, line.name + (line.tag ? "#" + line.tag : "")));
+          const row = el("div", "duo" + (line.pinned ? " pinned" : ""));
+          row.append(el("b", null, (line.pinned ? "Pinned duo · " : "") + line.name + (line.tag ? "#" + line.tag : "")));
           row.append(el("span", null, line.text));
           root.append(row);
         }

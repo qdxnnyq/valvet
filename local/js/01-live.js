@@ -401,6 +401,16 @@
             openFriendNote(person);
           };
           wrap.append(pin);
+          const pinned = isPinnedDuo(person);
+          const duoPin = el("button", "note-pin duo-pin" + (pinned ? " on" : ""), pinned ? "Pinned" : "Pin duo");
+          duoPin.type = "button";
+          duoPin.setAttribute("aria-label", pinned ? "Unpin duo " + (person.name || "") : "Pin duo " + (person.name || ""));
+          duoPin.onclick = (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            pinDuo(person);
+          };
+          wrap.append(duoPin);
         }
         return wrap;
       }
@@ -450,7 +460,7 @@
         const title = document.getElementById(partyTitle);
         if (title) title.textContent = listParty.length ? "Your lobby" : "Lobby";
         if (!listParty.length) party.append(el("div", "empty", "Open the Riot Client. Your lobby shows up here even if Valorant is closed."));
-        for (const person of listParty) party.append(personCard(person));
+        for (const person of pinnedFirst(listParty)) party.append(personCard(person));
         const friendsHead = document.getElementById(friendsTitle);
         const band = friends.closest(".friend-band");
         if (!listFriends.length) {
@@ -460,7 +470,7 @@
         if (band) band.hidden = false;
         if (friendsHead) friendsHead.textContent = "Valorant · " + listFriends.length;
         const grid = el("div", "friends");
-        for (const person of listFriends) grid.append(personCard(person));
+        for (const person of pinnedFirst(listFriends)) grid.append(personCard(person));
         friends.append(grid);
       }
       function isLeague(person) {
@@ -558,7 +568,7 @@
           if (valorantHead) valorantHead.textContent = valorantShown.length ? "Valorant · " + valorantShown.length : "Valorant";
           if (valorantShown.length) {
             const grid = el("div", "friends");
-            for (const person of valorantShown) grid.append(personCard(person));
+            for (const person of pinnedFirst(valorantShown)) grid.append(personCard(person));
             friends2.append(grid);
           } else if (q) friends2.append(el("div", "empty", "No friends match that."));
         }
@@ -584,7 +594,7 @@
                 offlineCard.hidden = true;
               } else {
                 const grid = el("div", "friends");
-                for (const person of offlineShown) grid.append(personCard(person));
+                for (const person of pinnedFirst(offlineShown)) grid.append(personCard(person));
                 root.append(grid);
               }
             }

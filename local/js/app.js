@@ -1122,33 +1122,87 @@ function announce(text) {
           if (result && result.message) localStorage.setItem("valvet-discord-msg", result.message);
         } catch {}
       }
+      function pinnedDuo() {
+        const row = readJSON("valvet-pinned-duo");
+        return row && (row.puuid || row.name) ? row : null;
+      }
+      function samePinnedDuo(a, b) {
+        if (!a || !b) return false;
+        const ap = String(a.puuid || "").toLowerCase();
+        const bp = String(b.puuid || "").toLowerCase();
+        if (ap && bp && ap === bp) return true;
+        const an = String(a.name || "").toLowerCase();
+        const bn = String(b.name || "").toLowerCase();
+        if (!an || an !== bn) return false;
+        const at = String(a.tag || "").toLowerCase();
+        const bt = String(b.tag || "").toLowerCase();
+        return !at || !bt || at === bt;
+      }
+      function isPinnedDuo(person) {
+        const pin = pinnedDuo();
+        return !!(pin && person && !person.you && samePinnedDuo(pin, person));
+      }
+      function pinnedFirst(rows) {
+        return [...(rows || [])].sort((a, b) => (isPinnedDuo(b) ? 1 : 0) - (isPinnedDuo(a) ? 1 : 0));
+      }
+      function pinDuo(person) {
+        if (!person || person.you) return;
+        if (isPinnedDuo(person)) {
+          localStorage.removeItem("valvet-pinned-duo");
+        } else {
+          writeJSON("valvet-pinned-duo", { puuid: person.puuid || "", name: person.name || "", tag: person.tag || "" });
+        }
+        partyKey = "";
+        if (lastPeople) drawPeople(lastPeople);
+        const party = ((lastPeople && lastPeople.party) || []).filter((row) => row && !isLeague(row));
+        if (typeof paintDuos === "function") paintDuos("duos", party, history);
+        if (tab === "history") {
+          recentKey = "";
+          drawRecent(modeQueue ? modeMatches || [] : history);
+        }
+      }
+      function duoLineFor(mate, matches) {
+        const id = String(mate.puuid || "").toLowerCase();
+        const name = String(mate.name || "").toLowerCase();
+        const tag = String(mate.tag || "").toLowerCase();
+        let games = 0;
+        let wins = 0;
+        let rounds = 0;
+        for (const match of matches || []) {
+          const players = match.players || [];
+          const them = players.find((player) => {
+            const pid = String(player.puuid || "").toLowerCase();
+            if (id && pid && pid === id) return true;
+            if (!name) return false;
+            return String(player.name || "").toLowerCase() === name && (!tag || String(player.tag || "").toLowerCase() === tag);
+          });
+          const me = players.find((player) => player.you);
+          if (!them || !me) continue;
+          if (them.enemy || (me.team && them.team && me.team !== them.team)) continue;
+          const won = resultOf(match);
+          if (won !== true && won !== false) continue;
+          games++;
+          const s1 = Number(match.score1);
+          const s2 = Number(match.score2);
+          if (Number.isFinite(s1) && Number.isFinite(s2)) rounds += s1 + s2;
+          if (won) wins++;
+        }
+        return {
+          name: mate.name || "Player",
+          tag: mate.tag || "",
+          games,
+          text: games ? wins + "–" + (games - wins) + " · " + Math.round((wins / games) * 100) + "% · " + (rounds / games).toFixed(1) + " rounds" : "No games together in recent history",
+        };
+      }
       function duoLines(party, matches) {
-        return (party || []).filter((person) => person && !person.you && person.puuid).map((mate) => {
-          const id = String(mate.puuid).toLowerCase();
-          let games = 0;
-          let wins = 0;
-          let rounds = 0;
-          for (const match of matches || []) {
-            const players = match.players || [];
-            const them = players.find((player) => String(player.puuid || "").toLowerCase() === id);
-            const me = players.find((player) => player.you);
-            if (!them || !me) continue;
-            if (them.enemy || (me.team && them.team && me.team !== them.team)) continue;
-            const won = resultOf(match);
-            if (won !== true && won !== false) continue;
-            games++;
-            const s1 = Number(match.score1);
-            const s2 = Number(match.score2);
-            if (Number.isFinite(s1) && Number.isFinite(s2)) rounds += s1 + s2;
-            if (won) wins++;
-          }
-          return {
-            name: mate.name || "Player",
-            tag: mate.tag || "",
-            games,
-            text: games ? wins + "–" + (games - wins) + " · " + Math.round((wins / games) * 100) + "% · " + (rounds / games).toFixed(1) + " rounds" : "No games together in recent history",
-          };
-        });
+        const rows = [];
+        const pin = pinnedDuo();
+        if (pin) rows.push({ ...duoLineFor({ name: pin.name, tag: pin.tag, puuid: pin.puuid }, matches), pinned: true });
+        for (const mate of (party || []).filter((person) => person && !person.you && person.puuid)) {
+          if (pin && samePinnedDuo(pin, mate)) continue;
+          rows.push(duoLineFor(mate, matches));
+        }
+        return rows;
       }
       function paintDuos(id, party, matches) {
         const root = document.getElementById(id);
@@ -1159,8 +1213,8 @@ function announce(text) {
         root.dataset.key = key;
         root.replaceChildren();
         for (const line of lines) {
-          const row = el("div", "duo");
-          row.append(el("b", null, line.name + (line.tag ? "#" + line.tag : "")));
+          const row = el("div", "duo" + (line.pinned ? " pinned" : ""));
+          row.append(el("b", null, (line.pinned ? "Pinned duo · " : "") + line.name + (line.tag ? "#" + line.tag : "")));
           row.append(el("span", null, line.text));
           root.append(row);
         }
@@ -1975,6 +2029,16 @@ function announce(text) {
             openFriendNote(person);
           };
           wrap.append(pin);
+          const pinned = isPinnedDuo(person);
+          const duoPin = el("button", "note-pin duo-pin" + (pinned ? " on" : ""), pinned ? "Pinned" : "Pin duo");
+          duoPin.type = "button";
+          duoPin.setAttribute("aria-label", pinned ? "Unpin duo " + (person.name || "") : "Pin duo " + (person.name || ""));
+          duoPin.onclick = (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            pinDuo(person);
+          };
+          wrap.append(duoPin);
         }
         return wrap;
       }
@@ -2024,7 +2088,7 @@ function announce(text) {
         const title = document.getElementById(partyTitle);
         if (title) title.textContent = listParty.length ? "Your lobby" : "Lobby";
         if (!listParty.length) party.append(el("div", "empty", "Open the Riot Client. Your lobby shows up here even if Valorant is closed."));
-        for (const person of listParty) party.append(personCard(person));
+        for (const person of pinnedFirst(listParty)) party.append(personCard(person));
         const friendsHead = document.getElementById(friendsTitle);
         const band = friends.closest(".friend-band");
         if (!listFriends.length) {
@@ -2034,7 +2098,7 @@ function announce(text) {
         if (band) band.hidden = false;
         if (friendsHead) friendsHead.textContent = "Valorant · " + listFriends.length;
         const grid = el("div", "friends");
-        for (const person of listFriends) grid.append(personCard(person));
+        for (const person of pinnedFirst(listFriends)) grid.append(personCard(person));
         friends.append(grid);
       }
       function isLeague(person) {
@@ -2132,7 +2196,7 @@ function announce(text) {
           if (valorantHead) valorantHead.textContent = valorantShown.length ? "Valorant · " + valorantShown.length : "Valorant";
           if (valorantShown.length) {
             const grid = el("div", "friends");
-            for (const person of valorantShown) grid.append(personCard(person));
+            for (const person of pinnedFirst(valorantShown)) grid.append(personCard(person));
             friends2.append(grid);
           } else if (q) friends2.append(el("div", "empty", "No friends match that."));
         }
@@ -2158,7 +2222,7 @@ function announce(text) {
                 offlineCard.hidden = true;
               } else {
                 const grid = el("div", "friends");
-                for (const person of offlineShown) grid.append(personCard(person));
+                for (const person of pinnedFirst(offlineShown)) grid.append(personCard(person));
                 root.append(grid);
               }
             }
@@ -2862,6 +2926,51 @@ function announce(text) {
           recent.append(el("div", "empty", showAct && !(actArchive || []).length ? "Last act is not saved on this PC yet. It is kept the next time an act ends." : typed || histMap || histAgent || histParty || histWith ? "Nothing matches that filter." : mode === "All" ? "No games loaded yet." : "No " + mode + " games in the recent list."));
           if (pane) pane.scrollTop = scroll;
           return;
+        }
+        const pinned = pinnedDuo();
+        if (pinned) {
+          const banner = el("section", "pinned-duo-card");
+          const line = duoLineFor({ name: pinned.name, tag: pinned.tag, puuid: pinned.puuid }, history || []);
+          const copy = el("div");
+          copy.append(el("div", "eyebrow", "Pinned duo"));
+          copy.append(el("h2", null, (line.name || "Player") + (line.tag ? "#" + line.tag : "")));
+          copy.append(el("p", "sub", line.games ? line.games + " games together · " + line.text : "No saved games together yet."));
+          const actions = el("div", "set-actions");
+          const pinnedID = String(pinned.puuid || "").toLowerCase();
+          const filtering = !!(pinnedID && histWith === pinnedID);
+          if (pinnedID) {
+            const filterBtn = el("button", "tiny" + (filtering ? " solid" : ""), filtering ? "Show all" : "Only their games");
+            filterBtn.type = "button";
+            filterBtn.onclick = () => {
+              if (filtering) {
+                histWith = "";
+              } else {
+                histWith = pinnedID;
+                histMap = "";
+                histAgent = "";
+                histParty = "";
+              }
+              recentKey = "";
+              drawRecent(modeQueue ? modeMatches || [] : history);
+            };
+            actions.append(filterBtn);
+          }
+          const unpin = el("button", "tiny", "Unpin");
+          unpin.type = "button";
+          unpin.onclick = () => {
+            localStorage.removeItem("valvet-pinned-duo");
+            partyKey = "";
+            if (lastPeople) drawPeople(lastPeople);
+            if (typeof paintDuos === "function" && typeof lastPeople !== "undefined") {
+              const party = ((lastPeople && lastPeople.party) || []).filter((row) => row && !isLeague(row));
+              paintDuos("duos", party, history);
+            }
+            recentKey = "";
+            drawRecent(modeQueue ? modeMatches || [] : history);
+          };
+          actions.append(unpin);
+          banner.append(copy, actions);
+          recent.append(banner);
         }
         const perf = hideHistStats ? null : performanceCard(showing);
         if (perf) recent.append(perf);
@@ -7649,6 +7758,187 @@ function announce(text) {
         card.append(stats, el("p", "sub", "Based only on saved match results and player stats. Recent five compared with the five before them."));
         return card;
       }
+      function weekStartMs(now) {
+        const date = new Date(Number(now));
+        date.setHours(0, 0, 0, 0);
+        const offset = (date.getDay() + 6) % 7;
+        date.setDate(date.getDate() - offset);
+        return date.getTime();
+      }
+      function weekBucket(matches) {
+        let wins = 0;
+        let losses = 0;
+        let kills = 0;
+        let deaths = 0;
+        const agents = new Map();
+        const maps = new Map();
+        for (const match of matches || []) {
+          const won = resultOf(match);
+          if (won === true) wins++;
+          else if (won === false) losses++;
+          const you = (match.players || []).find((player) => player.you) || {};
+          kills += Number((you.kills != null ? you.kills : match.kills) || 0);
+          deaths += Number((you.deaths != null ? you.deaths : match.deaths) || 0);
+          const agent = you.agent && you.agent !== "Picking" ? String(you.agent) : "";
+          if (agent) agents.set(agent, (agents.get(agent) || 0) + 1);
+          const map = String(match.map || "");
+          if (map) maps.set(map, (maps.get(map) || 0) + 1);
+        }
+        const top = (table) => [...table.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0] || null;
+        const decided = wins + losses;
+        return {
+          games: (matches || []).length,
+          wins,
+          losses,
+          winRate: decided ? wins / decided : null,
+          kd: deaths ? kills / deaths : null,
+          topAgent: top(agents),
+          topMap: top(maps),
+        };
+      }
+      function paintWeeklyDigest() {
+        const now = Date.now();
+        const thisStart = weekStartMs(now);
+        const nextDate = new Date(thisStart);
+        nextDate.setDate(nextDate.getDate() + 7);
+        const thisEnd = nextDate.getTime();
+        const prevDate = new Date(thisStart);
+        prevDate.setDate(prevDate.getDate() - 7);
+        const prevStart = prevDate.getTime();
+        const rows = (history || []).filter((match) => {
+          const start = matchStart(match);
+          return start && start >= prevStart && start < thisEnd;
+        });
+        const cur = weekBucket(rows.filter((match) => matchStart(match) >= thisStart));
+        const prev = weekBucket(rows.filter((match) => matchStart(match) < thisStart));
+        const card = el("section", "session-insights weekly-digest");
+        card.append(el("div", "eyebrow", "Weekly digest"));
+        card.append(el("h2", null, "This week vs last week"));
+        if (!cur.games && !prev.games) {
+          card.append(el("p", "sub", "No saved matches this week or last week yet."));
+          return card;
+        }
+        const grid = el("div", "session-insight-grid");
+        const cell = (label, value, note) => {
+          const node = el("div", "session-insight");
+          node.append(el("span", null, label), el("b", null, value), el("small", null, note));
+          grid.append(node);
+        };
+        const pct = (value) => (value == null ? "—" : Math.round(value * 100) + "%");
+        const num = (value) => (value == null ? "—" : value.toFixed(2));
+        cell("Games", String(cur.games), "Last week " + prev.games);
+        cell("Win rate", pct(cur.winRate), "Last week " + pct(prev.winRate));
+        cell("K/D", num(cur.kd), "Last week " + num(prev.kd));
+        cell("Top agent", cur.topAgent ? cur.topAgent[0] : "—",
+          cur.topAgent ? cur.topAgent[1] + (cur.topAgent[1] === 1 ? " game" : " games") + (prev.topAgent ? " · last week " + prev.topAgent[0] : "") : "No agent data");
+        cell("Most-played map", cur.topMap ? cur.topMap[0] : "—",
+          cur.topMap ? cur.topMap[1] + (cur.topMap[1] === 1 ? " game" : " games") + (prev.topMap ? " · last week " + prev.topMap[0] : "") : "No map data");
+        card.append(grid, el("p", "sub", "Uses saved match history on this PC. Weeks start on Monday."));
+        return card;
+      }
+      function csvCell(value) {
+        const text = value == null ? "" : String(value);
+        return /[",\n\r]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+      }
+      function sessionRecap(key, now, view) {
+        const matches = (view.items || []).filter((item) => item.match).map((item) => item.match)
+          .sort((a, b) => matchStart(a) - matchStart(b));
+        const rows = matches.map((match) => {
+          const you = (match.players || []).find((player) => player.you) || {};
+          const won = resultOf(match);
+          const start = matchStart(match);
+          return {
+            id: match.id || "",
+            started_at: start ? new Date(start).toISOString() : "",
+            map: match.map || "",
+            mode: match.mode || "",
+            result: won === true ? "Win" : won === false ? "Loss" : "",
+            score: match.score1 != null && match.score2 != null ? match.score1 + "-" + match.score2 : "",
+            agent: you.agent && you.agent !== "Picking" ? you.agent : "",
+            kills: Number((you.kills != null ? you.kills : match.kills) || 0),
+            deaths: Number((you.deaths != null ? you.deaths : match.deaths) || 0),
+            assists: Number((you.assists != null ? you.assists : match.assists) || 0),
+            acs: Number((you.acs != null ? you.acs : match.acs) || 0),
+          };
+        });
+        const totals = rows.reduce((acc, row) => {
+          acc.kills += row.kills;
+          acc.deaths += row.deaths;
+          acc.assists += row.assists;
+          if (row.result === "Win") acc.wins += 1;
+          if (row.result === "Loss") acc.losses += 1;
+          return acc;
+        }, { kills: 0, deaths: 0, assists: 0, wins: 0, losses: 0 });
+        return {
+          day: new Date(key).toISOString(),
+          generated_at: new Date(now).toISOString(),
+          playtime_minutes: Math.round((view.total || 0) / 60000),
+          matches_played: rows.length,
+          wins: totals.wins,
+          losses: totals.losses,
+          kills: totals.kills,
+          deaths: totals.deaths,
+          assists: totals.assists,
+          matches: rows,
+        };
+      }
+      function recapCsv(data) {
+        const head = ["started_at", "map", "mode", "result", "score", "agent", "kills", "deaths", "assists", "acs"];
+        const lines = [head.join(",")];
+        for (const row of data.matches || []) {
+          lines.push([row.started_at, row.map, row.mode, row.result, row.score, row.agent, row.kills, row.deaths, row.assists, row.acs].map(csvCell).join(","));
+        }
+        return lines.join("\r\n");
+      }
+      async function copyRecap(text) {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            return true;
+          }
+        } catch {}
+        try {
+          const area = document.createElement("textarea");
+          area.value = text;
+          area.style.position = "fixed";
+          area.style.opacity = "0";
+          document.body.append(area);
+          area.select();
+          const ok = document.execCommand("copy");
+          area.remove();
+          return ok;
+        } catch {
+          return false;
+        }
+      }
+      function paintSessionRecap(key, now, view) {
+        const data = sessionRecap(key, now, view);
+        const card = el("section", "session-insights session-recap");
+        card.append(el("div", "eyebrow", "Recap"));
+        const head = el("div", "recap-head");
+        head.append(el("h2", null, "Copy this session"));
+        const actions = el("div", "set-actions");
+        const jsonBtn = el("button", "tiny", "Copy JSON");
+        const csvBtn = el("button", "tiny", "Copy CSV");
+        jsonBtn.type = "button";
+        csvBtn.type = "button";
+        const status = el("p", "sub",
+          "Matches: " + data.matches_played + " · Playtime: " + clockSpan(view.total || 0) +
+          (data.wins + data.losses ? " · " + data.wins + "–" + data.losses : ""));
+        status.setAttribute("role", "status");
+        jsonBtn.onclick = async () => {
+          const ok = await copyRecap(JSON.stringify(data, null, 2));
+          status.textContent = ok ? "Copied JSON recap." : "Couldn't copy JSON.";
+        };
+        csvBtn.onclick = async () => {
+          const ok = await copyRecap(recapCsv(data));
+          status.textContent = ok ? "Copied CSV recap." : "Couldn't copy CSV.";
+        };
+        actions.append(jsonBtn, csvBtn);
+        head.append(actions);
+        card.append(head, status);
+        return card;
+      }
       function paintSession() {
         const root = document.getElementById("session");
         if (!root) return;
@@ -7666,7 +7956,11 @@ function announce(text) {
           const you = (match.players || []).find((player) => player.you) || {};
           return [match.id, match.won, match.kills, match.deaths, match.acs, you.kills, you.deaths, you.acs].join(":");
         }).join("|");
-        const sessionSig = [key, Math.floor(view.total / 60000), detailSig, trendSig].join("~");
+        const weekSig = (history || []).slice(0, 60).map((match) => {
+          const you = (match.players || []).find((player) => player.you) || {};
+          return [match.id, match.map, match.won, you.agent, you.kills, you.deaths].join(":");
+        }).join("|");
+        const sessionSig = [key, Math.floor(view.total / 60000), detailSig, trendSig, weekSig].join("~");
         if (root.dataset.sig === sessionSig && root.querySelector(".session-hero, .empty")) return;
         root.dataset.sig = sessionSig;
         root.className = "";
@@ -7675,6 +7969,8 @@ function announce(text) {
         const ladder = sessionLadder();
         if (ladder) root.append(ladder);
         root.append(deskClock(view.total, sessionDay ? "Selected day" : "Today"));
+        root.append(paintSessionRecap(key, now, view));
+        root.append(paintWeeklyDigest());
         const insights = paintSessionInsights();
         if (insights) root.append(insights);
         root.append(paintDayMatches(key, now, view));
@@ -8414,6 +8710,68 @@ function announce(text) {
           else if (event.key === "ArrowUp" || event.key === "ArrowLeft") { event.preventDefault(); moveTab(btn, -1); }
           else if (event.key === "Home") { event.preventDefault(); moveTab(btn, -TABS.length); }
           else if (event.key === "End") { event.preventDefault(); moveTab(btn, TABS.length); }
+        });
+      }
+      const shortcutsPop = document.getElementById("shortcuts");
+      const shortcutsClose = document.getElementById("shortcuts-close");
+      let shortcutsReturn = null;
+      function shortcutsShut() {
+        if (!shortcutsPop || shortcutsPop.hidden) return;
+        shortcutsPop.hidden = true;
+        if (shortcutsReturn && typeof shortcutsReturn.focus === "function") shortcutsReturn.focus();
+        shortcutsReturn = null;
+      }
+      function shortcutsOpen() {
+        if (!shortcutsPop || !shortcutsPop.hidden) return;
+        const tour = document.getElementById("tour");
+        if (tour && !tour.hidden) return;
+        shortcutsReturn = document.activeElement;
+        shortcutsPop.hidden = false;
+        if (shortcutsClose) shortcutsClose.focus();
+      }
+      if (shortcutsPop) {
+        shortcutsPop.addEventListener("click", (event) => { if (event.target === shortcutsPop) shortcutsShut(); });
+        shortcutsPop.addEventListener("keydown", (event) => {
+          if (event.key !== "Tab") return;
+          const focusable = [...shortcutsPop.querySelectorAll('button, [href], [tabindex]:not([tabindex="-1"])')].filter((node) => !node.disabled && node.offsetParent !== null);
+          if (!focusable.length) return;
+          const first = focusable[0];
+          const last = focusable[focusable.length - 1];
+          if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+          else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+        });
+        if (shortcutsClose) shortcutsClose.onclick = shortcutsShut;
+        document.addEventListener("keydown", (event) => {
+          const node = event.target;
+          const tag = String((node && node.tagName) || "").toLowerCase();
+          const typing = tag === "input" || tag === "textarea" || tag === "select" || !!(node && node.isContentEditable);
+          if (event.key === "Escape") {
+            if (!shortcutsPop.hidden) {
+              event.preventDefault();
+              shortcutsShut();
+              return;
+            }
+            if (typing && node && node.matches && node.matches("#find-q, #match-query, #friend-query, input[type='search']")) {
+              event.preventDefault();
+              node.blur();
+            }
+            return;
+          }
+          if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+          if (event.key === "?") {
+            if (typing) return;
+            event.preventDefault();
+            if (shortcutsPop.hidden) shortcutsOpen(); else shortcutsShut();
+            return;
+          }
+          if (event.key === "/" && !typing && shortcutsPop.hidden) {
+            const find = document.getElementById("find-q");
+            if (find && !find.hidden && find.offsetParent !== null) {
+              event.preventDefault();
+              find.focus();
+              if (find.select) find.select();
+            }
+          }
         });
       }
       document.getElementById("zoom-close").onclick = () => { document.getElementById("zoom").hidden = true; };
