@@ -337,8 +337,19 @@ func latestRelease(ctx context.Context, fresh bool) (int, string, string, string
 		releaseMu.Unlock()
 		return ver, url, label, sha, nil
 	}
+	cached := func() (int, string, string, string, bool) {
+		releaseMu.Lock()
+		defer releaseMu.Unlock()
+		if releaseVer > 0 || releaseLabel != "" {
+			return releaseVer, releaseURL, releaseLabel, releaseSHA, true
+		}
+		return 0, "", "", "", false
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, updateReleasesURL+"?per_page=30", nil)
 	if err != nil {
+		if v, u, l, sh, ok := cached(); ok {
+			return v, u, l, sh, nil
+		}
 		return 0, "", "", "", err
 	}
 	req.Header.Set("User-Agent", "Valvet")
@@ -346,14 +357,25 @@ func latestRelease(ctx context.Context, fresh bool) (int, string, string, string
 	req.Header.Set("Cache-Control", "no-cache")
 	res, err := updateClient().Do(req)
 	if err != nil {
+		// A short GitHub outage should not turn into "already up to date":
+		// fall back to the last release this run of Valvet saw.
+		if v, u, l, sh, ok := cached(); ok {
+			return v, u, l, sh, nil
+		}
 		return 0, "", "", "", err
 	}
 	defer res.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(res.Body, 1<<20))
 	if err != nil {
+		if v, u, l, sh, ok := cached(); ok {
+			return v, u, l, sh, nil
+		}
 		return 0, "", "", "", err
 	}
 	if res.StatusCode >= 400 {
+		if v, u, l, sh, ok := cached(); ok {
+			return v, u, l, sh, nil
+		}
 		return 0, "", "", "", fmt.Errorf("status %d", res.StatusCode)
 	}
 	var payload []struct {
@@ -395,6 +417,9 @@ func latestRelease(ctx context.Context, fresh bool) (int, string, string, string
 	releaseSHA = sha
 	releaseMu.Unlock()
 	if ver <= 0 {
+		if v, u, l, sh, ok := cached(); ok {
+			return v, u, l, sh, nil
+		}
 		return 0, "", "", "", errors.New("no release")
 	}
 	return ver, url, label, sha, nil

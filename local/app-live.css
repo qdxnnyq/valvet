@@ -394,3 +394,8 @@
       .app-scroll.on { opacity: 1; }
       .app-scroll i { position: absolute; left: 0; right: 0; top: 0; height: 40px; border-radius: 99px; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 78%, #fff 14%), color-mix(in srgb, var(--accent) 62%, #2a1020)); box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 50%, transparent); will-change: transform; }
       body[data-motion="still"] .app-scroll, body[data-motion="still"] .app-scroll i { transition: none; }
+
+      /* The player's own row on the live board gets a soft accent halo. */
+      #pane-live.match .row.you { background: linear-gradient(90deg, color-mix(in srgb, var(--you) 16%, transparent), color-mix(in srgb, var(--you) 4%, transparent) 60%, transparent); box-shadow: inset 2px 0 0 var(--you), 0 0 18px color-mix(in srgb, var(--you) 22%, transparent); }
+      #pane-live.match .row.you .live-sub b, #pane-live.match .row.you .live-id b { color: var(--you); }
+      body[data-motion="still"] #pane-live.match .row.you { box-shadow: inset 2px 0 0 var(--you); }

@@ -178,11 +178,29 @@ func (c *riotClient) penaltyText(ctx context.Context) string {
 
 type roundPack struct {
 	ID      string      `json:"id"`
+	Rev     int         `json:"rev,omitempty"`
 	Edges   []killEdge  `json:"edges,omitempty"`
 	Rounds  []roundBeat `json:"rounds,omitempty"`
 	Buys    []roundBuy  `json:"buys,omitempty"`
 	Players []player    `json:"players,omitempty"`
 	Full    bool        `json:"full,omitempty"`
+}
+
+// roundPackRev is bumped when the saved round data would be parsed differently
+// today. Packs written by an older build are refreshed from Riot when possible,
+// and their round marks are dropped rather than shown wrong.
+const roundPackRev = 2
+
+func (pack roundPack) stale() bool { return pack.Rev < roundPackRev }
+
+// usableMatch returns the saved pack as a match. A pack from an older parser
+// keeps its kill lines and buys but not its round marks, which may have been
+// computed with the old side-swap logic.
+func (pack roundPack) usableMatch() *recentMatch {
+	if pack.stale() {
+		pack.Rounds = nil
+	}
+	return pack.asMatch()
 }
 
 func roundPackPath(id string) string {
@@ -195,7 +213,7 @@ func saveRoundPack(row recentMatch) {
 	if id == "" || (len(row.Edges) == 0 && len(row.Buys) == 0) {
 		return
 	}
-	pack := roundPack{ID: id, Edges: row.Edges, Rounds: row.Rounds, Buys: row.Buys, Players: row.Players, Full: row.Lines > 0}
+	pack := roundPack{ID: id, Rev: roundPackRev, Edges: row.Edges, Rounds: row.Rounds, Buys: row.Buys, Players: row.Players, Full: row.Lines > 0}
 	raw, err := json.Marshal(pack)
 	if err != nil {
 		return

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+Visuals: round marks on History and match details now use gradient win/loss tiles, show a gold dot for planted or defused rounds and a gold ring for a won clutch, and add a small round legend. History cards get faint map art from the local map images, a staggered entrance, and crisp tabular numbers. Daily charts in Records and Profile have gradient areas under each line. Empty lists show a small cat badge. The live board highlights your own row with a soft accent halo. Glass mode blurs less and keeps text more readable. The timeline post keeps its spacing.
+
+Code: saved round packs now carry a parser revision, so a pack written before the side-swap fix is refetched from Riot or has its old round marks dropped instead of showing wrong wins. The update check falls back to the last release it saw when GitHub briefly fails instead of reporting "already up to date". Added tests for round pack revisions, the update fallback cache, and `/api/update` POST responses. CI and Release now fail on unformatted Go files.
+
 ## 1.10.20
 
 Check for update and Download and install now show the newest release reliably, including from older builds such as 1.10.17. The release workflow records the built checksum in `version.json` on `main` before it publishes the release, so a new version never sits on GitHub without its checksum, and 1.10.19 and newer still fall back to the release's published checksum if the raw version file is briefly stale.

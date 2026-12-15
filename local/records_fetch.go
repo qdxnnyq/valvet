@@ -142,7 +142,7 @@ func (c *riotClient) replayMatch(ctx context.Context, id string) *recentMatch {
 	if !looksUUID(id) {
 		return nil
 	}
-	if pack, ok := loadRoundPack(id); ok && pack.Full && edgesHaveLines(pack.Edges) {
+	if pack, ok := loadRoundPack(id); ok && !pack.stale() && pack.Full && edgesHaveLines(pack.Edges) {
 		return pack.asMatch()
 	}
 	c.mu.Lock()
@@ -154,14 +154,14 @@ func (c *riotClient) replayMatch(ctx context.Context, id string) *recentMatch {
 	c.mu.Unlock()
 	if sess.shard == "" || sess.puuid == "" {
 		if pack, ok := loadRoundPack(id); ok {
-			return pack.asMatch()
+			return pack.usableMatch()
 		}
 		return nil
 	}
 	rows := c.fetchMatches(ctx, sess, agents, []string{id})
 	if len(rows) == 0 {
 		if pack, ok := loadRoundPack(id); ok {
-			return pack.asMatch()
+			return pack.usableMatch()
 		}
 		return nil
 	}

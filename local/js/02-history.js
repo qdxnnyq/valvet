@@ -390,6 +390,9 @@
           const won = resultOf(match);
           const shape = histShape(match);
           const card = el("article", "game shape-" + shape + (won == null ? "" : won ? " win" : " loss"));
+          const mapArt = (typeof MAP_ART !== "undefined" && MAP_ART[match.map]) || "";
+          if (mapArt) card.style.setProperty("--map-art", "url(" + JSON.stringify(mapArt) + ")");
+          card.style.setProperty("--i", String(Math.min(index, 12)));
           const button = el("button", "match");
           button.type = "button";
           const grow = el("div");
@@ -1508,6 +1511,9 @@
           svg.append(node);
           return node;
         };
+        const defs = document.createElementNS(ns, "defs");
+        svg.append(defs);
+        let areaSeq = 0;
         const series = [
           { key: "hs", color: "var(--accent)", cap: 100, label: "HS", suffix: "%" },
           { key: "acs", color: "var(--you)", cap: 0, label: "ACS", suffix: "" },
@@ -1541,6 +1547,22 @@
             const y = top + h - (Math.max(0, Math.min(max, value)) / max) * h;
             return [x, y];
           });
+          const gid = "trendArea" + (++areaSeq) + "-" + band + "-" + Math.round((window.performance && performance.now ? performance.now() : Date.now()) * 1000);
+          const grad = document.createElementNS(ns, "linearGradient");
+          grad.setAttribute("id", gid);
+          grad.setAttribute("x1", "0"); grad.setAttribute("y1", "0");
+          grad.setAttribute("x2", "0"); grad.setAttribute("y2", "1");
+          const stopTop = document.createElementNS(ns, "stop");
+          stopTop.setAttribute("offset", "0%"); stopTop.setAttribute("stop-color", item.color); stopTop.setAttribute("stop-opacity", "0.34");
+          const stopBottom = document.createElementNS(ns, "stop");
+          stopBottom.setAttribute("offset", "100%"); stopBottom.setAttribute("stop-color", item.color); stopBottom.setAttribute("stop-opacity", "0");
+          grad.append(stopTop, stopBottom);
+          defs.append(grad);
+          if (pts.length > 1) {
+            const floor = (top + h).toFixed(1);
+            const area = pts.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ") + " " + pts[pts.length - 1][0].toFixed(1) + "," + floor + " " + pts[0][0].toFixed(1) + "," + floor;
+            add("polygon", { points: area, fill: "url(#" + gid + ")", stroke: "none", "pointer-events": "none" });
+          }
           add("polyline", { points: pts.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" "), fill: "none", stroke: item.color, "stroke-width": "2.5", "stroke-linejoin": "round", "stroke-linecap": "round", "data-series": item.key });
           const end = pts[pts.length - 1];
           pts.forEach((point, index) => {
@@ -2730,18 +2752,51 @@
       function roundStrip(rounds, match) {
         if (!rounds || !rounds.length) return null;
         const marks = match ? markedRoundSet(match) : new Set();
+        const wrap = el("div", "round-wrap");
         const line = el("div", "round-line");
+        let sawPlant = false;
+        let sawClutch = false;
         for (const round of rounds) {
-          const pip = el("i", (round.you ? "win" : "loss") + (marks.has(Number(round.n)) ? " marked" : ""), String(round.n));
+          const how = String(round.how || "");
+          const bomb = how === "Detonate" || how === "Defuse";
+          const clutch = (Number(round.vs) || 0) > 0;
+          if (bomb) sawPlant = true;
+          if (clutch && round.you) sawClutch = true;
+          const cls = [
+            round.you ? "win" : "loss",
+            marks.has(Number(round.n)) ? "marked" : "",
+            bomb ? "plant" : "",
+            clutch && round.you ? "clutch" : "",
+            Number(round.fail) ? "fail" : "",
+          ].filter(Boolean).join(" ");
+          const pip = el("i", cls, String(round.n));
           bindHoverTip(pip, (tip) => {
             tip.append(el("div", "tip-kicker", "Round " + round.n));
             tip.append(el("b", null, round.you ? "Won" : "Lost"));
             const extra = [round.how, round.side].filter(Boolean).join(" · ");
             if (extra) tip.append(el("div", "tip-line", extra));
+            if (round.scoreY != null || round.scoreN != null) {
+              tip.append(el("div", "tip-line", "Score " + (round.scoreY || 0) + "–" + (round.scoreN || 0)));
+            }
+            if (clutch && round.you) tip.append(el("div", "tip-line", "1v" + round.vs + " clutch"));
           });
           line.append(pip);
         }
-        return line;
+        wrap.append(line);
+        if (match) {
+          const legend = el("div", "round-legend");
+          const item = (cls, label) => {
+            const bit = el("span");
+            bit.append(el("i", cls), document.createTextNode(label));
+            legend.append(bit);
+          };
+          item("win", "Won");
+          item("loss", "Lost");
+          if (sawClutch) item("win clutch", "Clutch");
+          if (sawPlant) item("win plant", "Bomb");
+          wrap.append(legend);
+        }
+        return wrap;
       }
       function openMatchSheet(match) {
         const box = document.getElementById("matchbox");
