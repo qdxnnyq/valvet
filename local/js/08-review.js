@@ -473,7 +473,7 @@ function reviewRenderExports(host, matches) {
   host.append(card);
 }
 function reviewRenderScreenshots(host) {
-  const card = reviewCard("Import a match screenshot", "Manual entry", "Choose a screenshot as a local reference and transcribe your stats. There is no OCR; the image stays in this browser and is not saved or sent. Entries do not alter official history or Session totals.");
+  const card = reviewCard("Import a match screenshot", "Screenshot import", "Choose a screenshot and let Windows built-in OCR prefill map, agent, result, and stats, or type them yourself. The image stays in this browser and is not saved or sent. Entries do not alter official history or Session totals.");
   const form = el("div", "review-form");
   const file = document.createElement("input");
   file.type = "file";
@@ -564,7 +564,45 @@ function reviewRenderScreenshots(host) {
     if (imageURL) URL.revokeObjectURL(imageURL);
     paintRecords();
   }, "solid");
-  form.append(file, preview, date, map, agent, result, kills, deaths, assists, hs, acs, save);
+  const ocr = reviewButton("Read screenshot (OCR)", () => {
+    const image = file.files && file.files[0];
+    if (!image) {
+      message.textContent = "Choose a screenshot first.";
+      return;
+    }
+    message.textContent = "Reading screenshot with Windows OCR…";
+    const reader = new FileReader();
+    reader.onerror = () => { message.textContent = "Couldn't read that image. Fill the fields manually."; };
+    reader.onload = async () => {
+      try {
+        const res = await fetch("/api/ocr", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ data: reader.result }),
+        });
+        const data = await res.json();
+        if (!data || !data.ok) {
+          message.textContent = (data && data.error) || "OCR is unavailable. Fill the fields manually.";
+          return;
+        }
+        const fields = data.fields || {};
+        let found = 0;
+        if (fields.map) { map.value = fields.map; found += 1; }
+        if (fields.agent) { agent.value = fields.agent; found += 1; }
+        if (fields.result === "win" || fields.result === "loss") { result.value = fields.result; found += 1; }
+        for (const [key, node] of [["kills", kills], ["deaths", deaths], ["assists", assists], ["hs", hs], ["acs", acs]]) {
+          if (fields[key] != null) { node.value = String(fields[key]); found += 1; }
+        }
+        message.textContent = found
+          ? "Prefilled " + found + " field" + (found === 1 ? "" : "s") + " from the screenshot. Check them before saving."
+          : "OCR read the image but found no match fields. Fill them in manually.";
+      } catch {
+        message.textContent = "OCR is unavailable here. Fill the fields manually.";
+      }
+    };
+    reader.readAsDataURL(image);
+  });
+  form.append(file, preview, ocr, date, map, agent, result, kills, deaths, assists, hs, acs, save);
   card.append(form, message);
   const rows = reviewReadArray("valvet-review-screenshots");
   if (rows.length) {

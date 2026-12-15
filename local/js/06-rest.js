@@ -286,6 +286,7 @@
       ];
       let tourAt = 0;
       let tourSteps = [];
+      let tourChapter = "quick";
       let sampleLive = false;
       function sampleRoster() {
         const youName = String((latestState && latestState.you) || "You").split("#")[0] || "You";
@@ -348,8 +349,14 @@
           scoreEl.replaceChildren(tally(0, 0, "Attackers", "Defenders", "Attackers"));
         }
       }
+      function tourChapterSteps(chapter) {
+        const all = TOUR.filter((step) => step && !tabHidden(step.tab) && document.getElementById(step.mark));
+        if (chapter === "quick") return all.slice(0, Math.min(6, all.length));
+        if (chapter === "all" || !chapter) return all;
+        return all.filter((step) => tourPart(step) === chapter);
+      }
       function tourList() {
-        return TOUR.filter((step) => step && !tabHidden(step.tab) && document.getElementById(step.mark));
+        return tourChapterSteps(tourChapter);
       }
       function tourPart(step) {
         const name = (step && step.tab) || "";
@@ -431,7 +438,8 @@
           node = node.parentElement;
         }
       }
-      function openTour() {
+      function openTour(chapter) {
+        tourChapter = typeof chapter === "string" && chapter ? chapter : "quick";
         tourAt = 0;
         tourSteps = tourList();
         document.body.classList.add("touring");
@@ -482,14 +490,14 @@
       }
       document.getElementById("tour-skip").onclick = closeTour;
       document.querySelectorAll("#tour-jumps button").forEach((button) => {
-        button.onclick = () => jumpTour(button.dataset.part);
+        button.onclick = () => openTour(button.dataset.part);
       });
       document.getElementById("tour-next").onclick = () => {
         const steps = tourSteps.length ? tourSteps : tourList();
         if (tourAt >= steps.length - 1) closeTour();
         else { tourAt += 1; renderTour(); }
       };
-      document.getElementById("tour-again").onclick = openTour;
+      document.getElementById("tour-again").onclick = () => openTour("all");
       function openTwitter() {
         fetch("/api/open?url=" + encodeURIComponent("https://x.com/qdxnnyq")).catch(() => {});
       }
@@ -766,7 +774,8 @@
         const words = String(text || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
         if (!words.length) return rows || [];
         return (rows || []).filter((match) => {
-          const blob = [(match.map || ""), (match.mode || ""), (match.side || "")].concat((match.players || []).map((player) => (player.name || "") + " " + (player.tag || "") + " " + (player.agent || ""))).join(" ").toLowerCase();
+          let blob = [(match.map || ""), (match.mode || ""), (match.side || "")].concat((match.players || []).map((player) => (player.name || "") + " " + (player.tag || "") + " " + (player.agent || ""))).join(" ").toLowerCase();
+          if (typeof VALVET_EXTRA !== "undefined" && VALVET_EXTRA.searchBlob) blob += " " + VALVET_EXTRA.searchBlob(match);
           return words.every((word) => blob.includes(word));
         });
       }
@@ -1647,7 +1656,12 @@
       const lightTest = document.getElementById("set-light-test");
       if (lightTest) lightTest.onclick = () => lightRoom(255, 95, 162);
       const broadcast = document.getElementById("set-broadcast");
-      if (broadcast) broadcast.onclick = () => window.open("/broadcast?t=" + encodeURIComponent(window.valvetToken || ""), "valvet-broadcast", "width=1100,height=260");
+      if (broadcast) broadcast.onclick = () => {
+        const url = typeof VALVET_EXTRA !== "undefined" && VALVET_EXTRA.broadcastURL
+          ? VALVET_EXTRA.broadcastURL()
+          : "/broadcast?t=" + encodeURIComponent(window.valvetToken || "");
+        window.open(url, "valvet-broadcast", "width=1100,height=260");
+      };
       startEngine();
       paintQueueClock();
       const thanks = document.getElementById("thanks");

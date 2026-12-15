@@ -1,9 +1,12 @@
-// Tiny i18n stub. Strings and formatters live in one shared scope so the
-// concatenated bundle can call tr()/fmtDate()/fmtNumber() from any file.
-// Only en-GB and en-US exist for now; add a locale by extending STRINGS.
+// i18n lives in one shared scope so the concatenated bundle can call
+// tr()/fmtDate()/fmtNumber() from any file. Locale choice also drives
+// Intl date, time, number, and percent formatting.
 const I18N = (() => {
-  const SUPPORTED = ["en-GB", "en-US"];
+  const SUPPORTED = ["en-US", "en-GB", "es", "fr", "de", "pt-BR"];
   const DEFAULT_LOCALE = "en-US";
+  const LANGUAGE_NAMES = {
+    "en-US": "English (US)", "en-GB": "English (UK)", "es": "Español", "fr": "Français", "de": "Deutsch", "pt-BR": "Português (Brasil)",
+  };
   const NAV = {
     "en-US": {
       "nav.live": "Live", "nav.friends": "Friends", "nav.history": "History", "nav.session": "Session",
@@ -23,15 +26,101 @@ const I18N = (() => {
       "nav.alerts": "Watch", "nav.crosshairs": "Crosshairs", "nav.game": "Game", "nav.settings": "Settings",
       "group.play": "Play", "group.locker": "Locker", "group.book": "Book", "group.more": "More",
     },
+    "es": {
+      "nav.live": "En vivo", "nav.friends": "Amigos", "nav.history": "Historial", "nav.session": "Sesión",
+      "nav.seen": "Vistos", "nav.store": "Tienda", "nav.bundle": "Pase", "nav.esports": "Esports",
+      "nav.loadout": "Colección", "nav.agents": "Agentes", "nav.profile": "Perfil", "nav.pass": "Pase",
+      "nav.records": "Récords", "nav.maps": "Mapas", "nav.deaths": "Zonas", "nav.clutches": "Clutches",
+      "nav.queues": "Colas", "nav.team": "Premier", "nav.news": "Noticias", "nav.patches": "Parches",
+      "nav.alerts": "Seguimiento", "nav.crosshairs": "Mirillas", "nav.game": "Juego", "nav.settings": "Ajustes",
+      "group.play": "Jugar", "group.locker": "Taquilla", "group.book": "Libro", "group.more": "Más",
+    },
+    "fr": {
+      "nav.live": "En direct", "nav.friends": "Amis", "nav.history": "Historique", "nav.session": "Session",
+      "nav.seen": "Vus", "nav.store": "Boutique", "nav.bundle": "Pack", "nav.esports": "Esports",
+      "nav.loadout": "Collection", "nav.agents": "Agents", "nav.profile": "Profil", "nav.pass": "Passe",
+      "nav.records": "Records", "nav.maps": "Cartes", "nav.deaths": "Positions", "nav.clutches": "Clutches",
+      "nav.queues": "Files", "nav.team": "Premier", "nav.news": "Actus", "nav.patches": "Notes de version",
+      "nav.alerts": "Suivi", "nav.crosshairs": "Réticules", "nav.game": "Jeu", "nav.settings": "Réglages",
+      "group.play": "Jouer", "group.locker": "Casier", "group.book": "Carnet", "group.more": "Plus",
+    },
+    "de": {
+      "nav.live": "Live", "nav.friends": "Freunde", "nav.history": "Verlauf", "nav.session": "Sitzung",
+      "nav.seen": "Gesehen", "nav.store": "Shop", "nav.bundle": "Bundle", "nav.esports": "Esports",
+      "nav.loadout": "Sammlung", "nav.agents": "Agenten", "nav.profile": "Profil", "nav.pass": "Pass",
+      "nav.records": "Rekorde", "nav.maps": "Karten", "nav.deaths": "Orte", "nav.clutches": "Clutches",
+      "nav.queues": "Warteschlangen", "nav.team": "Premier", "nav.news": "News", "nav.patches": "Patches",
+      "nav.alerts": "Beobachtung", "nav.crosshairs": "Fadenkreuze", "nav.game": "Spiel", "nav.settings": "Einstellungen",
+      "group.play": "Spielen", "group.locker": "Spind", "group.book": "Buch", "group.more": "Mehr",
+    },
+    "pt-BR": {
+      "nav.live": "Ao vivo", "nav.friends": "Amigos", "nav.history": "Histórico", "nav.session": "Sessão",
+      "nav.seen": "Vistos", "nav.store": "Loja", "nav.bundle": "Pacote", "nav.esports": "Esports",
+      "nav.loadout": "Coleção", "nav.agents": "Agentes", "nav.profile": "Perfil", "nav.pass": "Passe",
+      "nav.records": "Recordes", "nav.maps": "Mapas", "nav.deaths": "Locais", "nav.clutches": "Clutches",
+      "nav.queues": "Filas", "nav.team": "Premier", "nav.news": "Notícias", "nav.patches": "Atualizações",
+      "nav.alerts": "Monitorar", "nav.crosshairs": "Miras", "nav.game": "Jogo", "nav.settings": "Configurações",
+      "group.play": "Jogar", "group.locker": "Armário", "group.book": "Livro", "group.more": "Mais",
+    },
   };
-  const STRINGS = {
-    "en-US": Object.assign({}, NAV["en-US"], {
+  const EXTRA = {
+    "en-US": {
       "status.tab": "{name} tab", "status.update": "Update {version} is available",
-    }),
-    "en-GB": Object.assign({}, NAV["en-GB"], {
+      "ui.close": "Close", "ui.save": "Save", "ui.cancel": "Cancel", "ui.loading": "Loading…",
+      "ui.search": "Search", "ui.noMatches": "No matches.", "ui.more": "Show more", "ui.less": "Show less",
+      "ui.settingsSearch": "Search settings", "ui.resetTab": "Reset this tab", "ui.calendar": "Add VCT calendar",
+      "ui.remind": "Remind me one day before", "ui.streamer": "Streamer mode", "ui.sessions": "Session guard",
+      "ui.break": "Take a break", "ui.webhook": "Outbound webhooks", "ui.backup": "Local restore points",
+      "ui.sync": "Encrypted folder sync", "ui.command": "Command palette",
+    },
+    "en-GB": {
       "status.tab": "{name} tab", "status.update": "Update {version} is available",
-    }),
+      "ui.close": "Close", "ui.save": "Save", "ui.cancel": "Cancel", "ui.loading": "Loading…",
+      "ui.search": "Search", "ui.noMatches": "No matches.", "ui.more": "Show more", "ui.less": "Show less",
+      "ui.settingsSearch": "Search settings", "ui.resetTab": "Reset this tab", "ui.calendar": "Add VCT calendar",
+      "ui.remind": "Remind me one day before", "ui.streamer": "Streamer mode", "ui.sessions": "Session guard",
+      "ui.break": "Take a break", "ui.webhook": "Outbound webhooks", "ui.backup": "Local restore points",
+      "ui.sync": "Encrypted folder sync", "ui.command": "Command palette",
+    },
+    "es": {
+      "status.tab": "Pestaña {name}", "status.update": "La actualización {version} está disponible",
+      "ui.close": "Cerrar", "ui.save": "Guardar", "ui.cancel": "Cancelar", "ui.loading": "Cargando…",
+      "ui.search": "Buscar", "ui.noMatches": "Sin resultados.", "ui.more": "Mostrar más", "ui.less": "Mostrar menos",
+      "ui.settingsSearch": "Buscar ajustes", "ui.resetTab": "Restablecer esta pestaña", "ui.calendar": "Añadir calendario VCT",
+      "ui.remind": "Recordarme un día antes", "ui.streamer": "Modo streamer", "ui.sessions": "Control de sesión",
+      "ui.break": "Tomar un descanso", "ui.webhook": "Webhooks salientes", "ui.backup": "Puntos de restauración",
+      "ui.sync": "Sincronización cifrada", "ui.command": "Paleta de comandos",
+    },
+    "fr": {
+      "status.tab": "Onglet {name}", "status.update": "La mise à jour {version} est disponible",
+      "ui.close": "Fermer", "ui.save": "Enregistrer", "ui.cancel": "Annuler", "ui.loading": "Chargement…",
+      "ui.search": "Rechercher", "ui.noMatches": "Aucun résultat.", "ui.more": "Afficher plus", "ui.less": "Afficher moins",
+      "ui.settingsSearch": "Rechercher dans les réglages", "ui.resetTab": "Réinitialiser cet onglet", "ui.calendar": "Ajouter le calendrier VCT",
+      "ui.remind": "Me rappeler un jour avant", "ui.streamer": "Mode streamer", "ui.sessions": "Garde de session",
+      "ui.break": "Faire une pause", "ui.webhook": "Webhooks sortants", "ui.backup": "Points de restauration",
+      "ui.sync": "Synchronisation chiffrée", "ui.command": "Palette de commandes",
+    },
+    "de": {
+      "status.tab": "Tab {name}", "status.update": "Update {version} ist verfügbar",
+      "ui.close": "Schließen", "ui.save": "Speichern", "ui.cancel": "Abbrechen", "ui.loading": "Wird geladen…",
+      "ui.search": "Suchen", "ui.noMatches": "Keine Treffer.", "ui.more": "Mehr anzeigen", "ui.less": "Weniger anzeigen",
+      "ui.settingsSearch": "Einstellungen durchsuchen", "ui.resetTab": "Diesen Tab zurücksetzen", "ui.calendar": "VCT-Kalender hinzufügen",
+      "ui.remind": "Einen Tag vorher erinnern", "ui.streamer": "Streamer-Modus", "ui.sessions": "Sitzungsschutz",
+      "ui.break": "Pause machen", "ui.webhook": "Ausgehende Webhooks", "ui.backup": "Wiederherstellungspunkte",
+      "ui.sync": "Verschlüsselte Ordnersynchronisierung", "ui.command": "Befehlspalette",
+    },
+    "pt-BR": {
+      "status.tab": "Aba {name}", "status.update": "A atualização {version} está disponível",
+      "ui.close": "Fechar", "ui.save": "Salvar", "ui.cancel": "Cancelar", "ui.loading": "Carregando…",
+      "ui.search": "Pesquisar", "ui.noMatches": "Nenhum resultado.", "ui.more": "Mostrar mais", "ui.less": "Mostrar menos",
+      "ui.settingsSearch": "Pesquisar configurações", "ui.resetTab": "Redefinir esta aba", "ui.calendar": "Adicionar calendário VCT",
+      "ui.remind": "Lembrar um dia antes", "ui.streamer": "Modo streamer", "ui.sessions": "Proteção de sessão",
+      "ui.break": "Fazer uma pausa", "ui.webhook": "Webhooks de saída", "ui.backup": "Pontos de restauração",
+      "ui.sync": "Sincronização criptografada", "ui.command": "Paleta de comandos",
+    },
   };
+  const STRINGS = {};
+  for (const locale of SUPPORTED) STRINGS[locale] = Object.assign({}, NAV[locale], EXTRA[locale]);
   const state = { locale: DEFAULT_LOCALE };
 
   function normalize(value) {
@@ -49,7 +138,8 @@ const I18N = (() => {
     const nav = typeof navigator !== "undefined" ? navigator : {};
     const langs = Array.isArray(nav.languages) && nav.languages.length ? nav.languages : [nav.language];
     for (const lang of langs) {
-      if (normalize(lang) === "en-GB") return "en-GB";
+      const exact = normalize(lang);
+      if (exact) return exact;
     }
     return DEFAULT_LOCALE;
   }
@@ -75,6 +165,11 @@ const I18N = (() => {
     return text;
   }
 
+  function has(key) {
+    const table = STRINGS[state.locale] || STRINGS[DEFAULT_LOCALE];
+    return Object.prototype.hasOwnProperty.call(table, key);
+  }
+
   function apply(root) {
     const scope = root || (typeof document !== "undefined" ? document : null);
     if (!scope || !scope.querySelectorAll) return;
@@ -82,6 +177,21 @@ const I18N = (() => {
       const key = node.getAttribute("data-i18n");
       if (key) node.textContent = t(key);
     }
+    for (const node of scope.querySelectorAll("[data-i18n-placeholder]")) {
+      const key = node.getAttribute("data-i18n-placeholder");
+      if (key) node.setAttribute("placeholder", t(key));
+    }
+    // Page hero titles follow the sidebar labels so switching language changes
+    // the whole shell, not just the nav.
+    for (const pane of scope.querySelectorAll('section[id^="pane-"]')) {
+      const name = String(pane.id || "").replace(/^pane-/, "");
+      const key = "nav." + name;
+      if (!has(key)) continue;
+      const title = pane.querySelector(".page-hero h1");
+      if (title) title.textContent = t(key);
+    }
+    const localeSelect = scope.querySelector ? scope.querySelector("#set-locale") : null;
+    if (localeSelect) localeSelect.value = state.locale;
   }
 
   function fmtDate(value, options) {
@@ -129,7 +239,10 @@ const I18N = (() => {
     else apply();
   }
 
-  return { t, apply, setLocale, locale: () => state.locale, fmtDate, fmtTime, fmtDateTime, fmtStamp, fmtNumber, fmtPercent, supported: SUPPORTED.slice() };
+  return {
+    t, apply, has, setLocale, locale: () => state.locale, fmtDate, fmtTime, fmtDateTime, fmtStamp,
+    fmtNumber, fmtPercent, supported: SUPPORTED.slice(), languageName: (code) => LANGUAGE_NAMES[code] || code,
+  };
 })();
 
 function tr(key, vars) { return I18N.t(key, vars); }
@@ -2625,6 +2738,8 @@ function announce(text) {
       let histParty = localStorage.getItem("valvet-hist-party") || "";
       let histWith = "";
       let hideHistStats = localStorage.getItem("valvet-hist-stats") === "off";
+      let histLimit = 40;
+      let histFilterSig = "";
       const histStats = document.getElementById("hist-stats");
       function paintHistStatsBtn() {
         if (!histStats) return;
@@ -2652,6 +2767,7 @@ function announce(text) {
         return (match.players || []).some((player) => !player.you && player.team && player.team === you.team && friends.has(String(player.puuid || "").toLowerCase()));
       }
       function passesHist(match) {
+        if (typeof VALVET_EXTRA !== "undefined" && VALVET_EXTRA.passesSmart && !VALVET_EXTRA.passesSmart(match)) return false;
         const you = youOf(match);
         if (histMap && String(match.map || "") !== histMap) return false;
         if (histAgent && String((you && you.agent) || "") !== histAgent) return false;
@@ -2899,9 +3015,12 @@ function announce(text) {
         const typed = ((document.getElementById("match-query") || {}).value || "").trim();
         const source = showAct ? (actArchive || []) : (modeQueue ? modeMatches || [] : matches || []);
         paintHistPicks(history && history.length ? history : source);
+        const filterSig = [typed, histMap, histAgent, histParty, histWith, mode, modeQueue, showAct ? "a" : ""].join("|");
+        if (filterSig !== histFilterSig) { histFilterSig = filterSig; histLimit = 40; }
         const showing = queryMatches(typed, (source || []).filter(passesHist));
+        const visible = showing.slice(0, histLimit);
         for (const match of showing) markAwards(match);
-        let key = mode + "|" + modeQueue + "|" + typed.toLowerCase() + "|" + histMap + "|" + histAgent + "|" + histParty + "|" + histWith + "|" + (showAct ? "a" : "") + "|" + (hideHistStats ? "0" : "1");
+        let key = mode + "|" + modeQueue + "|" + typed.toLowerCase() + "|" + histMap + "|" + histAgent + "|" + histParty + "|" + histWith + "|" + (showAct ? "a" : "") + "|" + (hideHistStats ? "0" : "1") + "|" + histLimit + "|" + filterSig;
         for (const match of showing) {
           const won = resultOf(match);
           key += (match.id || "") + ":" + match.score1 + "-" + match.score2 + ":" + (won === true ? "w" : won === false ? "l" : "") + ":" + (rrDelta(match) == null ? "" : rrDelta(match)) + ":";
@@ -2977,7 +3096,7 @@ function announce(text) {
         const form = hideHistStats ? null : formStrip(showing);
         if (form) recent.append(form);
         const keyCounts = new Map();
-        showing.forEach((match, index) => {
+        visible.forEach((match, index) => {
           const matchID = String(match.id || "").trim();
           const baseKey = matchID || [match.when || "", match.map || "", match.mode || "", match.score1 || "", match.score2 || ""].join("|");
           const occurrence = keyCounts.get(baseKey) || 0;
@@ -3047,11 +3166,27 @@ function announce(text) {
           };
           fillOpen();
           card.append(button);
+          if (typeof VALVET_EXTRA !== "undefined" && VALVET_EXTRA.tagBar) {
+            const tagBar = VALVET_EXTRA.tagBar(match);
+            if (tagBar) card.append(tagBar);
+          }
           if (strip) card.append(strip);
           card.append(summary, details);
           wireHover(card);
           recent.append(card);
         });
+        if (showing.length > visible.length) {
+          const more = el("div", "hist-more");
+          const button = el("button", "tiny solid", "Show " + Math.min(40, showing.length - visible.length) + " more of " + showing.length);
+          button.type = "button";
+          button.onclick = () => {
+            histLimit += 40;
+            recentKey = "";
+            drawRecent(modeQueue ? modeMatches || [] : history);
+          };
+          more.append(button);
+          recent.append(more);
+        }
         if (pane) pane.scrollTop = scroll;
       }
       function histShape(match) {
@@ -4089,10 +4224,19 @@ function announce(text) {
           return node;
         };
         const series = [
-          { key: "hs", color: "#ff5fa2", cap: 100, label: "HS", suffix: "%" },
-          { key: "acs", color: "#c9a6ff", cap: 0, label: "ACS", suffix: "" },
-          { key: "kills", color: "#3dce86", cap: 0, label: "Kills", suffix: "" },
+          { key: "hs", color: "var(--accent)", cap: 100, label: "HS", suffix: "%" },
+          { key: "acs", color: "var(--you)", cap: 0, label: "ACS", suffix: "" },
+          { key: "kills", color: "var(--good, #3dce86)", cap: 0, label: "Kills", suffix: "" },
         ];
+        const legend = el("div", "trend-legend");
+        series.forEach((item) => {
+          const chip = el("span");
+          const dot = el("i");
+          dot.style.background = item.color;
+          chip.append(dot, document.createTextNode(item.label));
+          legend.append(chip);
+        });
+        wrap.append(legend);
         series.forEach((item, band) => {
           const vals = rows.map((day) => Number(day[item.key]) || 0);
           const max = item.cap || Math.max(1, ...vals);
@@ -4101,27 +4245,51 @@ function announce(text) {
           const left = 36;
           const right = 600;
           add("text", { x: "4", y: String(top + 12), fill: item.color, "font-size": "11" }).textContent = item.label;
-          add("text", { x: "4", y: String(top + h), fill: "#b89aaa", "font-size": "10" }).textContent = "0";
-          add("text", { x: String(right + 8), y: String(top + 10), fill: "#fff7fa", "font-size": "12" }).textContent = String(Math.round(max)) + item.suffix;
+          add("text", { x: "4", y: String(top + h), fill: "var(--muted, #b89aaa)", "font-size": "10" }).textContent = "0";
+          add("text", { x: String(right + 8), y: String(top + 10), fill: "var(--ink, #fff7fa)", "font-size": "12" }).textContent = String(Math.round(max)) + item.suffix;
           for (const step of [0, 0.5, 1]) {
             const y = top + h - step * h;
-            add("line", { x1: String(left), y1: String(y), x2: String(right), y2: String(y), stroke: "rgba(255,247,250,.12)", "stroke-width": "1" });
+            add("line", { x1: String(left), y1: String(y), x2: String(right), y2: String(y), stroke: "color-mix(in srgb, var(--ink, #fff7fa) 14%, transparent)", "stroke-width": "1" });
           }
           const pts = vals.map((value, index) => {
             const x = rows.length === 1 ? (left + right) / 2 : left + (index / (rows.length - 1)) * (right - left);
             const y = top + h - (Math.max(0, Math.min(max, value)) / max) * h;
             return [x, y];
           });
-          add("polyline", { points: pts.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" "), fill: "none", stroke: item.color, "stroke-width": "2.5", "stroke-linejoin": "round", "stroke-linecap": "round" });
+          add("polyline", { points: pts.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" "), fill: "none", stroke: item.color, "stroke-width": "2.5", "stroke-linejoin": "round", "stroke-linecap": "round", "data-series": item.key });
           const end = pts[pts.length - 1];
-          add("circle", { cx: end[0].toFixed(1), cy: end[1].toFixed(1), r: "3.5", fill: item.color });
-          add("text", { x: String(Math.min(right - 8, end[0] + 8)), y: String(end[1] - 6), fill: "#fff7fa", "font-size": "12" }).textContent = String(Math.round(vals[vals.length - 1])) + item.suffix;
+          pts.forEach((point, index) => {
+            const day = rows[index] || {};
+            const label = (day.label || day.day || "Day") + " · " + item.label + " " + Math.round(vals[index]) + item.suffix;
+            const dot = add("circle", { cx: point[0].toFixed(1), cy: point[1].toFixed(1), r: index === pts.length - 1 ? "3.5" : "2.6", fill: item.color, class: "trend-dot", tabindex: "0", role: "img", "aria-label": label });
+            const tip = document.createElementNS(ns, "title");
+            tip.textContent = label;
+            dot.append(tip);
+          });
+          add("text", { x: String(Math.min(right - 8, end[0] + 8)), y: String(end[1] - 6), fill: "var(--ink, #fff7fa)", "font-size": "12" }).textContent = String(Math.round(vals[vals.length - 1])) + item.suffix;
         });
         const labels = rows.length > 8 ? rows.filter((_, i) => i === 0 || i === rows.length - 1 || i % 2 === 0) : rows;
         labels.forEach((day) => {
           const index = rows.indexOf(day);
           const x = rows.length === 1 ? 318 : 36 + (index / (rows.length - 1)) * 564;
-          add("text", { x: String(x), y: "286", fill: "#b89aaa", "font-size": "10", "text-anchor": "middle" }).textContent = day.label || "";
+          add("text", { x: String(x), y: "286", fill: "var(--muted, #b89aaa)", "font-size": "10", "text-anchor": "middle" }).textContent = day.label || "";
+        });
+        svg.setAttribute("tabindex", "0");
+        svg.setAttribute("role", "img");
+        svg.setAttribute("aria-label", "Trend chart. Use the left and right arrow keys to move through daily values. The table below lists every day.");
+        svg.addEventListener("keydown", (event) => {
+          if (event.key !== "ArrowRight" && event.key !== "ArrowLeft" && event.key !== "Home" && event.key !== "End") return;
+          const dots = [...svg.querySelectorAll(".trend-dot")];
+          if (!dots.length) return;
+          event.preventDefault();
+          let at = dots.indexOf(document.activeElement);
+          if (at < 0) at = 0;
+          if (event.key === "ArrowRight") at = Math.min(dots.length - 1, at + 1);
+          else if (event.key === "ArrowLeft") at = Math.max(0, at - 1);
+          else if (event.key === "Home") at = 0;
+          else if (event.key === "End") at = dots.length - 1;
+          dots[at].focus();
+          announce(dots[at].getAttribute("aria-label") || "");
         });
         wrap.append(svg);
         const ordered = rows.slice().reverse();
@@ -5214,13 +5382,18 @@ function announce(text) {
         slider.min = "1";
         slider.max = String(rounds.length);
         slider.value = String(rounds.length);
+        slider.setAttribute("aria-label", "Round scrubber: " + rounds.length + " rounds. Use arrow keys, Home, and End.");
+        view.setAttribute("aria-live", "polite");
         const prev = el("button", "tiny", "Prev");
         const next = el("button", "tiny", "Next");
         prev.type = "button";
         next.type = "button";
+        prev.setAttribute("aria-label", "Previous round");
+        next.setAttribute("aria-label", "Next round");
         const paint = () => {
           const at = Math.max(1, Math.min(rounds.length, Number(slider.value) || rounds.length));
           slider.value = String(at);
+          slider.setAttribute("aria-valuetext", "Round " + at + " of " + rounds.length);
           const round = rounds[at - 1];
           let yours = 0;
           let theirs = 0;
@@ -5260,6 +5433,10 @@ function announce(text) {
         prev.onclick = (event) => { event.preventDefault(); event.stopPropagation(); slider.value = String(Number(slider.value) - 1); paint(); };
         next.onclick = (event) => { event.preventDefault(); event.stopPropagation(); slider.value = String(Number(slider.value) + 1); paint(); };
         slider.oninput = paint;
+        slider.onkeydown = (event) => {
+          if (event.key === "Home") { event.preventDefault(); slider.value = "1"; paint(); }
+          else if (event.key === "End") { event.preventDefault(); slider.value = String(rounds.length); paint(); }
+        };
         row.append(prev, slider, next);
         wrap.append(view, row, ticks);
         paint();
@@ -5311,6 +5488,10 @@ function announce(text) {
         play.type = "button";
         play.onclick = () => openDirector(match);
         tools.append(play);
+        if (typeof VALVET_EXTRA !== "undefined" && VALVET_EXTRA.reviewButton) {
+          const review = VALVET_EXTRA.reviewButton(match);
+          if (review) tools.append(review);
+        }
         body.append(tools);
         body.append(sides, statTable(players));
         wireHover(body);
@@ -8522,6 +8703,10 @@ function announce(text) {
         if (next === "game") loadGame(!!user);
         if (next === "settings") { loadStorage(); loadReplays(); }
         applyHiddenNav();
+        if (typeof VALVET_EXTRA !== "undefined") {
+          if (VALVET_EXTRA.syncSidebar) { try { VALVET_EXTRA.syncSidebar(); } catch (err) {} }
+          if (VALVET_EXTRA.afterTab) { try { VALVET_EXTRA.afterTab(next, user); } catch (err) {} }
+        }
         if (typeof recordDevUITiming === "function") recordDevUITiming(next, performance.now() - tabStarted);
       }
       async function loadGame(live) {
@@ -10948,6 +11133,7 @@ function announce(text) {
       ];
       let tourAt = 0;
       let tourSteps = [];
+      let tourChapter = "quick";
       let sampleLive = false;
       function sampleRoster() {
         const youName = String((latestState && latestState.you) || "You").split("#")[0] || "You";
@@ -11010,8 +11196,14 @@ function announce(text) {
           scoreEl.replaceChildren(tally(0, 0, "Attackers", "Defenders", "Attackers"));
         }
       }
+      function tourChapterSteps(chapter) {
+        const all = TOUR.filter((step) => step && !tabHidden(step.tab) && document.getElementById(step.mark));
+        if (chapter === "quick") return all.slice(0, Math.min(6, all.length));
+        if (chapter === "all" || !chapter) return all;
+        return all.filter((step) => tourPart(step) === chapter);
+      }
       function tourList() {
-        return TOUR.filter((step) => step && !tabHidden(step.tab) && document.getElementById(step.mark));
+        return tourChapterSteps(tourChapter);
       }
       function tourPart(step) {
         const name = (step && step.tab) || "";
@@ -11093,7 +11285,8 @@ function announce(text) {
           node = node.parentElement;
         }
       }
-      function openTour() {
+      function openTour(chapter) {
+        tourChapter = typeof chapter === "string" && chapter ? chapter : "quick";
         tourAt = 0;
         tourSteps = tourList();
         document.body.classList.add("touring");
@@ -11144,14 +11337,14 @@ function announce(text) {
       }
       document.getElementById("tour-skip").onclick = closeTour;
       document.querySelectorAll("#tour-jumps button").forEach((button) => {
-        button.onclick = () => jumpTour(button.dataset.part);
+        button.onclick = () => openTour(button.dataset.part);
       });
       document.getElementById("tour-next").onclick = () => {
         const steps = tourSteps.length ? tourSteps : tourList();
         if (tourAt >= steps.length - 1) closeTour();
         else { tourAt += 1; renderTour(); }
       };
-      document.getElementById("tour-again").onclick = openTour;
+      document.getElementById("tour-again").onclick = () => openTour("all");
       function openTwitter() {
         fetch("/api/open?url=" + encodeURIComponent("https://x.com/qdxnnyq")).catch(() => {});
       }
@@ -11428,7 +11621,8 @@ function announce(text) {
         const words = String(text || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
         if (!words.length) return rows || [];
         return (rows || []).filter((match) => {
-          const blob = [(match.map || ""), (match.mode || ""), (match.side || "")].concat((match.players || []).map((player) => (player.name || "") + " " + (player.tag || "") + " " + (player.agent || ""))).join(" ").toLowerCase();
+          let blob = [(match.map || ""), (match.mode || ""), (match.side || "")].concat((match.players || []).map((player) => (player.name || "") + " " + (player.tag || "") + " " + (player.agent || ""))).join(" ").toLowerCase();
+          if (typeof VALVET_EXTRA !== "undefined" && VALVET_EXTRA.searchBlob) blob += " " + VALVET_EXTRA.searchBlob(match);
           return words.every((word) => blob.includes(word));
         });
       }
@@ -12309,7 +12503,12 @@ function announce(text) {
       const lightTest = document.getElementById("set-light-test");
       if (lightTest) lightTest.onclick = () => lightRoom(255, 95, 162);
       const broadcast = document.getElementById("set-broadcast");
-      if (broadcast) broadcast.onclick = () => window.open("/broadcast?t=" + encodeURIComponent(window.valvetToken || ""), "valvet-broadcast", "width=1100,height=260");
+      if (broadcast) broadcast.onclick = () => {
+        const url = typeof VALVET_EXTRA !== "undefined" && VALVET_EXTRA.broadcastURL
+          ? VALVET_EXTRA.broadcastURL()
+          : "/broadcast?t=" + encodeURIComponent(window.valvetToken || "");
+        window.open(url, "valvet-broadcast", "width=1100,height=260");
+      };
       startEngine();
       paintQueueClock();
       const thanks = document.getElementById("thanks");
@@ -12892,7 +13091,7 @@ function reviewRenderExports(host, matches) {
   host.append(card);
 }
 function reviewRenderScreenshots(host) {
-  const card = reviewCard("Import a match screenshot", "Manual entry", "Choose a screenshot as a local reference and transcribe your stats. There is no OCR; the image stays in this browser and is not saved or sent. Entries do not alter official history or Session totals.");
+  const card = reviewCard("Import a match screenshot", "Screenshot import", "Choose a screenshot and let Windows built-in OCR prefill map, agent, result, and stats, or type them yourself. The image stays in this browser and is not saved or sent. Entries do not alter official history or Session totals.");
   const form = el("div", "review-form");
   const file = document.createElement("input");
   file.type = "file";
@@ -12983,7 +13182,45 @@ function reviewRenderScreenshots(host) {
     if (imageURL) URL.revokeObjectURL(imageURL);
     paintRecords();
   }, "solid");
-  form.append(file, preview, date, map, agent, result, kills, deaths, assists, hs, acs, save);
+  const ocr = reviewButton("Read screenshot (OCR)", () => {
+    const image = file.files && file.files[0];
+    if (!image) {
+      message.textContent = "Choose a screenshot first.";
+      return;
+    }
+    message.textContent = "Reading screenshot with Windows OCR…";
+    const reader = new FileReader();
+    reader.onerror = () => { message.textContent = "Couldn't read that image. Fill the fields manually."; };
+    reader.onload = async () => {
+      try {
+        const res = await fetch("/api/ocr", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ data: reader.result }),
+        });
+        const data = await res.json();
+        if (!data || !data.ok) {
+          message.textContent = (data && data.error) || "OCR is unavailable. Fill the fields manually.";
+          return;
+        }
+        const fields = data.fields || {};
+        let found = 0;
+        if (fields.map) { map.value = fields.map; found += 1; }
+        if (fields.agent) { agent.value = fields.agent; found += 1; }
+        if (fields.result === "win" || fields.result === "loss") { result.value = fields.result; found += 1; }
+        for (const [key, node] of [["kills", kills], ["deaths", deaths], ["assists", assists], ["hs", hs], ["acs", acs]]) {
+          if (fields[key] != null) { node.value = String(fields[key]); found += 1; }
+        }
+        message.textContent = found
+          ? "Prefilled " + found + " field" + (found === 1 ? "" : "s") + " from the screenshot. Check them before saving."
+          : "OCR read the image but found no match fields. Fill them in manually.";
+      } catch {
+        message.textContent = "OCR is unavailable here. Fill the fields manually.";
+      }
+    };
+    reader.readAsDataURL(image);
+  });
+  form.append(file, preview, ocr, date, map, agent, result, kills, deaths, assists, hs, acs, save);
   card.append(form, message);
   const rows = reviewReadArray("valvet-review-screenshots");
   if (rows.length) {

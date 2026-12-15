@@ -1307,6 +1307,10 @@
         if (next === "game") loadGame(!!user);
         if (next === "settings") { loadStorage(); loadReplays(); }
         applyHiddenNav();
+        if (typeof VALVET_EXTRA !== "undefined") {
+          if (VALVET_EXTRA.syncSidebar) { try { VALVET_EXTRA.syncSidebar(); } catch (err) {} }
+          if (VALVET_EXTRA.afterTab) { try { VALVET_EXTRA.afterTab(next, user); } catch (err) {} }
+        }
         if (typeof recordDevUITiming === "function") recordDevUITiming(next, performance.now() - tabStarted);
       }
       async function loadGame(live) {

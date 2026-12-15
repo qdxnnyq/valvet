@@ -599,6 +599,10 @@
                   <select id="set-locale" aria-label="Region for dates and numbers">
                     <option value="en-US">English (US)</option>
                     <option value="en-GB">English (UK)</option>
+                    <option value="es">Español</option>
+                    <option value="fr">Français</option>
+                    <option value="de">Deutsch</option>
+                    <option value="pt-BR">Português (Brasil)</option>
                   </select>
                 </label>
                 <label class="set-row"><span>Higher contrast</span><input id="set-high-contrast" type="checkbox" /></label>
@@ -861,11 +865,13 @@
     </div>
     <div class="tour" id="tour" hidden>
       <div class="tour-card">
-        <div class="tour-jumps" id="tour-jumps">
-          <button type="button" data-part="live">Live</button>
+        <div class="tour-jumps" id="tour-jumps" aria-label="Tour chapters">
+          <button type="button" data-part="quick">Quick start</button>
+          <button type="button" data-part="live">Play</button>
           <button type="button" data-part="book">Book</button>
-          <button type="button" data-part="shop">Shop</button>
+          <button type="button" data-part="shop">Locker</button>
           <button type="button" data-part="settings">Settings</button>
+          <button type="button" data-part="all">Full tour</button>
         </div>
         <div class="eyebrow" id="tour-kicker">Welcome</div>
         <h2 id="tour-title">This is Valvet</h2>
@@ -918,6 +924,8 @@
           <div><dt><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd></dt><dd>Move between sidebar tabs when a tab is focused</dd></div>
           <div><dt><kbd>Home</kbd> <kbd>End</kbd></dt><dd>Jump to the first or last sidebar tab</dd></div>
           <div><dt><kbd>/</kbd></dt><dd>Focus the player search box</dd></div>
+          <div><dt><kbd>Ctrl</kbd> <kbd>K</kbd></dt><dd>Open the command palette to jump to a page, player, map, match, or setting</dd></div>
+          <div><dt><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>S</kbd></dt><dd>Toggle streamer mode and hide Riot IDs and notes</dd></div>
           <div><dt><kbd>Esc</kbd></dt><dd>Close open panels, this help, or leave a search box</dd></div>
           <div><dt><kbd>Enter</kbd> / <kbd>Space</kbd></dt><dd>Open the selected tab, match, or control</dd></div>
         </dl>

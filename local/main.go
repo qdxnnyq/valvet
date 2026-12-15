@@ -48,6 +48,8 @@ func main() {
 	registerStoreRoutes(mux, app, token)
 	registerSocialRoutes(mux, app, token)
 	registerToolsRoutes(mux, app, token)
+	registerExtraRoutes(mux)
+	startBackupLoop()
 	port := 47823
 	var listener net.Listener
 	var err error

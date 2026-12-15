@@ -23,6 +23,8 @@
       let histParty = localStorage.getItem("valvet-hist-party") || "";
       let histWith = "";
       let hideHistStats = localStorage.getItem("valvet-hist-stats") === "off";
+      let histLimit = 40;
+      let histFilterSig = "";
       const histStats = document.getElementById("hist-stats");
       function paintHistStatsBtn() {
         if (!histStats) return;
@@ -50,6 +52,7 @@
         return (match.players || []).some((player) => !player.you && player.team && player.team === you.team && friends.has(String(player.puuid || "").toLowerCase()));
       }
       function passesHist(match) {
+        if (typeof VALVET_EXTRA !== "undefined" && VALVET_EXTRA.passesSmart && !VALVET_EXTRA.passesSmart(match)) return false;
         const you = youOf(match);
         if (histMap && String(match.map || "") !== histMap) return false;
         if (histAgent && String((you && you.agent) || "") !== histAgent) return false;
@@ -297,9 +300,12 @@
         const typed = ((document.getElementById("match-query") || {}).value || "").trim();
         const source = showAct ? (actArchive || []) : (modeQueue ? modeMatches || [] : matches || []);
         paintHistPicks(history && history.length ? history : source);
+        const filterSig = [typed, histMap, histAgent, histParty, histWith, mode, modeQueue, showAct ? "a" : ""].join("|");
+        if (filterSig !== histFilterSig) { histFilterSig = filterSig; histLimit = 40; }
         const showing = queryMatches(typed, (source || []).filter(passesHist));
+        const visible = showing.slice(0, histLimit);
         for (const match of showing) markAwards(match);
-        let key = mode + "|" + modeQueue + "|" + typed.toLowerCase() + "|" + histMap + "|" + histAgent + "|" + histParty + "|" + histWith + "|" + (showAct ? "a" : "") + "|" + (hideHistStats ? "0" : "1");
+        let key = mode + "|" + modeQueue + "|" + typed.toLowerCase() + "|" + histMap + "|" + histAgent + "|" + histParty + "|" + histWith + "|" + (showAct ? "a" : "") + "|" + (hideHistStats ? "0" : "1") + "|" + histLimit + "|" + filterSig;
         for (const match of showing) {
           const won = resultOf(match);
           key += (match.id || "") + ":" + match.score1 + "-" + match.score2 + ":" + (won === true ? "w" : won === false ? "l" : "") + ":" + (rrDelta(match) == null ? "" : rrDelta(match)) + ":";
@@ -375,7 +381,7 @@
         const form = hideHistStats ? null : formStrip(showing);
         if (form) recent.append(form);
         const keyCounts = new Map();
-        showing.forEach((match, index) => {
+        visible.forEach((match, index) => {
           const matchID = String(match.id || "").trim();
           const baseKey = matchID || [match.when || "", match.map || "", match.mode || "", match.score1 || "", match.score2 || ""].join("|");
           const occurrence = keyCounts.get(baseKey) || 0;
@@ -445,11 +451,27 @@
           };
           fillOpen();
           card.append(button);
+          if (typeof VALVET_EXTRA !== "undefined" && VALVET_EXTRA.tagBar) {
+            const tagBar = VALVET_EXTRA.tagBar(match);
+            if (tagBar) card.append(tagBar);
+          }
           if (strip) card.append(strip);
           card.append(summary, details);
           wireHover(card);
           recent.append(card);
         });
+        if (showing.length > visible.length) {
+          const more = el("div", "hist-more");
+          const button = el("button", "tiny solid", "Show " + Math.min(40, showing.length - visible.length) + " more of " + showing.length);
+          button.type = "button";
+          button.onclick = () => {
+            histLimit += 40;
+            recentKey = "";
+            drawRecent(modeQueue ? modeMatches || [] : history);
+          };
+          more.append(button);
+          recent.append(more);
+        }
         if (pane) pane.scrollTop = scroll;
       }
       function histShape(match) {
@@ -1487,10 +1509,19 @@
           return node;
         };
         const series = [
-          { key: "hs", color: "#ff5fa2", cap: 100, label: "HS", suffix: "%" },
-          { key: "acs", color: "#c9a6ff", cap: 0, label: "ACS", suffix: "" },
-          { key: "kills", color: "#3dce86", cap: 0, label: "Kills", suffix: "" },
+          { key: "hs", color: "var(--accent)", cap: 100, label: "HS", suffix: "%" },
+          { key: "acs", color: "var(--you)", cap: 0, label: "ACS", suffix: "" },
+          { key: "kills", color: "var(--good, #3dce86)", cap: 0, label: "Kills", suffix: "" },
         ];
+        const legend = el("div", "trend-legend");
+        series.forEach((item) => {
+          const chip = el("span");
+          const dot = el("i");
+          dot.style.background = item.color;
+          chip.append(dot, document.createTextNode(item.label));
+          legend.append(chip);
+        });
+        wrap.append(legend);
         series.forEach((item, band) => {
           const vals = rows.map((day) => Number(day[item.key]) || 0);
           const max = item.cap || Math.max(1, ...vals);
@@ -1499,27 +1530,51 @@
           const left = 36;
           const right = 600;
           add("text", { x: "4", y: String(top + 12), fill: item.color, "font-size": "11" }).textContent = item.label;
-          add("text", { x: "4", y: String(top + h), fill: "#b89aaa", "font-size": "10" }).textContent = "0";
-          add("text", { x: String(right + 8), y: String(top + 10), fill: "#fff7fa", "font-size": "12" }).textContent = String(Math.round(max)) + item.suffix;
+          add("text", { x: "4", y: String(top + h), fill: "var(--muted, #b89aaa)", "font-size": "10" }).textContent = "0";
+          add("text", { x: String(right + 8), y: String(top + 10), fill: "var(--ink, #fff7fa)", "font-size": "12" }).textContent = String(Math.round(max)) + item.suffix;
           for (const step of [0, 0.5, 1]) {
             const y = top + h - step * h;
-            add("line", { x1: String(left), y1: String(y), x2: String(right), y2: String(y), stroke: "rgba(255,247,250,.12)", "stroke-width": "1" });
+            add("line", { x1: String(left), y1: String(y), x2: String(right), y2: String(y), stroke: "color-mix(in srgb, var(--ink, #fff7fa) 14%, transparent)", "stroke-width": "1" });
           }
           const pts = vals.map((value, index) => {
             const x = rows.length === 1 ? (left + right) / 2 : left + (index / (rows.length - 1)) * (right - left);
             const y = top + h - (Math.max(0, Math.min(max, value)) / max) * h;
             return [x, y];
           });
-          add("polyline", { points: pts.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" "), fill: "none", stroke: item.color, "stroke-width": "2.5", "stroke-linejoin": "round", "stroke-linecap": "round" });
+          add("polyline", { points: pts.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" "), fill: "none", stroke: item.color, "stroke-width": "2.5", "stroke-linejoin": "round", "stroke-linecap": "round", "data-series": item.key });
           const end = pts[pts.length - 1];
-          add("circle", { cx: end[0].toFixed(1), cy: end[1].toFixed(1), r: "3.5", fill: item.color });
-          add("text", { x: String(Math.min(right - 8, end[0] + 8)), y: String(end[1] - 6), fill: "#fff7fa", "font-size": "12" }).textContent = String(Math.round(vals[vals.length - 1])) + item.suffix;
+          pts.forEach((point, index) => {
+            const day = rows[index] || {};
+            const label = (day.label || day.day || "Day") + " · " + item.label + " " + Math.round(vals[index]) + item.suffix;
+            const dot = add("circle", { cx: point[0].toFixed(1), cy: point[1].toFixed(1), r: index === pts.length - 1 ? "3.5" : "2.6", fill: item.color, class: "trend-dot", tabindex: "0", role: "img", "aria-label": label });
+            const tip = document.createElementNS(ns, "title");
+            tip.textContent = label;
+            dot.append(tip);
+          });
+          add("text", { x: String(Math.min(right - 8, end[0] + 8)), y: String(end[1] - 6), fill: "var(--ink, #fff7fa)", "font-size": "12" }).textContent = String(Math.round(vals[vals.length - 1])) + item.suffix;
         });
         const labels = rows.length > 8 ? rows.filter((_, i) => i === 0 || i === rows.length - 1 || i % 2 === 0) : rows;
         labels.forEach((day) => {
           const index = rows.indexOf(day);
           const x = rows.length === 1 ? 318 : 36 + (index / (rows.length - 1)) * 564;
-          add("text", { x: String(x), y: "286", fill: "#b89aaa", "font-size": "10", "text-anchor": "middle" }).textContent = day.label || "";
+          add("text", { x: String(x), y: "286", fill: "var(--muted, #b89aaa)", "font-size": "10", "text-anchor": "middle" }).textContent = day.label || "";
+        });
+        svg.setAttribute("tabindex", "0");
+        svg.setAttribute("role", "img");
+        svg.setAttribute("aria-label", "Trend chart. Use the left and right arrow keys to move through daily values. The table below lists every day.");
+        svg.addEventListener("keydown", (event) => {
+          if (event.key !== "ArrowRight" && event.key !== "ArrowLeft" && event.key !== "Home" && event.key !== "End") return;
+          const dots = [...svg.querySelectorAll(".trend-dot")];
+          if (!dots.length) return;
+          event.preventDefault();
+          let at = dots.indexOf(document.activeElement);
+          if (at < 0) at = 0;
+          if (event.key === "ArrowRight") at = Math.min(dots.length - 1, at + 1);
+          else if (event.key === "ArrowLeft") at = Math.max(0, at - 1);
+          else if (event.key === "Home") at = 0;
+          else if (event.key === "End") at = dots.length - 1;
+          dots[at].focus();
+          announce(dots[at].getAttribute("aria-label") || "");
         });
         wrap.append(svg);
         const ordered = rows.slice().reverse();
@@ -2612,13 +2667,18 @@
         slider.min = "1";
         slider.max = String(rounds.length);
         slider.value = String(rounds.length);
+        slider.setAttribute("aria-label", "Round scrubber: " + rounds.length + " rounds. Use arrow keys, Home, and End.");
+        view.setAttribute("aria-live", "polite");
         const prev = el("button", "tiny", "Prev");
         const next = el("button", "tiny", "Next");
         prev.type = "button";
         next.type = "button";
+        prev.setAttribute("aria-label", "Previous round");
+        next.setAttribute("aria-label", "Next round");
         const paint = () => {
           const at = Math.max(1, Math.min(rounds.length, Number(slider.value) || rounds.length));
           slider.value = String(at);
+          slider.setAttribute("aria-valuetext", "Round " + at + " of " + rounds.length);
           const round = rounds[at - 1];
           let yours = 0;
           let theirs = 0;
@@ -2658,6 +2718,10 @@
         prev.onclick = (event) => { event.preventDefault(); event.stopPropagation(); slider.value = String(Number(slider.value) - 1); paint(); };
         next.onclick = (event) => { event.preventDefault(); event.stopPropagation(); slider.value = String(Number(slider.value) + 1); paint(); };
         slider.oninput = paint;
+        slider.onkeydown = (event) => {
+          if (event.key === "Home") { event.preventDefault(); slider.value = "1"; paint(); }
+          else if (event.key === "End") { event.preventDefault(); slider.value = String(rounds.length); paint(); }
+        };
         row.append(prev, slider, next);
         wrap.append(view, row, ticks);
         paint();
@@ -2709,6 +2773,10 @@
         play.type = "button";
         play.onclick = () => openDirector(match);
         tools.append(play);
+        if (typeof VALVET_EXTRA !== "undefined" && VALVET_EXTRA.reviewButton) {
+          const review = VALVET_EXTRA.reviewButton(match);
+          if (review) tools.append(review);
+        }
         body.append(tools);
         body.append(sides, statTable(players));
         wireHover(body);

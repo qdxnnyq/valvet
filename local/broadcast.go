@@ -8,6 +8,16 @@ const broadcastHTML = `<!doctype html>
 <style>
   html, body { margin: 0; background: transparent; color: #fff7fa; font-family: "Segoe UI", sans-serif; }
   body { min-height: 100vh; display: grid; place-items: end stretch; padding: 28px; box-sizing: border-box; }
+  body.layout-compact { padding: 12px; }
+  body.layout-compact .bug { padding: 10px 12px; border-radius: 12px; gap: 10px; }
+  body.layout-compact .map { font-size: 26px; }
+  body.layout-compact .score { font-size: 38px; }
+  body.layout-compact .names { display: none; }
+  body.layout-score .sub, body.layout-score .names { display: none; }
+  body.layout-score .bug { justify-content: center; gap: 14px; padding: 10px 16px; }
+  body.layout-score .map { font-size: 24px; }
+  body.layout-score .score { font-size: 44px; }
+  body.streamer .names { display: none; }
   .bug { display: flex; justify-content: space-between; gap: 18px; align-items: flex-end; padding: 16px 18px; border-radius: 18px; background: linear-gradient(90deg, rgba(16,8,14,.92), rgba(16,8,14,.55)); border: 1px solid rgba(255,95,162,.35); }
   .map { font-size: 42px; letter-spacing: -0.05em; font-weight: 760; }
   .sub { color: #e7b7cc; letter-spacing: .08em; text-transform: uppercase; font-size: 12px; }
@@ -28,6 +38,10 @@ const broadcastHTML = `<!doctype html>
   </div>
 <script>
 let wasHidden = false;
+const params = new URLSearchParams(location.search);
+const layout = ["full", "compact", "score"].includes(params.get("layout")) ? params.get("layout") : "full";
+const hideNames = params.get("streamer") === "1";
+document.body.className = "layout-" + layout + (hideNames ? " streamer" : "");
 async function tick() {
   // A hidden or minimised OBS browser source stops polling until it is visible again.
   if (document.hidden) { wasHidden = true; return; }
@@ -44,7 +58,7 @@ async function tick() {
     for (const player of data.players || []) {
       const span = document.createElement("span");
       if (player.you) span.className = "you";
-      span.textContent = (player.agent || player.name || "Player");
+      span.textContent = hideNames ? (player.agent || "Player") : (player.agent || player.name || "Player");
       names.append(span);
     }
   } catch {}
