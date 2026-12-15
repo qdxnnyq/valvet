@@ -4,5 +4,5 @@
   "name": "1.10.15",
   "notes": "Polish pass: shaders are much subtler (softer cursor glow, gentle gun glow, quiet card sheen and fine grain). Live only no longer blanks the sidebar; it now shows a banner with a Turn off button and keeps all pages usable. The dead Pause lookups in a game setting is gone. The History smart filter is now a matching pill that highlights when active. The VCT calendar download is removed; the Esports page just has a Show VCT reminders checkbox with a clearer label.",
   "url": "https://github.com/qdxnnyq/valvet/releases/download/v239/Valvet.exe",
-  "sha256": ""
+  "sha256": "b57011b5d932d27b851f0257f812c6ce29066e4f29ea11525691c8736a064e81"
 }
