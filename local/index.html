@@ -439,7 +439,8 @@
               <button type="button" role="tab" aria-selected="false" data-set="window">Window</button>
               <button type="button" role="tab" aria-selected="false" data-set="share">Share</button>
               <button type="button" role="tab" aria-selected="false" data-set="discord">Discord</button>
-              <button type="button" role="tab" aria-selected="false" data-set="backup">Backup and feedback</button>
+              <button type="button" role="tab" aria-selected="false" data-set="backup">Backup</button>
+              <button type="button" role="tab" aria-selected="false" data-set="about">About</button>
               <button type="button" role="tab" aria-selected="false" data-set="extras">Extras</button>
               <button type="button" role="tab" aria-selected="false" data-set="developer" id="developer-tab" hidden>Developer</button>
             </div>
@@ -639,17 +640,6 @@
                   <div class="expect"><b>62%</b><span>expected</span></div>
                 </div>
               </section>
-              <section class="set-card" id="feedback-card" data-set="backup">
-                <div class="eyebrow">Contact</div>
-                <h2>Report a bug or send feedback</h2>
-                <p class="sub">Send a note about a bug or an idea. You can also reach us on Twitter.</p>
-                <textarea id="set-feedback" aria-label="Feedback message" maxlength="2000" placeholder="What broke, or what you want changed" spellcheck="true"></textarea>
-                <div class="set-actions">
-                  <button class="tiny solid" id="set-feedback-send" type="button">Send</button>
-                  <button class="tiny" id="set-feedback-x" type="button">Twitter</button>
-                </div>
-                <p class="sub" id="set-feedback-note"></p>
-              </section>
               <section class="set-card" id="share-card" data-set="share">
                 <div class="eyebrow">Friends</div>
                 <h2>Share Valvet with a friend</h2>
@@ -703,16 +693,31 @@
                 <pre id="app-log" class="app-log" hidden></pre>
                 </div>
               </section>
-              <section class="set-card" id="backup-card" data-set="backup">
-                <div class="eyebrow">This PC · __VALVET__</div>
-                <h2>Backup</h2>
-                <p class="sub">Save your settings, watch list, wishes, crosshairs, and custom sounds to one file. Import restores them on this PC. Updates still come from the pink update bar.</p>
+              <section class="set-card" id="about-card" data-set="about">
+                <div class="eyebrow">This PC</div>
                 <h2>Update</h2>
                 <p class="sub" id="build-line">Valvet __VALVET__</p>
+                <p class="sub">Valvet checks GitHub when it opens and about once an hour. When an update is ready, a pink bar appears and installs it.</p>
                 <div class="set-actions">
                   <button class="tiny" id="set-update" type="button">Check for update</button>
                 </div>
                 <p class="sub" id="set-update-note">Checks GitHub right now instead of waiting for the next check.</p>
+              </section>
+              <section class="set-card" id="feedback-card" data-set="about">
+                <div class="eyebrow">Contact</div>
+                <h2>Report a bug or send feedback</h2>
+                <p class="sub">Tell us what went wrong or what you'd like to see different. What you were doing and what you expected instead helps us fix it faster. You can also reach us on Twitter.</p>
+                <textarea id="set-feedback" aria-label="Feedback message" maxlength="2000" placeholder="What happened, and what did you expect instead?" spellcheck="true"></textarea>
+                <div class="set-actions">
+                  <button class="tiny solid" id="set-feedback-send" type="button">Send</button>
+                  <button class="tiny" id="set-feedback-x" type="button">Twitter</button>
+                </div>
+                <p class="sub" id="set-feedback-note"></p>
+              </section>
+              <section class="set-card" id="backup-card" data-set="backup">
+                <div class="eyebrow">This PC</div>
+                <h2>Backup</h2>
+                <p class="sub">Save your settings, watch list, wishes, crosshairs, and custom sounds to one file. Import restores them on this PC.</p>
                 <label class="set-row"><span>Gmail</span><input id="set-gmail" type="email" placeholder="you@gmail.com" spellcheck="false" /></label>
                 <p class="sub">Send the backup to your email. Valvet never asks for your Gmail password.</p>
                 <label class="set-row"><span>Weekly RR goal</span><input id="set-goal" type="number" min="0" max="500" step="5" /></label>
@@ -734,7 +739,7 @@
               <section class="set-card set-wide" id="developer-card" data-set="developer" hidden>
                 <div class="eyebrow">Local tools</div>
                 <h2>Developer settings</h2>
-                <p class="sub">Starts a diagnostic log for up to 20 minutes and saves it as a local file. It records request types, timings, status codes, and error types only. It never records URLs, headers, responses, player names, ids, or match content.</p>
+                <p class="sub">Starts a diagnostic log for up to 20 minutes and saves it as a local file. It records which pages and buttons you use, app and browser details, request names and timings, status codes, which outside services were called, and error types. It never records URLs, headers, request or response bodies, tokens, player names, ids, or match content.</p>
                 <div class="set-actions">
                   <button class="tiny solid" id="devlog-start" type="button">Start 20-minute log</button>
                   <button class="tiny" id="devlog-stop" type="button">Stop</button>

@@ -389,9 +389,14 @@
         }
         return slices;
       }
-      function monthBars() {
+      function monthBars(offset) {
         const now = Date.now();
-        const keys = sessionLogic.dayKeys(now, 30);
+        const cursor = new Date(now);
+        const first = new Date(cursor.getFullYear(), cursor.getMonth() + (Number(offset) || 0), 1);
+        const count = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+        const keys = [];
+        // Noon keeps each day in its own Valvet day (days start at 6am).
+        for (let day = 1; day <= count; day++) keys.push(sessionLogic.dayStart(new Date(first.getFullYear(), first.getMonth(), day, 12).getTime()));
         const grouped = new Map(keys.map((key) => [key, []]));
         const add = (start, end) => {
           for (const part of sessionLogic.splitInterval(start, end)) {
@@ -414,6 +419,12 @@
         }));
       }
       let sessionDay = 0;
+      let sessionMonth = 0;
+      function repaintSession() {
+        const root = document.getElementById("session");
+        if (root) root.dataset.sig = "";
+        paintSession();
+      }
       function dayMatches(key) {
         return (history || []).filter((match) => {
           const start = matchStart(match);
@@ -433,11 +444,34 @@
         items.sort((a, b) => b.start - a.start);
         return { total: sessionLogic.intervalDuration(intervals), items };
       }
-      function paintMonth(bars) {
+      function paintMonth(bars, offset) {
         const card = el("section", "month");
         const total = bars.reduce((sum, bar) => sum + bar.ms, 0);
+        const view = Number(offset) || 0;
         const top = el("div", "month-top");
-        top.append(el("b", null, "Last 30 days"));
+        const nav = el("div", "month-nav");
+        const prev = el("button", "month-step", "‹");
+        prev.type = "button";
+        prev.title = "Previous month";
+        prev.setAttribute("aria-label", "Previous month");
+        prev.onclick = () => { sessionMonth -= 1; sessionDay = 0; repaintSession(); };
+        const nowDate = new Date();
+        const shownMonth = new Date(nowDate.getFullYear(), nowDate.getMonth() + view, 1);
+        const title = el("b", null, fmtDate(shownMonth, { month: "long", year: "numeric", day: undefined }));
+        const next = el("button", "month-step", "›");
+        next.type = "button";
+        next.title = "Next month";
+        next.setAttribute("aria-label", "Next month");
+        next.disabled = view >= 0;
+        next.onclick = () => { if (sessionMonth >= 0) return; sessionMonth += 1; sessionDay = 0; repaintSession(); };
+        nav.append(prev, title, next);
+        if (view !== 0) {
+          const here = el("button", "tiny month-this", "This month");
+          here.type = "button";
+          here.onclick = () => { sessionMonth = 0; sessionDay = 0; repaintSession(); };
+          nav.append(here);
+        }
+        top.append(nav);
         top.append(el("span", null, clockSpan(total) + " played · select a day"));
         const calendar = el("div", "month-calendar");
         for (const day of ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]) calendar.append(el("span", "month-weekday", day));
@@ -454,9 +488,7 @@
           if (bar.ms) button.append(el("span", null, clockSpan(bar.ms)));
           button.onclick = () => {
             sessionDay = sessionDay === bar.key ? 0 : bar.key;
-            const root = document.getElementById("session");
-            if (root) root.dataset.sig = "";
-            paintSession();
+            repaintSession();
           };
           calendar.append(button);
         }
@@ -745,12 +777,12 @@
           const you = (match.players || []).find((player) => player.you) || {};
           return [match.id, match.map, match.won, you.agent, you.kills, you.deaths].join(":");
         }).join("|");
-        const sessionSig = [key, Math.floor(view.total / 60000), detailSig, trendSig, weekSig].join("~");
+        const sessionSig = [key, sessionMonth, Math.floor(view.total / 60000), detailSig, trendSig, weekSig].join("~");
         if (root.dataset.sig === sessionSig && root.querySelector(".session-hero, .empty")) return;
         root.dataset.sig = sessionSig;
         root.className = "";
         root.replaceChildren();
-        root.append(paintMonth(monthBars()));
+        root.append(paintMonth(monthBars(sessionMonth), sessionMonth));
         const ladder = sessionLadder();
         if (ladder) root.append(ladder);
         root.append(deskClock(view.total, sessionDay ? "Selected day" : "Today"));
@@ -1315,6 +1347,7 @@
           if (VALVET_EXTRA.afterTab) { try { VALVET_EXTRA.afterTab(next, user); } catch (err) {} }
         }
         if (typeof recordDevUITiming === "function") recordDevUITiming(next, performance.now() - tabStarted);
+        if (typeof recordDevTab === "function") recordDevTab(next + (next === "settings" ? ":" + (localStorage.getItem("valvet-set-tab") || "look") : ""));
       }
       async function loadGame(live) {
         const root = document.getElementById("game");

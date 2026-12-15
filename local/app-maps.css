@@ -97,8 +97,13 @@
       .session-hero { display: flex; align-items: center; gap: 18px; margin: 4px 0 16px; padding: 16px 18px; border-radius: 20px; border: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 92%, black); }
       .session-hero .time { font-size: 48px; letter-spacing: -0.05em; line-height: .9; }
       .month { margin: 0 0 16px; padding: 16px 16px 14px; border-radius: 20px; border: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 92%, black); }
-      .month-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+      .month-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
       .month-top b { font-size: 16px; letter-spacing: -0.03em; }
+      .month-nav { display: inline-flex; align-items: center; gap: 8px; }
+      .month-step { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0 0 2px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); background: color-mix(in srgb, var(--accent) 12%, #140c11); color: var(--ink); font-size: 18px; font-weight: 700; line-height: 1; cursor: pointer; transition: background .18s ease, border-color .18s ease, opacity .18s ease; }
+      .month-step:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 24%, #140c11); border-color: var(--accent); }
+      .month-step:disabled { opacity: .32; cursor: default; }
+      .month-this { height: 28px; }
       .month-top span { color: var(--muted); font-size: 13px; }
       .month-calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
       .month-weekday { color: var(--muted); font-size: 10px; text-align: center; }

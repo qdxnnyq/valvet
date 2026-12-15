@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"sync"
@@ -45,13 +46,57 @@ func pruneDiagnostics(dir string, now time.Time, maxAge time.Duration) {
 	}
 }
 
+// diagnosticEvent is one line of the diagnostic log. Every field is a fixed
+// label, a number, or a short value that has passed through
+// safeDiagnosticDetail; request bodies, URLs, tokens, and player names are
+// never stored.
 type diagnosticEvent struct {
+	Seq        uint64 `json:"seq,omitempty"`
 	Time       string `json:"time"`
 	Category   string `json:"category"`
 	Name       string `json:"name"`
+	Method     string `json:"method,omitempty"`
+	Detail     string `json:"detail,omitempty"`
 	DurationMS int64  `json:"duration_ms,omitempty"`
 	Status     int    `json:"status,omitempty"`
 	ErrorClass string `json:"error_class,omitempty"`
+}
+
+const diagnosticDetailMax = 160
+
+// safeDiagnosticDetail keeps a short label printable and bounded so a detail
+// string can never smuggle in a newline, a long body, or control characters.
+func safeDiagnosticDetail(value string) string {
+	value = strings.Map(func(r rune) rune {
+		if r < 32 || r == 127 {
+			return ' '
+		}
+		return r
+	}, value)
+	value = strings.TrimSpace(strings.Join(strings.Fields(value), " "))
+	if len(value) > diagnosticDetailMax {
+		value = value[:diagnosticDetailMax]
+	}
+	return value
+}
+
+// diagnosticLabel keeps only fixed-label characters (letters, digits, and a
+// few separators) and drops everything else.
+func diagnosticLabel(value string) string {
+	value = safeDiagnosticDetail(value)
+	return strings.Map(func(r rune) rune {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', r == '_', r == '-', r == '.', r == ':', r == '=', r == '/', r == ' ':
+			return r
+		}
+		return -1
+	}, value)
+}
+
+// noteDiagnostic adds a label-only event to the global capture. It is a no-op
+// when no capture is running.
+func noteDiagnostic(category, name, detail string) {
+	diagnosticLog.record(diagnosticEvent{Category: category, Name: name, Detail: diagnosticLabel(detail)})
 }
 
 type diagnosticStatus struct {
@@ -66,6 +111,7 @@ type diagnosticStatus struct {
 
 type diagnosticCapture struct {
 	mu         sync.Mutex
+	seq        uint64
 	enabled    bool
 	file       *os.File
 	path       string
@@ -129,8 +175,13 @@ func (d *diagnosticCapture) startIn(dir string) (diagnosticStatus, error) {
 	d.startedAt = now
 	d.expiresAt = now.Add(d.duration)
 	d.size = 0
+	d.seq = 0
 	d.stopReason = ""
-	d.appendLocked(diagnosticEvent{Category: "capture", Name: "started"})
+	d.appendLocked(diagnosticEvent{
+		Category: "capture",
+		Name:     "started",
+		Detail:   fmt.Sprintf("app v%d %s %s/%s duration=%s max_bytes=%d", appVersion, appLabel, runtime.GOOS, runtime.GOARCH, d.duration.Round(time.Second), d.maxBytes),
+	})
 	d.timer = time.AfterFunc(d.duration, func() {
 		d.mu.Lock()
 		d.stopLocked("time_limit")
@@ -158,7 +209,9 @@ func (d *diagnosticCapture) stopLocked(reason string) {
 		d.timer = nil
 	}
 	if reason != "size_limit" && reason != "write_error" {
+		d.seq++
 		event := diagnosticEvent{
+			Seq:        d.seq,
 			Time:       d.now().UTC().Format(time.RFC3339Nano),
 			Category:   "capture",
 			Name:       "stopped",
@@ -188,6 +241,8 @@ func (d *diagnosticCapture) appendLocked(event diagnosticEvent) {
 	if d.file == nil {
 		return
 	}
+	d.seq++
+	event.Seq = d.seq
 	event.Time = d.now().UTC().Format(time.RFC3339Nano)
 	line, err := json.Marshal(event)
 	if err != nil {
@@ -396,6 +451,38 @@ func diagnosticEndpointName(client, path string) string {
 	return client
 }
 
+// diagnosticHostName turns an outbound host into a fixed label so the log can
+// show which outside service was called without storing the URL.
+func diagnosticHostName(host string) string {
+	host = strings.ToLower(strings.TrimSpace(host))
+	if host == "" {
+		return ""
+	}
+	switch {
+	case host == "github.com", host == "api.github.com", strings.HasSuffix(host, ".githubusercontent.com"):
+		return "github"
+	case host == "ntfy.sh", strings.HasSuffix(host, ".ntfy.sh"):
+		return "ntfy"
+	case host == "discord.com", host == "discordapp.com", strings.HasSuffix(host, ".discord.com"), host == "discord.gg":
+		return "discord"
+	case host == "formsubmit.co":
+		return "feedback"
+	case host == "valorant-api.com", host == "media.valorant-api.com":
+		return "valorant_api"
+	case host == "playvalorant.com", strings.HasSuffix(host, ".playvalorant.com"):
+		return "valorant_web"
+	case host == "tracker.gg", strings.HasSuffix(host, ".tracker.gg"):
+		return "tracker"
+	case host == "vlr.gg", strings.HasSuffix(host, ".vlr.gg"):
+		return "vlr"
+	case host == "lineupsvalorant.com", strings.HasSuffix(host, ".lineupsvalorant.com"):
+		return "lineups"
+	case host == "127.0.0.1", host == "localhost", host == "::1":
+		return "local_device"
+	}
+	return "internet"
+}
+
 func (t diagnosticTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	started := time.Now()
 	base := t.base
@@ -408,6 +495,11 @@ func (t diagnosticTransport) RoundTrip(req *http.Request) (*http.Response, error
 		client = "upstream"
 	}
 	name := diagnosticEndpointName(client, req.URL.Path)
+	if client == "upstream" && req.URL != nil {
+		if host := diagnosticHostName(req.URL.Hostname()); host != "" {
+			name = host
+		}
+	}
 	capture := t.capture
 	if capture == nil {
 		capture = diagnosticLog
@@ -420,6 +512,7 @@ func (t diagnosticTransport) RoundTrip(req *http.Request) (*http.Response, error
 		capture.record(diagnosticEvent{
 			Category:   "upstream",
 			Name:       name,
+			Method:     req.Method,
 			DurationMS: time.Since(started).Milliseconds(),
 			Status:     status,
 			ErrorClass: diagnosticErrorClass(err),
@@ -429,6 +522,7 @@ func (t diagnosticTransport) RoundTrip(req *http.Request) (*http.Response, error
 			ReadCloser: response.Body,
 			capture:    capture,
 			name:       name,
+			method:     req.Method,
 			started:    started,
 			status:     status,
 		}
@@ -440,6 +534,7 @@ type diagnosticBody struct {
 	io.ReadCloser
 	capture *diagnosticCapture
 	name    string
+	method  string
 	started time.Time
 	status  int
 	once    sync.Once
@@ -464,6 +559,7 @@ func (b *diagnosticBody) record(err error) {
 		b.capture.record(diagnosticEvent{
 			Category:   "upstream",
 			Name:       b.name,
+			Method:     b.method,
 			DurationMS: time.Since(b.started).Milliseconds(),
 			Status:     b.status,
 			ErrorClass: diagnosticErrorClass(err),
@@ -503,9 +599,10 @@ func diagnosticRouteName(path string) string {
 	switch name {
 	case "art", "replays", "log", "media", "pause", "prefs", "rank", "player", "replay",
 		"history", "loadout", "search", "agents", "gear", "card", "rr", "news", "patches",
-		"patch", "premier", "acts", "esports", "esports/items", "buy", "kc", "pass", "game",
-		"social", "crosshairs", "notify", "open", "folder", "storage", "feedback", "discord",
-		"presence", "update", "launch", "owned", "room", "rate", "picture", "lights", "state":
+		"patch", "premier", "acts", "esports", "esports/items", "esports/calendar", "buy", "kc",
+		"pass", "game", "social", "crosshairs", "notify", "open", "folder", "storage", "feedback",
+		"discord", "presence", "update", "launch", "owned", "room", "rate", "picture", "lights",
+		"state", "backups", "ocr", "sync", "token", "webhook":
 		return name
 	}
 	return "other"
@@ -527,6 +624,7 @@ func diagnosticMiddleware(next http.Handler) http.Handler {
 		diagnosticLog.record(diagnosticEvent{
 			Category:   "app_api",
 			Name:       diagnosticRouteName(r.URL.Path),
+			Method:     r.Method,
 			DurationMS: time.Since(started).Milliseconds(),
 			Status:     status,
 		})
@@ -548,6 +646,7 @@ func registerDiagnosticRoutes(mux *http.ServeMux) {
 		var request struct {
 			Action     string `json:"action"`
 			Name       string `json:"name"`
+			Detail     string `json:"detail"`
 			DurationMS int64  `json:"duration_ms"`
 			ErrorClass string `json:"error_class"`
 		}
@@ -573,7 +672,9 @@ func registerDiagnosticRoutes(mux *http.ServeMux) {
 		case "ui_timing":
 			name := request.Name
 			switch name {
-			case "live", "history", "session", "seen", "records", "profile", "settings", "friends", "store", "other":
+			case "live", "friends", "history", "session", "seen", "store", "bundle", "patches",
+				"esports", "loadout", "agents", "profile", "pass", "records", "maps", "deaths",
+				"clutches", "queues", "team", "news", "alerts", "crosshairs", "game", "settings", "other":
 			default:
 				name = "other"
 			}
@@ -594,6 +695,16 @@ func registerDiagnosticRoutes(mux *http.ServeMux) {
 				class = "Other"
 			}
 			diagnosticLog.record(diagnosticEvent{Category: "ui_error", Name: "script", ErrorClass: class})
+			status = diagnosticLog.status()
+		case "ui_event":
+			name := request.Name
+			switch name {
+			case "tab", "action", "lifecycle", "api_fail", "client":
+			default:
+				name = "client"
+			}
+			detail := diagnosticLabel(request.Detail)
+			diagnosticLog.record(diagnosticEvent{Category: "ui", Name: name, Detail: detail})
 			status = diagnosticLog.status()
 		default:
 			http.Error(w, "invalid action", http.StatusBadRequest)

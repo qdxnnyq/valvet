@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -193,4 +194,135 @@ func TestDiagnosticCaptureStopsAtTimeAndSizeLimits(t *testing.T) {
 			t.Fatalf("capture status = %#v, want a size-limited capture within %d bytes", status, capture.maxBytes)
 		}
 	})
+}
+
+func TestDiagnosticDetailSanitizesAndStaysBounded(t *testing.T) {
+	raw := "hello\nworld\t" + strings.Repeat("x", 300)
+	got := safeDiagnosticDetail(raw)
+	if strings.ContainsAny(got, "\n\r\t") || len(got) > diagnosticDetailMax {
+		t.Fatalf("safeDiagnosticDetail() = %q (len %d), want single-line and bounded", got, len(got))
+	}
+	if got := diagnosticLabel("button:<img src=x> player=Alice"); got != "button:img src=x player=Alice" {
+		t.Fatalf("diagnosticLabel() = %q, want only label characters", got)
+	}
+}
+
+func TestDiagnosticHostNameLabels(t *testing.T) {
+	tests := map[string]string{
+		"api.github.com":            "github",
+		"raw.githubusercontent.com": "github",
+		"ntfy.sh":                   "ntfy",
+		"discord.com":               "discord",
+		"formsubmit.co":             "feedback",
+		"media.valorant-api.com":    "valorant_api",
+		"playvalorant.com":          "valorant_web",
+		"tracker.gg":                "tracker",
+		"vlr.gg":                    "vlr",
+		"127.0.0.1":                 "local_device",
+		"some.unknown.example":      "internet",
+	}
+	for host, want := range tests {
+		if got := diagnosticHostName(host); got != want {
+			t.Fatalf("diagnosticHostName(%q) = %q, want %q", host, got, want)
+		}
+	}
+}
+
+func TestDiagnosticCaptureStartsWithSeqAndRuntimeInfo(t *testing.T) {
+	capture := testDiagnosticCapture(t)
+	capture.record(diagnosticEvent{Category: "ui", Name: "tab", Detail: "history"})
+	capture.stop("test")
+	raw, err := os.ReadFile(capture.lastPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(strings.TrimSpace(string(raw)), "\n")
+	if len(lines) < 3 {
+		t.Fatalf("expected started, event, and stopped lines, got %d: %s", len(lines), raw)
+	}
+	for i, line := range lines[:len(lines)-1] {
+		if !strings.Contains(line, `"seq":`+string(rune('1'+i))) {
+			t.Fatalf("line %d missing expected seq: %s", i+1, line)
+		}
+	}
+	if !strings.Contains(lines[0], runtime.GOOS+"/"+runtime.GOARCH) || !strings.Contains(lines[0], "max_bytes=") {
+		t.Fatalf("started line missing runtime or limits: %s", lines[0])
+	}
+	if strings.Contains(string(raw), "private") {
+		t.Fatalf("unexpected private data in log: %s", raw)
+	}
+}
+
+func TestDiagnosticUpstreamTransportUsesHostLabelAndMethod(t *testing.T) {
+	const secret = "private-url-secret-55"
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(secret))
+	}))
+	defer server.Close()
+	capture := testDiagnosticCapture(t)
+	request, err := http.NewRequest(http.MethodPost, server.URL+"/hook/"+secret+"?key="+secret, strings.NewReader("body-secret"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	response, err := (diagnosticTransport{base: http.DefaultTransport, name: "upstream", capture: capture}).RoundTrip(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response.Body.Close()
+	capture.stop("test")
+	raw, err := os.ReadFile(capture.lastPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(raw)
+	if strings.Contains(text, secret) || strings.Contains(text, "body-secret") {
+		t.Fatalf("upstream log contains URL or body: %s", text)
+	}
+	for _, want := range []string{`"category":"upstream"`, `"name":"local_device"`, `"method":"POST"`, `"status":200`} {
+		if !strings.Contains(text, want) {
+			t.Fatalf("upstream log missing %s: %s", want, text)
+		}
+	}
+}
+
+func TestDevtoolsRecordsSanitizedUIEventsAndWiderTimings(t *testing.T) {
+	capture := testDiagnosticCapture(t)
+	old := diagnosticLog
+	diagnosticLog = capture
+	t.Cleanup(func() { diagnosticLog = old })
+	mux := http.NewServeMux()
+	registerDiagnosticRoutes(mux)
+	post := func(body string) {
+		request := httptest.NewRequest(http.MethodPost, "/api/devtools", strings.NewReader(body))
+		recorder := httptest.NewRecorder()
+		mux.ServeHTTP(recorder, request)
+		if recorder.Code != http.StatusOK {
+			t.Fatalf("devtools POST %s = %d: %s", body, recorder.Code, recorder.Body.String())
+		}
+	}
+	post(`{"action":"unlock"}`)
+	post(`{"action":"start"}`)
+	post(`{"action":"ui_event","name":"tab","detail":"settings:about"}`)
+	post(`{"action":"ui_event","name":"api_fail","detail":"GET /api/state status=500 <token=secret-123>"}`)
+	post(`{"action":"ui_event","name":"badname","detail":"x\ny"}`)
+	post(`{"action":"ui_timing","name":"settings","duration_ms":42}`)
+	capture.stop("test")
+	raw, err := os.ReadFile(capture.lastPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(raw)
+	for _, want := range []string{
+		`"category":"ui","name":"tab","detail":"settings:about"`,
+		`"category":"ui","name":"api_fail","detail":"GET /api/state status=500 token=secret-123"`,
+		`"category":"ui","name":"client","detail":"x y"`,
+		`"category":"ui","name":"settings","duration_ms":42`,
+	} {
+		if !strings.Contains(text, want) {
+			t.Fatalf("devtools log missing %s: %s", want, text)
+		}
+	}
+	if strings.Contains(text, "<token") || strings.Contains(text, "secret-123>") {
+		t.Fatalf("devtools log kept disallowed characters: %s", text)
+	}
 }

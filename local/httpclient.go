@@ -10,7 +10,7 @@ import (
 // and riot_transport.go; these cover the rest of the network surface.
 
 func newHTTPClient(timeout time.Duration) *http.Client {
-	return &http.Client{Timeout: timeout}
+	return &http.Client{Timeout: timeout, Transport: diagnosticTransport{name: "upstream"}}
 }
 
 func newRiotLocalClient(port int, timeout time.Duration) *http.Client {

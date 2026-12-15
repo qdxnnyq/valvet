@@ -677,7 +677,10 @@ const VALVET_EXTRA = (() => {
   }
   function navOrder() { const rows = readBag("valvet-nav-order"); return Array.isArray(rows.order) ? rows.order : []; }
   function navPins() { const rows = readBag("valvet-nav-order"); return Array.isArray(rows.pins) ? rows.pins : []; }
-  function foldedGroups() { return readBag("valvet-nav-folded"); }
+  // Sidebar groups always open expanded. Folding only lasts while Valvet is
+  // running, so a stray click can never hide a group after a restart.
+  let foldedNow = {};
+  function foldedGroups() { return foldedNow; }
   function saveNav(order, pins) { writeBag("valvet-nav-order", { order: order || navOrder(), pins: pins || navPins() }); syncSidebar(); }
   function navGroupKey(label) {
     if (!label.dataset.navKey) label.dataset.navKey = label.textContent.trim();
@@ -689,6 +692,7 @@ const VALVET_EXTRA = (() => {
     const order = navOrder();
     const pins = new Set(navPins());
     const folded = foldedGroups();
+    guard(() => { if (localStorage.getItem("valvet-nav-folded") != null) localStorage.removeItem("valvet-nav-folded"); });
     const kids = [...nav.children];
     for (const group of navGroups()) {
       // Find the fixed node that ends this group (the next label, or null to append).
@@ -722,10 +726,8 @@ const VALVET_EXTRA = (() => {
         label.setAttribute("role", "button");
         label.setAttribute("tabindex", "0");
         const toggle = () => {
-          const next = foldedGroups();
           const name = navGroupKey(label);
-          next[name] = !next[name];
-          writeBag("valvet-nav-folded", next);
+          foldedNow[name] = !foldedNow[name];
           syncSidebar();
         };
         label.addEventListener("click", toggle);
@@ -1072,7 +1074,7 @@ const VALVET_EXTRA = (() => {
     const search = byId("set-search"); if (search) search.oninput = () => guard(settingsSearch);
     const resetTabBtn = byId("set-reset-tab"); if (resetTabBtn) resetTabBtn.onclick = resetTab;
     const navReset = byId("nav-edit-reset");
-    if (navReset) navReset.onclick = () => { guard(() => { localStorage.removeItem("valvet-nav-order"); localStorage.removeItem("valvet-nav-folded"); }); syncSidebar(); openNavEdit(); };
+    if (navReset) navReset.onclick = () => { guard(() => { localStorage.removeItem("valvet-nav-order"); foldedNow = {}; }); syncSidebar(); openNavEdit(); };
     const navDone = byId("nav-edit-done"); if (navDone) navDone.onclick = closeNavEdit;
     const navClose = byId("nav-edit-close"); if (navClose) navClose.onclick = closeNavEdit;
     const reviewClose = byId("review-ws-close"); if (reviewClose) reviewClose.onclick = closeReview;

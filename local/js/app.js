@@ -7886,9 +7886,14 @@ function announce(text) {
         }
         return slices;
       }
-      function monthBars() {
+      function monthBars(offset) {
         const now = Date.now();
-        const keys = sessionLogic.dayKeys(now, 30);
+        const cursor = new Date(now);
+        const first = new Date(cursor.getFullYear(), cursor.getMonth() + (Number(offset) || 0), 1);
+        const count = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+        const keys = [];
+        // Noon keeps each day in its own Valvet day (days start at 6am).
+        for (let day = 1; day <= count; day++) keys.push(sessionLogic.dayStart(new Date(first.getFullYear(), first.getMonth(), day, 12).getTime()));
         const grouped = new Map(keys.map((key) => [key, []]));
         const add = (start, end) => {
           for (const part of sessionLogic.splitInterval(start, end)) {
@@ -7911,6 +7916,12 @@ function announce(text) {
         }));
       }
       let sessionDay = 0;
+      let sessionMonth = 0;
+      function repaintSession() {
+        const root = document.getElementById("session");
+        if (root) root.dataset.sig = "";
+        paintSession();
+      }
       function dayMatches(key) {
         return (history || []).filter((match) => {
           const start = matchStart(match);
@@ -7930,11 +7941,34 @@ function announce(text) {
         items.sort((a, b) => b.start - a.start);
         return { total: sessionLogic.intervalDuration(intervals), items };
       }
-      function paintMonth(bars) {
+      function paintMonth(bars, offset) {
         const card = el("section", "month");
         const total = bars.reduce((sum, bar) => sum + bar.ms, 0);
+        const view = Number(offset) || 0;
         const top = el("div", "month-top");
-        top.append(el("b", null, "Last 30 days"));
+        const nav = el("div", "month-nav");
+        const prev = el("button", "month-step", "‹");
+        prev.type = "button";
+        prev.title = "Previous month";
+        prev.setAttribute("aria-label", "Previous month");
+        prev.onclick = () => { sessionMonth -= 1; sessionDay = 0; repaintSession(); };
+        const nowDate = new Date();
+        const shownMonth = new Date(nowDate.getFullYear(), nowDate.getMonth() + view, 1);
+        const title = el("b", null, fmtDate(shownMonth, { month: "long", year: "numeric", day: undefined }));
+        const next = el("button", "month-step", "›");
+        next.type = "button";
+        next.title = "Next month";
+        next.setAttribute("aria-label", "Next month");
+        next.disabled = view >= 0;
+        next.onclick = () => { if (sessionMonth >= 0) return; sessionMonth += 1; sessionDay = 0; repaintSession(); };
+        nav.append(prev, title, next);
+        if (view !== 0) {
+          const here = el("button", "tiny month-this", "This month");
+          here.type = "button";
+          here.onclick = () => { sessionMonth = 0; sessionDay = 0; repaintSession(); };
+          nav.append(here);
+        }
+        top.append(nav);
         top.append(el("span", null, clockSpan(total) + " played · select a day"));
         const calendar = el("div", "month-calendar");
         for (const day of ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]) calendar.append(el("span", "month-weekday", day));
@@ -7951,9 +7985,7 @@ function announce(text) {
           if (bar.ms) button.append(el("span", null, clockSpan(bar.ms)));
           button.onclick = () => {
             sessionDay = sessionDay === bar.key ? 0 : bar.key;
-            const root = document.getElementById("session");
-            if (root) root.dataset.sig = "";
-            paintSession();
+            repaintSession();
           };
           calendar.append(button);
         }
@@ -8242,12 +8274,12 @@ function announce(text) {
           const you = (match.players || []).find((player) => player.you) || {};
           return [match.id, match.map, match.won, you.agent, you.kills, you.deaths].join(":");
         }).join("|");
-        const sessionSig = [key, Math.floor(view.total / 60000), detailSig, trendSig, weekSig].join("~");
+        const sessionSig = [key, sessionMonth, Math.floor(view.total / 60000), detailSig, trendSig, weekSig].join("~");
         if (root.dataset.sig === sessionSig && root.querySelector(".session-hero, .empty")) return;
         root.dataset.sig = sessionSig;
         root.className = "";
         root.replaceChildren();
-        root.append(paintMonth(monthBars()));
+        root.append(paintMonth(monthBars(sessionMonth), sessionMonth));
         const ladder = sessionLadder();
         if (ladder) root.append(ladder);
         root.append(deskClock(view.total, sessionDay ? "Selected day" : "Today"));
@@ -8812,6 +8844,7 @@ function announce(text) {
           if (VALVET_EXTRA.afterTab) { try { VALVET_EXTRA.afterTab(next, user); } catch (err) {} }
         }
         if (typeof recordDevUITiming === "function") recordDevUITiming(next, performance.now() - tabStarted);
+        if (typeof recordDevTab === "function") recordDevTab(next + (next === "settings" ? ":" + (localStorage.getItem("valvet-set-tab") || "look") : ""));
       }
       async function loadGame(live) {
         const root = document.getElementById("game");
@@ -11522,7 +11555,7 @@ function announce(text) {
       const jumpSounds = document.getElementById("jump-sounds");
       if (jumpSounds) jumpSounds.onclick = () => setTab("sounds");
       function applySetTab(name) {
-        const allowed = ["look", "sound", "window", "share", "discord", "backup", "extras"];
+        const allowed = ["look", "sound", "window", "share", "discord", "backup", "about", "extras"];
         if (localStorage.getItem("valvet-devmode") === "on") allowed.push("developer");
         const pick = allowed.indexOf(name) >= 0 ? name : (localStorage.getItem("valvet-set-tab") || "look");
         const use = allowed.indexOf(pick) >= 0 ? pick : "look";
@@ -11533,6 +11566,7 @@ function announce(text) {
           btn.setAttribute("aria-selected", selected ? "true" : "false");
         });
         document.querySelectorAll("#pane-settings .set-card").forEach((card) => { card.hidden = (card.dataset.set || "look") !== use; });
+        if (typeof recordDevTab === "function") recordDevTab("settings:" + use);
       }
       function recordDevUIEvent(event) {
         if (localStorage.getItem("valvet-devmode") !== "on") return;
@@ -11550,7 +11584,9 @@ function announce(text) {
         });
       }
       function recordDevUITiming(name, duration) {
-        const allowed = ["live", "history", "session", "seen", "records", "profile", "settings", "friends", "store"];
+        const allowed = ["live", "friends", "history", "session", "seen", "store", "bundle", "patches",
+          "esports", "loadout", "agents", "profile", "pass", "records", "maps", "deaths", "clutches",
+          "queues", "team", "news", "alerts", "crosshairs", "game", "settings"];
         recordDevUIEvent({
           action: "ui_timing",
           name: allowed.includes(name) ? name : "other",
@@ -11561,6 +11597,89 @@ function announce(text) {
         const allowed = ["TypeError", "ReferenceError", "RangeError", "SyntaxError", "URIError", "EvalError"];
         recordDevUIEvent({ action: "ui_error", error_class: allowed.includes(name) ? name : "Other" });
       }
+      // Short fixed-label text only. The server applies the same filter again.
+      function devUILabel(value) {
+        return String(value == null ? "" : value).replace(/[^A-Za-z0-9_.:/= -]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 150);
+      }
+      function recordDevTab(name) {
+        if (localStorage.getItem("valvet-devmode") !== "on") return;
+        recordDevUIEvent({ action: "ui_event", name: "tab", detail: devUILabel(name) });
+      }
+      function recordDevClientEvent(name, detail) {
+        if (localStorage.getItem("valvet-devmode") !== "on") return;
+        recordDevUIEvent({ action: "ui_event", name, detail: devUILabel(detail) });
+      }
+      const DEV_API_ROUTES = new Set(["art", "replays", "log", "media", "pause", "prefs", "rank", "player",
+        "replay", "history", "loadout", "search", "agents", "gear", "card", "rr", "news", "patches",
+        "patch", "premier", "acts", "esports", "esports/items", "esports/calendar", "buy", "kc", "pass",
+        "game", "social", "crosshairs", "notify", "open", "folder", "storage", "feedback", "discord",
+        "presence", "update", "launch", "owned", "room", "rate", "picture", "lights", "state",
+        "backups", "ocr", "sync", "token", "webhook"]);
+      function devApiLabel(url) {
+        let path = "";
+        try { path = new URL(url, location.href).pathname; } catch (error) { return "api/unknown"; }
+        if (!path.startsWith("/api/")) return "api/other";
+        const name = path.slice(5);
+        return "api/" + (DEV_API_ROUTES.has(name) ? name : "other");
+      }
+      const devBaseFetch = window.fetch ? window.fetch.bind(window) : null;
+      const devFetchFailedAt = new Map();
+      function devFetchFailAllowed(key) {
+        const now = Date.now();
+        if (now - (devFetchFailedAt.get(key) || 0) < 3000) return false;
+        devFetchFailedAt.set(key, now);
+        return true;
+      }
+      if (devBaseFetch) {
+        window.fetch = function (input, init) {
+          const rawUrl = typeof input === "string" ? input : (input && input.url) || "";
+          const method = String((init && init.method) || (input && input.method) || "GET").toUpperCase();
+          let path = "";
+          try { path = new URL(rawUrl, location.href).pathname; } catch (error) { path = ""; }
+          const pending = devBaseFetch(input, init);
+          if (path === "/api/devtools" || path === "/api/devtools/download") return pending;
+          return pending.then((response) => {
+            if (!response.ok) {
+              const detail = method + " " + devApiLabel(rawUrl) + " status=" + response.status;
+              if (devFetchFailAllowed(detail)) recordDevClientEvent("api_fail", detail);
+            }
+            return response;
+          }, (error) => {
+            const detail = method + " " + devApiLabel(rawUrl) + " error=" + ((error && error.name) || "Error");
+            if (devFetchFailAllowed(detail)) recordDevClientEvent("api_fail", detail);
+            throw error;
+          });
+        };
+      }
+      const devLoadedAt = Date.now();
+      function devLifecycle(what) {
+        recordDevClientEvent("lifecycle", what + " t=" + Math.round((Date.now() - devLoadedAt) / 1000) + "s");
+      }
+      function recordDevClientInfo() {
+        const ua = devUILabel((navigator && navigator.userAgent) || "").slice(0, 150);
+        const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (error) { return ""; } })();
+        const detail = "screen=" + screen.width + "x" + screen.height + " view=" + window.innerWidth + "x" + window.innerHeight +
+          " dpr=" + (window.devicePixelRatio || 1) + " lang=" + (navigator.language || "") +
+          " online=" + navigator.onLine + " tz=" + tz + " ua=" + ua;
+        recordDevClientEvent("client", detail);
+      }
+      document.addEventListener("click", (event) => {
+        if (localStorage.getItem("valvet-devmode") !== "on") return;
+        const target = event.target && event.target.closest ? event.target.closest("button, [role='tab'], a[href]") : null;
+        if (!target) return;
+        const tag = (target.tagName || "el").toLowerCase();
+        let label = target.id || target.dataset.set || target.dataset.tab || target.dataset.nav || target.dataset.action || "";
+        if (!label) {
+          const owner = target.closest("[id]");
+          label = "@" + ((owner && owner.id) || "page");
+        }
+        recordDevClientEvent("action", tag + ":" + label);
+      }, true);
+      document.addEventListener("visibilitychange", () => devLifecycle(document.visibilityState === "hidden" ? "hidden" : "visible"));
+      window.addEventListener("pagehide", () => devLifecycle("page_hide"));
+      window.addEventListener("pageshow", (event) => devLifecycle(event && event.persisted ? "page_show_cached" : "page_show"));
+      window.addEventListener("offline", () => devLifecycle("offline"));
+      window.addEventListener("online", () => devLifecycle("online"));
       window.addEventListener("error", (event) => {
         const error = event && event.error;
         recordDevUIError(error && error.name);
@@ -11657,7 +11776,12 @@ function announce(text) {
       const devlogDownload = document.getElementById("devlog-download");
       if (devlogStart) devlogStart.onclick = async () => {
         if (devlogStatus) devlogStatus.textContent = "Starting local diagnostic capture…";
-        try { showDevlogStatus(await devtoolRequest("start")); }
+        try {
+          showDevlogStatus(await devtoolRequest("start"));
+          recordDevClientInfo();
+          devLifecycle("capture_start");
+          recordDevTab("settings:" + (localStorage.getItem("valvet-set-tab") || "look"));
+        }
         catch (error) { if (devlogStatus) devlogStatus.textContent = error.message || "Could not start the diagnostic capture."; }
       };
       if (devlogStop) devlogStop.onclick = async () => {
@@ -14065,7 +14189,10 @@ const VALVET_EXTRA = (() => {
   }
   function navOrder() { const rows = readBag("valvet-nav-order"); return Array.isArray(rows.order) ? rows.order : []; }
   function navPins() { const rows = readBag("valvet-nav-order"); return Array.isArray(rows.pins) ? rows.pins : []; }
-  function foldedGroups() { return readBag("valvet-nav-folded"); }
+  // Sidebar groups always open expanded. Folding only lasts while Valvet is
+  // running, so a stray click can never hide a group after a restart.
+  let foldedNow = {};
+  function foldedGroups() { return foldedNow; }
   function saveNav(order, pins) { writeBag("valvet-nav-order", { order: order || navOrder(), pins: pins || navPins() }); syncSidebar(); }
   function navGroupKey(label) {
     if (!label.dataset.navKey) label.dataset.navKey = label.textContent.trim();
@@ -14077,6 +14204,7 @@ const VALVET_EXTRA = (() => {
     const order = navOrder();
     const pins = new Set(navPins());
     const folded = foldedGroups();
+    guard(() => { if (localStorage.getItem("valvet-nav-folded") != null) localStorage.removeItem("valvet-nav-folded"); });
     const kids = [...nav.children];
     for (const group of navGroups()) {
       // Find the fixed node that ends this group (the next label, or null to append).
@@ -14110,10 +14238,8 @@ const VALVET_EXTRA = (() => {
         label.setAttribute("role", "button");
         label.setAttribute("tabindex", "0");
         const toggle = () => {
-          const next = foldedGroups();
           const name = navGroupKey(label);
-          next[name] = !next[name];
-          writeBag("valvet-nav-folded", next);
+          foldedNow[name] = !foldedNow[name];
           syncSidebar();
         };
         label.addEventListener("click", toggle);
@@ -14460,7 +14586,7 @@ const VALVET_EXTRA = (() => {
     const search = byId("set-search"); if (search) search.oninput = () => guard(settingsSearch);
     const resetTabBtn = byId("set-reset-tab"); if (resetTabBtn) resetTabBtn.onclick = resetTab;
     const navReset = byId("nav-edit-reset");
-    if (navReset) navReset.onclick = () => { guard(() => { localStorage.removeItem("valvet-nav-order"); localStorage.removeItem("valvet-nav-folded"); }); syncSidebar(); openNavEdit(); };
+    if (navReset) navReset.onclick = () => { guard(() => { localStorage.removeItem("valvet-nav-order"); foldedNow = {}; }); syncSidebar(); openNavEdit(); };
     const navDone = byId("nav-edit-done"); if (navDone) navDone.onclick = closeNavEdit;
     const navClose = byId("nav-edit-close"); if (navClose) navClose.onclick = closeNavEdit;
     const reviewClose = byId("review-ws-close"); if (reviewClose) reviewClose.onclick = closeReview;

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+Sidebar: every group starts expanded each time Valvet opens, so a stray click can never leave a group hidden after a restart. Folding a group still works while the app is open.
+
+Session: the calendar card now shows a full calendar month with previous and next arrows and a "This month" button instead of a rolling "Last 30 days". Next month stops at the current month.
+
+Settings: Update now has its own About tab together with "Report a bug or send feedback" and the build line, so Backup only holds backup and restore points. The bug-report box explains what to write (what happened and what you expected instead).
+
+Diagnostics: the developer log now records more of what is needed to pinpoint a problem: a sequence number on every line, the app version, OS/architecture and limits at the start, the HTTP method, which outside service was called (a fixed label, never the URL), more app routes and page timings, and front-end events for tab switches, button clicks, page visibility and lifecycle, and failed app requests with status code. Values are still fixed labels or short sanitized text; URLs, headers, bodies, tokens, player names, ids, and match content are still never stored.
+
 Update check: while a new release was still building, the check could pair the next version number from `version.json` with the previous release's download link and checksum. Download and install then reinstalled the version you already had and left the update bar showing. It now waits and says the update isn't ready yet until the release for that version is published, and never takes a link or checksum from a different release. Added tests for that merge and for the `/api/update` POST response in that state.
 
 ## 1.10.22
