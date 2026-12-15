@@ -78,7 +78,7 @@ cp -f ./rsrc_windows_amd64.syso ./setup/rsrc_windows_amd64.syso
   go build -tags setup -trimpath -ldflags "-s -w -H windowsgui" -o "$OUT/ValvetSetup.exe" .
 )
 rm -f ./setup/Valvet.exe ./setup/rsrc_windows_amd64.syso
-rm -f "$OUT/Velvet.exe" "$OUT/VelvetSetup.exe"
+rm -f "$OUT/Velvet.exe" "$OUT/VelvetSetup.exe"  # old-name binaries must not ship
 
 "$PY" - "$OUT" "$LABEL" <<'PY'
 import hashlib, os, struct, sys

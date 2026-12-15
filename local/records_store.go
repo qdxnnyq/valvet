@@ -251,7 +251,7 @@ func mergeRecords(have, add []recordGame) []recordGame {
 }
 
 func recordsPath() string {
-	return filepath.Join(velvetBase(), "records.json")
+	return filepath.Join(valvetBase(), "records.json")
 }
 
 func migrateTree(prev, next string) {
@@ -283,6 +283,8 @@ func migrateTree(prev, next string) {
 	}
 }
 
+// migrateAppDirs moves data left behind by the app's old "Velvet" name into
+// the current "Valvet" folder. Only the source paths keep the old spelling.
 func migrateAppDirs() {
 	if base := os.Getenv("LOCALAPPDATA"); base != "" {
 		migrateTree(filepath.Join(base, "Velvet"), filepath.Join(base, "Valvet"))
@@ -292,7 +294,7 @@ func migrateAppDirs() {
 	}
 }
 
-func velvetBase() string {
+func valvetBase() string {
 	migrateAppDirs()
 	base := os.Getenv("LOCALAPPDATA")
 	if base == "" {
@@ -408,7 +410,7 @@ func archivePastActs(rows []recentMatch) {
 	if len(past) == 0 {
 		return
 	}
-	dir := filepath.Join(velvetBase(), "acts")
+	dir := filepath.Join(valvetBase(), "acts")
 	if os.MkdirAll(dir, 0o700) != nil {
 		return
 	}
@@ -425,7 +427,7 @@ func archivePastActs(rows []recentMatch) {
 }
 
 func loadPastAct() []recentMatch {
-	dir := filepath.Join(velvetBase(), "acts")
+	dir := filepath.Join(valvetBase(), "acts")
 	entries, err := os.ReadDir(dir)
 	if err != nil || len(entries) == 0 {
 		return nil

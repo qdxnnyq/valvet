@@ -187,7 +187,7 @@ type roundPack struct {
 
 func roundPackPath(id string) string {
 	id = strings.ToLower(strings.TrimSpace(id))
-	return filepath.Join(velvetBase(), "rounds", id+".json")
+	return filepath.Join(valvetBase(), "rounds", id+".json")
 }
 
 func saveRoundPack(row recentMatch) {
@@ -200,7 +200,7 @@ func saveRoundPack(row recentMatch) {
 	if err != nil {
 		return
 	}
-	dir := filepath.Join(velvetBase(), "rounds")
+	dir := filepath.Join(valvetBase(), "rounds")
 	if os.MkdirAll(dir, 0o755) != nil {
 		return
 	}

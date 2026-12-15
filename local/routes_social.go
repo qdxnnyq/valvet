@@ -62,7 +62,7 @@ func registerSocialRoutes(mux *http.ServeMux, app *riotClient, token string) {
 			return
 		}
 		which := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("which")))
-		dir := velvetBase()
+		dir := valvetBase()
 		if which == "rounds" || which == "videos" {
 			if videos, err := roundVideoDir(); err == nil {
 				dir = videos

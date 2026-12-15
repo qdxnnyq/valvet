@@ -22,9 +22,9 @@ type watchSeenFile struct {
 
 var pingMu sync.Mutex
 
-func watchSeenPath() string { return filepath.Join(velvetBase(), "watch-seen.json") }
+func watchSeenPath() string { return filepath.Join(valvetBase(), "watch-seen.json") }
 
-func pingsPath() string { return filepath.Join(velvetBase(), "pings.json") }
+func pingsPath() string { return filepath.Join(valvetBase(), "pings.json") }
 
 func loadWatchSeen() watchSeenFile {
 	var seen watchSeenFile
@@ -40,7 +40,7 @@ func saveWatchSeen(seen watchSeenFile) {
 	if err != nil {
 		return
 	}
-	_ = os.MkdirAll(velvetBase(), 0o755)
+	_ = os.MkdirAll(valvetBase(), 0o755)
 	_ = os.WriteFile(watchSeenPath(), raw, 0o644)
 }
 
@@ -58,7 +58,7 @@ func savePings(rows []savedPing) {
 	if err != nil {
 		return
 	}
-	_ = os.MkdirAll(velvetBase(), 0o755)
+	_ = os.MkdirAll(valvetBase(), 0o755)
 	_ = os.WriteFile(pingsPath(), raw, 0o644)
 }
 

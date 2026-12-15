@@ -10,7 +10,7 @@ import (
 )
 
 func mediaDir() string {
-	dir := filepath.Join(velvetBase(), "media")
+	dir := filepath.Join(valvetBase(), "media")
 	_ = os.MkdirAll(dir, 0o700)
 	return dir
 }

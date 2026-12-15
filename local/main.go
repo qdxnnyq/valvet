@@ -36,7 +36,7 @@ func main() {
 		return
 	}
 	registerInstalled()
-	token := loadAPIToken(velvetBase())
+	token := loadAPIToken(valvetBase())
 	app := newRiotClient()
 	mux := http.NewServeMux()
 	registerDiagnosticRoutes(mux)

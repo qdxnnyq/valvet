@@ -64,7 +64,7 @@ func sameDir(a, b string) bool {
 }
 
 func storagePaths() (base, web, pics string) {
-	base = velvetBase()
+	base = valvetBase()
 	if app := os.Getenv("APPDATA"); app != "" {
 		web = filepath.Join(app, "Valvet")
 		if sameDir(web, base) {

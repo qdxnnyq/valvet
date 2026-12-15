@@ -114,7 +114,7 @@ func collectRoundVideos(dst, home string) {
 	if app := os.Getenv("APPDATA"); app != "" {
 		roots = append(roots, filepath.Join(app, "Valvet"), filepath.Join(app, "Velvet"))
 	}
-	if base := velvetBase(); base != "" {
+	if base := valvetBase(); base != "" {
 		roots = append(roots, base)
 	}
 	for _, root := range roots {

@@ -15,12 +15,12 @@ type launchPref struct {
 	Mode string `json:"mode"`
 }
 
-func velvetDir() string {
-	return velvetBase()
+func valvetDir() string {
+	return valvetBase()
 }
 
 func launchMode() string {
-	raw, err := os.ReadFile(filepath.Join(velvetDir(), "launch.json"))
+	raw, err := os.ReadFile(filepath.Join(valvetDir(), "launch.json"))
 	if err != nil {
 		return "off"
 	}
@@ -43,7 +43,7 @@ func setLaunchMode(mode string) string {
 		mode = "off"
 	}
 	raw, _ := json.Marshal(launchPref{Mode: mode})
-	_ = os.WriteFile(filepath.Join(velvetDir(), "launch.json"), raw, 0o600)
+	_ = os.WriteFile(filepath.Join(valvetDir(), "launch.json"), raw, 0o600)
 	exe, err := os.Executable()
 	if err != nil {
 		return mode

@@ -103,7 +103,7 @@ func noteLastAct(rows []recentMatch) {
 	if games == 0 {
 		return
 	}
-	dir := velvetBase()
+	dir := valvetBase()
 	if dir == "" {
 		return
 	}
@@ -124,7 +124,7 @@ func noteLastAct(rows []recentMatch) {
 
 func loadLastAct() (actBrief, bool) {
 	var brief actBrief
-	raw, err := os.ReadFile(filepath.Join(velvetBase(), "last-act.json"))
+	raw, err := os.ReadFile(filepath.Join(valvetBase(), "last-act.json"))
 	if err != nil || json.Unmarshal(raw, &brief) != nil || brief.Games == 0 {
 		return actBrief{}, false
 	}

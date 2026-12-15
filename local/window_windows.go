@@ -127,7 +127,7 @@ func monitorOf(hwnd uintptr) string {
 }
 
 func loadWinBook() winBook {
-	raw, err := os.ReadFile(filepath.Join(velvetDir(), "window.json"))
+	raw, err := os.ReadFile(filepath.Join(valvetDir(), "window.json"))
 	book := winBook{By: map[string]winRect{}}
 	if err != nil {
 		return book
@@ -175,7 +175,7 @@ func saveValvetWindow(rect winRect, mon string) {
 	if err != nil {
 		return
 	}
-	_ = os.WriteFile(filepath.Join(velvetDir(), "window.json"), raw, 0o600)
+	_ = os.WriteFile(filepath.Join(valvetDir(), "window.json"), raw, 0o600)
 }
 
 func trackWindow() {

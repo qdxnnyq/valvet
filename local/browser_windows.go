@@ -68,7 +68,7 @@ func openApp(url string) {
 			window.SetSize(width, height, webview2.HintNone)
 		})
 	})
-	_ = window.Bind("velvetResize", func(name string) {
+	_ = window.Bind("valvetResize", func(name string) {
 		width, height := windowSize(name)
 		window.Dispatch(func() {
 			window.SetSize(width, height, webview2.HintNone)
@@ -81,19 +81,19 @@ func openApp(url string) {
 	_ = window.Bind("valvetWin", func(cmd string) {
 		window.Dispatch(func() { windowCommand(uintptr(window.Window()), cmd) })
 	})
-	_ = window.Bind("velvetWin", func(cmd string) {
+	_ = window.Bind("valvetWin", func(cmd string) {
 		window.Dispatch(func() { windowCommand(uintptr(window.Window()), cmd) })
 	})
 	_ = window.Bind("valvetDrag", func() {
 		window.Dispatch(func() { dragWindow(uintptr(window.Window())) })
 	})
-	_ = window.Bind("velvetDrag", func() {
+	_ = window.Bind("valvetDrag", func() {
 		window.Dispatch(func() { dragWindow(uintptr(window.Window())) })
 	})
 	_ = window.Bind("valvetChrome", func(bg, accent string) {
 		window.Dispatch(func() { paintThemeFrame(uintptr(window.Window()), bg, accent) })
 	})
-	_ = window.Bind("velvetChrome", func(bg, accent string) {
+	_ = window.Bind("valvetChrome", func(bg, accent string) {
 		window.Dispatch(func() { paintThemeFrame(uintptr(window.Window()), bg, accent) })
 	})
 	window.Navigate(url)

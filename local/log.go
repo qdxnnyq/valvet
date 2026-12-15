@@ -38,7 +38,7 @@ func appLog(msg string) {
 	}
 	logLast[msg] = time.Now()
 	logMu.Unlock()
-	dir := velvetBase()
+	dir := valvetBase()
 	if dir == "" {
 		return
 	}
@@ -53,7 +53,7 @@ func appLog(msg string) {
 }
 
 func readAppLog() string {
-	raw, err := os.ReadFile(filepath.Join(velvetBase(), "valvet.log"))
+	raw, err := os.ReadFile(filepath.Join(valvetBase(), "valvet.log"))
 	if err != nil || len(raw) == 0 {
 		return ""
 	}

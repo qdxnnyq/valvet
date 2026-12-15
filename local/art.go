@@ -23,7 +23,7 @@ func artHandler(w http.ResponseWriter, r *http.Request) {
 	if ext != ".png" && ext != ".jpg" && ext != ".jpeg" && ext != ".webp" {
 		ext = ".png"
 	}
-	dir := filepath.Join(velvetBase(), "art")
+	dir := filepath.Join(valvetBase(), "art")
 	path := filepath.Join(dir, hex.EncodeToString(sum[:])+ext)
 	if raw, err := os.ReadFile(path); err == nil && len(raw) > 32 {
 		writeArt(w, ext, raw)

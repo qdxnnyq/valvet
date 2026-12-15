@@ -101,7 +101,7 @@ func (d *diagnosticCapture) enable(on bool) diagnosticStatus {
 }
 
 func (d *diagnosticCapture) start() (diagnosticStatus, error) {
-	return d.startIn(filepath.Join(velvetBase(), "diagnostics"))
+	return d.startIn(filepath.Join(valvetBase(), "diagnostics"))
 }
 
 func (d *diagnosticCapture) startIn(dir string) (diagnosticStatus, error) {

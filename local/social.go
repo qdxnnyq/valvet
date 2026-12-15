@@ -59,7 +59,7 @@ func brandFile(name string) string {
 }
 
 func socialPath() string {
-	return filepath.Join(velvetBase(), "social.json")
+	return filepath.Join(valvetBase(), "social.json")
 }
 
 func loadSocial() socialBook {

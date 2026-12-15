@@ -112,7 +112,7 @@ func maybeArchiveReplays() {
 }
 
 func replayDir() string {
-	return filepath.Join(velvetBase(), "replays")
+	return filepath.Join(valvetBase(), "replays")
 }
 
 func valorantDemos() []string {

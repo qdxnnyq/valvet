@@ -11,7 +11,7 @@ import (
 )
 
 func cacheDir() string {
-	return filepath.Join(velvetBase(), "cache")
+	return filepath.Join(valvetBase(), "cache")
 }
 
 func cacheKey(raw string) string {
