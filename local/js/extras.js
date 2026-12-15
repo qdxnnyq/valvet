@@ -175,7 +175,6 @@ const VALVET_EXTRA = (() => {
       grid.append(tile);
     }
     host.append(grid);
-    host.append(el("p", "sub", "Static rank baselines; a rough guide, not live leaderboard data."));
   }
 
   // ---------- 3. Agent-pick advice ----------

@@ -102,77 +102,117 @@ type settingWant struct {
 	kind  string
 }
 
+// RiotUserSettings.ini holds Valorant's own settings as
+// EAres...SettingName::Key=Value lines. GameUserSettings.ini is Unreal's
+// engine file and mostly keeps defaults, so only the few values Valorant
+// writes there (resolution, display mode, V-Sync, aspect method) are read.
 func extractGameRowsFrom(riot, game, account string) []gameRow {
 	if strings.TrimSpace(riot) == "" && strings.TrimSpace(game) == "" && strings.TrimSpace(account) == "" {
 		return nil
 	}
-	wants := []settingWant{
-		{"MouseSensitivity", "Sensitivity", "Mouse", "sens"},
-		{"ScopedSensitivityMultiplier", "Scoped sensitivity", "Mouse", "sens"},
-		{"ScopedSensitivity", "Scoped sensitivity", "Mouse", "sens"},
-		{"ADSSensitivityMultiplier", "ADS sensitivity", "Mouse", "sens"},
-		{"ADSSensitivity", "ADS sensitivity", "Mouse", "sens"},
-		{"ZoomedSensitivity", "Zoom sensitivity", "Mouse", "sens"},
-		{"FocusModeSensitivity", "Focus sensitivity", "Mouse", "sens"},
-		{"ResolutionSizeX", "Resolution width", "Graphics", "skip"},
-		{"ResolutionSizeY", "Resolution height", "Graphics", "skip"},
-		{"LastConfirmedFullscreenMode", "Display mode", "Graphics", "screen"},
-		{"FullscreenMode", "Display mode", "Graphics", "screen"},
-		{"FrameRateLimit", "Frame limit", "Graphics", "fps"},
-		{"bUseVSync", "VSync", "Graphics", "bool"},
-		{"sg.ViewDistanceQuality", "View distance", "Graphics", "quality"},
-		{"sg.AntiAliasingQuality", "Anti-aliasing", "Graphics", "quality"},
-		{"sg.ShadowQuality", "Shadows", "Graphics", "quality"},
-		{"sg.GlobalIlluminationQuality", "Global illumination", "Graphics", "quality"},
-		{"sg.ReflectionQuality", "Reflections", "Graphics", "quality"},
-		{"sg.PostProcessQuality", "Post processing", "Graphics", "quality"},
-		{"sg.TextureQuality", "Textures", "Graphics", "quality"},
-		{"sg.EffectsQuality", "Effects", "Graphics", "quality"},
-		{"sg.FoliageQuality", "Foliage", "Graphics", "quality"},
-		{"sg.ShadingQuality", "Shading", "Graphics", "quality"},
-		{"bUseNVIDIAReflex", "NVIDIA Reflex", "Graphics", "bool"},
-		{"ReflexMode", "NVIDIA Reflex", "Graphics", "reflex"},
-	}
 	aresLocal := aresValues(riot)
 	aresAccount := aresValues(account)
-	found := map[string]string{}
-	for _, want := range wants {
-		if want.kind == "skip" {
-			continue
+	ares := func(key string) string {
+		k := strings.ToLower(key)
+		if v := aresLocal[k]; v != "" {
+			return v
 		}
-		if _, ok := found[want.label]; ok {
-			continue
-		}
-		raw := ""
-		if want.kind == "sens" {
-			key := strings.ToLower(want.key)
-			// The slider is EAresFloatSettingName::MouseSensitivity in
-			// RiotUserSettings.ini. GameUserSettings.ini also has
-			// MouseSensitivity, and that one is the Unreal default.
-			if v := aresLocal[key]; v != "" {
-				raw = v
-			} else if v := aresAccount[key]; v != "" {
-				raw = v
-			}
-		} else {
-			raw = valueAfterKey(game, want.key)
-			if raw == "" {
-				raw = valueAfterKey(account, want.key)
-			}
-		}
-		if raw == "" {
-			continue
-		}
-		value := formatSetting(want.kind, raw)
-		if value == "" {
-			continue
-		}
-		found[want.label] = value
+		return aresAccount[k]
 	}
+	pick := func(keys ...string) string {
+		for _, key := range keys {
+			if v := ares(key); v != "" {
+				return v
+			}
+		}
+		return ""
+	}
+	eng := func(key string) string {
+		if v := valueAfterKey(game, key); v != "" {
+			return v
+		}
+		return valueAfterKey(account, key)
+	}
+	found := map[string]string{}
+	put := func(label, value string) {
+		if value == "" {
+			return
+		}
+		if _, ok := found[label]; ok {
+			return
+		}
+		found[label] = value
+	}
+	// only writes a row when Valorant actually saved the setting; an absent
+	// key must not turn into "Off".
+	opt := func(label, kind string, keys ...string) {
+		if raw := pick(keys...); raw != "" {
+			put(label, formatSetting(kind, raw))
+		}
+	}
+	fpsLimit := func(limitKey, maxKey string) string {
+		limit := pick(limitKey)
+		max := trimFloatText(pick(maxKey))
+		if limit != "" {
+			if !truthy(limit) {
+				return "Off"
+			}
+			if max == "" || max == "0" {
+				return "On"
+			}
+			return max
+		}
+		if max != "" && max != "0" {
+			return max
+		}
+		return ""
+	}
+	// Mouse
+	put("Sensitivity", formatSetting("sens", ares("MouseSensitivity")))
+	put("Scoped sensitivity", formatSetting("sens", pick("ScopedSensitivityMultiplier", "ScopedSensitivity")))
+	put("ADS sensitivity", formatSetting("sens", pick("ADSSensitivityMultiplier", "ADSSensitivity")))
+	put("Zoom sensitivity", formatSetting("sens", pick("ZoomedSensitivity", "ZoomSensitivityMultiplier")))
+	put("Focus sensitivity", formatSetting("sens", ares("FocusModeSensitivity")))
+	opt("Raw input buffer", "bool", "RawInputBufferEnabled")
+	// Graphics: Valorant's own profile
+	opt("Multithreaded rendering", "bool", "MultithreadedRendering", "UseMultithreadedRendering", "bMultithreadedRendering")
+	opt("Material quality", "quality", "MaterialQuality")
+	opt("Texture quality", "quality", "TextureQuality")
+	opt("Detail quality", "quality", "DetailQuality")
+	opt("UI quality", "quality", "UIQuality")
+	opt("Vignette", "bool", "VignetteEnabled", "Vignette")
+	opt("Bloom", "onoff", "BloomQuality")
+	opt("Distortion", "invert", "DisableDistortion")
+	if found["Distortion"] == "" {
+		opt("Distortion", "bool", "EnableDistortion", "DistortionEnabled")
+	}
+	opt("Anisotropic filtering", "aniso", "AnisotropicFiltering")
+	opt("Improve clarity", "bool", "ImproveClarity", "ImproveClarityEnabled", "ClarityEnabled", "EnableClarity", "bImproveClarity")
+	opt("NVIDIA Reflex Low Latency", "reflex", "NvidiaReflexLowLatencySetting", "bUseNVIDIAReflex", "ReflexMode")
+	// Graphics: video values Valorant writes to the engine file
 	if x, y := confirmedRes(game); x != "" && y != "" {
-		found["Resolution"] = trimNum(x) + " × " + trimNum(y)
+		put("Resolution", trimNum(x)+" × "+trimNum(y))
 	} else if x, y := confirmedRes(account); x != "" && y != "" {
-		found["Resolution"] = trimNum(x) + " × " + trimNum(y)
+		put("Resolution", trimNum(x)+" × "+trimNum(y))
+	}
+	if v := eng("LastConfirmedFullscreenMode"); v != "" {
+		put("Display mode", formatSetting("screen", v))
+	} else {
+		put("Display mode", formatSetting("screen", eng("FullscreenMode")))
+	}
+	put("Frame limit", formatSetting("fps", eng("FrameRateLimit")))
+	put("Limit FPS always", fpsLimit("LimitFramerateAlways", "MaxFramerateAlways"))
+	put("Limit FPS on battery", fpsLimit("LimitFramerateOnBattery", "MaxFramerateOnBattery"))
+	put("Limit FPS in background", fpsLimit("LimitFramerateInBackground", "MaxFramerateInBackground"))
+	if box := eng("bShouldLetterbox"); box != "" {
+		if truthy(box) {
+			put("Aspect ratio method", "Letterbox")
+		} else {
+			put("Aspect ratio method", "Fill")
+		}
+	}
+	if v := eng("bUseVSync"); v != "" {
+		put("VSync", formatSetting("bool", v))
 	}
 	order := []settingWant{
 		{"", "Sensitivity", "Mouse", ""},
@@ -180,21 +220,26 @@ func extractGameRowsFrom(riot, game, account string) []gameRow {
 		{"", "ADS sensitivity", "Mouse", ""},
 		{"", "Zoom sensitivity", "Mouse", ""},
 		{"", "Focus sensitivity", "Mouse", ""},
-		{"", "Resolution", "Graphics", ""},
-		{"", "Display mode", "Graphics", ""},
-		{"", "Frame limit", "Graphics", ""},
-		{"", "VSync", "Graphics", ""},
-		{"", "NVIDIA Reflex", "Graphics", ""},
-		{"", "View distance", "Graphics", ""},
-		{"", "Anti-aliasing", "Graphics", ""},
-		{"", "Shadows", "Graphics", ""},
-		{"", "Global illumination", "Graphics", ""},
-		{"", "Reflections", "Graphics", ""},
-		{"", "Post processing", "Graphics", ""},
-		{"", "Textures", "Graphics", ""},
-		{"", "Effects", "Graphics", ""},
-		{"", "Foliage", "Graphics", ""},
-		{"", "Shading", "Graphics", ""},
+		{"", "Raw input buffer", "Mouse", ""},
+		{"", "Resolution", "Video", ""},
+		{"", "Display mode", "Video", ""},
+		{"", "Aspect ratio method", "Video", ""},
+		{"", "Limit FPS always", "Video", ""},
+		{"", "Limit FPS on battery", "Video", ""},
+		{"", "Limit FPS in background", "Video", ""},
+		{"", "Frame limit", "Video", ""},
+		{"", "VSync", "Video", ""},
+		{"", "NVIDIA Reflex Low Latency", "Video", ""},
+		{"", "Multithreaded rendering", "Video", ""},
+		{"", "Material quality", "Graphics", ""},
+		{"", "Texture quality", "Graphics", ""},
+		{"", "Detail quality", "Graphics", ""},
+		{"", "UI quality", "Graphics", ""},
+		{"", "Vignette", "Graphics", ""},
+		{"", "Bloom", "Graphics", ""},
+		{"", "Distortion", "Graphics", ""},
+		{"", "Anisotropic filtering", "Graphics", ""},
+		{"", "Improve clarity", "Graphics", ""},
 	}
 	var out []gameRow
 	for _, want := range order {
@@ -216,17 +261,25 @@ func confirmedRes(text string) (string, string) {
 	return valueAfterKey(text, "ResolutionSizeX"), valueAfterKey(text, "ResolutionSizeY")
 }
 
-// aresFloatRE matches the slider lines in RiotUserSettings.ini.
-// Riot writes a space after the colons: "EAresFloatSettingName:: MouseSensitivity =0.272".
-var aresFloatRE = regexp.MustCompile(`(?i)EAres(?:Float|String|Int)?Setting(?:Name)?\s*::\s*([A-Za-z0-9_]+)\s*[:=]\s*([-+0-9.]+)`)
+// aresLineRE matches the setting lines in RiotUserSettings.ini, for example
+// "EAresFloatSettingName:: MouseSensitivity =0.272" or
+// "EAresIntSettingName::MaterialQuality=0".
+var aresLineRE = regexp.MustCompile(`(?i)EAres(?:Float|String|Int|Bool)?Setting(?:Name)?\s*::\s*([A-Za-z0-9_]+)\s*[:=]\s*([^\r\n]+)`)
 
 func aresValues(text string) map[string]string {
 	out := map[string]string{}
 	if strings.TrimSpace(text) == "" {
 		return out
 	}
-	for _, match := range aresFloatRE.FindAllStringSubmatch(text, -1) {
-		out[strings.ToLower(match[1])] = match[2]
+	for _, match := range aresLineRE.FindAllStringSubmatch(text, -1) {
+		value := strings.TrimSpace(match[2])
+		if i := strings.IndexAny(value, "\r\n\t"); i >= 0 {
+			value = strings.TrimSpace(value[:i])
+		}
+		value = strings.Trim(value, `"'`)
+		if value != "" {
+			out[strings.ToLower(match[1])] = value
+		}
 	}
 	return out
 }
@@ -280,7 +333,22 @@ func formatSetting(kind, raw string) string {
 			return "On"
 		}
 		return "Off"
+	case "invert":
+		if truthy(raw) {
+			return "Off"
+		}
+		return "On"
+	case "onoff":
+		n, err := strconv.Atoi(trimNum(raw))
+		if err != nil {
+			return raw
+		}
+		if n == 0 {
+			return "Off"
+		}
+		return "On"
 	case "quality":
+		// Valorant only has three quality steps, never Unreal's "Epic".
 		n, err := strconv.Atoi(trimNum(raw))
 		if err != nil {
 			return raw
@@ -292,8 +360,25 @@ func formatSetting(kind, raw string) string {
 			return "Medium"
 		case 2:
 			return "High"
+		default:
+			return raw
+		}
+	case "aniso":
+		n, err := strconv.Atoi(trimNum(raw))
+		if err != nil {
+			return raw
+		}
+		switch n {
+		case 0:
+			return "1x"
+		case 1:
+			return "2x"
+		case 2:
+			return "4x"
 		case 3:
-			return "Epic"
+			return "8x"
+		case 4:
+			return "16x"
 		default:
 			return raw
 		}

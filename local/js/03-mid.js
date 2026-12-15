@@ -904,6 +904,7 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.17", big: true, title: "Valvet", lines: ["Game shows Valorant's own video settings with Valorant's names: Material, Texture, Detail, and UI quality are Low, Medium, or High. Resolution, display mode, aspect ratio, frame limits, VSync, Reflex, and Multithreaded rendering are listed too.", "Live only now hides every page except Live and Settings again.", "What's new shows the notes for the version you updated to.", "The tutorial is refreshed for the current app."] },
         { ver: "1.9.29", title: "Valvet", lines: ["Live refresh timing is available in Settings. Keyboard focus is easier to see."] },
         { ver: "1.9.28", title: "Valvet", lines: ["Offline view now shows only offline friends. What's new shows only this release and scrolls when needed."] },
         { ver: "1.9.26", title: "Valvet", lines: ["The tutorial shows an example lobby, with agents, ranks, peaks, and parties, until a real match starts.", "The replay file list is gone. Play the round is still on a match.", "A friend's eDPI sits next to yours, with who is higher."] },

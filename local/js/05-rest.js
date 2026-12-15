@@ -1241,6 +1241,7 @@
         const tabStarted = performance.now();
         hideSeenTip();
         if (next === "together") next = "live";
+        if (document.body.classList.contains("minimal") && next !== "live" && next !== "settings") next = "live";
         if (tabHidden(next)) next = "live";
         tab = next;
         if (user) {
@@ -2819,7 +2820,7 @@
           bar.hidden = !on;
           if (!on) return;
           bar.replaceChildren();
-          const text = el("span", null, "Live only is on. The live match loads first and background lookups wait.");
+          const text = el("span", null, "Live only is on. Only the Live page is shown. Turn it off here or in Settings.");
           const offBtn = el("button", "tiny", "Turn off");
           offBtn.type = "button";
           offBtn.onclick = () => {
@@ -2829,6 +2830,7 @@
             rememberPrefs();
             document.body.classList.remove("minimal");
             bar.hidden = true;
+            applyMinimal(false);
             announce("Live only is off");
           };
           bar.append(text, offBtn);
@@ -2836,6 +2838,7 @@
         const applyMinimal = (on) => {
           document.body.classList.toggle("minimal", !!on);
           paintLiveOnlyBar();
+          if (on && tab !== "live") setTab("live");
         };
         if (minimal) {
           minimal.checked = localStorage.getItem("valvet-minimal") === "on";

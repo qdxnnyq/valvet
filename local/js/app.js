@@ -6591,6 +6591,7 @@ function announce(text) {
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.17", big: true, title: "Valvet", lines: ["Game shows Valorant's own video settings with Valorant's names: Material, Texture, Detail, and UI quality are Low, Medium, or High. Resolution, display mode, aspect ratio, frame limits, VSync, Reflex, and Multithreaded rendering are listed too.", "Live only now hides every page except Live and Settings again.", "What's new shows the notes for the version you updated to.", "The tutorial is refreshed for the current app."] },
         { ver: "1.9.29", title: "Valvet", lines: ["Live refresh timing is available in Settings. Keyboard focus is easier to see."] },
         { ver: "1.9.28", title: "Valvet", lines: ["Offline view now shows only offline friends. What's new shows only this release and scrolls when needed."] },
         { ver: "1.9.26", title: "Valvet", lines: ["The tutorial shows an example lobby, with agents, ranks, peaks, and parties, until a real match starts.", "The replay file list is gone. Play the round is still on a match.", "A friend's eDPI sits next to yours, with who is higher."] },
@@ -8632,6 +8633,7 @@ function announce(text) {
         const tabStarted = performance.now();
         hideSeenTip();
         if (next === "together") next = "live";
+        if (document.body.classList.contains("minimal") && next !== "live" && next !== "settings") next = "live";
         if (tabHidden(next)) next = "live";
         tab = next;
         if (user) {
@@ -10210,7 +10212,7 @@ function announce(text) {
           bar.hidden = !on;
           if (!on) return;
           bar.replaceChildren();
-          const text = el("span", null, "Live only is on. The live match loads first and background lookups wait.");
+          const text = el("span", null, "Live only is on. Only the Live page is shown. Turn it off here or in Settings.");
           const offBtn = el("button", "tiny", "Turn off");
           offBtn.type = "button";
           offBtn.onclick = () => {
@@ -10220,6 +10222,7 @@ function announce(text) {
             rememberPrefs();
             document.body.classList.remove("minimal");
             bar.hidden = true;
+            applyMinimal(false);
             announce("Live only is off");
           };
           bar.append(text, offBtn);
@@ -10227,6 +10230,7 @@ function announce(text) {
         const applyMinimal = (on) => {
           document.body.classList.toggle("minimal", !!on);
           paintLiveOnlyBar();
+          if (on && tab !== "live") setTab("live");
         };
         if (minimal) {
           minimal.checked = localStorage.getItem("valvet-minimal") === "on";
@@ -11098,36 +11102,36 @@ function announce(text) {
       setInterval(() => { statusKey = ""; }, 90000);
       setInterval(() => { if (tab === "store" || tab === "pass") paintNightClock(); }, 1000);
       const TOUR = [
-        { tab: "live", mark: "you", kicker: "Start", title: "This is Valvet", body: "Valvet reads the Riot Client already open on this PC. It never asks for your password. Your name on the left opens your profile. Leave the client open and the pages fill in." },
-        { tab: "live", mark: "wait", kicker: "Live", title: "The match", body: "This is a live game. Your side is on the left and the other side is on the right. Each row is the agent, the name, the rank, the peak, and the party. This example stays up until you are in a real match." },
-        { tab: "live", mark: "board", kicker: "Live", title: "Party and peak", body: "The rank bubble is the current rank. The pink bubble is the peak. The letter bubble is the party. They sit on the row. A party is only that bubble and a thin edge." },
-        { tab: "live", mark: "post", kicker: "After the match", title: "The result", body: "When the match ends, this card shows the score. Copy card saves a picture. The cat is the win or the loss." },
-        { tab: "friends", mark: "friend-switch", kicker: "Friends", title: "Friends", body: "Valorant, League, and the Riot Client, from the friends on this PC. Online and offline are the switch. An empty list stays empty." },
-        { tab: "history", mark: "hist-picks", kicker: "History", title: "Matches", body: "This act's games. The filters sit on top. Last act is the previous act, when it is saved on this PC." },
-        { tab: "history", mark: "recent", kicker: "History", title: "A game", body: "Click a game to open it. The two teams are sorted, not one long row. Play the round draws the kill lines on the map and can save an mp4." },
-        { tab: "session", mark: "session", kicker: "Session", title: "Time played", body: "The chart is the last 30 days. Click a day for the matches from that day. The clock is the length of today's games, from 6:00 am, not only the time this window was open." },
+        { tab: "live", mark: "you", kicker: "Start", title: "This is Valvet", body: "Valvet reads the Riot Client already open on this PC. It never asks for your password. Your name on the left opens your profile, and the search at the top (Ctrl+K) jumps to any page or saved crosshair." },
+        { tab: "live", mark: "wait", kicker: "Live", title: "The match", body: "This is a live game. Your side is on the left and the other side is on the right. Each row shows the agent, name, current rank, peak rank, and party. This example stays up until you are in a real match." },
+        { tab: "live", mark: "board", kicker: "Live", title: "Party, peak, and stars", body: "The rank bubble is the current rank. The pink bubble is the peak. The letter bubble is the party. Star or tag a player to keep a note about them for next time." },
+        { tab: "live", mark: "post", kicker: "After the match", title: "The result", body: "When the match ends, this card shows the score, round history, and who did what. Copy card saves a picture. The review workspace keeps your notes on each round." },
+        { tab: "friends", mark: "friend-switch", kicker: "Friends", title: "Friends", body: "Valorant, League, and the Riot Client, from the friends on this PC. Online and offline are the switch. Streamer mode (Ctrl+Shift+S) blurs names anywhere in the app." },
+        { tab: "history", mark: "hist-picks", kicker: "History", title: "Matches", body: "This act's games with a smart filter for agent, map, result, and mode. Last act is the previous act when it is saved on this PC. Turn on Live only in Settings to show just the Live page." },
+        { tab: "history", mark: "recent", kicker: "History", title: "A game", body: "Click a game to open it. The two teams are sorted, and the performance card compares you with same-rank benchmarks. Play the round draws the kill lines on the map and can save an mp4." },
+        { tab: "session", mark: "session", kicker: "Session", title: "Time played", body: "The chart is the last 30 days. Click a day for the matches from that day. The clock is the length of today's games from 6:00 am. Restore points and the session guard are here too." },
         { tab: "seen", mark: "seen", kicker: "Seen", title: "Who is around", body: "Green is on the client or in a game, with where they are. Yellow is AFK. The rest is the last time and place. Riot Mobile is ignored." },
         { tab: "store", mark: "store", kicker: "Store", title: "Today's store", body: "Daily offers, the night market, and Kingdom Credits. Wish sits under the price. Owned stays on the card." },
         { tab: "bundle", mark: "bundle", kicker: "Bundle", title: "Featured bundle", body: "The poster is the bundle. Click it to open the items. Click again to close it. The cards match the store." },
-        { tab: "esports", mark: "esports", kicker: "Esports", title: "Esports", body: "Live and upcoming events, then what you can buy, then every team bundle. It stays saved on this PC and only refreshes when it is old." },
+        { tab: "esports", mark: "esports", kicker: "Esports", title: "Esports", body: "Live and upcoming events, then what you can buy, then team bundles. VCT reminders are off until you tick the box." },
         { tab: "loadout", mark: "loadout", kicker: "Collection", title: "Your collection", body: "The skins, title, and card equipped in Valorant. It is saved here, so opening the page does not load it again." },
-        { tab: "agents", mark: "agents", kicker: "Agents", title: "Agents", body: "Click an agent for the role, the abilities, and mastery. The roster is saved. It does not reload every time you open the page." },
-        { tab: "profile", mark: "profile", kicker: "Profile", title: "Your numbers", body: "Rank and the agent picture show from what is already saved. Win rate with friends needs two games together. Weapons, maps, and the chart sit under the card." },
+        { tab: "agents", mark: "agents", kicker: "Agents", title: "Agents", body: "Click an agent for the role, abilities, and mastery. The roster is saved and does not reload every time you open the page." },
+        { tab: "profile", mark: "profile", kicker: "Profile", title: "Your numbers", body: "Rank and the agent picture show from what is already saved. Win rate with friends needs two games together. Weapons, maps, benchmark card, and rank planner sit under the card." },
         { tab: "pass", mark: "pass", kicker: "Pass", title: "Battle pass", body: "Level, XP, and the time left. Reward tiles stay square. A free pass, if Riot ships one, shows on this page." },
         { tab: "records", mark: "records", kicker: "Records", title: "Records", body: "Agent records from the games saved on this PC. Sort them. This is your own history, not a website." },
-        { tab: "maps", mark: "maps", kicker: "Maps", title: "Maps", body: "Each map is the minimap. Bigger fits the picture in the window. Esc or Close leaves it." },
+        { tab: "maps", mark: "maps", kicker: "Notebook", title: "Maps", body: "Each map shows the minimap and your saved notes. Bigger fits the picture in the window. Esc or Close leaves it." },
         { tab: "deaths", mark: "deaths", kicker: "Spots", title: "Spots", body: "Kills and deaths on the minimap. The circles stay small so the map behind them is still visible." },
         { tab: "clutches", mark: "clutches", kicker: "Clutches", title: "Clutches", body: "1v1, 1v2, and 1v3 are separate. A clutch counts only if you were last alive and the round went your way. Losses stay losses." },
         { tab: "queues", mark: "queues", kicker: "Queues", title: "Queues", body: "Who you queue with, from the games saved here. Two players can sit side by side." },
         { tab: "team", mark: "team", kicker: "Team", title: "Premier", body: "Your Premier team, when the client has one. The roster is the people on that team." },
         { tab: "news", mark: "news", kicker: "News", title: "News", body: "Official posts and upcoming bundles. Open a card to read it on playvalorant.com. The list is saved until it is old." },
         { tab: "patches", mark: "patches", kicker: "Patches", title: "Patch notes", body: "Official notes. My agents filters them to the agents you play. Notes stay saved on this PC." },
-        { tab: "alerts", mark: "watch-block", kicker: "Watch", title: "Watch list", body: "Add a Name#Tag. If they are in your lobby or your match, the row is marked. If they finish a game you were not in, Watch blinks with the map and the time." },
-        { tab: "crosshairs", mark: "pane-crosshairs", kicker: "Crosshairs", title: "Crosshairs", body: "Paste a code, name it, and keep a set on this PC. Pro codes are a button on this page. Valvet does not read the crosshair out of Valorant." },
-        { tab: "game", mark: "game", kicker: "Game", title: "Your settings", body: "Graphics and the sensitivity from the Valorant menu on this PC. Your eDPI is on the left. Type a friend's eDPI on the right to compare." },
-        { tab: "settings", mark: "sample-swatches", set: "look", kicker: "Look", title: "Colour", body: "Pick a preset, or upload a picture and Valvet takes the colours from it. Corners, motion, and glass are on this same card." },
+        { tab: "alerts", mark: "watch-block", kicker: "Watch", title: "Watch list", body: "Add a Name#Tag. If they are in your lobby or match, the row is marked. If they finish a game you were not in, Watch blinks with the map and the time." },
+        { tab: "crosshairs", mark: "pane-crosshairs", kicker: "Crosshairs", title: "Crosshairs", body: "Paste a code, name it, and keep a set on this PC. Pro codes are a button on this page. Export all saves them to a file. Valvet does not read the crosshair out of Valorant." },
+        { tab: "game", mark: "game", kicker: "Game", title: "Your settings", body: "Sensitivity and Valorant's own video settings with Valorant's names: Material, Texture, Detail, and UI quality, resolution, display mode, frame limits, VSync, Reflex, and Multithreaded rendering. Your eDPI is on the left; type a friend's eDPI on the right to compare." },
+        { tab: "settings", mark: "sample-swatches", set: "look", kicker: "Look", title: "Colour", body: "Pick a preset, or upload a picture and Valvet takes the colours from it. Corners, motion, text size, high contrast, and glass are on this same card." },
         { tab: "settings", mark: "sound-card", set: "sound", kicker: "Sounds", title: "Sounds", body: "Sounds are a tab in Settings, not a page of their own. Friend in your match, watch list, win, and loss each have their own sound. Win and loss have their own volume." },
-        { tab: "settings", mark: "window-card", set: "window", kicker: "Window", title: "Window", body: "Size, start with Windows, and Live only. Live only keeps the match and leaves the other pages off. Pause lookups waits on headshot, damage, and combat score. Parties, names, and the live board stay." },
+        { tab: "settings", mark: "window-card", set: "window", kicker: "Window", title: "Window", body: "Size, start with Windows, Live only, and which pages show. Live only hides every page except Live and Settings and pauses background lookups; turn it off with the button at the top of Live. Pause lookups waits on headshot, damage, and combat score while keeping parties, names, and the live board." },
         { tab: "settings", mark: "share-card", set: "share", kicker: "Share", title: "Share", body: "Your id is hidden until you press Show. Copy it, or paste a friend's id to share queue, map, and score." },
         { tab: "settings", mark: "discord-card", set: "discord", kicker: "Discord", title: "Discord", body: "A webhook for alerts. Discord has to be open. Test Discord sends one message." },
         { tab: "settings", mark: "backup-card", set: "backup", kicker: "Backup", title: "Backup and update", body: "One file for settings, the watch list, wishes, and crosshairs. Check for update is on this card. The pink bar at the top is the same update." },
@@ -13430,7 +13434,6 @@ const VALVET_EXTRA = (() => {
       grid.append(tile);
     }
     host.append(grid);
-    host.append(el("p", "sub", "Static rank baselines; a rough guide, not live leaderboard data."));
   }
 
   // ---------- 3. Agent-pick advice ----------

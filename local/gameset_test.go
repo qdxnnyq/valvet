@@ -8,18 +8,59 @@ import (
 )
 
 func TestExtractGameRows(t *testing.T) {
-	riot := "EAresFloatSettingName:: MouseSensitivity =0.314\nEAresFloatSettingName:: ScopedSensitivityMultiplier =1.0\n"
-	game := "ResolutionSizeX=1280\nResolutionSizeY=720\nLastUserConfirmedResolutionSizeX=1920\nLastUserConfirmedResolutionSizeY=1080\nLastConfirmedFullscreenMode=1\nFullscreenMode=0\nFrameRateLimit=0.000000\nbUseVSync=False\nsg.ShadowQuality=2\nMouseSensitivity=1.000000\n"
+	riot := "EAresFloatSettingName:: MouseSensitivity =0.314\n" +
+		"EAresFloatSettingName:: ScopedSensitivityMultiplier =1.0\n" +
+		"EAresIntSettingName::MaterialQuality=2\n" +
+		"EAresIntSettingName::TextureQuality=1\n" +
+		"EAresIntSettingName::DetailQuality=0\n" +
+		"EAresIntSettingName::UIQuality=2\n" +
+		"EAresIntSettingName::BloomQuality=0\n" +
+		"EAresBoolSettingName::DisableDistortion=True\n" +
+		"EAresBoolSettingName::VignetteEnabled=False\n" +
+		"EAresIntSettingName::AnisotropicFiltering=2\n" +
+		"EAresBoolSettingName::MultithreadedRendering=True\n" +
+		"EAresIntSettingName::NvidiaReflexLowLatencySetting=2\n" +
+		"EAresFloatSettingName::MaxFramerateAlways=144.000000\n" +
+		"EAresBoolSettingName::LimitFramerateAlways=True\n" +
+		"EAresBoolSettingName::RawInputBufferEnabled=True\n"
+	game := "ResolutionSizeX=1280\nResolutionSizeY=720\nLastUserConfirmedResolutionSizeX=1920\nLastUserConfirmedResolutionSizeY=1080\n" +
+		"LastConfirmedFullscreenMode=1\nFullscreenMode=0\nbUseVSync=False\nFrameRateLimit=0.000000\n" +
+		"bShouldLetterbox=True\n" +
+		"sg.ShadowQuality=3\nsg.ViewDistanceQuality=3\nsg.AntiAliasingQuality=3\nsg.PostProcessQuality=3\n"
 	rows := extractGameRowsFrom(riot, game, "")
 	got := map[string]string{}
 	for _, row := range rows {
 		got[row.Label] = row.Value
 	}
-	if got["Sensitivity"] != "0.314" || got["Scoped sensitivity"] != "1" {
-		t.Fatalf("sens %+v", got)
+	checks := map[string]string{
+		"Sensitivity":               "0.314",
+		"Scoped sensitivity":        "1",
+		"Raw input buffer":          "On",
+		"Resolution":                "1920 × 1080",
+		"Display mode":              "Borderless",
+		"Aspect ratio method":       "Letterbox",
+		"Limit FPS always":          "144",
+		"VSync":                     "Off",
+		"NVIDIA Reflex Low Latency": "On + Boost",
+		"Multithreaded rendering":   "On",
+		"Material quality":          "High",
+		"Texture quality":           "Medium",
+		"Detail quality":            "Low",
+		"UI quality":                "High",
+		"Vignette":                  "Off",
+		"Bloom":                     "Off",
+		"Distortion":                "Off",
+		"Anisotropic filtering":     "4x",
 	}
-	if got["Resolution"] != "1920 × 1080" || got["Display mode"] != "Borderless" || got["Frame limit"] != "Unlimited" || got["VSync"] != "Off" || got["Shadows"] != "High" {
-		t.Fatalf("%+v", got)
+	for label, want := range checks {
+		if got[label] != want {
+			t.Fatalf("%s = %q, want %q (%+v)", label, got[label], want, got)
+		}
+	}
+	for label, value := range got {
+		if value == "Epic" || label == "Shadows" || label == "View distance" || label == "Foliage" || label == "Anti-aliasing" {
+			t.Fatalf("Unreal engine default leaked: %s = %s (%+v)", label, value, got)
+		}
 	}
 }
 
@@ -51,6 +92,27 @@ func TestSensitivityUsesSliderNotEngineDefault(t *testing.T) {
 	rows = extractGameRowsFrom("", "MouseSensitivity=1.000000\n", "")
 	if len(rows) != 0 {
 		t.Fatalf("engine default leaked %+v", rows)
+	}
+}
+
+func TestFpsLimitStates(t *testing.T) {
+	riot := "EAresBoolSettingName::LimitFramerateOnBattery=False\nEAresFloatSettingName::MaxFramerateOnBattery=1.000000\n" +
+		"EAresBoolSettingName::LimitFramerateAlways=False\nEAresFloatSettingName::MaxFramerateAlways=144.000000\n"
+	rows := extractGameRowsFrom(riot, "", "")
+	got := map[string]string{}
+	for _, row := range rows {
+		got[row.Label] = row.Value
+	}
+	if got["Limit FPS always"] != "Off" || got["Limit FPS on battery"] != "Off" {
+		t.Fatalf("%+v", got)
+	}
+	rows = extractGameRowsFrom("EAresFloatSettingName::MaxFramerateAlways=144.000000\n", "", "")
+	got = map[string]string{}
+	for _, row := range rows {
+		got[row.Label] = row.Value
+	}
+	if got["Limit FPS always"] != "144" {
+		t.Fatalf("%+v", got)
 	}
 }
 
