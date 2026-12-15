@@ -2021,8 +2021,11 @@
         const next = el("button", "nudge", "›");
         prev.type = "button";
         next.type = "button";
-        prev.onclick = (event) => { event.preventDefault(); event.stopPropagation(); row.scrollBy({ left: -280, behavior: "smooth" }); };
-        next.onclick = (event) => { event.preventDefault(); event.stopPropagation(); row.scrollBy({ left: 280, behavior: "smooth" }); };
+        prev.setAttribute("aria-label", "Scroll left");
+        next.setAttribute("aria-label", "Scroll right");
+        const glide = () => (motionReduced() ? "auto" : "smooth");
+        prev.onclick = (event) => { event.preventDefault(); event.stopPropagation(); row.scrollBy({ left: -280, behavior: glide() }); };
+        next.onclick = (event) => { event.preventDefault(); event.stopPropagation(); row.scrollBy({ left: 280, behavior: glide() }); };
         wrap.append(prev, row, next);
         return wrap;
       }

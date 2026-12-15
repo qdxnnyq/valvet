@@ -9107,8 +9107,11 @@ function announce(text) {
         const next = el("button", "nudge", "›");
         prev.type = "button";
         next.type = "button";
-        prev.onclick = (event) => { event.preventDefault(); event.stopPropagation(); row.scrollBy({ left: -280, behavior: "smooth" }); };
-        next.onclick = (event) => { event.preventDefault(); event.stopPropagation(); row.scrollBy({ left: 280, behavior: "smooth" }); };
+        prev.setAttribute("aria-label", "Scroll left");
+        next.setAttribute("aria-label", "Scroll right");
+        const glide = () => (motionReduced() ? "auto" : "smooth");
+        prev.onclick = (event) => { event.preventDefault(); event.stopPropagation(); row.scrollBy({ left: -280, behavior: glide() }); };
+        next.onclick = (event) => { event.preventDefault(); event.stopPropagation(); row.scrollBy({ left: 280, behavior: glide() }); };
         wrap.append(prev, row, next);
         return wrap;
       }
@@ -10553,7 +10556,7 @@ function announce(text) {
           const oy = getComputedStyle(node).overflowY;
           if ((oy === "auto" || oy === "scroll") && node.scrollHeight > node.clientHeight + 8) {
             const top = mark.getBoundingClientRect().top - node.getBoundingClientRect().top + node.scrollTop - 18;
-            node.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+            node.scrollTo({ top: Math.max(0, top), behavior: motionReduced() ? "auto" : "smooth" });
             return;
           }
           node = node.parentElement;
@@ -10665,7 +10668,11 @@ function announce(text) {
         const pick = allowed.indexOf(name) >= 0 ? name : (localStorage.getItem("valvet-set-tab") || "look");
         const use = allowed.indexOf(pick) >= 0 ? pick : "look";
         localStorage.setItem("valvet-set-tab", use);
-        document.querySelectorAll("#set-switch button").forEach((btn) => btn.classList.toggle("on", btn.dataset.set === use));
+        document.querySelectorAll("#set-switch button").forEach((btn) => {
+          const selected = btn.dataset.set === use;
+          btn.classList.toggle("on", selected);
+          btn.setAttribute("aria-selected", selected ? "true" : "false");
+        });
         document.querySelectorAll("#pane-settings .set-card").forEach((card) => { card.hidden = (card.dataset.set || "look") !== use; });
       }
       function recordDevUIEvent(event) {
