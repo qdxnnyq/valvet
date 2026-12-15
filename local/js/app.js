@@ -8224,7 +8224,7 @@ function announce(text) {
         if (next === "crosshairs") drawXH();
         if (next === "together") refreshRoom(true);
         if (next === "game") loadGame(!!user);
-        if (next === "settings") loadStorage();
+        if (next === "settings") { loadStorage(); loadReplays(); }
         applyHiddenNav();
         if (typeof recordDevUITiming === "function") recordDevUITiming(next, performance.now() - tabStarted);
       }
@@ -8637,36 +8637,162 @@ function announce(text) {
       if (openFolder) openFolder.onclick = () => fetch("/api/folder", { method: "POST" }).catch(() => {});
       const openRounds = document.getElementById("set-rounds");
       if (openRounds) openRounds.onclick = () => fetch("/api/folder?which=rounds", { method: "POST" }).catch(() => {});
-      const clearStorage = document.getElementById("set-clear");
-      async function loadStorage() {
+      const openReplays = document.getElementById("set-replays-folder");
+      if (openReplays) openReplays.onclick = () => fetch("/api/folder?which=replays", { method: "POST" }).catch(() => {});
+      let storageStatus = "";
+      function sizeLabel(bytes) {
+        const n = Number(bytes) || 0;
+        if (n < 1024) return fmtNumber(n) + " B";
+        if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+        if (n < 1024 * 1024 * 1024) return (n / (1024 * 1024)).toFixed(1) + " MB";
+        return (n / (1024 * 1024 * 1024)).toFixed(2) + " GB";
+      }
+      function renderStorage(data, note) {
         const node = document.getElementById("storage-use");
         const detail = document.getElementById("storage-detail");
-        if (!node) return;
+        const cleared = document.getElementById("storage-cleared");
+        const list = document.getElementById("storage-list");
+        if (note != null) storageStatus = note;
+        if (!data || !data.ok) {
+          if (node) node.textContent = "Couldn't read the folder.";
+          if (cleared) cleared.textContent = storageStatus || "";
+          return;
+        }
+        if (node) node.textContent = data.label || "";
+        if (detail) detail.textContent = data.detail || "";
+        if (cleared) cleared.textContent = storageStatus || data.cleared || "";
+        if (openRounds) openRounds.textContent = data.videos && data.videos !== "0 B" ? "Round videos · " + data.videos : "Round videos";
+        if (!list) return;
+        list.textContent = "";
+        (data.items || []).forEach((item) => {
+          const row = el("div", "storage-row");
+          const head = el("div", "storage-head");
+          head.append(el("b", null, item.label), el("span", "sub", item.size || "0 B"));
+          row.append(head);
+          let line = item.detail || "";
+          if (item.count) line = (line ? line + " " : "") + (item.count === 1 ? "1 file." : fmtNumber(item.count) + " files.");
+          if (line) row.append(el("div", "sub", line));
+          if (item.clearable) {
+            const actions = el("div", "set-actions");
+            const button = el("button", "tiny", "Clear");
+            button.type = "button";
+            button.setAttribute("aria-label", "Clear " + item.label);
+            button.onclick = async () => {
+              button.disabled = true;
+              try {
+                const next = await (await fetch("/api/storage", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clear: item.id }) })).json();
+                storageStatus = (next && next.cleared) || "";
+                renderStorage(next);
+                loadReplays();
+              } catch {
+                storageStatus = "Couldn't clear that.";
+                renderStorage(data);
+              }
+              button.disabled = false;
+            };
+            actions.append(button);
+            row.append(actions);
+          }
+          list.append(row);
+        });
+      }
+      async function loadStorage() {
+        if (!document.getElementById("storage-use")) return;
         try {
-          const data = await (await fetch("/api/storage", { cache: "no-store" })).json();
-          node.textContent = (data && data.label) || "Couldn't read the folder.";
-          if (detail) detail.textContent = (data && data.detail) || "";
-          if (openRounds) openRounds.textContent = data && data.videos ? "Round videos · " + data.videos : "Round videos";
+          renderStorage(await (await fetch("/api/storage", { cache: "no-store" })).json());
         } catch {
-          node.textContent = "Couldn't read the folder.";
+          renderStorage(null);
         }
       }
-      if (clearStorage) clearStorage.onclick = async () => {
-        clearStorage.disabled = true;
-        try {
-          const data = await (await fetch("/api/storage", { method: "POST" })).json();
-          const node = document.getElementById("storage-use");
-          const detail = document.getElementById("storage-detail");
-          if (node) node.textContent = (data && data.cleared) || (data && data.label) || "Cleared.";
-          if (detail && data && data.detail) detail.textContent = data.detail;
-          setTimeout(loadStorage, 400);
-        } catch {
-          const node = document.getElementById("storage-use");
-          if (node) node.textContent = "Couldn't clear that.";
+      let replayNoteTimer = 0;
+      function paintReplays(data, note) {
+        const use = document.getElementById("replay-use");
+        const list = document.getElementById("replay-list");
+        const noteNode = document.getElementById("replay-note");
+        if (data) {
+          const cap = document.getElementById("set-replay-cap");
+          const keep = document.getElementById("set-replay-keep");
+          if (cap && !localStorage.getItem("valvet-replay-cap") && data.cap_gb) cap.value = String(data.cap_gb);
+          if (keep && !localStorage.getItem("valvet-replay-keep") && data.keep_days) keep.value = String(data.keep_days);
+          if (use) {
+            const files = data.count === 1 ? "1 replay" : fmtNumber(data.count || 0) + " replays";
+            use.textContent = (data.ok === false && data.error)
+              ? "Couldn't open that replay: " + data.error
+              : files + " using " + sizeLabel(data.bytes) + " · cap " + fmtNumber(data.cap_gb || 4) + " GB, keep " + fmtNumber(data.keep_days || 90) + " days.";
+          }
+          if (list) {
+            list.textContent = "";
+            (data.replays || []).slice(0, 25).forEach((row) => {
+              const item = el("div", "storage-row");
+              const head = el("div", "storage-head");
+              head.append(el("b", null, row.name || "replay.vrf"), el("span", "sub", sizeLabel(row.bytes || 0)));
+              item.append(head);
+              const when = row.saved ? fmtDate(new Date(row.saved)) : "";
+              if (when) item.append(el("div", "sub", (row.patch ? row.patch + " · " : "") + when));
+              const actions = el("div", "set-actions");
+              const open = el("button", "tiny", "Open");
+              open.type = "button";
+              open.setAttribute("aria-label", "Open replay " + (row.name || ""));
+              open.onclick = async () => {
+                open.disabled = true;
+                try {
+                  const next = await (await fetch("/api/replays", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: row.name }) })).json();
+                  paintReplays(next, next && next.ok ? "Opening replay in VALORANT." : "");
+                } catch {
+                  paintReplays(data, "Couldn't open that replay.");
+                }
+                open.disabled = false;
+              };
+              actions.append(open);
+              item.append(actions);
+              list.append(item);
+            });
+          }
         }
-        clearStorage.disabled = false;
+        if (noteNode) noteNode.textContent = note || "";
+      }
+      async function pruneReplaysNow() {
+        const noteNode = document.getElementById("replay-note");
+        if (noteNode) noteNode.textContent = "Checking replays…";
+        try {
+          const data = await (await fetch("/api/replays", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prune: true }) })).json();
+          paintReplays(data, (data && data.freed) || "");
+          loadStorage();
+        } catch {
+          if (noteNode) noteNode.textContent = "Couldn't check replays.";
+        }
+      }
+      async function loadReplays() {
+        if (!document.getElementById("replay-use")) return;
+        try {
+          paintReplays(await (await fetch("/api/replays", { cache: "no-store" })).json(), "");
+        } catch {
+          const use = document.getElementById("replay-use");
+          if (use) use.textContent = "Couldn't read replays.";
+        }
+      }
+      const replayCap = document.getElementById("set-replay-cap");
+      const replayKeep = document.getElementById("set-replay-keep");
+      const onReplayLimit = () => {
+        if (replayCap) localStorage.setItem("valvet-replay-cap", replayCap.value);
+        if (replayKeep) localStorage.setItem("valvet-replay-keep", replayKeep.value);
+        clearTimeout(replayNoteTimer);
+        replayNoteTimer = setTimeout(pruneReplaysNow, 500);
       };
+      if (replayCap) {
+        const savedCap = localStorage.getItem("valvet-replay-cap");
+        if (savedCap && ["1", "2", "4", "8"].indexOf(savedCap) >= 0) replayCap.value = savedCap;
+        replayCap.onchange = onReplayLimit;
+      }
+      if (replayKeep) {
+        const savedKeep = localStorage.getItem("valvet-replay-keep");
+        if (savedKeep && ["30", "90", "180"].indexOf(savedKeep) >= 0) replayKeep.value = savedKeep;
+        replayKeep.onchange = onReplayLimit;
+      }
+      const replayPrune = document.getElementById("set-replay-prune");
+      if (replayPrune) replayPrune.onclick = () => pruneReplaysNow();
       loadStorage();
+      loadReplays();
       document.getElementById("set-export").onclick = async () => {
         const social = await (await fetch("/api/social", { cache: "no-store" })).json().catch(() => ({}));
         const bag = { valvet: 27, watch: social.watch || [] };

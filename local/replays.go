@@ -193,7 +193,8 @@ func archiveReplays() []savedReplay {
 		rows = append(rows, row)
 	}
 	sort.Slice(rows, func(i, j int) bool { return rows[i].Saved > rows[j].Saved })
-	rows = pruneReplays(dir, rows, time.Now(), replayMaxBytes)
+	limits := currentReplayLimits()
+	rows = pruneReplaysWithin(dir, rows, time.Now(), limits.KeepAge, limits.CapBytes)
 	raw, err := json.Marshal(rows)
 	if err == nil {
 		_ = os.WriteFile(filepath.Join(dir, "index.json"), raw, 0o600)
@@ -212,16 +213,52 @@ const (
 // the oldest remaining ones until the archive fits within maxBytes. The
 // input is expected to be sorted newest first; the kept list is returned in
 // the same order.
+type replayLimits struct {
+	CapGB    int
+	CapBytes int64
+	KeepDays int
+	KeepAge  time.Duration
+}
+
+// currentReplayLimits reads the replay archive limits saved from Settings.
+// Unknown or missing values fall back to the defaults (4 GB, 90 days).
+func currentReplayLimits() replayLimits {
+	bag := readPrefs()
+	capGB := 4
+	switch bag["valvet-replay-cap"] {
+	case "1":
+		capGB = 1
+	case "2":
+		capGB = 2
+	case "8":
+		capGB = 8
+	}
+	keepDays := 90
+	switch bag["valvet-replay-keep"] {
+	case "30":
+		keepDays = 30
+	case "180":
+		keepDays = 180
+	}
+	return replayLimits{CapGB: capGB, CapBytes: int64(capGB) << 30, KeepDays: keepDays, KeepAge: time.Duration(keepDays) * 24 * time.Hour}
+}
+
 func pruneReplays(dir string, rows []savedReplay, now time.Time, maxBytes int64) []savedReplay {
+	return pruneReplaysWithin(dir, rows, now, replayKeepAge, maxBytes)
+}
+
+// pruneReplaysWithin applies both the age limit and the size cap, deleting
+// expired and then oldest files until the archive fits.
+func pruneReplaysWithin(dir string, rows []savedReplay, now time.Time, maxAge time.Duration, maxBytes int64) []savedReplay {
 	kept := make([]savedReplay, 0, len(rows))
 	var total int64
 	for _, row := range rows {
 		path := filepath.Join(dir, filepath.Base(row.Name))
 		expired := false
 		if when, err := time.Parse(time.RFC3339, row.Saved); err == nil {
-			expired = now.Sub(when) > replayKeepAge
+			expired = now.Sub(when) > maxAge
 		} else if info, err := os.Stat(path); err == nil {
-			expired = now.Sub(info.ModTime()) > replayKeepAge
+			expired = now.Sub(info.ModTime()) > maxAge
 		}
 		if expired {
 			_ = os.Remove(path)
@@ -242,6 +279,56 @@ func pruneReplays(dir string, rows []savedReplay, now time.Time, maxBytes int64)
 		kept = kept[:len(kept)-1]
 	}
 	return kept
+}
+
+type replayArchive struct {
+	OK         bool          `json:"ok"`
+	Game       bool          `json:"game"`
+	Error      string        `json:"error,omitempty"`
+	Replays    []savedReplay `json:"replays"`
+	Bytes      int64         `json:"bytes"`
+	Count      int           `json:"count"`
+	CapGB      int           `json:"cap_gb"`
+	CapBytes   int64         `json:"cap_bytes"`
+	KeepDays   int           `json:"keep_days"`
+	Pruned     int           `json:"pruned,omitempty"`
+	FreedBytes int64         `json:"freed_bytes,omitempty"`
+	Freed      string        `json:"freed,omitempty"`
+}
+
+func replayArchiveView(rows []savedReplay) replayArchive {
+	limits := currentReplayLimits()
+	list := make([]savedReplay, 0, len(rows))
+	var total int64
+	for _, row := range rows {
+		list = append(list, row)
+		total += row.Bytes
+	}
+	return replayArchive{OK: true, Game: valorantOpen(), Replays: list, Bytes: total, Count: len(list), CapGB: limits.CapGB, CapBytes: limits.CapBytes, KeepDays: limits.KeepDays}
+}
+
+// pruneReplaysNow applies the configured age and size limits to the archive
+// immediately, without rescanning VALORANT's demo folders.
+func pruneReplaysNow() ([]savedReplay, int64, int) {
+	dir := replayDir()
+	rows := loadReplayIndex()
+	sort.Slice(rows, func(i, j int) bool { return rows[i].Saved > rows[j].Saved })
+	var before int64
+	for _, row := range rows {
+		if info, err := os.Stat(filepath.Join(dir, filepath.Base(row.Name))); err == nil {
+			before += info.Size()
+		}
+	}
+	limits := currentReplayLimits()
+	kept := pruneReplaysWithin(dir, rows, time.Now(), limits.KeepAge, limits.CapBytes)
+	if raw, err := json.Marshal(kept); err == nil {
+		_ = os.WriteFile(filepath.Join(dir, "index.json"), raw, 0o600)
+	}
+	var after int64
+	for _, row := range kept {
+		after += row.Bytes
+	}
+	return kept, before - after, len(rows) - len(kept)
 }
 
 func loadReplayIndex() []savedReplay {

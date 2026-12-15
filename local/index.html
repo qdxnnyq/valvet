@@ -717,11 +717,38 @@
                 <h2>Storage</h2>
                 <p class="sub" id="storage-use">Checking space…</p>
                 <p class="sub" id="storage-detail"></p>
+                <p class="sub" id="storage-cleared" role="status"></p>
+                <div id="storage-list" class="storage-list"></div>
                 <div class="set-actions">
                   <button class="tiny" id="set-folder" type="button">Open folder</button>
                   <button class="tiny" id="set-rounds" type="button">Round videos</button>
-                  <button class="tiny" id="set-clear" type="button">Delete old cache</button>
                 </div>
+              </section>
+              <section class="set-card" data-set="backup" id="replay-card">
+                <div class="eyebrow">Replays</div>
+                <h2>Replay archive</h2>
+                <p class="sub" id="replay-use">Checking replays…</p>
+                <label class="set-row"><span>Keep archive under</span>
+                  <select id="set-replay-cap" aria-label="Replay archive size cap">
+                    <option value="1">1 GB</option>
+                    <option value="2">2 GB</option>
+                    <option value="4" selected>4 GB</option>
+                    <option value="8">8 GB</option>
+                  </select>
+                </label>
+                <label class="set-row"><span>Delete archived replays after</span>
+                  <select id="set-replay-keep" aria-label="Replay archive age limit">
+                    <option value="30">30 days</option>
+                    <option value="90" selected>90 days</option>
+                    <option value="180">180 days</option>
+                  </select>
+                </label>
+                <div class="set-actions">
+                  <button class="tiny" id="set-replay-prune" type="button">Prune now</button>
+                  <button class="tiny" id="set-replays-folder" type="button">Open replay folder</button>
+                </div>
+                <p class="sub" id="replay-note" role="status"></p>
+                <div id="replay-list" class="storage-list"></div>
               </section>
               <section class="set-card" id="discord-card" data-set="discord">
                 <div class="eyebrow">Discord</div>

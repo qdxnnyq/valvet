@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 )
@@ -67,6 +68,9 @@ func registerSocialRoutes(mux *http.ServeMux, app *riotClient, token string) {
 			if videos, err := roundVideoDir(); err == nil {
 				dir = videos
 			}
+		} else if which == "replays" {
+			dir = replayDir()
+			_ = os.MkdirAll(dir, 0o755)
 		}
 		revealFolder(dir)
 		w.Header().Set("Content-Type", "application/json")
@@ -77,7 +81,15 @@ func registerSocialRoutes(mux *http.ServeMux, app *riotClient, token string) {
 		w.Header().Set("Cache-Control", "no-store")
 		var view storageView
 		if r.Method == http.MethodPost {
-			view = clearOldStorage()
+			var body struct {
+				Clear string `json:"clear"`
+			}
+			_ = json.NewDecoder(io.LimitReader(r.Body, 2000)).Decode(&body)
+			if strings.TrimSpace(body.Clear) != "" {
+				view = clearStorageItem(body.Clear)
+			} else {
+				view = clearOldStorage()
+			}
 		} else {
 			view = storageNow()
 		}
