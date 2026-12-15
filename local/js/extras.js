@@ -213,7 +213,7 @@ const VALVET_EXTRA = (() => {
     if (!box) return;
     const state = typeof latestState !== "undefined" && latestState ? latestState : null;
     const phase = state && state.phase;
-    if (!state || (phase !== "Agent select" && phase !== "In game") || !state.map) { box.hidden = true; return; }
+    if (!state || phase !== "Agent select" || !state.map) { box.hidden = true; return; }
     const pick = bestAgent(state.map);
     if (!pick) { box.hidden = true; return; }
     const sig = state.map + "|" + pick.best.agent + "|" + pick.reason;
@@ -328,12 +328,6 @@ const VALVET_EXTRA = (() => {
     if (a == null || b == null) return false;
     return a <= b ? (minutes >= a && minutes < b) : (minutes >= a || minutes < b);
   }
-  function lossStreak() {
-    const sorted = matches().filter((m) => m && (m.won === true || m.won === false)).slice().sort((a, b) => Date.parse(b.when || 0) - Date.parse(a.when || 0));
-    let streak = 0;
-    for (const m of sorted) { if (m.won === false) streak += 1; else break; }
-    return streak;
-  }
   function sessionMinutes() {
     const started = num(pref("guard-start"), 0);
     const now = Date.now();
@@ -348,25 +342,22 @@ const VALVET_EXTRA = (() => {
     const onBreak = breakUntil > Date.now();
     const enabled = pref("guard") !== "off";
     const limit = Math.max(30, num(pref("guard-minutes"), 120));
-    const streakLimit = Math.max(2, num(pref("guard-streak"), 3));
     const mins = sessionMinutes();
-    const streak = lossStreak();
     const state = typeof latestState !== "undefined" && latestState ? latestState : null;
     const inGame = state && (state.phase === "Agent select" || state.phase === "In game" || state.phase === "Loading lobby");
-    if (status) status.textContent = onBreak ? "Break timer running until " + guard(() => fmtTime(new Date(breakUntil)), "") + "." : enabled ? "Session: " + mins + " min · loss streak: " + streak + "." : "Session guard is off.";
+    if (status) status.textContent = onBreak ? "Break timer running until " + guard(() => fmtTime(new Date(breakUntil)), "") + "." : enabled ? "Session: " + mins + " min." : "Session guard is off.";
     if (!box) return;
     if (!enabled || inQuietHours(now) || (!inGame && !onBreak)) { box.hidden = true; return; }
     const longSession = mins >= limit;
-    const tilted = streak >= streakLimit;
-    if (!onBreak && !longSession && !tilted) { box.hidden = true; return; }
+    if (!onBreak && !longSession) { box.hidden = true; return; }
     box.replaceChildren();
     const text = el("div", "grow");
     if (onBreak) {
       text.append(el("b", null, "Break timer · " + Math.max(0, Math.ceil((breakUntil - Date.now()) / 60000)) + " min left"));
       text.append(el("span", null, " Stretch, water, and come back fresh."));
     } else {
-      text.append(el("b", null, longSession ? "You have been playing for " + mins + " minutes" : streak + " losses in a row"));
-      text.append(el("span", null, longSession && tilted ? " and a loss streak. A short break can help." : ". Consider a short break."));
+      text.append(el("b", null, "You have been playing for " + mins + " minutes"));
+      text.append(el("span", null, ". Consider a short break."));
     }
     box.append(text);
     if (!onBreak) {
@@ -830,7 +821,7 @@ const VALVET_EXTRA = (() => {
     share: ["valvet-share-discord"],
     discord: ["valvet-discord", "valvet-discord-url", "valvet-discord-status", "valvet-discord-app", "valvet-discord-rounds", "valvet-discord-live", "valvet-discord-end", "valvet-discord-watch", "valvet-discord-unfriend"],
     backup: ["valvet-gmail", "valvet-rr-goal"],
-    extras: ["valvet-guard", "valvet-guard-minutes", "valvet-guard-streak", "valvet-streamer", "valvet-broadcast-layout", "valvet-density", "valvet-webhook-url", "valvet-webhook-found", "valvet-webhook-ended", "valvet-webhook-rank", "valvet-guard-start", "valvet-guard-break"],
+    extras: ["valvet-guard", "valvet-guard-minutes", "valvet-streamer", "valvet-broadcast-layout", "valvet-density", "valvet-webhook-url", "valvet-webhook-found", "valvet-webhook-ended", "valvet-webhook-rank", "valvet-guard-start", "valvet-guard-break"],
   };
   function resetTab() {
     const tabName = guard(() => localStorage.getItem("valvet-set-tab") || "look", "look");
@@ -1028,7 +1019,7 @@ const VALVET_EXTRA = (() => {
       };
     };
     bind("set-streamer", "streamer"); bind("set-broadcast-layout", "broadcast-layout"); bind("set-density", "density");
-    bind("set-guard", "guard"); bind("set-guard-minutes", "guard-minutes"); bind("set-guard-streak", "guard-streak");
+    bind("set-guard", "guard"); bind("set-guard-minutes", "guard-minutes");
     bind("set-webhook-url", "webhook-url"); bind("set-webhook-found", "webhook-found", "onchange"); bind("set-webhook-ended", "webhook-ended"); bind("set-webhook-rank", "webhook-rank");
     ["webhook-found", "webhook-ended", "webhook-rank"].forEach((key) => { const node = byId("set-" + key); if (node && pref(key) === "") node.checked = true; });
     const guardBox = byId("set-guard"); if (guardBox && pref("guard") === "") { guardBox.checked = true; }

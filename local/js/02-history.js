@@ -785,6 +785,7 @@
           if (waitSub.textContent !== next) waitSub.textContent = next;
         }
         paintVeto(data);
+        if (typeof VALVET_EXTRA !== "undefined" && VALVET_EXTRA.paintAdvice) VALVET_EXTRA.paintAdvice();
         if (!data.ok && !demo) {
           if (status) status.hidden = true;
           if (note) note.hidden = true;

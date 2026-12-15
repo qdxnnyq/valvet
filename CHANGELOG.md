@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+Session guard: the loss-streak warning is gone. The nudge now only appears after a long session, and the loss streak setting was removed.
+
+Live: the "Agent pick for <map>" suggestion card now only shows during agent select. Once the game starts it leaves, so the scoreboard is no longer pushed down or clipped.
+
 Days now start at local midnight instead of 6:00 am, so a late-night session counts toward the day it was actually played on. Session and daily stats use the same midnight boundary everywhere, and the related wording in Session and on the website says local midnight.
 
 The top window bar is now just 28px tall and holds only the minimise, maximise, and close buttons at the right edge. The logo wordmark and version text are gone from the bar, while the empty part stays draggable as before.
