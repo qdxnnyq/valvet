@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.10.22
 
 Sidebar groups: folding a group no longer hides the group name. The name stays in the sidebar with a small arrow and a count of the hidden pages, and clicking it again (or pressing Enter on it) opens the group. The page you are on stays visible even if its group is folded, and each group name says what clicking it does.
 
