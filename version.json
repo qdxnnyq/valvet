@@ -4,5 +4,5 @@
   "name": "1.10.23",
   "notes": "Sidebar groups start open every time Valvet launches. Session shows a calendar month with arrows to go back and forward. Update and the feedback box now live in Settings > About, and the developer log records more detail to track down problems.",
   "url": "https://github.com/qdxnnyq/valvet/releases/download/v247/Valvet.exe",
-  "sha256": ""
+  "sha256": "9b4ae4d26ce48cd1570b89fdb6e2868cd3c352a601081f900fa7e64091361e57"
 }
