@@ -13951,16 +13951,21 @@ const VALVET_EXTRA = (() => {
     const order = navOrder();
     const pins = new Set(navPins());
     const folded = foldedGroups();
+    const kids = [...nav.children];
     for (const group of navGroups()) {
+      // Find the fixed node that ends this group (the next label, or null to append).
+      const labelAt = group.label ? kids.indexOf(group.label) : -1;
+      let end = null;
+      if (labelAt >= 0) { for (let i = labelAt + 1; i < kids.length; i++) { if (kids[i].classList && kids[i].classList.contains("nav-label")) { end = kids[i]; break; } } }
+      if (pins.size && !order.length && !Object.keys(folded).length) continue;
       const sorted = group.buttons.slice().sort((a, b) => {
         const pa = pins.has(a.id) ? 0 : 1, pb = pins.has(b.id) ? 0 : 1;
         if (pa !== pb) return pa - pb;
         const ia = order.indexOf(a.id), ib = order.indexOf(b.id);
         return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
       });
-      let anchor = group.label ? group.label.nextSibling : nav.firstChild;
       for (const button of sorted) {
-        if (button !== anchor) nav.insertBefore(button, anchor);
+        if (button.nextSibling !== end && (end ? button !== end.previousSibling || true : nav.lastChild !== button)) nav.insertBefore(button, end);
         button.classList.toggle("nav-pinned", pins.has(button.id));
         if (group.label) {
           const key = group.label.textContent.trim();

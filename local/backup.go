@@ -77,17 +77,6 @@ func (s backupStore) dest(entry string) (string, bool) {
 	return "", false
 }
 
-func backupDirSize(dir string) int64 {
-	var total int64
-	_ = filepath.Walk(dir, func(_ string, info os.FileInfo, err error) error {
-		if err == nil && info != nil && !info.IsDir() {
-			total += info.Size()
-		}
-		return nil
-	})
-	return total
-}
-
 func copyFileAtomic(from, to string) error {
 	info, err := os.Stat(from)
 	if err != nil {

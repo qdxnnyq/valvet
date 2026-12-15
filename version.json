@@ -1,8 +1,8 @@
 {
-  "version": 235,
-  "label": "1.10.11",
-  "name": "1.10.11",
-  "notes": "Security and usability update. The local API token can be rotated from Settings, replays get size and age limits with a Prune now button, and storage gets one per-category panel with Clear buttons. The Session page copies a day's recap as JSON or CSV and shows a weekly digest. Friends can be pinned as a duo, ? opens a keyboard shortcuts overlay, legacy Velvet names are fully renamed to Valvet, and the Riot JSON and log parsers have golden and fuzz tests.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v235/Valvet.exe",
-  "sha256": "d54b9eb5dbc5b26fa9549d790c525203dbd42c0bb894a077e0c5b1aec4c89004"
+  "version": 236,
+  "label": "1.10.12",
+  "name": "1.10.12",
+  "notes": "Big update. New: rank-up planner with per-game RR log, same-rank benchmarks, agent-pick advice for the current map, match search with stars, tags and smart filters, session guard with break timer, VCT calendar (.ics) and event reminders, screenshot OCR via Windows built-in OCR, Spanish/French/German/Portuguese, outbound webhooks, encrypted folder sync between PCs, automatic restore points with undo, theme-aware charts, Ctrl+K command palette, sidebar pin/reorder/fold, chaptered onboarding, settings search and per-tab reset, streamer mode and overlay presets, and a per-match review workspace with exportable sheets.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v236/Valvet.exe",
+  "sha256": ""
 }
