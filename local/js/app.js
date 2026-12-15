@@ -13677,43 +13677,33 @@ const VALVET_EXTRA = (() => {
     return out.slice(0, 3);
   }
   function paintVctRemind() {
-    const box = byId("vct-remind");
-    if (!box) return;
+    const note = document.querySelector("#esports .vct-note");
+    if (!note) return;
     const rows = vctUpcoming();
-    if (!rows.length || pref("vct-remind") === "off") { box.hidden = true; return; }
-    const sig = rows.map((r) => r.name + r.when).join("|");
-    if (box.dataset.sig === sig && !box.hidden) return;
-    box.dataset.sig = sig;
-    box.replaceChildren();
-    const text = el("div", "grow");
-    text.append(el("b", null, "VCT"));
-    text.append(el("span", null, " " + rows.map((r) => r.name + " " + r.when).join(" · ")));
-    box.append(text);
-    const cal = el("button", "tiny", "Add calendar (.ics)");
-    cal.type = "button";
-    cal.onclick = () => { window.open("/api/esports/calendar.ics", "_self"); };
-    const off = el("button", "tiny", "Hide reminders");
-    off.type = "button";
-    off.onclick = () => { setPref("vct-remind", "off"); box.hidden = true; };
-    box.append(cal, off);
-    box.hidden = false;
+    if (!rows.length || pref("vct-remind") === "off") { note.hidden = true; note.textContent = ""; return; }
+    note.textContent = rows.map((r) => r.name + " " + r.when).join(" · ");
+    note.hidden = false;
   }
   function vctButton() {
     const root = byId("esports");
     if (!root || root.querySelector(".vct-bar")) return;
-    const bar = el("div", "vct-bar set-actions");
-    const cal = el("a", "tiny", tr("ui.calendar"));
+    const bar = el("div", "vct-bar");
+    const cal = el("a", "tiny vct-cal", tr("ui.calendar"));
     cal.href = "/api/esports/calendar.ics";
     cal.setAttribute("download", "valvet-vct.ics");
-    const remind = el("label", "set-row");
+    const remind = el("label", "vct-remind");
     const box = document.createElement("input");
     box.type = "checkbox";
     box.checked = pref("vct-remind") !== "off";
     box.onchange = () => { setPref("vct-remind", box.checked ? "on" : "off"); paintVctRemind(); };
-    remind.append(box, el("span", null, " " + tr("ui.remind")));
+    remind.append(box, el("span", null, tr("ui.remind")));
     bar.append(cal, remind);
+    const note = el("p", "sub vct-note");
+    note.hidden = true;
+    bar.append(note);
     const first = root.firstChild;
     if (first && first.classList && first.classList.contains("saved-bar")) first.after(bar); else root.prepend(bar);
+    paintVctRemind();
   }
 
   // ---------- 7. Outbound webhooks ----------

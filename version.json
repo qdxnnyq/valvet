@@ -1,8 +1,8 @@
 {
-  "version": 236,
-  "label": "1.10.12",
-  "name": "1.10.12",
-  "notes": "Big update. New: rank-up planner with per-game RR log, same-rank benchmarks, agent-pick advice for the current map, match search with stars, tags and smart filters, session guard with break timer, VCT calendar (.ics) and event reminders, screenshot OCR via Windows built-in OCR, Spanish/French/German/Portuguese, outbound webhooks, encrypted folder sync between PCs, automatic restore points with undo, theme-aware charts, Ctrl+K command palette, sidebar pin/reorder/fold, chaptered onboarding, settings search and per-tab reset, streamer mode and overlay presets, and a per-match review workspace with exportable sheets.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v236/Valvet.exe",
-  "sha256": "22c4d3d772521f1c3b45daa21b3f969f0b6e0b116218d0d1741f15858bd80f3d"
+  "version": 237,
+  "label": "1.10.13",
+  "name": "1.10.13",
+  "notes": "Esports cleanup: VCT event reminders are no longer shown on the Live page. They now sit on the Esports page with the calendar button, restyled as compact pink pills and a custom pink checkbox instead of the default blue link and checkbox.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v237/Valvet.exe",
+  "sha256": ""
 }

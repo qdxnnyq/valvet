@@ -6,6 +6,10 @@ Settings: native controls follow the chosen accent instead of the browser blue. 
 
 Release workflow: the checksum step now records the built SHA-256 in `version.json` on `main` through the GitHub Contents API with retries and a clear error annotation, instead of a git push that failed on v235. CI and release workflows use actions/checkout@v7, setup-go@v7, setup-node@v7, and action-gh-release@v3.
 
+## 1.10.13
+
+Esports cleanup: the VCT event reminder is gone from the Live page. It now lives on the Esports page beside the Add VCT calendar button, and both controls are compact pink pills and a custom pink checkbox that match the app instead of the browser's blue link and plain checkbox.
+
 ## 1.10.12
 
 Rank and match tools: a rank-up planner shows RR to the next tier, games needed at your recent pace, a per-game RR log beside the RR graph, and the weekly goal meter. History compares HS%, ACS, K/D and win rate against static baselines for your rank ("Top X% for Gold"). Match cards take a star and free-form tags, the search box matches tags and notes, and a smart filter narrows to wins, losses, close games, stomps, starred, tagged, this week, or games with a friend. History loads 40 matches at a time with Show more.
