@@ -405,7 +405,7 @@ function reviewRenderPatchJournal(host, matches) {
     const post = matches.filter((match) => new Date(match.date) >= markerDate && new Date(match.date) < after);
     const preMetric = reviewMetric(pre);
     const postMetric = reviewMetric(post);
-    marker.append(el("b", null, entry.title), el("span", "sub", markerDate.toLocaleDateString()));
+    marker.append(el("b", null, entry.title), el("span", "sub", fmtDate(markerDate)));
     marker.append(el("div", "sub", "14 days before: " + preMetric.games + " games · " + preMetric.record + " · " + preMetric.kd + " K/D"));
     marker.append(el("div", "sub", "14 days after: " + postMetric.games + " games · " + postMetric.record + " · " + postMetric.kd + " K/D"));
     marker.append(reviewButton("Remove", () => {

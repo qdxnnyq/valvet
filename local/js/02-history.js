@@ -614,7 +614,7 @@
             if (!list.length) body.append(el("div", "sub", "No " + kind + " changes yet."));
             for (const row of list) {
               const line = el("div", "wallet-row");
-              line.append(el("span", null, new Date(row.t).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })));
+              line.append(el("span", null, fmtDateTime(new Date(row.t))));
               line.append(el("b", row.delta < 0 ? "down" : "up", (row.delta > 0 ? "+" : "") + row.delta + " " + row.kind));
               body.append(line);
             }

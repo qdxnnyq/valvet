@@ -419,7 +419,7 @@
               <button type="button" class="tiny" id="tour-again">Replay tutorial</button>
             </header>
             <div class="set-switch" id="set-switch" role="tablist" aria-label="Settings sections">
-              <button type="button" data-set="look" class="on">Look</button>
+              <button type="button" role="tab" aria-selected="true" data-set="look" class="on">Look</button>
               <button type="button" role="tab" aria-selected="false" data-set="sound">Sounds</button>
               <button type="button" role="tab" aria-selected="false" data-set="window">Window</button>
               <button type="button" role="tab" aria-selected="false" data-set="share">Share</button>
@@ -593,6 +593,12 @@
                     <option value="normal">Standard</option>
                     <option value="large">Large</option>
                     <option value="larger">Larger</option>
+                  </select>
+                </label>
+                <label class="set-row"><span>Region for dates and numbers</span>
+                  <select id="set-locale" aria-label="Region for dates and numbers">
+                    <option value="en-US">English (US)</option>
+                    <option value="en-GB">English (UK)</option>
                   </select>
                 </label>
                 <label class="set-row"><span>Higher contrast</span><input id="set-high-contrast" type="checkbox" /></label>

@@ -59,7 +59,10 @@ const I18N = (() => {
     if (!next) return state.locale;
     state.locale = next;
     try { localStorage.setItem("valvet-locale", next); } catch (error) {}
-    apply();
+    if (typeof document !== "undefined") {
+      if (document.documentElement) document.documentElement.lang = next;
+      apply();
+    }
     return next;
   }
 
@@ -88,8 +91,21 @@ const I18N = (() => {
     return new Intl.DateTimeFormat(state.locale, opts).format(date);
   }
 
+  function fmtTime(value, options) {
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    return new Intl.DateTimeFormat(state.locale, options || { hour: "numeric", minute: "2-digit" }).format(date);
+  }
+
   function fmtDateTime(value, options) {
-    return fmtDate(value, Object.assign({ hour: "2-digit", minute: "2-digit" }, options || {}));
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    const opts = options || { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" };
+    return new Intl.DateTimeFormat(state.locale, opts).format(date);
+  }
+
+  function fmtStamp(value) {
+    return fmtDateTime(value, { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   }
 
   function fmtNumber(value, options) {
@@ -108,17 +124,21 @@ const I18N = (() => {
 
   state.locale = pickLocale();
   if (typeof document !== "undefined") {
+    if (document.documentElement) document.documentElement.lang = state.locale;
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => apply());
     else apply();
   }
 
-  return { t, apply, setLocale, locale: () => state.locale, fmtDate, fmtDateTime, fmtNumber, fmtPercent, supported: SUPPORTED.slice() };
+  return { t, apply, setLocale, locale: () => state.locale, fmtDate, fmtTime, fmtDateTime, fmtStamp, fmtNumber, fmtPercent, supported: SUPPORTED.slice() };
 })();
 
 function tr(key, vars) { return I18N.t(key, vars); }
 function fmtDate(value, options) { return I18N.fmtDate(value, options); }
 function fmtNumber(value, options) { return I18N.fmtNumber(value, options); }
 function fmtPercent(value, digits) { return I18N.fmtPercent(value, digits); }
+function fmtTime(value, options) { return I18N.fmtTime(value, options); }
+function fmtDateTime(value, options) { return I18N.fmtDateTime(value, options); }
+function fmtStamp(value) { return I18N.fmtStamp(value); }
 
 // announce() writes to the shared polite live region so screen readers hear
 // tab switches and async status changes without moving focus.
@@ -3132,7 +3152,7 @@ function announce(text) {
             if (!list.length) body.append(el("div", "sub", "No " + kind + " changes yet."));
             for (const row of list) {
               const line = el("div", "wallet-row");
-              line.append(el("span", null, new Date(row.t).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })));
+              line.append(el("span", null, fmtDateTime(new Date(row.t))));
               line.append(el("b", row.delta < 0 ? "down" : "up", (row.delta > 0 ? "+" : "") + row.delta + " " + row.kind));
               body.append(line);
             }
@@ -7239,7 +7259,7 @@ function announce(text) {
           card.append(el("div", "vs", "1v" + row.vs));
           const mid = el("div");
           mid.append(el("b", null, [row.map || "Map", row.agent, "Round " + row.n].filter(Boolean).join(" · ")));
-          const when = row.when ? new Date(row.when).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+          const when = row.when ? fmtDateTime(new Date(row.when)) : "";
           mid.append(el("div", "sub", [row.side, row.how, row.mode, row.score, when].filter(Boolean).join(" · ")));
           card.append(mid, el("div", "end", row.fail ? "Died" : "Held"));
           card.onclick = () => playClutch(row);
@@ -7535,7 +7555,7 @@ function announce(text) {
           const button = el("button", "month-day" + (bar.now ? " now" : "") + (sessionDay === bar.key ? " on" : "") + (bar.ms ? " played" : ""));
           button.type = "button";
           button.style.setProperty("--play", Math.max(8, Math.round((bar.ms / max) * 55)) + "%");
-          button.title = date.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" }) + " · " + clockSpan(bar.ms);
+          button.title = fmtDate(date, { weekday: "long", month: "long", day: "numeric" }) + " · " + clockSpan(bar.ms);
           button.append(el("b", null, String(date.getDate())));
           if (bar.ms) button.append(el("span", null, clockSpan(bar.ms)));
           button.onclick = () => {
@@ -7551,7 +7571,7 @@ function announce(text) {
       }
       function paintDayMatches(key, now, view) {
         const wrap = el("div", "day-matches");
-        const label = new Date(key).toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" });
+        const label = fmtDate(new Date(key), { weekday: "long", month: "short", day: "numeric" });
         wrap.append(el("h2", null, (sessionDay ? "Selected day · " : "Today · ") + label));
         wrap.append(el("p", "sub", "Saved live sessions and match history are combined; overlapping time counts once."));
         if (!view.items.length) {
@@ -7567,7 +7587,7 @@ function announce(text) {
           }
           const start = item.start;
           const matchContinued = match && start > matchStart(match);
-          row.append(el("div", "when", item.live && item.end >= now - 1000 ? "Now" : matchContinued ? "Continued" : new Date(start).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })));
+          row.append(el("div", "when", item.live && item.end >= now - 1000 ? "Now" : matchContinued ? "Continued" : fmtTime(new Date(start), { hour: "2-digit", minute: "2-digit" })));
           const mid = el("div");
           if (match) {
             mid.append(el("b", null, match.map || "Match"));
@@ -7786,7 +7806,7 @@ function announce(text) {
         const feed = seenFeedObservation || { status: "unknown", at: 0, token: "" };
         const feedNote = document.getElementById("seen-feed-state");
         if (feedNote) {
-          const time = feed.at ? new Date(feed.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
+          const time = feed.at ? fmtTime(new Date(feed.at)) : "";
           const notes = {
             fresh: "Client presence updated " + time + ".",
             cached: "Showing cached client presence from " + time + "; last-seen timestamps are unchanged.",
@@ -7830,13 +7850,13 @@ function announce(text) {
         };
         const clockLabel = (at) => {
           const clock = new Date(at);
-          const time = clock.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+          const time = fmtTime(clock);
           const today = new Date();
           const yest = new Date(today);
           yest.setDate(today.getDate() - 1);
           if (clock.toDateString() === today.toDateString()) return time;
           if (clock.toDateString() === yest.toDateString()) return "Yesterday " + time;
-          return clock.toLocaleDateString([], { month: "short", day: "numeric" }) + " " + time;
+          return fmtDate(clock, { month: "short", day: "numeric" }) + " " + time;
         };
         const orbFor = (row) => {
           const age = row.at ? (Date.now() - row.at) / 3600000 : 48;
@@ -8467,7 +8487,7 @@ function announce(text) {
           if (last) bits.push(last);
           if (hit.finished) {
             const when = new Date(hit.finished);
-            if (!Number.isNaN(when.getTime())) bits.push("Finished " + when.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }));
+            if (!Number.isNaN(when.getTime())) bits.push("Finished " + fmtDateTime(when));
           }
           if (bits.length) copy.append(el("div", "sub", bits.join(" · ")));
           row.append(copy);
@@ -8486,7 +8506,7 @@ function announce(text) {
           const copy = el("div");
           copy.append(el("b", null, (item.name || "Player") + (item.tag ? "#" + item.tag : "")));
           const when = item.when ? new Date(item.when) : null;
-          copy.append(el("div", "sub", when && !Number.isNaN(when.getTime()) ? when.toLocaleString() : "Removed"));
+          copy.append(el("div", "sub", when && !Number.isNaN(when.getTime()) ? fmtStamp(when) : "Removed"));
           row.append(copy);
           if (item.puuid) {
             const open = el("button", "tiny", "Profile");
@@ -8509,7 +8529,7 @@ function announce(text) {
           const newName = item.to + (item.toTag ? "#" + item.toTag : "");
           copy.append(el("b", null, oldName + "  →  " + newName));
           const when = item.when ? new Date(item.when) : null;
-          copy.append(el("div", "sub", when && !Number.isNaN(when.getTime()) ? when.toLocaleString() : "Changed"));
+          copy.append(el("div", "sub", when && !Number.isNaN(when.getTime()) ? fmtStamp(when) : "Changed"));
           row.append(copy);
           names.append(row);
         }
@@ -8571,6 +8591,15 @@ function announce(text) {
       if (textScale) {
         applyTextScale(localStorage.getItem("valvet-text-scale") || "normal");
         textScale.onchange = () => applyTextScale(textScale.value);
+      }
+      const localeSelect = document.getElementById("set-locale");
+      if (localeSelect) {
+        const applyLocale = (value) => {
+          const next = I18N.setLocale(value);
+          localeSelect.value = next;
+        };
+        localeSelect.value = I18N.locale();
+        localeSelect.onchange = () => applyLocale(localeSelect.value);
       }
       const highContrast = document.getElementById("set-high-contrast");
       if (highContrast) {
@@ -10740,9 +10769,9 @@ function announce(text) {
         if (!devlogStatus || !status) return;
         if (status.active) {
           const remaining = Math.max(0, Math.ceil((new Date(status.expires_at).getTime() - Date.now()) / 60000));
-          devlogStatus.textContent = "Recording · auto-stops in about " + remaining + " min · " + (status.size_bytes || 0).toLocaleString() + " bytes.";
+          devlogStatus.textContent = "Recording · auto-stops in about " + remaining + " min · " + fmtNumber(status.size_bytes || 0) + " bytes.";
         } else if (status.file_name) {
-          devlogStatus.textContent = "Stopped" + (status.stop_reason ? " (" + status.stop_reason.replace(/_/g, " ") + ")" : "") + " · " + status.file_name + " · " + (status.size_bytes || 0).toLocaleString() + " bytes.";
+          devlogStatus.textContent = "Stopped" + (status.stop_reason ? " (" + status.stop_reason.replace(/_/g, " ") + ")" : "") + " · " + status.file_name + " · " + fmtNumber(status.size_bytes || 0) + " bytes.";
         } else {
           devlogStatus.textContent = "No diagnostic capture yet.";
         }
@@ -12293,7 +12322,7 @@ function reviewRenderPatchJournal(host, matches) {
     const post = matches.filter((match) => new Date(match.date) >= markerDate && new Date(match.date) < after);
     const preMetric = reviewMetric(pre);
     const postMetric = reviewMetric(post);
-    marker.append(el("b", null, entry.title), el("span", "sub", markerDate.toLocaleDateString()));
+    marker.append(el("b", null, entry.title), el("span", "sub", fmtDate(markerDate)));
     marker.append(el("div", "sub", "14 days before: " + preMetric.games + " games · " + preMetric.record + " · " + preMetric.kd + " K/D"));
     marker.append(el("div", "sub", "14 days after: " + postMetric.games + " games · " + postMetric.record + " · " + postMetric.kd + " K/D"));
     marker.append(reviewButton("Remove", () => {

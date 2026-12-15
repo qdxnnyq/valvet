@@ -32,6 +32,9 @@ test("i18n formats dates and numbers per locale", () => {
   assert.equal(ctx.fmtDate(date), "Mar 4, 2026");
   assert.equal(ctx.tr("nav.patches"), "Patches");
   assert.equal(ctx.tr("status.tab", { name: "Live" }), "Live tab");
+  assert.match(ctx.fmtTime(date), /3:30|15:30/);
+  assert.ok(ctx.fmtStamp(date).length > 0);
+  assert.equal(ctx.fmtNumber("nope"), "");
 });
 
 test("i18n falls back to en-US for unknown locales", () => {

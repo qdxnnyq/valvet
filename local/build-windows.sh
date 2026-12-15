@@ -9,8 +9,14 @@ cd "$(dirname "$0")"
 OUT=${1:-../dist}
 mkdir -p "$OUT"
 OUT=$(cd "$OUT" && pwd)
-# Frontend bundle is generated from js/manifest.json; rebuild when node exists.
-if command -v node >/dev/null 2>&1; then node js/build.mjs; fi
+# Frontend bundle is generated from js/manifest.json; rebuild when node exists,
+# otherwise fail loudly if the committed bundle is stale.
+if command -v node >/dev/null 2>&1; then
+  node js/build.mjs
+elif ! go test -run '^TestJSBundleIsFresh$' ./... >/dev/null 2>&1; then
+  echo "build-windows.sh: js/app.js is stale and node is not installed; install Node or run 'node js/build.mjs'" >&2
+  exit 1
+fi
 PY=${PYTHON:-python3}
 if ! command -v "$PY" >/dev/null 2>&1; then PY=python; fi
 

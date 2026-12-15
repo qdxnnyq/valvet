@@ -19,6 +19,15 @@ export function bundle() {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const out = path.join(here, "app.js");
   const code = bundle();
-  fs.writeFileSync(out, code);
-  console.log(`built js/app.js (${code.length} bytes)`);
+  if (process.argv.includes("--check")) {
+    const current = fs.existsSync(out) ? fs.readFileSync(out, "utf8").replace(/\r\n?/g, "\n") : "";
+    if (current !== code) {
+      console.error("js/app.js is stale: run `node js/build.mjs` and commit the bundle.");
+      process.exit(1);
+    }
+    console.log("js/app.js is up to date");
+  } else {
+    fs.writeFileSync(out, code);
+    console.log(`built js/app.js (${code.length} bytes)`);
+  }
 }

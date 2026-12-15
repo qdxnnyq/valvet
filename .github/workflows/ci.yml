@@ -51,8 +51,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          node js/build.mjs
-          git diff --exit-code -- js/app.js
+          node js/build.mjs --check
           for file in js/*.js; do
             node --check "$file"
           done

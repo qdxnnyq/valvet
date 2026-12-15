@@ -59,7 +59,10 @@ const I18N = (() => {
     if (!next) return state.locale;
     state.locale = next;
     try { localStorage.setItem("valvet-locale", next); } catch (error) {}
-    apply();
+    if (typeof document !== "undefined") {
+      if (document.documentElement) document.documentElement.lang = next;
+      apply();
+    }
     return next;
   }
 
@@ -88,8 +91,21 @@ const I18N = (() => {
     return new Intl.DateTimeFormat(state.locale, opts).format(date);
   }
 
+  function fmtTime(value, options) {
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    return new Intl.DateTimeFormat(state.locale, options || { hour: "numeric", minute: "2-digit" }).format(date);
+  }
+
   function fmtDateTime(value, options) {
-    return fmtDate(value, Object.assign({ hour: "2-digit", minute: "2-digit" }, options || {}));
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    const opts = options || { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" };
+    return new Intl.DateTimeFormat(state.locale, opts).format(date);
+  }
+
+  function fmtStamp(value) {
+    return fmtDateTime(value, { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   }
 
   function fmtNumber(value, options) {
@@ -108,17 +124,21 @@ const I18N = (() => {
 
   state.locale = pickLocale();
   if (typeof document !== "undefined") {
+    if (document.documentElement) document.documentElement.lang = state.locale;
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => apply());
     else apply();
   }
 
-  return { t, apply, setLocale, locale: () => state.locale, fmtDate, fmtDateTime, fmtNumber, fmtPercent, supported: SUPPORTED.slice() };
+  return { t, apply, setLocale, locale: () => state.locale, fmtDate, fmtTime, fmtDateTime, fmtStamp, fmtNumber, fmtPercent, supported: SUPPORTED.slice() };
 })();
 
 function tr(key, vars) { return I18N.t(key, vars); }
 function fmtDate(value, options) { return I18N.fmtDate(value, options); }
 function fmtNumber(value, options) { return I18N.fmtNumber(value, options); }
 function fmtPercent(value, digits) { return I18N.fmtPercent(value, digits); }
+function fmtTime(value, options) { return I18N.fmtTime(value, options); }
+function fmtDateTime(value, options) { return I18N.fmtDateTime(value, options); }
+function fmtStamp(value) { return I18N.fmtStamp(value); }
 
 // announce() writes to the shared polite live region so screen readers hear
 // tab switches and async status changes without moving focus.

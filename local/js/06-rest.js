@@ -609,9 +609,9 @@
         if (!devlogStatus || !status) return;
         if (status.active) {
           const remaining = Math.max(0, Math.ceil((new Date(status.expires_at).getTime() - Date.now()) / 60000));
-          devlogStatus.textContent = "Recording · auto-stops in about " + remaining + " min · " + (status.size_bytes || 0).toLocaleString() + " bytes.";
+          devlogStatus.textContent = "Recording · auto-stops in about " + remaining + " min · " + fmtNumber(status.size_bytes || 0) + " bytes.";
         } else if (status.file_name) {
-          devlogStatus.textContent = "Stopped" + (status.stop_reason ? " (" + status.stop_reason.replace(/_/g, " ") + ")" : "") + " · " + status.file_name + " · " + (status.size_bytes || 0).toLocaleString() + " bytes.";
+          devlogStatus.textContent = "Stopped" + (status.stop_reason ? " (" + status.stop_reason.replace(/_/g, " ") + ")" : "") + " · " + status.file_name + " · " + fmtNumber(status.size_bytes || 0) + " bytes.";
         } else {
           devlogStatus.textContent = "No diagnostic capture yet.";
         }
