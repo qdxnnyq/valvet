@@ -1,8 +1,8 @@
 {
-  "version": 246,
-  "label": "1.10.22",
-  "name": "1.10.22",
-  "notes": "Folded sidebar groups keep their name so you can always open them again, and tooltips use Valvet's own style instead of the browser's grey box.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v246/Valvet.exe",
-  "sha256": "489dd45f279dda8b004e0d5dd8db9daf13a43ebbc1b08ad314f196334c2655dc"
+  "version": 247,
+  "label": "1.10.23",
+  "name": "1.10.23",
+  "notes": "Sidebar groups start open every time Valvet launches. Session shows a calendar month with arrows to go back and forward. Update and the feedback box now live in Settings > About, and the developer log records more detail to track down problems.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v247/Valvet.exe",
+  "sha256": ""
 }

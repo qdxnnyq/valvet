@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.10.23
 
 Sidebar: every group starts expanded each time Valvet opens, so a stray click can never leave a group hidden after a restart. Folding a group still works while the app is open.
 
