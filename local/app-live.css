@@ -399,7 +399,7 @@
       body[data-motion="still"] .app-scroll, body[data-motion="still"] .app-scroll i { transition: none; }
 
       /* The player's own row on the live board gets a soft accent halo. */
-      #pane-live.match .grid .row.self { background: linear-gradient(90deg, color-mix(in srgb, var(--you) 16%, transparent), color-mix(in srgb, var(--you) 4%, transparent) 60%, transparent); box-shadow: inset 3px 0 0 var(--you), 0 0 18px color-mix(in srgb, var(--you) 22%, transparent); }
+      #pane-live.match .grid .row.self { background: linear-gradient(90deg, color-mix(in srgb, var(--you) 16%, transparent), color-mix(in srgb, var(--you) 4%, transparent) 60%, transparent), linear-gradient(90deg, #120910 0 46%, rgba(18,9,16,.55) 100%), var(--wash) right center / 92px auto no-repeat; box-shadow: inset 3px 0 0 var(--you), 0 0 18px color-mix(in srgb, var(--you) 22%, transparent); }
       #pane-live.match .grid .row.self .live-sub b, #pane-live.match .grid .row.self .live-id b { color: var(--you); }
       body[data-motion="still"] #pane-live.match .grid .row.self { box-shadow: inset 3px 0 0 var(--you); }
 

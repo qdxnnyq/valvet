@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.26
+
+Session guard: the "take a break" nudge is gone. It no longer pops up during long sessions, and the Session guard block in Settings is removed.
+
+Live board: your own row now shows the same agent portrait behind it as every other player's row, with your accent tint kept on top.
+
 ## 1.10.25
 
 Live parties: other players in your match now get party groups even when Riot doesn't expose their party directly. Valvet looks at their recent completed games (the same way tracker overlays do) and groups players on the same team who shared a party in one of them, including your own stack. Solo players stay unmarked, and the result is cached so it doesn't slow live polling.

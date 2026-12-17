@@ -6684,6 +6684,7 @@ function announce(text) {
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.26", big: true, title: "Valvet", lines: ["The take-a-break session nudge is removed, along with its settings.", "Your own row on the live board now has the same agent portrait behind it as everyone else."] },
         { ver: "1.10.25", big: true, title: "Valvet", lines: ["Live parties now show for other players too, including the enemy team, using recent completed games when Riot does not expose a player's party directly.", "Your own row on the live board keeps the same text layout as every other row.", "Every party row now has the same width and padding."] },
         { ver: "1.10.24", big: true, title: "Valvet", lines: ["Session guard no longer warns about a loss streak; it only nudges after a long session, and the loss streak setting is gone.", "The Agent pick suggestion on Live now only shows during agent select and leaves when the game starts, so the scoreboard is not pushed down.", "Days now start at local midnight instead of 6:00 am in stats and Session.", "The top window bar is slimmer with only the window buttons on the right.", "Live: the helper text under the live area is gone, and party grouping is more reliable with better Brazil and OCE region handling."] },
         { ver: "1.10.23", big: true, title: "Valvet", lines: ["Sidebar groups start open every time Valvet launches, so a stray click can never hide a group after a restart.", "Session shows a whole calendar month, with arrows to step back and forward and a This month button to jump back.", "Settings has a new About tab with Check for update, the version line, and Report a bug or send feedback. Backup is just backup and restore points now.", "The developer log records more to help track down problems: tab switches and button clicks, failed requests, which outside services were called, and app and browser details. It still never stores URLs, bodies, tokens, or player names."] },
@@ -13503,7 +13504,7 @@ function paintReviewTools(root) {
 }
 
 // Extras: rank-up planner, rank benchmarks, agent-pick advice, match tags and
-// smart filters, session guard, VCT reminders, webhooks, restore points,
+// smart filters, VCT reminders, webhooks, restore points,
 // encrypted folder sync, command palette, sidebar editing, settings search,
 // streamer mode, review workspace.
 const VALVET_EXTRA = (() => {
@@ -13820,71 +13821,6 @@ const VALVET_EXTRA = (() => {
     };
     bar.append(input);
     return bar;
-  }
-
-  // ---------- 5. Session guard ----------
-  function inQuietHours(now) {
-    const from = pref("quiet-from"), to = pref("quiet-to");
-    if (!from || !to) return false;
-    const minutes = now.getHours() * 60 + now.getMinutes();
-    const parse = (text) => { const m = String(text).match(/(\d{1,2}):(\d{2})/); return m ? num(m[1], 0) * 60 + num(m[2], 0) : null; };
-    const a = parse(from), b = parse(to);
-    if (a == null || b == null) return false;
-    return a <= b ? (minutes >= a && minutes < b) : (minutes >= a || minutes < b);
-  }
-  function sessionMinutes() {
-    const started = num(pref("guard-start"), 0);
-    const now = Date.now();
-    if (!started || started > now) return 0;
-    return Math.floor((now - started) / 60000);
-  }
-  function paintGuard() {
-    const box = byId("guard-nudge");
-    const status = byId("set-guard-status");
-    const now = new Date();
-    const breakUntil = num(pref("guard-break"), 0);
-    const onBreak = breakUntil > Date.now();
-    const enabled = pref("guard") !== "off";
-    const limit = Math.max(30, num(pref("guard-minutes"), 120));
-    const mins = sessionMinutes();
-    const state = typeof latestState !== "undefined" && latestState ? latestState : null;
-    const inGame = state && (state.phase === "Agent select" || state.phase === "In game" || state.phase === "Loading lobby");
-    if (status) status.textContent = onBreak ? "Break timer running until " + guard(() => fmtTime(new Date(breakUntil)), "") + "." : enabled ? "Session: " + mins + " min." : "Session guard is off.";
-    if (!box) return;
-    if (!enabled || inQuietHours(now) || (!inGame && !onBreak)) { box.hidden = true; return; }
-    const longSession = mins >= limit;
-    if (!onBreak && !longSession) { box.hidden = true; return; }
-    box.replaceChildren();
-    const text = el("div", "grow");
-    if (onBreak) {
-      text.append(el("b", null, "Break timer · " + Math.max(0, Math.ceil((breakUntil - Date.now()) / 60000)) + " min left"));
-      text.append(el("span", null, " Stretch, water, and come back fresh."));
-    } else {
-      text.append(el("b", null, "You have been playing for " + mins + " minutes"));
-      text.append(el("span", null, ". Consider a short break."));
-    }
-    box.append(text);
-    if (!onBreak) {
-      const take = el("button", "tiny solid", "Take a 10 min break");
-      take.type = "button";
-      take.onclick = () => { setPref("guard-break", String(Date.now() + 10 * 60000)); paintGuard(); };
-      const dismiss = el("button", "tiny", "Not now");
-      dismiss.type = "button";
-      dismiss.onclick = () => { setPref("guard-start", String(Date.now())); setPref("guard-dismiss", String(Date.now())); box.hidden = true; };
-      box.append(take, dismiss);
-    }
-    box.hidden = false;
-  }
-  function guardTick() {
-    const state = typeof latestState !== "undefined" && latestState ? latestState : null;
-    const inGame = state && (state.phase === "Agent select" || state.phase === "In game" || state.phase === "Loading lobby");
-    const key = pref("guard-start");
-    if (inGame && !key) setPref("guard-start", String(Date.now()));
-    if (!inGame && key) {
-      // Keep the session clock between games, reset after two idle hours.
-      if (Date.now() - num(key, Date.now()) > 2 * 60 * 60000) setPref("guard-start", "");
-    }
-    paintGuard();
   }
 
   // ---------- 6. VCT calendar reminders ----------
@@ -14325,7 +14261,7 @@ const VALVET_EXTRA = (() => {
     share: ["valvet-share-discord"],
     discord: ["valvet-discord", "valvet-discord-url", "valvet-discord-status", "valvet-discord-app", "valvet-discord-rounds", "valvet-discord-live", "valvet-discord-end", "valvet-discord-watch", "valvet-discord-unfriend"],
     backup: ["valvet-gmail", "valvet-rr-goal"],
-    extras: ["valvet-guard", "valvet-guard-minutes", "valvet-streamer", "valvet-broadcast-layout", "valvet-density", "valvet-webhook-url", "valvet-webhook-found", "valvet-webhook-ended", "valvet-webhook-rank", "valvet-guard-start", "valvet-guard-break"],
+    extras: ["valvet-streamer", "valvet-broadcast-layout", "valvet-density", "valvet-webhook-url", "valvet-webhook-found", "valvet-webhook-ended", "valvet-webhook-rank"],
   };
   function resetTab() {
     const tabName = guard(() => localStorage.getItem("valvet-set-tab") || "look", "look");
@@ -14502,7 +14438,6 @@ const VALVET_EXTRA = (() => {
     }
     if (next === "session" || next === "profile" || next === "history" || next === "records") skeleton(next, next === "history" ? "recent" : next === "profile" ? "profile" : next === "session" ? "session" : "records");
     paintAdvice();
-    paintGuard();
     paintVctRemind();
   }
 
@@ -14518,15 +14453,12 @@ const VALVET_EXTRA = (() => {
         setPref(key, value);
         if (key === "streamer") applyStreamer();
         if (key === "density") applyDensity();
-        if (key.indexOf("guard") === 0) paintGuard();
         if (key === "webhook-url") { const note = byId("set-webhook-note"); if (note) note.textContent = value.trim() ? "Saved. Pick which events to send, then Send test." : "No webhook yet."; }
       };
     };
     bind("set-streamer", "streamer"); bind("set-broadcast-layout", "broadcast-layout"); bind("set-density", "density");
-    bind("set-guard", "guard"); bind("set-guard-minutes", "guard-minutes");
     bind("set-webhook-url", "webhook-url"); bind("set-webhook-found", "webhook-found", "onchange"); bind("set-webhook-ended", "webhook-ended"); bind("set-webhook-rank", "webhook-rank");
     ["webhook-found", "webhook-ended", "webhook-rank"].forEach((key) => { const node = byId("set-" + key); if (node && pref(key) === "") node.checked = true; });
-    const guardBox = byId("set-guard"); if (guardBox && pref("guard") === "") { guardBox.checked = true; }
     guard(() => applyStreamer()); guard(() => applyDensity());
 
     const openOv = byId("set-broadcast-open");
@@ -14614,12 +14546,11 @@ const VALVET_EXTRA = (() => {
     let loops = 0;
     setInterval(() => {
       guard(paintAdvice);
-      guard(guardTick);
       loops += 1;
       if (loops % 5 === 0) guard(paintVctRemind);
       guard(() => { if (typeof latestState !== "undefined" && latestState) hookTick(); });
     }, 4000);
-    setTimeout(() => { guard(paintVctRemind); guard(paintGuard); }, 1500);
+    setTimeout(() => { guard(paintVctRemind); }, 1500);
   }
 
   // Wrap the rank panel once so the planner appears beside the graph.
@@ -14892,7 +14823,7 @@ const VALVET_EXTRA = (() => {
 
   return {
     rankPlan, percentile, rankGroup, benchRows, bestAgent, passesSmart, searchBlob, metaBadges, tagBar, reviewButton,
-    reviewSheetText, inQuietHours, broadcastURL, syncSidebar, openPalette, closePalette, openNavEdit, resetTab,
-    paintBench, paintAdvice, paintGuard, paintVctRemind, applyStreamer, applyDensity, hookEvent, afterTab, navOrder, RESET_KEYS,
+    reviewSheetText, broadcastURL, syncSidebar, openPalette, closePalette, openNavEdit, resetTab,
+    paintBench, paintAdvice, paintVctRemind, applyStreamer, applyDensity, hookEvent, afterTab, navOrder, RESET_KEYS,
   };
 })();
