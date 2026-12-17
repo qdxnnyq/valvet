@@ -1,8 +1,8 @@
 {
-  "version": 254,
-  "label": "1.10.30",
-  "name": "1.10.30",
-  "notes": "Enemy read: during ranked agent select each enemy now shows a fuller scouting line: how many times you have met, your record against them, the agent and role they usually play, their K/D, and how your last meeting went. It replaces the shorter line on the live board without adding any height.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v254/Valvet.exe",
-  "sha256": "a743dab97b6f126167e09b34a4460b2e985e7a9b7349390e46bf7bcfac3329d7"
+  "version": 255,
+  "label": "1.10.31",
+  "name": "1.10.31",
+  "notes": "Visual cleanup across the sidebar and Records, based on your screenshot.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v255/Valvet.exe",
+  "sha256": "39e68ceb11f49305cbff88b624a48d72d41659638209881acc27defa1afe87ae"
 }
