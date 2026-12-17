@@ -2,7 +2,7 @@
 // smart filters, VCT reminders, webhooks, restore points,
 // encrypted folder sync, command palette, sidebar editing, settings search,
 // streamer mode, review workspace.
-const VALVET_EXTRA = (() => {
+var VALVET_EXTRA = (() => {
   const pref = (key) => { try { return localStorage.getItem("valvet-" + key) || ""; } catch (error) { return ""; } };
   const setPref = (key, value) => { try { localStorage.setItem("valvet-" + key, value); } catch (error) {} };
   const readBag = (key) => {

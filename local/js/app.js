@@ -3858,76 +3858,6 @@ function announce(text) {
         const count = document.getElementById("collect-count");
         if (count) count.textContent = q ? shown + (shown === 1 ? " match" : " matches") : "";
       }
-      function masteryView(row) {
-        const box = el("div");
-        box.append(el("h2", null, "Mastery"));
-        if (!hasMastery(row)) {
-          box.append(el("div", "empty", "Valorant didn't return an Act or Lifetime level for this agent."));
-          return box;
-        }
-        box.append(masteryStats(row));
-        box.append(el("p", "sub", "Act level resets each Act. Accents at 4, 7 and 10, then you can overlevel. Lifetime level never resets. Rewards open on the lifetime track and cost Kingdom Credits."));
-        const meter = el("div", "pass-meter");
-        const fill = document.createElement("span");
-        const act = Math.max(0, Math.min(10, Number(row.act || 0)));
-        fill.style.width = (act * 10 || 4) + "%";
-        meter.append(fill);
-        box.append(meter);
-        box.append(el("h2", null, "Rewards"));
-        const rewards = row.rewards || [];
-        if (!rewards.length) {
-          box.append(el("div", "empty", "No reward track came back from Valorant."));
-          return box;
-        }
-        const rail = el("div", "rail");
-        for (const level of rewards) {
-          const card = el("article", "skin weapon" + (level.open || level.got ? "" : " locked"));
-          const src = level.anim && !String(level.anim).includes(".mp4") ? level.anim : level.icon;
-          if (src) {
-            const img = document.createElement("img");
-            img.className = "gun";
-            img.alt = "";
-            img.src = src;
-            card.append(img);
-          }
-          card.append(el("b", null, level.name || "Reward"));
-          const bits = ["Level " + level.level, level.kind, level.got ? "owned" : level.open ? "unlocked" : "locked", level.cost ? commas(level.cost) + " KC" : ""].filter(Boolean);
-          card.append(el("div", "sub", bits.join(" · ")));
-          if (level.open && !level.got && level.offer && level.cost) {
-            const buy = el("button", "tiny", "Buy");
-            buy.type = "button";
-            buy.onclick = async (event) => {
-              event.stopPropagation();
-              if (buy.dataset.arm !== "1") { buy.dataset.arm = "1"; buy.textContent = "Confirm"; return; }
-              buy.textContent = "Buying…";
-              const result = await (await fetch("/api/buy", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ offer: level.offer, price: level.cost }) })).json();
-              buy.textContent = result.error || "Bought";
-            };
-            card.append(buy);
-          }
-          if (level.icon || level.anim) card.onclick = () => openZoom({ icon: level.icon, anim: level.anim, name: level.name });
-          rail.append(card);
-        }
-        box.append(scroller(rail));
-        return box;
-      }
-      function hasMastery(row) {
-        return Number(row && row.act || 0) > 0 || Number(row && row.lifetime || 0) > 0 || Number(row && row.points || 0) > 0;
-      }
-      function masteryStats(row) {
-        const stats = el("div", "mastery-stats");
-        const bit = (value, label) => {
-          const box = el("div");
-          box.append(el("b", null, String(value)));
-          box.append(el("span", null, label));
-          return box;
-        };
-        if (!hasMastery(row)) return stats;
-        stats.append(bit(row.act || 0, "Act"));
-        stats.append(bit(row.lifetime || 0, "Lifetime"));
-        if (row.points) stats.append(bit(commas(row.points), "MP"));
-        return stats;
-      }
       function paintLoadout(data) {
         const root = document.getElementById("loadout");
         if (!root || !data) return;
@@ -4117,7 +4047,7 @@ function announce(text) {
         root.className = "";
         root.replaceChildren();
         const grid = el("div", "agents");
-        async function show(agent, card) {
+        function show(agent, card) {
           if (!sheet || !body) return;
           if (sheet.hidden) agentLastFocus = card || document.activeElement;
           document.querySelectorAll(".agent-pick.on").forEach((node) => node.classList.remove("on"));
@@ -4186,29 +4116,7 @@ function announce(text) {
             }
             body.append(list);
           }
-          const gear = el("div", "agent-mastery");
-          gear.append(el("div", "empty", "Loading act and lifetime levels…"));
-          body.append(gear);
           requestAnimationFrame(() => close.focus({ preventScroll: true }));
-          try {
-            const data = await (await fetch("/api/gear?id=" + encodeURIComponent(agent.id || ""), { cache: "no-store" })).json();
-            if (sheet.dataset.agent !== (agent.id || "")) return;
-            const row = ((data.agents || [])[0]) || null;
-            gear.replaceChildren();
-            if (data.error && !row) {
-              gear.append(el("h2", null, "Mastery"));
-              gear.append(el("div", "empty", data.error));
-            } else if (!row || !hasMastery(row)) {
-              gear.append(el("h2", null, "Mastery"));
-              gear.append(el("div", "empty", (data && data.error) || "Valorant didn't return Act or Lifetime levels for this agent. Open their mastery screen in game once, then try again."));
-            } else {
-              gear.append(masteryView(row));
-            }
-          } catch {
-            if (sheet.dataset.agent === (agent.id || "")) {
-              gear.replaceChildren(el("h2", null, "Mastery"), el("div", "empty", "Couldn't load Agent Mastery."));
-            }
-          }
         }
         for (const agent of list || []) {
           const card = el("button", "agent-pick");
@@ -4645,9 +4553,8 @@ function announce(text) {
       }
       // ---------- Profile ----------
       // Profile only shows things that are about you and live nowhere else:
-      // your calling card, the Act comparison, your rank graph, your round
-      // tendencies and the whole Agent mastery list. Records, History, Maps
-      // and Rivals keep their own numbers.
+      // your calling card, the Act comparison, your rank graph and your round
+      // tendencies. Records, History, Maps and Rivals keep their own numbers.
       function paintProfile(data) {
         const root = document.getElementById("profile");
         root.className = "";
@@ -4687,7 +4594,6 @@ function announce(text) {
         habitSlot.id = "profile-habits";
         root.append(habitSlot);
         paintProfileHabits(habitSlot);
-        paintProfileMastery(root, data);
       }
       function actCell(label, games, wins) {
         const cell = el("div", "act-cell");
@@ -4725,52 +4631,6 @@ function announce(text) {
           else root.append(box);
         }
       }
-      // Whole Agent mastery, every agent that came back with an Act or
-      // Lifetime level, highest first.
-      function paintProfileMastery(root, data) {
-        const list = ((data && data.agents) || []).filter(hasMastery);
-        if (!list.length) return;
-        const box = el("section", "profile-mastery");
-        box.id = "profile-mastery";
-        const grid = el("div", "mastery-grid");
-        for (const agent of list) {
-          const card = el("article", "mastery-card");
-          const top = el("div", "mastery-top");
-          if (agent.icon) {
-            const img = document.createElement("img");
-            img.className = "agent";
-            img.alt = "";
-            img.src = agent.icon;
-            top.append(img);
-          }
-          const who = el("div", "mastery-who");
-          who.append(el("b", null, agent.name || "Agent"));
-          if (agent.accent) who.append(el("span", "sub", agent.accent));
-          top.append(who);
-          card.append(top);
-          const stats = el("div", "mastery-line");
-          const stat = (value, label) => {
-            const bit = el("div", "m-stat");
-            bit.append(el("b", null, String(value)), el("span", null, label));
-            return bit;
-          };
-          const actMax = Number(agent.actMax) || 10;
-          const act = Number(agent.act || 0);
-          const over = Number(agent.over || 0);
-          stats.append(stat(over ? actMax + " +" + over : act + " / " + actMax, "Act"));
-          stats.append(stat(agent.lifetime || 0, "Lifetime"));
-          if (agent.points) stats.append(stat(commas(agent.points), "MP"));
-          card.append(stats);
-          const meter = el("div", "m-meter");
-          const fill = document.createElement("span");
-          fill.style.width = Math.max(0, Math.min(100, (act / actMax) * 100)) + "%";
-          meter.append(fill);
-          card.append(meter);
-          grid.append(card);
-        }
-        box.append(grid);
-        root.append(box);
-      }
       async function loadProfile(live) {
         const root = document.getElementById("profile");
         const key = "valvet-cache-card";
@@ -4785,13 +4645,7 @@ function announce(text) {
           root.className = "";
           root.replaceChildren(el("div", "empty", "Loading your card…"));
         }
-        const oldAgents = (saved && saved.agents) || [];
-        const hadMastery = oldAgents.some(hasMastery);
-        // Agent mastery is the slow part of the card call and can miss while
-        // Riot is still starting. While Profile is open, an empty mastery list
-        // is retried every few seconds instead of waiting out the 30 minute cache.
-        const masteryRetry = live && !hadMastery && !cacheFresh(key, 8 * 1000);
-        const need = !ok || (live && (!cacheFresh(key, 30 * 60 * 1000) || masteryRetry));
+        const need = !ok || (live && !cacheFresh(key, 30 * 60 * 1000));
         if (!need) return;
         if (!ok && !live) {
           root.className = "";
@@ -4799,17 +4653,9 @@ function announce(text) {
         }
         try {
           const data = await (await fetch("/api/card", { cache: "no-store" })).json();
-          const next = Object.assign({}, data);
-          const gotMastery = (next.agents || []).some(hasMastery);
-          if (!gotMastery && hadMastery) {
-            // A failed refresh must not throw away the mastery list already on screen.
-            next.agents = oldAgents;
-            if (next.name || next.card || next.level) next.error = "";
-          }
-          writeJSON(key, next);
+          writeJSON(key, data);
           stampCache(key);
-          if (!saved || JSON.stringify(saved) !== JSON.stringify(next)) paintProfile(next);
-          else if (!gotMastery && !hadMastery) paintProfile(next);
+          if (!saved || JSON.stringify(saved) !== JSON.stringify(data)) paintProfile(data);
         } catch {
           if (!ok) root.replaceChildren(el("div", "empty", "Couldn't load your profile."));
         }
@@ -4887,15 +4733,20 @@ function announce(text) {
         else if (current) top.append(el("span", "flag", "Current"));
         card.append(top);
         const preview = reward.anim && !String(reward.anim).includes(".mp4") ? reward.anim : reward.icon;
+        const stage = el("div", "pedestal");
         if (preview) {
-          const stage = el("div", "pedestal");
           const img = document.createElement("img");
           img.alt = "";
           img.src = preview;
           stage.append(img);
           card.append(stage);
+          card.append(el("b", "reward-name", reward.name || "Reward"));
+        } else {
+          stage.classList.add("title-only");
+          stage.append(el("b", null, reward.name || "Reward"));
+          card.append(stage);
+          card.classList.add("reward-title");
         }
-        card.append(el("b", "reward-name", reward.name || "Reward"));
         card.style.cursor = "pointer";
         card.onclick = () => openZoom({ icon: reward.icon, anim: reward.anim, name: "Tier " + reward.level + " · " + (reward.name || "Reward") + (reward.got ? " · claimed" : "") });
         return card;
@@ -6952,6 +6803,12 @@ function announce(text) {
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.34", big: true, title: "Valvet", lines: [
+          "Shaders no longer sweep or fade headings. Titles stay steady on every page, including Waiting for a live game.",
+          "Agent mastery is gone from the agent sheet and Profile. Clicking an agent shows their role, abilities and bio only.",
+          "Engine diagnostics sit next to Backup in Settings > Extras instead of at the bottom.",
+          "Battle pass title rewards are centred on the same pink glow tile as every other reward.",
+        ] },
         { ver: "1.10.33", big: true, title: "Valvet", lines: [
           "Friends in game: people playing Swiftplay and other modes now show as In game on Live and Friends, with their mode, map, and score, instead of just online.",
           "Clutches shows its list again, including older 1vX rounds from your saved round packs. Profile keeps its insight cards and Daily chart, without the Agent mastery heading and error text.",
@@ -11728,7 +11585,7 @@ function announce(text) {
         { tab: "bundle", mark: "bundle", kicker: "Bundle", title: "Featured bundle", body: "The poster is the bundle. Click it to open the items. Click again to close it. The cards match the store." },
         { tab: "esports", mark: "esports", kicker: "Esports", title: "Esports", body: "Live and upcoming events, then what you can buy, then team bundles. VCT reminders are off until you tick the box." },
         { tab: "loadout", mark: "loadout", kicker: "Collection", title: "Your collection", body: "The skins, title, and card equipped in Valorant. It is saved here, so opening the page does not load it again." },
-        { tab: "agents", mark: "agents", kicker: "Agents", title: "Agents", body: "Click an agent for the role, abilities, and mastery. The roster is saved and does not reload every time you open the page." },
+        { tab: "agents", mark: "agents", kicker: "Agents", title: "Agents", body: "Click an agent for the role, abilities, and bio. The roster is saved and does not reload every time you open the page." },
         { tab: "profile", mark: "profile", kicker: "Profile", title: "Your numbers", body: "Rank and the agent picture show from what is already saved. Win rate with friends needs two games together. Weapons, maps, benchmark card, and rank planner sit under the card." },
         { tab: "pass", mark: "pass", kicker: "Pass", title: "Battle pass", body: "Level, XP, and the time left. Reward tiles stay square. A free pass, if Riot ships one, shows on this page." },
         { tab: "records", mark: "records", kicker: "Records", title: "Records", body: "Agent records from the games saved on this PC. Sort them. This is your own history, not a website." },
@@ -15664,7 +15521,7 @@ else gapsInit();
 // smart filters, VCT reminders, webhooks, restore points,
 // encrypted folder sync, command palette, sidebar editing, settings search,
 // streamer mode, review workspace.
-const VALVET_EXTRA = (() => {
+var VALVET_EXTRA = (() => {
   const pref = (key) => { try { return localStorage.getItem("valvet-" + key) || ""; } catch (error) { return ""; } };
   const setPref = (key, value) => { try { localStorage.setItem("valvet-" + key, value); } catch (error) {} };
   const readBag = (key) => {

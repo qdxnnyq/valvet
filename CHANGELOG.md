@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.10.34
+
+- Shaders: removed the heading sweep and fade everywhere, including the Waiting for a live game heading, and the wait card light sweep. Headings stay fully visible.
+- Agents: removed Agent mastery from the agent sheet and the mastery cards from Profile. Agent sheets show role, abilities and bio only and no longer call /api/gear.
+- Settings > Extras: Engine diagnostics moved next to Backup in the empty right column, with its Copy system report button.
+- Battle pass: title-only rewards now render centred on the same pink glow tile as other rewards.
+- Fixed a startup error where the first tab switch could hit VALVET_EXTRA before it was initialised.
+
 ## 1.10.33
 
 Bug fixes and polish for the 1.10.32 release.

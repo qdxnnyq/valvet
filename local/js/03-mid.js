@@ -905,6 +905,12 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.34", big: true, title: "Valvet", lines: [
+          "Shaders no longer sweep or fade headings. Titles stay steady on every page, including Waiting for a live game.",
+          "Agent mastery is gone from the agent sheet and Profile. Clicking an agent shows their role, abilities and bio only.",
+          "Engine diagnostics sit next to Backup in Settings > Extras instead of at the bottom.",
+          "Battle pass title rewards are centred on the same pink glow tile as every other reward.",
+        ] },
         { ver: "1.10.33", big: true, title: "Valvet", lines: [
           "Friends in game: people playing Swiftplay and other modes now show as In game on Live and Friends, with their mode, map, and score, instead of just online.",
           "Clutches shows its list again, including older 1vX rounds from your saved round packs. Profile keeps its insight cards and Daily chart, without the Agent mastery heading and error text.",
