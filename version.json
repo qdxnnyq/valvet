@@ -1,8 +1,8 @@
 {
-  "version": 251,
-  "label": "1.10.27",
-  "name": "1.10.27",
-  "notes": "Lineups: there is a new Lineups page in the sidebar under Maps. Pick a map and an agent there and it opens lineupsvalorant.com for that combo, whether or not you are in a game. Your last pick is remembered, and if a match is live it starts on your map and agent.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v251/Valvet.exe",
-  "sha256": "bde737468f1baeda38d49197064f8e91fd6dc2cff64c6fee89c578348f892156"
+  "version": 252,
+  "label": "1.10.28",
+  "name": "1.10.28",
+  "notes": "Live board: the recommended agent now ignores agents you have only played once on that map; it needs at least two saved games before it suggests a pick, and if no agent has that it shows nothing.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v252/Valvet.exe",
+  "sha256": "36382d9d792010b7f366c5ab004b083d716c81dd4f5016e74a91996b385e12f8"
 }
