@@ -205,12 +205,12 @@
       .live-bits { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; margin-top: 2px; color: var(--ink); font-size: 12px; font-weight: 650; }
       .team-avg b { display: block; margin-top: 2px; font-size: 16px; letter-spacing: -0.04em; line-height: 1; }
       .live-side { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; min-width: 0; }
-      #pane-live.match .row.pA { box-shadow: inset 2px 0 0 #ff5fa2; }
-      #pane-live.match .row.pB { box-shadow: inset 2px 0 0 #7eb6ff; }
-      #pane-live.match .row.pC { box-shadow: inset 2px 0 0 #e2b657; }
-      #pane-live.match .row.pD { box-shadow: inset 2px 0 0 #7dcea0; }
-      #pane-live.match .row.pE { box-shadow: inset 2px 0 0 #c39bff; }
-      #pane-live.match .row.pF { box-shadow: inset 2px 0 0 #ff9b6a; }
+      #pane-live.match .row.pA { box-shadow: inset 3px 0 0 #ff5fa2; }
+      #pane-live.match .row.pB { box-shadow: inset 3px 0 0 #7eb6ff; }
+      #pane-live.match .row.pC { box-shadow: inset 3px 0 0 #e2b657; }
+      #pane-live.match .row.pD { box-shadow: inset 3px 0 0 #7dcea0; }
+      #pane-live.match .row.pE { box-shadow: inset 3px 0 0 #c39bff; }
+      #pane-live.match .row.pF { box-shadow: inset 3px 0 0 #ff9b6a; }
       .team-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin: 0 0 8px; flex-wrap: wrap; }
       .team-head .tiny { margin-left: auto; }
       .team-avg { text-align: right; }
@@ -302,8 +302,8 @@
       .game.win { background: linear-gradient(180deg, rgba(61,206,134,.08), transparent 42%), #110910; border-color: rgba(61,206,134,.28); }
       .game.loss { background: linear-gradient(180deg, rgba(255,77,109,.08), transparent 42%), #110910; border-color: rgba(255,77,109,.24); }
       .game:hover { border-color: rgba(255,255,255,.16); }
-      .sidecol.ally { background: rgba(255,255,255,.03); box-shadow: inset 2px 0 0 #3dce86; }
-      .sidecol.enemy { background: rgba(255,255,255,.03); box-shadow: inset 2px 0 0 #ff4d6d; }
+      .sidecol.ally { background: rgba(255,255,255,.03); box-shadow: inset 3px 0 0 #3dce86; }
+      .sidecol.enemy { background: rgba(255,255,255,.03); box-shadow: inset 3px 0 0 #ff4d6d; }
       .sidecol.ally .kicker { color: #9dffc3; }
       .sidecol.enemy .kicker { color: #ff8fa3; }
       .person { display: flex; width: 100%; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid rgba(255,255,255,.14); }
@@ -373,15 +373,15 @@
       #pane-live.match .row.pE,
       #pane-live.match .row.pF,
       #pane-live.match .row.pG,
-      #pane-live.match .row.pH { box-shadow: inset 2px 0 0 transparent; }
-      #pane-live.match .row.pA { box-shadow: inset 2px 0 0 #ff5fa2; }
-      #pane-live.match .row.pB { box-shadow: inset 2px 0 0 #7eb6ff; }
-      #pane-live.match .row.pC { box-shadow: inset 2px 0 0 #e2b657; }
-      #pane-live.match .row.pD { box-shadow: inset 2px 0 0 #7dcea0; }
-      #pane-live.match .row.pE { box-shadow: inset 2px 0 0 #c39bff; }
-      #pane-live.match .row.pF { box-shadow: inset 2px 0 0 #ff9b6a; }
-      #pane-live.match .row.pG { box-shadow: inset 2px 0 0 #3dfff2; }
-      #pane-live.match .row.pH { box-shadow: inset 2px 0 0 #d6ff4a; }
+      #pane-live.match .row.pH { box-shadow: inset 3px 0 0 transparent; }
+      #pane-live.match .row.pA { box-shadow: inset 3px 0 0 #ff5fa2; }
+      #pane-live.match .row.pB { box-shadow: inset 3px 0 0 #7eb6ff; }
+      #pane-live.match .row.pC { box-shadow: inset 3px 0 0 #e2b657; }
+      #pane-live.match .row.pD { box-shadow: inset 3px 0 0 #7dcea0; }
+      #pane-live.match .row.pE { box-shadow: inset 3px 0 0 #c39bff; }
+      #pane-live.match .row.pF { box-shadow: inset 3px 0 0 #ff9b6a; }
+      #pane-live.match .row.pG { box-shadow: inset 3px 0 0 #3dfff2; }
+      #pane-live.match .row.pH { box-shadow: inset 3px 0 0 #d6ff4a; }
       @keyframes lockflip { from { transform: rotateY(78deg); } to { transform: none; } }
       #pane-live .agent.just-locked { animation: lockflip .48s ease; transform-origin: center; }
       .mood { display: block; flex: none; pointer-events: none; }
@@ -399,9 +399,9 @@
       body[data-motion="still"] .app-scroll, body[data-motion="still"] .app-scroll i { transition: none; }
 
       /* The player's own row on the live board gets a soft accent halo. */
-      #pane-live.match .row.you { background: linear-gradient(90deg, color-mix(in srgb, var(--you) 16%, transparent), color-mix(in srgb, var(--you) 4%, transparent) 60%, transparent); box-shadow: inset 2px 0 0 var(--you), 0 0 18px color-mix(in srgb, var(--you) 22%, transparent); }
-      #pane-live.match .row.you .live-sub b, #pane-live.match .row.you .live-id b { color: var(--you); }
-      body[data-motion="still"] #pane-live.match .row.you { box-shadow: inset 2px 0 0 var(--you); }
+      #pane-live.match .grid .row.self { background: linear-gradient(90deg, color-mix(in srgb, var(--you) 16%, transparent), color-mix(in srgb, var(--you) 4%, transparent) 60%, transparent); box-shadow: inset 3px 0 0 var(--you), 0 0 18px color-mix(in srgb, var(--you) 22%, transparent); }
+      #pane-live.match .grid .row.self .live-sub b, #pane-live.match .grid .row.self .live-id b { color: var(--you); }
+      body[data-motion="still"] #pane-live.match .grid .row.self { box-shadow: inset 3px 0 0 var(--you); }
 
       .ult-badge { display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border-radius: 999px; border: 1px solid color-mix(in srgb, #ffc440 45%, transparent); background: color-mix(in srgb, #ffc440 12%, transparent); color: #ffd978; font-size: 9px; font-weight: 800; letter-spacing: .1em; white-space: nowrap; }
       .ult-badge.ready { background: linear-gradient(180deg, #ffd35a, #f0a92e); border-color: #ffe08a; color: #2a1503; box-shadow: 0 0 12px rgba(255,196,64,.55); }

@@ -1,10 +1,10 @@
-      #pane-live.match .row.pB { border-left: 6px solid #7eb6ff; box-shadow: inset 6px 0 0 #7eb6ff; }
-      #pane-live.match .row.pC { border-left: 6px solid #e2b657; box-shadow: inset 6px 0 0 #e2b657; }
-      #pane-live.match .row.pD { border-left: 6px solid #7dcea0; box-shadow: inset 6px 0 0 #7dcea0; }
-      #pane-live.match .row.pE { border-left: 6px solid #c39bff; box-shadow: inset 6px 0 0 #c39bff; }
-      #pane-live.match .row.pF { border-left: 6px solid #ff9b6a; box-shadow: inset 6px 0 0 #ff9b6a; }
-      #pane-live.match .row.pG { border-left: 6px solid #3dfff2; box-shadow: inset 6px 0 0 #3dfff2; }
-      #pane-live.match .row.pH { border-left: 6px solid #d6ff4a; box-shadow: inset 6px 0 0 #d6ff4a; }
+      #pane-live.match .row.pB { box-shadow: inset 3px 0 0 #7eb6ff; }
+      #pane-live.match .row.pC { box-shadow: inset 3px 0 0 #e2b657; }
+      #pane-live.match .row.pD { box-shadow: inset 3px 0 0 #7dcea0; }
+      #pane-live.match .row.pE { box-shadow: inset 3px 0 0 #c39bff; }
+      #pane-live.match .row.pF { box-shadow: inset 3px 0 0 #ff9b6a; }
+      #pane-live.match .row.pG { box-shadow: inset 3px 0 0 #3dfff2; }
+      #pane-live.match .row.pH { box-shadow: inset 3px 0 0 #d6ff4a; }
       .shell::after { content: none; display: none; }
       button.rank.coin { width: 76px; height: 76px; padding: 0; border: 0; border-radius: 50%; background: transparent; box-shadow: none; perspective: 420px; flex: none; display: block; opacity: 1; filter: none; justify-self: end; }
       button.rank.coin b { color: #24180f; font-size: 9px; line-height: 1.15; text-align: center; white-space: normal; max-width: 62px; }
@@ -246,7 +246,7 @@
       .logo { display: flex; align-items: center; gap: 8px; letter-spacing: .18em; padding: 2px 10px 8px; color: var(--ink); white-space: nowrap; }
       .logo .word { color: var(--ink); letter-spacing: .18em; font-size: 18px; font-weight: 780; }
       .logo .word span { color: var(--accent); margin: 0; padding: 0; letter-spacing: inherit; }
-      .you { margin: 0 6px 10px; padding: 8px 10px; border-radius: 14px; background: color-mix(in srgb, var(--accent) 12%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); cursor: pointer; }
+      #you { margin: 0 6px 10px; padding: 8px 10px; border-radius: 14px; background: color-mix(in srgb, var(--accent) 12%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); cursor: pointer; }
       .nav { gap: 0; padding: 0; overflow: hidden; }
       .nav-label { margin: 0 8px; align-self: end; }
       .nav-label.nav-fold { margin: 0 4px; }

@@ -404,10 +404,10 @@ func (c *riotClient) completeLivePartyHintsWithLocal(ctx context.Context, sess r
 	}
 	// Restore same-match evidence first so a transient Riot miss does not erase
 	// parties already proven for this exact match in a previous poll.
-	fillGroups(out, tagPartySource(c.restoreSavedParties(matchID), "saved"))
-	fillGroups(out, tagPartySource(c.lockedStacks(matchID), "saved"))
-	fillGroups(out, tagPartySource(c.cachedParties(players), "saved"))
-	fillGroups(out, tagPartySource(c.archiveStacks(players), "archive"))
+	fillStrong(out, c.restoreSavedParties(matchID), "saved")
+	fillStrong(out, c.lockedStacks(matchID), "saved")
+	fillStrong(out, c.cachedParties(players), "saved")
+	fillStrong(out, c.archiveStacks(players), "archive")
 
 	roster := map[string]bool{}
 	for _, person := range players {
@@ -425,7 +425,7 @@ func (c *riotClient) completeLivePartyHintsWithLocal(ctx context.Context, sess r
 	// Local presence hints are cheap and cover friends/unknowns announced by
 	// the Riot Client, including nested partyPresenceData shapes.
 	if len(presenceHints) > 0 {
-		fillGroups(out, tagPartySource(presenceHints, "presence"))
+		fillStrong(out, presenceHints, "presence")
 	}
 
 	// Try the local Riot Client parties endpoint for anyone still missing.
@@ -444,12 +444,7 @@ func (c *riotClient) completeLivePartyHintsWithLocal(ctx context.Context, sess r
 		}
 		cancel()
 		if len(local) > 0 {
-			for id := range local {
-				if prev := out[id]; prev.id != "" && isWeakPartyHint(prev) {
-					delete(out, id)
-				}
-			}
-			fillGroups(out, tagPartySource(local, "local"))
+			fillStrong(out, local, "local")
 		}
 	}
 
@@ -543,6 +538,13 @@ func (c *riotClient) completeLivePartyHintsWithLocal(ctx context.Context, sess r
 			}
 		}
 	}
+
+	// Players we could not resolve from presence, local state or Riot's live
+	// party lookup can still be grouped the way other trackers do it: look at
+	// their recent matches and see who shared a party with whom. This runs in
+	// the background and is merged on the next poll.
+	c.kickHistoryParties(matchID, sess, players, out)
+	fillStrong(out, c.pastPartyHints(matchID), "history")
 
 	out = groupsOf(out)
 	c.rememberParties(out)

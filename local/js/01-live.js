@@ -98,7 +98,7 @@
           const colors = partyColors(players);
           for (const player of list) {
             const tone = colors[player.party] || "";
-            const row = el("div", "row" + (playerTracked(player) ? " tracked" : "") + (player.you ? " you" : "") + (tone ? " p" + tone : ""));
+            const row = el("div", "row" + (playerTracked(player) ? " tracked" : "") + (player.you ? " self" : "") + (tone ? " p" + tone : ""));
             if (player.agentIcon) row.style.setProperty("--wash", "url(\"" + String(player.agentIcon).replace(/"/g, "") + "\")");
             const img = face(player);
             img.className = "agent";

@@ -38,9 +38,9 @@
       @keyframes glowcard { 50% { box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 35%, transparent); } }
       .filters button, .theme-chip { transition: transform .14s ease, background .14s ease; }
       .filters button:hover, .theme-chip:hover { transform: translateY(-1px); }
-      .you { margin: 4px 8px 8px; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-      .you b { font-size: 15px; font-weight: 760; letter-spacing: -0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .you span { color: var(--accent); font-size: 11px; font-weight: 750; letter-spacing: 0.16em; text-transform: uppercase; min-height: 14px; }
+      #you { margin: 4px 8px 8px; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+      #you b { font-size: 15px; font-weight: 760; letter-spacing: -0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      #you span { color: var(--accent); font-size: 11px; font-weight: 750; letter-spacing: 0.16em; text-transform: uppercase; min-height: 14px; }
       .streak { display: flex; gap: 5px; min-height: 8px; margin-top: 5px; }
       .streak i { width: 8px; height: 8px; border-radius: 99px; background: rgba(255,255,255,.16); }
       .streak i.w { background: #3dce86; box-shadow: 0 0 8px #3dce86; }

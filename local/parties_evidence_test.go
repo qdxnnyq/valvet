@@ -79,3 +79,34 @@ func TestNormalizeRegionMapsShards(t *testing.T) {
 		}
 	}
 }
+
+func TestFillStrongDropsOnlyWeakConflicts(t *testing.T) {
+	const (
+		a        = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+		b        = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+		c        = "cccccccc-cccc-cccc-cccc-cccccccccccc"
+		d        = "dddddddd-dddd-dddd-dddd-dddddddddddd"
+		weakID   = "11111111-1111-1111-1111-111111111111"
+		strongID = "22222222-2222-2222-2222-222222222222"
+		pastID   = "33333333-3333-3333-3333-333333333333"
+	)
+	out := map[string]partyHint{
+		a: {id: weakID, src: "match"},
+		b: {id: weakID, src: "match"},
+		c: {id: strongID, src: "local"},
+		d: {id: strongID, src: "local"},
+	}
+	src := map[string]partyHint{
+		a: {id: pastID},
+		b: {id: pastID},
+		c: {id: pastID},
+		d: {id: pastID},
+	}
+	fillStrong(out, src, "history")
+	if out[a].id != pastID || out[a].src != "history" || out[b].id != pastID || out[b].src != "history" {
+		t.Fatalf("weak hints were not replaced by past evidence: %+v", out)
+	}
+	if out[c].id != strongID || out[d].id != strongID {
+		t.Fatalf("strong hints must not be overridden: %+v", out)
+	}
+}

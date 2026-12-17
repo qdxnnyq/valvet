@@ -404,7 +404,7 @@
       body.glass .game.win { box-shadow: inset 3px 0 0 #3dce86, inset 0 1px 0 rgba(255,255,255,.06); }
       body.glass .game.loss { box-shadow: inset 3px 0 0 #ff4d6d, inset 0 1px 0 rgba(255,255,255,.06); }
       body.glass #pane-live.match .team { overflow: visible; background: #140910; background-image: none; backdrop-filter: none; -webkit-backdrop-filter: none; border: 1px solid color-mix(in srgb, var(--accent) 62%, transparent); }
-      .logo span, .you b { color: var(--accent); }
+      .logo span, #you b { color: var(--accent); }
       .hero { align-items: flex-start; min-width: 0; }
       .hero > div { min-width: 0; flex: 1; }
       #dossier .profile-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; margin: 0 0 10px; }
@@ -417,7 +417,7 @@
       #pane-live.match .team { background: #140910; border: 1px solid color-mix(in srgb, var(--accent) 62%, transparent); }
       #pane-live.match .team.ally,
       #pane-live.match .team.enemy { box-shadow: none; }
-      #pane-live.match .row.pA { border-left: 6px solid #ff5fa2; box-shadow: inset 6px 0 0 #ff5fa2; }
+      #pane-live.match .row.pA { box-shadow: inset 3px 0 0 #ff5fa2; }
 
       /* History cards: faint map art, staggered entrance, and crisp numbers. */
       .game { position: relative; overflow: hidden; animation: gameIn .36s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 26ms); }

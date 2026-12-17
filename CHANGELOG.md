@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.10.25
+
+Live parties: other players in your match now get party groups even when Riot doesn't expose their party directly. Valvet looks at their recent completed games (the same way tracker overlays do) and groups players on the same team who shared a party in one of them, including your own stack. Solo players stay unmarked, and the result is cached so it doesn't slow live polling.
+
+Live board: your own row no longer borrows the sidebar profile styles, so the name and agent text stay the same size and weight as everyone else's instead of turning pink, spaced out, and boxed.
+
+Live board: party stripes are now the same inset line on every row. Rows no longer get a thick left border that made some rows narrower and shifted their text.
+
 ## 1.10.24
 
 Session guard: the loss-streak warning is gone. The nudge now only appears after a long session, and the loss streak setting was removed.

@@ -208,6 +208,37 @@ func fillGroups(dst, src map[string]partyHint) {
 	}
 }
 
+// fillStrong merges src as stronger evidence than any weak match/token hint
+// already in dst. Members that already carry different non-weak evidence are
+// dropped from their src group, and weak hints that only block a src group are
+// cleared first. Groups left smaller than two are ignored.
+func fillStrong(dst, src map[string]partyHint, source string) {
+	if dst == nil || len(src) == 0 {
+		return
+	}
+	src = groupsOf(src)
+	if len(src) == 0 {
+		return
+	}
+	pruned := make(map[string]partyHint, len(src))
+	for id, hint := range src {
+		if prev := dst[id]; prev.id != "" && prev.id != hint.id && !isWeakPartyHint(prev) {
+			continue
+		}
+		pruned[id] = hint
+	}
+	pruned = groupsOf(pruned)
+	if len(pruned) == 0 {
+		return
+	}
+	for id := range pruned {
+		if prev := dst[id]; prev.id != "" && isWeakPartyHint(prev) {
+			delete(dst, id)
+		}
+	}
+	fillGroups(dst, tagPartySource(pruned, source))
+}
+
 func stackHints(nowTeam map[string]string, groups [][]string) map[string]partyHint {
 	taken := map[string]bool{}
 	out := map[string]partyHint{}

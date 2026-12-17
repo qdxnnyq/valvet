@@ -111,6 +111,7 @@ type riotClient struct {
 	lobbyOK      bool
 	partyCache   partyLookupCache
 	partySeen    map[string]partyHint
+	pastParty    pastPartyState
 	stackLockID  string
 	stackLock    map[string]partyHint
 	stackRows    []recentMatch
