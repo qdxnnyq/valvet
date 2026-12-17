@@ -838,6 +838,14 @@
           if (event.target.closest("button") || !window.valvetWin) return;
           valvetWin("max");
         });
+        const logo = document.querySelector("aside .logo");
+        if (logo) {
+          logo.addEventListener("pointerdown", (event) => {
+            if (event.button !== 0 || !window.valvetDrag) return;
+            valvetDrag();
+          });
+          logo.addEventListener("dblclick", () => { if (window.valvetWin) valvetWin("max"); });
+        }
       }
       function paintHidePages() {
         const host = document.getElementById("hide-pages");

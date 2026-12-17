@@ -11,7 +11,7 @@
   </head>
   <body>
     <div class="app-frame" id="app-frame">
-      <div class="frame-acts">
+      <div class="frame-acts" aria-label="Window controls">
         <button type="button" id="frame-min" aria-label="Minimize">–</button>
         <button type="button" id="frame-max" aria-label="Maximize">□</button>
         <button type="button" id="frame-close" aria-label="Close">×</button>
@@ -64,6 +64,8 @@
           <button id="tab-deaths" type="button" role="tab" aria-controls="pane-deaths" data-i18n="nav.deaths">Spots</button>
           <button id="tab-clutches" type="button" role="tab" aria-controls="pane-clutches" data-i18n="nav.clutches">Clutches</button>
           <button id="tab-queues" type="button" role="tab" aria-controls="pane-queues" data-i18n="nav.queues">Queues</button>
+          <button id="tab-coach" type="button" role="tab" aria-controls="pane-coach" data-i18n="nav.coach">Coach</button>
+          <button id="tab-rivals" type="button" role="tab" aria-controls="pane-rivals" data-i18n="nav.rivals">Rivals</button>
           <button id="tab-team" type="button" role="tab" aria-controls="pane-team" data-i18n="nav.team">Premier</button>
           <button id="tab-news" type="button" role="tab" aria-controls="pane-news" data-i18n="nav.news">News</button>
           <div class="nav-label">More</div>
@@ -86,6 +88,7 @@
         <div id="live-only-bar" class="live-only-bar" hidden></div>
         <section id="pane-live" role="tabpanel">
           <div class="map-wash" id="map-wash"></div>
+          <div class="map-tint" id="map-tint" aria-hidden="true"></div>
           <div id="agent-advice" class="advice" hidden></div>
           <div class="live-top" id="live-top">
             <div id="today" class="today"></div>
@@ -97,6 +100,10 @@
                   <p class="sub" id="post-line"></p>
                 </div>
                 <div class="post-score" id="post-score"></div>
+                <div class="post-tools">
+                  <button type="button" class="tiny" id="post-more" aria-expanded="false">Details</button>
+                  <button type="button" class="tiny post-x" id="post-close" aria-label="Dismiss last game card">×</button>
+                </div>
               </div>
               <div class="post-mid">
                 <div id="post-cat" class="mood-box post-cat" hidden></div>
@@ -410,6 +417,14 @@
         <section id="pane-queues" role="tabpanel" hidden>
           <header class="page-hero"><div><div class="eyebrow">Together</div><h1>Queues</h1><p class="sub">Friends you queued with, and how long you played.</p></div></header>
           <div id="queues" class="empty">Duo history shows up after saved games.</div>
+        </section>
+        <section id="pane-coach" role="tabpanel" hidden>
+          <header class="page-hero"><div><div class="eyebrow">Improve</div><h1>Coach</h1><p class="sub">What to work on next, built from your saved games. Weekly goals and a small journal live here too.</p></div></header>
+          <div id="coach"></div>
+        </section>
+        <section id="pane-rivals" role="tabpanel" hidden>
+          <header class="page-hero"><div><div class="eyebrow">Head to head</div><h1>Rivals</h1><p class="sub">Players you keep meeting in your saved games, and how you do against them.</p></div></header>
+          <div id="rivals"></div>
         </section>
         <section id="pane-team" role="tabpanel" hidden>
           <header class="page-hero"><div><div class="eyebrow">Roster</div><h1>Premier</h1><p class="sub">Premier from the client on this PC. A typed roster is only there when Premier is not.</p></div></header>

@@ -12,7 +12,7 @@ const I18N = (() => {
       "nav.live": "Live", "nav.friends": "Friends", "nav.history": "History", "nav.session": "Session",
       "nav.seen": "Seen", "nav.store": "Store", "nav.bundle": "Bundle", "nav.esports": "Esports",
       "nav.loadout": "Collection", "nav.agents": "Agents", "nav.profile": "Profile", "nav.pass": "Pass",
-      "nav.records": "Records", "nav.maps": "Maps", "nav.lineups": "Lineups", "nav.deaths": "Spots", "nav.clutches": "Clutches",
+      "nav.records": "Records", "nav.coach": "Coach", "nav.rivals": "Rivals", "nav.maps": "Maps", "nav.lineups": "Lineups", "nav.deaths": "Spots", "nav.clutches": "Clutches",
       "nav.queues": "Queues", "nav.team": "Premier", "nav.news": "News", "nav.patches": "Patches",
       "nav.alerts": "Watch", "nav.crosshairs": "Crosshairs", "nav.game": "Game", "nav.settings": "Settings",
       "group.play": "Play", "group.locker": "Locker", "group.book": "Book", "group.more": "More",
@@ -21,7 +21,7 @@ const I18N = (() => {
       "nav.live": "Live", "nav.friends": "Friends", "nav.history": "History", "nav.session": "Session",
       "nav.seen": "Seen", "nav.store": "Store", "nav.bundle": "Bundle", "nav.esports": "Esports",
       "nav.loadout": "Collection", "nav.agents": "Agents", "nav.profile": "Profile", "nav.pass": "Pass",
-      "nav.records": "Records", "nav.maps": "Maps", "nav.lineups": "Lineups", "nav.deaths": "Spots", "nav.clutches": "Clutches",
+      "nav.records": "Records", "nav.coach": "Coach", "nav.rivals": "Rivals", "nav.maps": "Maps", "nav.lineups": "Lineups", "nav.deaths": "Spots", "nav.clutches": "Clutches",
       "nav.queues": "Queues", "nav.team": "Premier", "nav.news": "News", "nav.patches": "Patch notes",
       "nav.alerts": "Watch", "nav.crosshairs": "Crosshairs", "nav.game": "Game", "nav.settings": "Settings",
       "group.play": "Play", "group.locker": "Locker", "group.book": "Book", "group.more": "More",
@@ -30,7 +30,7 @@ const I18N = (() => {
       "nav.live": "En vivo", "nav.friends": "Amigos", "nav.history": "Historial", "nav.session": "Sesión",
       "nav.seen": "Vistos", "nav.store": "Tienda", "nav.bundle": "Pase", "nav.esports": "Esports",
       "nav.loadout": "Colección", "nav.agents": "Agentes", "nav.profile": "Perfil", "nav.pass": "Pase",
-      "nav.records": "Récords", "nav.maps": "Mapas", "nav.lineups": "Lineups", "nav.deaths": "Zonas", "nav.clutches": "Clutches",
+      "nav.records": "Récords", "nav.coach": "Coach", "nav.rivals": "Rivals", "nav.maps": "Mapas", "nav.lineups": "Lineups", "nav.deaths": "Zonas", "nav.clutches": "Clutches",
       "nav.queues": "Colas", "nav.team": "Premier", "nav.news": "Noticias", "nav.patches": "Parches",
       "nav.alerts": "Seguimiento", "nav.crosshairs": "Mirillas", "nav.game": "Juego", "nav.settings": "Ajustes",
       "group.play": "Jugar", "group.locker": "Taquilla", "group.book": "Libro", "group.more": "Más",
@@ -39,7 +39,7 @@ const I18N = (() => {
       "nav.live": "En direct", "nav.friends": "Amis", "nav.history": "Historique", "nav.session": "Session",
       "nav.seen": "Vus", "nav.store": "Boutique", "nav.bundle": "Pack", "nav.esports": "Esports",
       "nav.loadout": "Collection", "nav.agents": "Agents", "nav.profile": "Profil", "nav.pass": "Passe",
-      "nav.records": "Records", "nav.maps": "Cartes", "nav.lineups": "Lineups", "nav.deaths": "Positions", "nav.clutches": "Clutches",
+      "nav.records": "Records", "nav.coach": "Coach", "nav.rivals": "Rivals", "nav.maps": "Cartes", "nav.lineups": "Lineups", "nav.deaths": "Positions", "nav.clutches": "Clutches",
       "nav.queues": "Files", "nav.team": "Premier", "nav.news": "Actus", "nav.patches": "Notes de version",
       "nav.alerts": "Suivi", "nav.crosshairs": "Réticules", "nav.game": "Jeu", "nav.settings": "Réglages",
       "group.play": "Jouer", "group.locker": "Casier", "group.book": "Carnet", "group.more": "Plus",
@@ -48,7 +48,7 @@ const I18N = (() => {
       "nav.live": "Live", "nav.friends": "Freunde", "nav.history": "Verlauf", "nav.session": "Sitzung",
       "nav.seen": "Gesehen", "nav.store": "Shop", "nav.bundle": "Bundle", "nav.esports": "Esports",
       "nav.loadout": "Sammlung", "nav.agents": "Agenten", "nav.profile": "Profil", "nav.pass": "Pass",
-      "nav.records": "Rekorde", "nav.maps": "Karten", "nav.lineups": "Lineups", "nav.deaths": "Orte", "nav.clutches": "Clutches",
+      "nav.records": "Rekorde", "nav.coach": "Coach", "nav.rivals": "Rivals", "nav.maps": "Karten", "nav.lineups": "Lineups", "nav.deaths": "Orte", "nav.clutches": "Clutches",
       "nav.queues": "Warteschlangen", "nav.team": "Premier", "nav.news": "News", "nav.patches": "Patches",
       "nav.alerts": "Beobachtung", "nav.crosshairs": "Fadenkreuze", "nav.game": "Spiel", "nav.settings": "Einstellungen",
       "group.play": "Spielen", "group.locker": "Spind", "group.book": "Buch", "group.more": "Mehr",
@@ -57,7 +57,7 @@ const I18N = (() => {
       "nav.live": "Ao vivo", "nav.friends": "Amigos", "nav.history": "Histórico", "nav.session": "Sessão",
       "nav.seen": "Vistos", "nav.store": "Loja", "nav.bundle": "Pacote", "nav.esports": "Esports",
       "nav.loadout": "Coleção", "nav.agents": "Agentes", "nav.profile": "Perfil", "nav.pass": "Passe",
-      "nav.records": "Recordes", "nav.maps": "Mapas", "nav.lineups": "Lineups", "nav.deaths": "Locais", "nav.clutches": "Clutches",
+      "nav.records": "Recordes", "nav.coach": "Coach", "nav.rivals": "Rivals", "nav.maps": "Mapas", "nav.lineups": "Lineups", "nav.deaths": "Locais", "nav.clutches": "Clutches",
       "nav.queues": "Filas", "nav.team": "Premier", "nav.news": "Notícias", "nav.patches": "Atualizações",
       "nav.alerts": "Monitorar", "nav.crosshairs": "Miras", "nav.game": "Jogo", "nav.settings": "Configurações",
       "group.play": "Jogar", "group.locker": "Armário", "group.book": "Livro", "group.more": "Mais",
@@ -868,6 +868,8 @@ function announce(text) {
         if (!wash) return;
         const art = MAP_ART[name || ""] || "";
         wash.style.backgroundImage = art ? "url(" + art + ")" : "";
+        const pane = document.getElementById("pane-live");
+        if (pane) pane.dataset.map = String(name || "");
       }
       function edgeFlash(kind) {
         const node = document.getElementById("flash");
@@ -1719,7 +1721,18 @@ function announce(text) {
         const last = rrPoints.length ? rrPoints[rrPoints.length - 1] : null;
         const kd = !stats.games ? "—" : stats.deaths ? (stats.kills / stats.deaths).toFixed(2) : stats.kills.toFixed(2);
         const ids = [String((stats.list || []).length), todayOpen].concat((stats.list || []).slice(0, 8).map((match) => (match.id || "") + ":" + match.score1 + "-" + match.score2 + ":" + match.won));
-        const key = JSON.stringify([stats.wins, stats.losses, stats.games, stats.hs, stats.kills, stats.deaths, last && last.rank, last && last.rr, ids, week.games, week.wins, week.rr, week.map && week.map[0], week.agent && week.agent[0]]);
+        const decided = (matches || []).filter((match) => studioYou(match) && (match.won === true || match.won === false)).sort((a, b) => matchStart(b) - matchStart(a));
+        let streak = "—";
+        if (decided.length) {
+          const first = decided[0].won === true;
+          let run = 0;
+          for (const match of decided) { if ((match.won === true) === first) run += 1; else break; }
+          streak = (first ? "W" : "L") + run;
+        }
+        const dayStartMs = dayStart(Date.now());
+        const rrToday = (rrPoints || []).filter((point) => Number(point.when || 0) >= dayStartMs).reduce((sum, point) => sum + (Number(point.earned) || 0), 0);
+        const rrTodayText = rrToday ? (rrToday > 0 ? "+" : "") + rrToday : "—";
+        const key = JSON.stringify([stats.wins, stats.losses, stats.games, stats.hs, stats.kills, stats.deaths, last && last.rank, last && last.rr, ids, week.games, week.wins, week.rr, week.map && week.map[0], week.agent && week.agent[0], streak, rrTodayText]);
         if (root.dataset.key === key) return;
         root.dataset.key = key;
         root.replaceChildren();
@@ -1733,6 +1746,8 @@ function announce(text) {
           cell("Today", stats.games ? stats.wins + "–" + stats.losses : "No games"),
           cell("HS", stats.hs == null ? "—" : stats.hs + "%"),
           cell("K/D", kd),
+          cell("Streak", streak),
+          cell("RR today", rrTodayText),
           cell("Rank", last ? (last.rank || "RR") + " " + last.rr : "—")
         );
         root.append(bar);
@@ -7756,6 +7771,14 @@ function announce(text) {
           root.append(el("div", "empty", "No Riot friends in the saved games yet."));
           return;
         }
+        const extras = typeof studioDuoExtras === "function" ? studioDuoExtras() : new Map();
+        const rated = rows.filter((row) => (row.games || 0) >= 2).sort((a, b) => (b.wins / b.games) - (a.wins / a.games));
+        if (rated.length) {
+          const bestDuo = rated[0];
+          const line = el("p", "sub duo-lead");
+          line.textContent = "Best win rate together: " + (bestDuo.name || "Player") + (bestDuo.tag ? " #" + bestDuo.tag : "") + " · " + Math.round((bestDuo.wins / bestDuo.games) * 100) + "% across " + bestDuo.games + " games.";
+          root.append(line);
+        }
         const strip = el("div", "duo-list-modern");
         rows.forEach((row, index) => {
           const games = row.games || 0;
@@ -7766,6 +7789,17 @@ function announce(text) {
           const body = el("div");
           body.append(el("b", null, (row.name || "Player") + (row.tag ? " #" + row.tag : "")));
           body.append(el("div", "sub", games + " games · " + clockSpan((row.minutes || 0) * 60000) + " together"));
+          const extra = extras.get(String(row.puuid || "").toLowerCase());
+          if (extra) {
+            const maps = Object.entries(extra.maps || {}).filter(([, m]) => m.games >= 1).sort((a, b) => (b[1].wins / b[1].games) - (a[1].wins / a[1].games) || b[1].games - a[1].games);
+            const bits = [];
+            if (maps.length) {
+              const [mapTitle, m] = maps[0];
+              bits.push("Best on " + mapTitle + " · " + Math.round((m.wins / m.games) * 100) + "% (" + m.games + ")");
+            }
+            if (extra.last) bits.push("Last " + fmtDate(new Date(extra.last), { month: "short", day: "numeric" }));
+            if (bits.length) body.append(el("div", "sub duo-extra", bits.join(" · ")));
+          }
           const bar = el("div", "duo-bar");
           const fill = document.createElement("span");
           fill.style.width = pct + "%";
@@ -8730,6 +8764,8 @@ function announce(text) {
         if (tab === "session") paintSession();
         if (tab === "seen") paintSeen();
         if (tab === "team") paintTeam();
+        if (tab === "coach") paintCoach();
+        if (tab === "rivals") paintRivals();
       }
       async function loadNews(live) {
         const root = document.getElementById("news");
@@ -8846,7 +8882,7 @@ function announce(text) {
         const shown = [...nav.querySelectorAll("button")].filter((button) => !button.hidden).length;
         nav.dataset.fill = shown <= 8 ? "few" : shown <= 16 ? "some" : "many";
       }
-      const TABS = ["live", "friends", "history", "session", "seen", "store", "bundle", "patches", "esports", "loadout", "agents", "profile", "pass", "records", "maps", "lineups", "deaths", "clutches", "queues", "team", "news", "alerts", "crosshairs", "game", "settings"];
+      const TABS = ["live", "friends", "history", "session", "seen", "store", "bundle", "patches", "esports", "loadout", "agents", "profile", "pass", "records", "maps", "lineups", "deaths", "clutches", "queues", "coach", "rivals", "team", "news", "alerts", "crosshairs", "game", "settings"];
       let quietNav = false;
       function setTab(next, user) {
         const tabStarted = performance.now();
@@ -8908,7 +8944,7 @@ function announce(text) {
           if (user) { tickMastery(); tickRR(); }
         }
         if (next === "pass") loadPass(!!user);
-        if (next === "records" || next === "maps" || next === "lineups" || next === "deaths" || next === "clutches" || next === "queues" || next === "session" || next === "seen" || next === "team") paintDesk();
+        if (next === "records" || next === "maps" || next === "lineups" || next === "deaths" || next === "clutches" || next === "queues" || next === "coach" || next === "rivals" || next === "session" || next === "seen" || next === "team") paintDesk();
         if (next === "news") loadNews(!!user);
         if (next === "friends" || next === "alerts") loadSocial();
         if (next === "alerts") paintWallet();
@@ -10292,6 +10328,12 @@ function announce(text) {
           Blood: { bg: "#14080c", panel: "#241016", accent: "#ff3355", you: "#ffb3c0", enemy: "#ff5fa2" },
           Violet: { bg: "#0e0a16", panel: "#1a1428", accent: "#b388ff", you: "#d4c2ff", enemy: "#ff7ad9" },
           Ember: { bg: "#140e0a", panel: "#24180f", accent: "#ff8a3d", you: "#ffd0a8", enemy: "#ff5f7a" },
+          "VCT Red": { bg: "#0f0709", panel: "#1e0e12", accent: "#ff2e4d", you: "#ff9aa8", enemy: "#ff5fa2" },
+          Sunset: { bg: "#120c10", panel: "#22141c", accent: "#ff8f5e", you: "#ffc6a6", enemy: "#ff6d8f" },
+          Ocean: { bg: "#07111a", panel: "#0e1d2b", accent: "#2fa8ff", you: "#9fd8ff", enemy: "#ff7a9c" },
+          Forest: { bg: "#08120d", panel: "#10211a", accent: "#4cc27a", you: "#a6e8c0", enemy: "#ff8f7a" },
+          Sakura: { bg: "#130b12", panel: "#241524", accent: "#ff9ecb", you: "#ffd1e6", enemy: "#a99bff" },
+          Mono: { bg: "#0d0d0f", panel: "#19191d", accent: "#e8e8ee", you: "#c4c4d0", enemy: "#ff8aa0" },
         };
         const THEME_KEY = "valvet-colours";
         let theme = { ...THEMES.Valvet };
@@ -10497,17 +10539,32 @@ function announce(text) {
           document.getElementById("sheet-title").textContent = "App notes";
           const body = document.getElementById("sheet-body");
           body.replaceChildren();
+          const seenVer = localStorage.getItem("valvet-notes-seen") || "";
+          const newer = (a, b) => {
+            const pa = String(a || "").split(".").map(Number);
+            const pb = String(b || "").split(".").map(Number);
+            for (let i = 0; i < Math.max(pa.length, pb.length); i += 1) {
+              const x = pa[i] || 0, y = pb[i] || 0;
+              if (x !== y) return x > y;
+            }
+            return false;
+          };
           for (const note of visibleNotes()) {
             const card = el("article", "note-card");
+            const fresh = seenVer && note.ver !== seenVer && newer(note.ver, seenVer);
+            if (fresh) card.classList.add("new");
             const head = el("header");
             head.append(el("h3", null, note.title || "Valvet"));
-            head.append(el("span", "note-ver", note.ver));
+            const ver = el("span", "note-ver", note.ver);
+            if (fresh) ver.append(el("i", "note-new", "new"));
+            head.append(ver);
             card.append(head);
             const list = el("ul");
             for (const line of note.lines) list.append(el("li", null, line));
             card.append(list);
             body.append(card);
           }
+          if (typeof NOTES_VER === "string" && /^\d+\.\d+/.test(NOTES_VER)) localStorage.setItem("valvet-notes-seen", NOTES_VER);
           if (box) box.classList.add("notes");
           box.hidden = false;
         };
@@ -11912,6 +11969,14 @@ function announce(text) {
           if (event.target.closest("button") || !window.valvetWin) return;
           valvetWin("max");
         });
+        const logo = document.querySelector("aside .logo");
+        if (logo) {
+          logo.addEventListener("pointerdown", (event) => {
+            if (event.button !== 0 || !window.valvetDrag) return;
+            valvetDrag();
+          });
+          logo.addEventListener("dblclick", () => { if (window.valvetWin) valvetWin("max"); });
+        }
       }
       function paintHidePages() {
         const host = document.getElementById("hide-pages");
@@ -13587,6 +13652,755 @@ function paintReviewTools(root) {
   root.append(host);
 }
 
+// Studio: Coach, Rivals and a few finishing touches. Everything here only reads
+// the saved matches in `history` and writes to its own panes, so the live and
+// party code stays untouched.
+
+const STUDIO_ROLES = {
+  Jett: "Duelist", Reyna: "Duelist", Raze: "Duelist", Phoenix: "Duelist", Yoru: "Duelist", Neon: "Duelist", Iso: "Duelist", Waylay: "Duelist",
+  Sova: "Initiator", Breach: "Initiator", Skye: "Initiator", "KAY/O": "Initiator", Fade: "Initiator", Gekko: "Initiator", Tejo: "Initiator",
+  Brimstone: "Controller", Omen: "Controller", Astra: "Controller", Viper: "Controller", Harbor: "Controller", Clove: "Controller",
+  Sage: "Sentinel", Cypher: "Sentinel", Killjoy: "Sentinel", Chamber: "Sentinel", Deadlock: "Sentinel", Vyse: "Sentinel",
+};
+const STUDIO_ROLE_NAMES = ["Duelist", "Initiator", "Controller", "Sentinel"];
+
+function studioRole(agent) {
+  return STUDIO_ROLES[String(agent || "").trim()] || "";
+}
+
+function studioDayKey(ts) {
+  const d = new Date(ts == null ? Date.now() : ts);
+  const two = (n) => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate());
+}
+
+function studioWeekStart() {
+  const d = new Date(dayStart(Date.now()));
+  const dow = (d.getDay() + 6) % 7;
+  return d.getTime() - dow * 86400000;
+}
+
+function studioYou(match) {
+  return ((match && match.players) || []).find((player) => player && player.you) || null;
+}
+
+// ---------- Coach: numbers for a window of saved games ----------
+function studioPeriodStats(since) {
+  const out = {
+    games: 0, wins: 0, losses: 0, hsSum: 0, hsN: 0, kills: 0, deaths: 0,
+    firstK: 0, firstD: 0, atkW: 0, atkL: 0, defW: 0, defL: 0, pistolW: 0, pistolL: 0,
+    maps: {}, agents: {},
+  };
+  for (const match of history || []) {
+    const when = matchStart(match);
+    if (!when || when < since) continue;
+    const you = studioYou(match);
+    if (!you) continue;
+    const won = resultOf(match);
+    if (won !== true && won !== false) continue;
+    out.games += 1;
+    if (won) out.wins += 1; else out.losses += 1;
+    const hs = hsPercent(you.hs);
+    if (Number.isFinite(hs)) { out.hsSum += hs; out.hsN += 1; }
+    out.kills += Number(you.kills) || 0;
+    out.deaths += Number(you.deaths) || 0;
+    const map = (typeof mapName === "function" ? mapName(match.map || "") : "") || match.map || "";
+    if (map) {
+      const row = out.maps[map] || (out.maps[map] = { games: 0, wins: 0 });
+      row.games += 1;
+      if (won) row.wins += 1;
+    }
+    const agent = you.agent && you.agent !== "Picking" && you.agent !== "Locked" ? you.agent : "";
+    if (agent) {
+      const row = out.agents[agent] || (out.agents[agent] = { games: 0, wins: 0 });
+      row.games += 1;
+      if (won) row.wins += 1;
+    }
+    const id = String(you.puuid || "").toLowerCase();
+    for (const edge of match.edges || []) {
+      if (!edge || !edge.first) continue;
+      if (!id) continue;
+      if (String(edge.kid || "").toLowerCase() === id) out.firstK += 1;
+      if (String(edge.vid || "").toLowerCase() === id) out.firstD += 1;
+    }
+    const rounds = match.rounds || [];
+    const zero = rounds.some((round) => Number(round.n) === 0);
+    const p1 = zero ? 0 : 1;
+    const p2 = zero ? 12 : 13;
+    for (const round of rounds) {
+      if (round.you !== true && round.you !== false) continue;
+      if (round.side === "Attackers") { if (round.you) out.atkW += 1; else out.atkL += 1; }
+      else if (round.side === "Defenders") { if (round.you) out.defW += 1; else out.defL += 1; }
+      const n = Number(round.n);
+      if (n === p1 || n === p2) { if (round.you) out.pistolW += 1; else out.pistolL += 1; }
+    }
+  }
+  return out;
+}
+
+function studioPct(a, b) {
+  return b ? Math.round((a / b) * 100) : 0;
+}
+
+function studioCoachInsights() {
+  const out = [];
+  const all = studioPeriodStats(0);
+  if (!all.games) return out;
+  // Opening duels.
+  const fb = all.firstK + all.firstD;
+  if (fb >= 6) {
+    const share = studioPct(all.firstK, fb);
+    out.push({
+      title: share >= 50 ? "You win the opening duel" : "You lose the opening duel too often",
+      text: "You get the first kill in " + share + "% of rounds that have one (" + all.firstK + " first kills, " + all.firstD + " first deaths). " +
+        (share < 50 ? "Play the first few seconds with your team or hold an off-angle instead of peeking alone." : "Keep taking those duels early."),
+      query: "",
+    });
+  }
+  // Side split.
+  const atkN = all.atkW + all.atkL;
+  const defN = all.defW + all.defL;
+  if (atkN >= 10 && defN >= 10) {
+    const atk = studioPct(all.atkW, atkN);
+    const def = studioPct(all.defW, defN);
+    const gap = atk - def;
+    if (Math.abs(gap) >= 8) {
+      out.push({
+        title: gap > 0 ? "Attack is your stronger half" : "Defense is your stronger half",
+        text: "Attack rounds: " + atk + "% won (" + all.atkW + "–" + all.atkL + "). Defense rounds: " + def + "% won (" + all.defW + "–" + all.defL + "). " +
+          (gap > 0 ? "Work on retakes and holding sites on defense." : "Work on entry and mid-round defaults on attack."),
+        query: "",
+      });
+    }
+  }
+  // Pistol rounds.
+  const pisN = all.pistolW + all.pistolL;
+  if (pisN >= 4) {
+    const pct = studioPct(all.pistolW, pisN);
+    out.push({
+      title: pct >= 50 ? "Pistol rounds are going your way" : "Pistol rounds are slipping",
+      text: "You win " + pct + "% of pistol rounds (" + all.pistolW + "–" + all.pistolL + "). " +
+        (pct < 50 ? "Buy armour on pistol rounds and group up for the first fight." : "Keep the same pistol buys."),
+      query: "",
+    });
+  }
+  // Maps.
+  const maps = Object.entries(all.maps).filter(([, row]) => row.games >= 3).sort((a, b) => (a[1].wins / a[1].games) - (b[1].wins / b[1].games));
+  if (maps.length >= 2) {
+    const [worstName, worst] = maps[0];
+    const [bestName, best] = maps[maps.length - 1];
+    out.push({
+      title: "Weak map: " + worstName,
+      text: worstName + " is " + studioPct(worst.wins, worst.games) + "% across " + worst.games + " games, your lowest. " + bestName + " is your best at " + studioPct(best.wins, best.games) + "% (max " + best.games + "). Open Lineups for " + worstName + " before you queue it.",
+      query: worstName,
+    });
+  }
+  // Agents.
+  const agents = Object.entries(all.agents).filter(([, row]) => row.games >= 2).sort((a, b) => (b[1].wins / b[1].games) - (a[1].wins / a[1].games));
+  if (agents.length >= 2) {
+    const [bestName, best] = agents[0];
+    const [worstName, worst] = agents[agents.length - 1];
+    if ((best.wins / best.games) - (worst.wins / worst.games) >= 0.25) {
+      out.push({
+        title: "Stick with " + bestName,
+        text: bestName + " is " + studioPct(best.wins, best.games) + "% over " + best.games + " games. " + worstName + " is " + studioPct(worst.wins, worst.games) + "% over " + worst.games + ". Save " + worstName + " for scrims until something changes.",
+        query: worstName,
+      });
+    }
+  }
+  // Headshot trend: last 10 decided games vs the 10 before.
+  const decided = (history || []).filter((match) => studioYou(match) && (resultOf(match) === true || resultOf(match) === false))
+    .sort((a, b) => matchStart(b) - matchStart(a));
+  const hsOf = (rows) => {
+    let sum = 0, n = 0;
+    for (const match of rows) { const hs = hsPercent(studioYou(match).hs); if (Number.isFinite(hs)) { sum += hs; n += 1; } }
+    return n >= 3 ? sum / n : null;
+  };
+  if (decided.length >= 16) {
+    const recent = hsOf(decided.slice(0, 10));
+    const before = hsOf(decided.slice(10, 20));
+    if (recent != null && before != null && Math.abs(recent - before) >= 4) {
+      out.push({
+        title: recent > before ? "Your aim is trending up" : "Your headshot rate dipped",
+        text: "Last 10 games: " + Math.round(recent) + "% headshots. The 10 before: " + Math.round(before) + "%. " +
+          (recent < before ? "Try a short aim warm-up before queueing." : "Keep the same warm-up."),
+        query: "",
+      });
+    }
+  }
+  return out.slice(0, 5);
+}
+
+function studioFindMatches(query) {
+  if (typeof setTab === "function") setTab("history", true);
+  const box = document.getElementById("match-query");
+  if (box) {
+    box.value = query || "";
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+}
+
+function studioJournalRead() {
+  const bag = readJSON("valvet-journal");
+  return bag && typeof bag === "object" ? bag : {};
+}
+
+function studioJournalWrite(bag) {
+  writeJSON("valvet-journal", bag);
+}
+
+function paintCoach() {
+  const root = document.getElementById("coach");
+  if (!root) return;
+  const week = studioPeriodStats(studioWeekStart());
+  const sig = [history.length, week.games, week.wins, week.kills, week.deaths, week.hsN, Math.round(week.hsSum)]
+    .concat(Object.values(studioJournalRead())).join("|");
+  if (root.dataset.sig === sig) return;
+  root.dataset.sig = sig;
+  root.className = "";
+  root.replaceChildren();
+  const grid = el("div", "coach-grid");
+  const side = el("div", "coach-side");
+
+  // Goals
+  const goals = el("section", "desk-card coach-goals");
+  goals.append(el("div", "eyebrow", "This week"), el("h2", null, "Goals"));
+  const kd = week.deaths ? week.kills / week.deaths : week.kills;
+  const hs = week.hsN ? week.hsSum / week.hsN : 0;
+  const rows = [
+    { label: "Win 5 games", value: week.wins, target: 5, text: week.wins + " / 5 wins" },
+    { label: "Keep headshots at 25% or more", value: hs, target: 25, text: week.hsN ? Math.round(hs) + "% average" : "No games yet" },
+    { label: "K/D of 1.0 or better", value: kd, target: 1, text: week.deaths || week.kills ? kd.toFixed(2) + " K/D" : "No games yet" },
+  ];
+  for (const row of rows) {
+    const done = row.value >= row.target;
+    const item = el("div", "coach-goal" + (done ? " done" : ""));
+    const head = el("div", "coach-goal-head");
+    head.append(el("b", null, row.label), el("span", null, done ? "Done" : row.text));
+    const bar = el("div", "coach-bar");
+    const fill = document.createElement("span");
+    fill.style.width = Math.max(0, Math.min(100, (row.value / row.target) * 100)) + "%";
+    bar.append(fill);
+    item.append(head, bar);
+    goals.append(item);
+  }
+  side.append(goals);
+
+  // Journal
+  const journal = el("section", "desk-card coach-journal");
+  journal.append(el("div", "eyebrow", "Journal"), el("h2", null, "Today's note"));
+  journal.append(el("p", "sub", "One line about what worked or what tilted you. Saved on this PC, only for today's date."));
+  const today = studioDayKey(Date.now());
+  const bag = studioJournalRead();
+  const area = document.createElement("textarea");
+  area.className = "coach-note";
+  area.rows = 3;
+  area.placeholder = "e.g. stopped peeking long on defense and won 3 straight";
+  area.value = bag[today] || "";
+  let saveTimer = 0;
+  area.oninput = () => {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      const next = studioJournalRead();
+      if (area.value.trim()) next[today] = area.value.trim(); else delete next[today];
+      studioJournalWrite(next);
+      root.dataset.sig = "";
+    }, 400);
+  };
+  journal.append(area);
+  const past = Object.keys(bag).filter((key) => key !== today && bag[key]).sort().reverse().slice(0, 6);
+  if (past.length) {
+    const list = el("div", "coach-notes");
+    for (const key of past) {
+      const row = el("div", "coach-note-row");
+      row.append(el("span", null, key), el("p", null, bag[key]));
+      list.append(row);
+    }
+    journal.append(list);
+  }
+  side.append(journal);
+
+  // Insights
+  const insights = el("section", "desk-card coach-insights");
+  insights.append(el("div", "eyebrow", "From your games"), el("h2", null, "What to work on"));
+  const list = studioCoachInsights();
+  if (!list.length) {
+    insights.append(el("p", "sub", "Play a few more saved games and this fills in with your opening duels, side split, pistol rounds and weak maps."));
+  }
+  for (const item of list) {
+    const card = el("article", "coach-tip");
+    card.append(el("b", null, item.title), el("p", null, item.text));
+    if (item.query) {
+      const go = el("button", "tiny", "Show those games");
+      go.type = "button";
+      go.onclick = () => studioFindMatches(item.query);
+      card.append(go);
+    }
+    insights.append(card);
+  }
+  grid.append(side, insights);
+  root.append(grid);
+}
+
+// ---------- Rivals ----------
+function studioRivals() {
+  const book = new Map();
+  for (const match of history || []) {
+    const you = studioYou(match);
+    if (!you) continue;
+    const won = resultOf(match);
+    const when = matchStart(match);
+    const seen = new Set();
+    for (const player of match.players || []) {
+      if (!player || player.you) continue;
+      const puuid = String(player.puuid || "").toLowerCase();
+      const key = puuid || ((player.name || "") + "#" + (player.tag || "")).toLowerCase();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      const row = book.get(key) || {
+        key, name: player.name || "Player", tag: player.tag || "", puuid: player.puuid || "",
+        meetings: 0, wins: 0, losses: 0, mates: 0, last: 0, agents: {}, form: [],
+      };
+      row.meetings += 1;
+      const mate = !!(you.team && player.team && you.team === player.team);
+      if (mate) row.mates += 1;
+      if (won === true) row.wins += 1; else if (won === false) row.losses += 1;
+      if (when > row.last) row.last = when;
+      const agent = player.agent && player.agent !== "Picking" && player.agent !== "Locked" ? player.agent : "";
+      if (agent) row.agents[agent] = (row.agents[agent] || 0) + 1;
+      if (player.name) row.name = player.name;
+      if (player.tag) row.tag = player.tag;
+      book.set(key, row);
+    }
+  }
+  const rows = [...book.values()].map((row) => {
+    const agents = Object.entries(row.agents).sort((a, b) => b[1] - a[1]);
+    return { ...row, agent: agents.length ? agents[0][0] : "" };
+  }).sort((a, b) => (b.meetings - a.meetings) || (b.last - a.last));
+  // Form needs newest-first walk, done separately so it stays cheap.
+  const form = new Map();
+  const ordered = (history || []).slice().sort((a, b) => matchStart(b) - matchStart(a));
+  for (const match of ordered) {
+    const you = studioYou(match);
+    const won = resultOf(match);
+    if (!you || (won !== true && won !== false)) continue;
+    for (const player of match.players || []) {
+      if (!player || player.you) continue;
+      const key = String(player.puuid || "").toLowerCase() || ((player.name || "") + "#" + (player.tag || "")).toLowerCase();
+      const list = form.get(key) || [];
+      if (list.length < 5) { list.push(won); form.set(key, list); }
+    }
+  }
+  for (const row of rows) row.form = form.get(row.key) || [];
+  return rows;
+}
+
+function paintRivals() {
+  const root = document.getElementById("rivals");
+  if (!root) return;
+  const rows = studioRivals();
+  const sig = rows.map((row) => [row.key, row.meetings, row.wins, row.losses, row.last, row.agent].join(":")).join("|");
+  if (root.dataset.sig === sig) return;
+  root.dataset.sig = sig;
+  root.className = "";
+  root.replaceChildren();
+  if (!rows.length) {
+    root.append(el("div", "empty", "Rivals show up once you have saved games with other players in them."));
+    return;
+  }
+  const seenAtLeastTwice = rows.filter((row) => row.meetings >= 2);
+  const shown = (seenAtLeastTwice.length ? seenAtLeastTwice : rows).slice(0, 24);
+  const top = shown[0];
+  const lead = el("p", "sub rivals-lead");
+  lead.textContent = seenAtLeastTwice.length
+    ? "You keep running into " + seenAtLeastTwice.length + " player" + (seenAtLeastTwice.length === 1 ? "" : "s") + ". Most frequent: " + top.name + (top.tag ? " #" + top.tag : "") + " (" + top.meetings + " games, " + top.wins + "–" + top.losses + " for you)."
+    : "Nobody has shown up in more than one saved game yet. Here is everyone from your latest games.";
+  root.append(lead);
+  const grid = el("div", "rivals-grid");
+  for (const row of shown) {
+    const card = el("article", "rival-card");
+    const head = el("div", "rival-head");
+    head.append(el("div", "duo-mark", (row.name || "?").slice(0, 1).toUpperCase()));
+    const who = el("div", "rival-who");
+    who.append(el("b", null, row.name + (row.tag ? " #" + row.tag : "")));
+    who.append(el("span", "sub", row.meetings + " game" + (row.meetings === 1 ? "" : "s") + " · " + row.mates + " with you · " + (row.meetings - row.mates) + " against"));
+    head.append(who);
+    const pct = studioPct(row.wins, row.wins + row.losses);
+    const stat = el("div", "duo-stat");
+    stat.append(el("b", null, pct + "%"), el("span", null, row.wins + "–" + row.losses));
+    head.append(stat);
+    card.append(head);
+    const bar = el("div", "duo-bar");
+    const fill = document.createElement("span");
+    fill.style.width = pct + "%";
+    bar.append(fill);
+    card.append(bar);
+    const foot = el("div", "rival-foot");
+    const facts = [];
+    if (row.last) facts.push("Last met " + fmtDate(new Date(row.last), { month: "short", day: "numeric" }));
+    if (row.agent) facts.push("Usually " + row.agent);
+    foot.append(el("span", null, facts.join(" · ")));
+    const dots = el("span", "rival-form");
+    for (const won of row.form) dots.append(el("i", won ? "w" : "l"));
+    foot.append(dots);
+    card.append(foot);
+    grid.append(card);
+  }
+  root.append(grid);
+}
+
+// ---------- Queues: add best map + last played to each duo card ----------
+function studioDuoExtras() {
+  const out = new Map();
+  for (const match of history || []) {
+    const you = studioYou(match);
+    const won = resultOf(match);
+    if (!you || (won !== true && won !== false)) continue;
+    const when = matchStart(match);
+    const map = (typeof mapName === "function" ? mapName(match.map || "") : "") || match.map || "";
+    for (const player of match.players || []) {
+      if (!player || player.you || player.enemy) continue;
+      if (you.team && player.team && player.team !== you.team) continue;
+      const key = String(player.puuid || "").toLowerCase();
+      if (!key) continue;
+      const row = out.get(key) || { maps: {}, last: 0 };
+      if (map) {
+        const m = row.maps[map] || (row.maps[map] = { games: 0, wins: 0 });
+        m.games += 1;
+        if (won) m.wins += 1;
+      }
+      if (when > row.last) row.last = when;
+      out.set(key, row);
+    }
+  }
+  return out;
+}
+
+// ---------- Finishing touches: post card controls, map tint, notes badges ----------
+function studioInit() {
+  const post = document.getElementById("post");
+  const postMore = document.getElementById("post-more");
+  const postClose = document.getElementById("post-close");
+  if (postMore && post) {
+    postMore.onclick = () => {
+      const open = !post.classList.contains("open");
+      post.classList.toggle("open", open);
+      postMore.setAttribute("aria-expanded", open ? "true" : "false");
+      postMore.textContent = open ? "Hide" : "Details";
+    };
+  }
+  if (postClose && post) {
+    postClose.onclick = () => {
+      if (typeof postUntil !== "undefined") postUntil = 0;
+      if (typeof postCard !== "undefined") postCard = null;
+      if (typeof samplePost !== "undefined") samplePost = false;
+      if (typeof paintPost === "function") paintPost();
+    };
+  }
+}
+
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", studioInit);
+else studioInit();
+
+// Polish: small finishing touches layered over the live board, the sidebar and
+// saved games. Everything here adds its own elements and reads shared state;
+// it never rewrites the board, party or history markup owned by other files.
+
+const POLISH_BELL_SEEN = "valvet-bell-seen";
+
+function polishTry(fn, fallback) {
+  try { return fn(); } catch (error) { return fallback; }
+}
+
+function polishRealAgent(agent) {
+  const name = String(agent || "").trim();
+  return name && !/^(picking|locked|hidden|unknown|none)$/i.test(name) ? name : "";
+}
+
+// ---------- Agent-lock takeover ----------
+// A short, non-blocking banner that confirms your lock, who you are queued
+// with, and which agents the other side has shown so far.
+let polishLockKey = "";
+let polishLockHideAt = 0;
+
+function polishTakeover(state) {
+  const pane = document.getElementById("pane-live");
+  if (!pane) return;
+  let box = document.getElementById("lock-takeover");
+  if (!box) {
+    box = el("div", "lock-takeover");
+    box.id = "lock-takeover";
+    box.setAttribute("role", "status");
+    box.hidden = true;
+    pane.append(box);
+  }
+  const players = (state && state.players) || [];
+  const you = players.find((player) => player && player.you);
+  const agent = state && state.phase === "Agent select" && you ? polishRealAgent(you.agent) : "";
+  if (!agent) {
+    if (Date.now() > polishLockHideAt) box.hidden = true;
+    if (!agent) polishLockKey = "";
+    return;
+  }
+  const key = [agent, state.map || "", you.team || ""].join("|");
+  if (key !== polishLockKey) {
+    polishLockKey = key;
+    polishLockHideAt = Date.now() + 5200;
+    box.replaceChildren();
+    const art = document.createElement("img");
+    art.alt = "";
+    art.src = agentArt(agent);
+    art.onerror = () => art.remove();
+    const copy = el("div", "lock-copy");
+    copy.append(el("div", "eyebrow", "Locked in · " + (mapName(state.map || "") || state.map || "Agent select")));
+    copy.append(el("b", null, agent));
+    const role = typeof studioRole === "function" ? studioRole(agent) : "";
+    const mates = players.filter((player) => player && !player.you && you && player.team === you.team && polishRealAgent(player.agent));
+    const foes = players.filter((player) => player && !player.you && you && player.team && player.team !== you.team && polishRealAgent(player.agent));
+    const bits = [];
+    if (role) bits.push(role);
+    if (mates.length) bits.push("With " + mates.map((player) => player.agent).join(", "));
+    if (bits.length) copy.append(el("span", "lock-role", bits.join(" · ")));
+    if (foes.length) copy.append(el("span", "lock-foes", "Up against: " + [...new Set(foes.map((player) => player.agent))].join(", ")));
+    else copy.append(el("span", "lock-foes", "Enemy agents show up here once they lock."));
+    box.append(art, copy);
+    box.hidden = false;
+  }
+  if (Date.now() > polishLockHideAt) box.hidden = true;
+}
+
+// ---------- Activity bell ----------
+function polishBellSeen() {
+  const saved = localStorage.getItem(POLISH_BELL_SEEN);
+  if (saved != null && saved !== "") return saved;
+  const now = String(Date.now());
+  localStorage.setItem(POLISH_BELL_SEEN, now);
+  return now;
+}
+
+function polishBellItems(since) {
+  const seen = Number(since || 0);
+  const out = [];
+  for (const match of history || []) {
+    const when = matchStart(match);
+    if (!when || when <= seen) continue;
+    const won = resultOf(match);
+    const you = (match.players || []).find((player) => player && player.you) || {};
+    const map = (typeof mapName === "function" && mapName(match.map || "")) || match.map || "Match";
+    out.push({
+      when,
+      title: "Saved: " + map + " " + score(match.score1) + "–" + score(match.score2),
+      sub: [won === true ? "Win" : won === false ? "Loss" : "", polishRealAgent(you.agent), fmtDate(new Date(when), { month: "short", day: "numeric" })].filter(Boolean).join(" · "),
+      go: () => { setTab("history", true); },
+    });
+  }
+  for (const point of rrPoints || []) {
+    const when = Number(point.when || 0);
+    if (!when || when <= seen) continue;
+    const earned = Number(point.earned) || 0;
+    out.push({
+      when,
+      title: "Rank points " + (earned > 0 ? "+" : "") + earned + " RR",
+      sub: [point.rank, point.rr != null ? point.rr + " RR" : ""].filter(Boolean).join(" · ") || "Rank update",
+      go: () => { setTab("session", true); },
+    });
+  }
+  return out.sort((a, b) => b.when - a.when).slice(0, 14);
+}
+
+function polishBellPaint() {
+  const dot = document.querySelector("#bell .bell-dot");
+  if (!dot) return;
+  const count = polishBellItems(polishBellSeen()).length;
+  dot.textContent = count > 9 ? "9+" : String(count);
+  dot.hidden = !count;
+  const bell = document.getElementById("bell");
+  if (bell) bell.setAttribute("aria-label", count ? "Recent activity, " + count + " new" : "Recent activity");
+}
+
+function polishBellClose() {
+  const pop = document.getElementById("bell-pop");
+  if (pop) pop.hidden = true;
+}
+
+function polishBellOpen() {
+  const bell = document.getElementById("bell");
+  const you = document.getElementById("you");
+  if (!bell || !you) return;
+  let pop = document.getElementById("bell-pop");
+  const items = polishBellItems(polishBellSeen());
+  localStorage.setItem(POLISH_BELL_SEEN, String(Date.now()));
+  if (!pop) {
+    pop = el("div", "bell-pop");
+    pop.id = "bell-pop";
+    pop.setAttribute("role", "dialog");
+    pop.setAttribute("aria-label", "Recent activity");
+    document.body.append(pop);
+  }
+  pop.replaceChildren();
+  const head = el("div", "bell-head");
+  head.append(el("b", null, "Recent activity"));
+  const close = el("button", "tiny", "Close");
+  close.type = "button";
+  close.onclick = polishBellClose;
+  head.append(close);
+  pop.append(head);
+  if (!items.length) {
+    pop.append(el("p", "sub bell-empty", "Nothing new yet. Saved games and rank changes show up here while Valvet is open."));
+  } else {
+    const list = el("div", "bell-list");
+    for (const item of items) {
+      const row = el("button", "bell-item");
+      row.type = "button";
+      row.append(el("b", null, item.title), el("span", "sub", item.sub));
+      row.onclick = () => { polishBellClose(); item.go(); };
+      list.append(row);
+    }
+    pop.append(list);
+  }
+  const rect = you.getBoundingClientRect();
+  pop.style.top = Math.round(rect.bottom + 6) + "px";
+  pop.hidden = false;
+  polishBellPaint();
+}
+
+function polishBellInit() {
+  const you = document.getElementById("you");
+  if (!you || document.getElementById("bell")) return;
+  const bell = el("button", "bell");
+  bell.id = "bell";
+  bell.type = "button";
+  bell.title = "Recent activity";
+  bell.setAttribute("aria-label", "Recent activity");
+  bell.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 22a2.4 2.4 0 0 0 2.3-1.7h-4.6A2.4 2.4 0 0 0 12 22Zm7-6V10a7 7 0 0 0-5.2-6.8V2.8a1.8 1.8 0 1 0-3.6 0v.4A7 7 0 0 0 5 10v6l-1.6 1.6a1 1 0 0 0 .7 1.7h15.8a1 1 0 0 0 .7-1.7L19 16Z"/></svg>';
+  bell.append(el("i", "bell-dot"));
+  bell.onclick = (event) => {
+    event.stopPropagation();
+    const pop = document.getElementById("bell-pop");
+    if (pop && !pop.hidden) polishBellClose();
+    else polishBellOpen();
+  };
+  you.append(bell);
+  document.addEventListener("click", (event) => {
+    const pop = document.getElementById("bell-pop");
+    if (pop && !pop.hidden && !pop.contains(event.target) && event.target !== bell) polishBellClose();
+  });
+  document.addEventListener("keydown", (event) => { if (event.key === "Escape") polishBellClose(); });
+  polishBellPaint();
+}
+
+// ---------- Tilt nudge ----------
+// Three losses in a row today: one calm line under the today bar, easy to hide.
+function polishTilt() {
+  const today = document.getElementById("today");
+  if (!today) return;
+  const start = dayStart(Date.now());
+  const losses = (history || []).filter((match) => {
+    const won = resultOf(match);
+    return (won === true || won === false) && matchStart(match) >= start;
+  }).sort((a, b) => matchStart(b) - matchStart(a));
+  const streak = losses.length >= 3 && losses.slice(0, 3).every((match) => resultOf(match) === false);
+  let note = document.getElementById("tilt-note");
+  if (!streak) {
+    if (note) note.remove();
+    return;
+  }
+  const total = losses.filter((match) => resultOf(match) === false).length;
+  const key = studioDayKey(Date.now()) + ":" + total;
+  if (!note) {
+    note = el("div", "tilt-note");
+    note.id = "tilt-note";
+    note.setAttribute("role", "status");
+    const text = el("span", null, "Three losses in a row today. Stand up, stretch, grab some water — queue again when you are ready.");
+    const hide = el("button", "tiny", "Hide for now");
+    hide.type = "button";
+    hide.onclick = () => { localStorage.setItem("valvet-tilt-off", key); note.hidden = true; };
+    note.append(text, hide);
+    today.append(note);
+  }
+  note.hidden = localStorage.getItem("valvet-tilt-off") === key;
+}
+
+// ---------- Sidebar mini-rail ----------
+function polishRailApply() {
+  const on = localStorage.getItem("valvet-rail") === "on";
+  document.body.classList.toggle("rail", on);
+  const btn = document.getElementById("rail-toggle");
+  if (btn) {
+    const label = on ? "Expand sidebar" : "Collapse sidebar";
+    btn.textContent = on ? "»" : "«";
+    btn.title = label;
+    btn.setAttribute("aria-label", label);
+    btn.setAttribute("aria-expanded", on ? "false" : "true");
+  }
+}
+
+function polishRailInit() {
+  const meta = document.querySelector(".side-foot .side-meta");
+  if (!meta || document.getElementById("rail-toggle")) return;
+  const nav = document.querySelector("aside nav.nav");
+  if (nav) {
+    for (const button of nav.querySelectorAll("button[id^='tab-']")) {
+      const label = (button.textContent || "").trim();
+      if (!button.title) button.title = label;
+      button.dataset.mini = label.slice(0, 2);
+    }
+  }
+  const btn = el("button", "rail-toggle", "«");
+  btn.id = "rail-toggle";
+  btn.type = "button";
+  btn.title = "Collapse sidebar";
+  btn.setAttribute("aria-label", "Collapse sidebar");
+  btn.onclick = () => {
+    localStorage.setItem("valvet-rail", localStorage.getItem("valvet-rail") === "on" ? "off" : "on");
+    polishRailApply();
+  };
+  meta.prepend(btn);
+  polishRailApply();
+}
+
+// ---------- Motion preview ----------
+function polishMotionPreviewInit() {
+  const shape = document.getElementById("sample-shape");
+  if (!shape || document.getElementById("motion-preview")) return;
+  const demo = el("div", "motion-demo");
+  demo.id = "motion-demo";
+  demo.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < 4; i += 1) demo.append(el("i"));
+  const btn = el("button", "tiny", "Preview motion");
+  btn.id = "motion-preview";
+  btn.type = "button";
+  btn.onclick = () => {
+    demo.classList.remove("run");
+    void demo.offsetWidth;
+    demo.classList.add("run");
+  };
+  shape.parentNode.insertBefore(demo, shape.nextSibling);
+  demo.after(btn);
+}
+
+// ---------- Tick ----------
+function polishTick() {
+  const state = typeof latestState !== "undefined" && latestState ? latestState : null;
+  polishTry(() => polishTakeover(state));
+  polishTry(polishTilt);
+  if (!polishTick.tick || Date.now() - polishTick.tick > 4000) {
+    polishTick.tick = Date.now();
+    polishTry(polishBellPaint);
+  }
+}
+
+function polishInit() {
+  polishTry(polishBellInit);
+  polishTry(polishRailInit);
+  polishTry(polishMotionPreviewInit);
+  polishTick();
+  setInterval(() => polishTry(polishTick), 1200);
+}
+
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", polishInit);
+else polishInit();
+
 // Extras: rank-up planner, rank benchmarks, agent-pick advice, match tags and
 // smart filters, VCT reminders, webhooks, restore points,
 // encrypted folder sync, command palette, sidebar editing, settings search,
@@ -13796,7 +14610,42 @@ const VALVET_EXTRA = (() => {
     const best = rows[0];
     const win = Math.round(best.win * 100);
     const reason = win + "% win rate on " + mapLabel(map) + " across " + best.games + " games" + (best.win > 0.5 ? ", your strongest pick there." : ".");
-    return { best, reason, alts: rows.slice(1, 3) };
+    const avoid = rows.filter((row) => row.win < 0.5).sort((a, b) => a.win - b.win).slice(0, 2);
+    return { best, reason, alts: rows.slice(1, 3), avoid };
+  }
+  // Roles your live team is still missing during agent select, so the pick can
+  // say what the comp needs instead of only what wins most.
+  function adviceNeeds(state) {
+    const have = new Set();
+    for (const player of (state && state.players) || []) {
+      if (!player || player.you) continue;
+      const role = guard(() => (typeof studioRole === "function" ? studioRole(player.agent) : ""), "");
+      if (role) have.add(role);
+    }
+    const names = typeof STUDIO_ROLE_NAMES !== "undefined" ? STUDIO_ROLE_NAMES : [];
+    if (!have.size || !names.length) return [];
+    return names.filter((role) => !have.has(role));
+  }
+  // First-duel habit on this map from saved games, so the card can add one
+  // concrete note without growing the page.
+  function adviceHabit(map) {
+    const target = String(mapLabel(map || "") || "").toLowerCase();
+    let firstK = 0;
+    let firstD = 0;
+    for (const match of matches()) {
+      if (String(mapLabel(match.map || "") || "").toLowerCase() !== target) continue;
+      const you = mine(match);
+      const id = String((you && you.puuid) || "").toLowerCase();
+      if (!id) continue;
+      for (const edge of match.edges || []) {
+        if (!edge || !edge.first) continue;
+        if (String(edge.kid || "").toLowerCase() === id) firstK += 1;
+        if (String(edge.vid || "").toLowerCase() === id) firstD += 1;
+      }
+    }
+    if (firstK + firstD < 4) return "";
+    const share = Math.round((firstD / (firstK + firstD)) * 100);
+    return "Opening duels on " + mapLabel(map) + ": you die first " + share + "% of the time (" + firstK + "K / " + firstD + "D).";
   }
   function paintAdvice() {
     const box = byId("agent-advice");
@@ -13806,7 +14655,11 @@ const VALVET_EXTRA = (() => {
     if (!state || phase !== "Agent select" || !state.map) { box.hidden = true; return; }
     const pick = bestAgent(state.map);
     if (!pick) { box.hidden = true; return; }
-    const sig = state.map + "|" + pick.best.agent + "|" + pick.reason;
+    const needs = adviceNeeds(state);
+    const habit = adviceHabit(state.map);
+    const pickRole = guard(() => (typeof studioRole === "function" ? studioRole(pick.best.agent) : ""), "");
+    const fills = pickRole && needs.includes(pickRole) ? pickRole : "";
+    const sig = state.map + "|" + pick.best.agent + "|" + pick.reason + "|" + needs.join(",") + "|" + habit + "|" + pick.avoid.map((row) => row.agent).join(",");
     if (box.dataset.sig === sig && !box.hidden) return;
     box.dataset.sig = sig;
     box.replaceChildren();
@@ -13819,13 +14672,27 @@ const VALVET_EXTRA = (() => {
       img.onerror = () => img.remove();
       line.append(img);
     }
-    const text = el("div");
-    text.append(el("div", "eyebrow", "Agent pick for " + mapLabel(state.map)));
+    const text = el("div", "advice-copy");
+    const head = el("div", "advice-head");
+    head.append(el("div", "eyebrow", "Agent pick for " + mapLabel(state.map)));
+    if (fills) head.append(el("span", "advice-chip", "Fills " + fills));
+    else if (needs.length) head.append(el("span", "advice-chip", "Team lacks " + needs.join(" / ")));
+    text.append(head);
     text.append(el("b", null, "Try " + pick.best.agent));
     text.append(el("div", "sub", pick.reason));
+    const conf = el("div", "advice-bar");
+    conf.title = Math.round(pick.best.win * 100) + "% win rate on this map";
+    const fill = document.createElement("span");
+    fill.style.width = Math.max(4, Math.min(100, Math.round(pick.best.win * 100))) + "%";
+    conf.append(fill);
+    text.append(conf);
     line.append(text);
     box.append(line);
-    if (pick.alts.length) box.append(el("p", "advice-alt", "Also solid: " + pick.alts.map((row) => row.agent + " (" + Math.round(row.win * 100) + "%)").join(", ")));
+    const notes = [];
+    if (habit) notes.push(habit);
+    if (pick.avoid.length) notes.push("Avoid: " + pick.avoid.map((row) => row.agent + " (" + Math.round(row.win * 100) + "%)").join(", "));
+    if (pick.alts.length) notes.push("Also solid: " + pick.alts.map((row) => row.agent + " (" + Math.round(row.win * 100) + "%)").join(", "));
+    if (notes.length) box.append(el("p", "advice-alt", notes.join(" · ")));
     box.hidden = false;
   }
 

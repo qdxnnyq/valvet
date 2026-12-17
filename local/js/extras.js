@@ -207,7 +207,42 @@ const VALVET_EXTRA = (() => {
     const best = rows[0];
     const win = Math.round(best.win * 100);
     const reason = win + "% win rate on " + mapLabel(map) + " across " + best.games + " games" + (best.win > 0.5 ? ", your strongest pick there." : ".");
-    return { best, reason, alts: rows.slice(1, 3) };
+    const avoid = rows.filter((row) => row.win < 0.5).sort((a, b) => a.win - b.win).slice(0, 2);
+    return { best, reason, alts: rows.slice(1, 3), avoid };
+  }
+  // Roles your live team is still missing during agent select, so the pick can
+  // say what the comp needs instead of only what wins most.
+  function adviceNeeds(state) {
+    const have = new Set();
+    for (const player of (state && state.players) || []) {
+      if (!player || player.you) continue;
+      const role = guard(() => (typeof studioRole === "function" ? studioRole(player.agent) : ""), "");
+      if (role) have.add(role);
+    }
+    const names = typeof STUDIO_ROLE_NAMES !== "undefined" ? STUDIO_ROLE_NAMES : [];
+    if (!have.size || !names.length) return [];
+    return names.filter((role) => !have.has(role));
+  }
+  // First-duel habit on this map from saved games, so the card can add one
+  // concrete note without growing the page.
+  function adviceHabit(map) {
+    const target = String(mapLabel(map || "") || "").toLowerCase();
+    let firstK = 0;
+    let firstD = 0;
+    for (const match of matches()) {
+      if (String(mapLabel(match.map || "") || "").toLowerCase() !== target) continue;
+      const you = mine(match);
+      const id = String((you && you.puuid) || "").toLowerCase();
+      if (!id) continue;
+      for (const edge of match.edges || []) {
+        if (!edge || !edge.first) continue;
+        if (String(edge.kid || "").toLowerCase() === id) firstK += 1;
+        if (String(edge.vid || "").toLowerCase() === id) firstD += 1;
+      }
+    }
+    if (firstK + firstD < 4) return "";
+    const share = Math.round((firstD / (firstK + firstD)) * 100);
+    return "Opening duels on " + mapLabel(map) + ": you die first " + share + "% of the time (" + firstK + "K / " + firstD + "D).";
   }
   function paintAdvice() {
     const box = byId("agent-advice");
@@ -217,7 +252,11 @@ const VALVET_EXTRA = (() => {
     if (!state || phase !== "Agent select" || !state.map) { box.hidden = true; return; }
     const pick = bestAgent(state.map);
     if (!pick) { box.hidden = true; return; }
-    const sig = state.map + "|" + pick.best.agent + "|" + pick.reason;
+    const needs = adviceNeeds(state);
+    const habit = adviceHabit(state.map);
+    const pickRole = guard(() => (typeof studioRole === "function" ? studioRole(pick.best.agent) : ""), "");
+    const fills = pickRole && needs.includes(pickRole) ? pickRole : "";
+    const sig = state.map + "|" + pick.best.agent + "|" + pick.reason + "|" + needs.join(",") + "|" + habit + "|" + pick.avoid.map((row) => row.agent).join(",");
     if (box.dataset.sig === sig && !box.hidden) return;
     box.dataset.sig = sig;
     box.replaceChildren();
@@ -230,13 +269,27 @@ const VALVET_EXTRA = (() => {
       img.onerror = () => img.remove();
       line.append(img);
     }
-    const text = el("div");
-    text.append(el("div", "eyebrow", "Agent pick for " + mapLabel(state.map)));
+    const text = el("div", "advice-copy");
+    const head = el("div", "advice-head");
+    head.append(el("div", "eyebrow", "Agent pick for " + mapLabel(state.map)));
+    if (fills) head.append(el("span", "advice-chip", "Fills " + fills));
+    else if (needs.length) head.append(el("span", "advice-chip", "Team lacks " + needs.join(" / ")));
+    text.append(head);
     text.append(el("b", null, "Try " + pick.best.agent));
     text.append(el("div", "sub", pick.reason));
+    const conf = el("div", "advice-bar");
+    conf.title = Math.round(pick.best.win * 100) + "% win rate on this map";
+    const fill = document.createElement("span");
+    fill.style.width = Math.max(4, Math.min(100, Math.round(pick.best.win * 100))) + "%";
+    conf.append(fill);
+    text.append(conf);
     line.append(text);
     box.append(line);
-    if (pick.alts.length) box.append(el("p", "advice-alt", "Also solid: " + pick.alts.map((row) => row.agent + " (" + Math.round(row.win * 100) + "%)").join(", ")));
+    const notes = [];
+    if (habit) notes.push(habit);
+    if (pick.avoid.length) notes.push("Avoid: " + pick.avoid.map((row) => row.agent + " (" + Math.round(row.win * 100) + "%)").join(", "));
+    if (pick.alts.length) notes.push("Also solid: " + pick.alts.map((row) => row.agent + " (" + Math.round(row.win * 100) + "%)").join(", "));
+    if (notes.length) box.append(el("p", "advice-alt", notes.join(" · ")));
     box.hidden = false;
   }
 

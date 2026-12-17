@@ -604,6 +604,8 @@
         if (!wash) return;
         const art = MAP_ART[name || ""] || "";
         wash.style.backgroundImage = art ? "url(" + art + ")" : "";
+        const pane = document.getElementById("pane-live");
+        if (pane) pane.dataset.map = String(name || "");
       }
       function edgeFlash(kind) {
         const node = document.getElementById("flash");
@@ -1455,7 +1457,18 @@
         const last = rrPoints.length ? rrPoints[rrPoints.length - 1] : null;
         const kd = !stats.games ? "—" : stats.deaths ? (stats.kills / stats.deaths).toFixed(2) : stats.kills.toFixed(2);
         const ids = [String((stats.list || []).length), todayOpen].concat((stats.list || []).slice(0, 8).map((match) => (match.id || "") + ":" + match.score1 + "-" + match.score2 + ":" + match.won));
-        const key = JSON.stringify([stats.wins, stats.losses, stats.games, stats.hs, stats.kills, stats.deaths, last && last.rank, last && last.rr, ids, week.games, week.wins, week.rr, week.map && week.map[0], week.agent && week.agent[0]]);
+        const decided = (matches || []).filter((match) => studioYou(match) && (match.won === true || match.won === false)).sort((a, b) => matchStart(b) - matchStart(a));
+        let streak = "—";
+        if (decided.length) {
+          const first = decided[0].won === true;
+          let run = 0;
+          for (const match of decided) { if ((match.won === true) === first) run += 1; else break; }
+          streak = (first ? "W" : "L") + run;
+        }
+        const dayStartMs = dayStart(Date.now());
+        const rrToday = (rrPoints || []).filter((point) => Number(point.when || 0) >= dayStartMs).reduce((sum, point) => sum + (Number(point.earned) || 0), 0);
+        const rrTodayText = rrToday ? (rrToday > 0 ? "+" : "") + rrToday : "—";
+        const key = JSON.stringify([stats.wins, stats.losses, stats.games, stats.hs, stats.kills, stats.deaths, last && last.rank, last && last.rr, ids, week.games, week.wins, week.rr, week.map && week.map[0], week.agent && week.agent[0], streak, rrTodayText]);
         if (root.dataset.key === key) return;
         root.dataset.key = key;
         root.replaceChildren();
@@ -1469,6 +1482,8 @@
           cell("Today", stats.games ? stats.wins + "–" + stats.losses : "No games"),
           cell("HS", stats.hs == null ? "—" : stats.hs + "%"),
           cell("K/D", kd),
+          cell("Streak", streak),
+          cell("RR today", rrTodayText),
           cell("Rank", last ? (last.rank || "RR") + " " + last.rr : "—")
         );
         root.append(bar);

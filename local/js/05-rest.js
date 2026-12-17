@@ -181,6 +181,14 @@
           root.append(el("div", "empty", "No Riot friends in the saved games yet."));
           return;
         }
+        const extras = typeof studioDuoExtras === "function" ? studioDuoExtras() : new Map();
+        const rated = rows.filter((row) => (row.games || 0) >= 2).sort((a, b) => (b.wins / b.games) - (a.wins / a.games));
+        if (rated.length) {
+          const bestDuo = rated[0];
+          const line = el("p", "sub duo-lead");
+          line.textContent = "Best win rate together: " + (bestDuo.name || "Player") + (bestDuo.tag ? " #" + bestDuo.tag : "") + " · " + Math.round((bestDuo.wins / bestDuo.games) * 100) + "% across " + bestDuo.games + " games.";
+          root.append(line);
+        }
         const strip = el("div", "duo-list-modern");
         rows.forEach((row, index) => {
           const games = row.games || 0;
@@ -191,6 +199,17 @@
           const body = el("div");
           body.append(el("b", null, (row.name || "Player") + (row.tag ? " #" + row.tag : "")));
           body.append(el("div", "sub", games + " games · " + clockSpan((row.minutes || 0) * 60000) + " together"));
+          const extra = extras.get(String(row.puuid || "").toLowerCase());
+          if (extra) {
+            const maps = Object.entries(extra.maps || {}).filter(([, m]) => m.games >= 1).sort((a, b) => (b[1].wins / b[1].games) - (a[1].wins / a[1].games) || b[1].games - a[1].games);
+            const bits = [];
+            if (maps.length) {
+              const [mapTitle, m] = maps[0];
+              bits.push("Best on " + mapTitle + " · " + Math.round((m.wins / m.games) * 100) + "% (" + m.games + ")");
+            }
+            if (extra.last) bits.push("Last " + fmtDate(new Date(extra.last), { month: "short", day: "numeric" }));
+            if (bits.length) body.append(el("div", "sub duo-extra", bits.join(" · ")));
+          }
           const bar = el("div", "duo-bar");
           const fill = document.createElement("span");
           fill.style.width = pct + "%";
@@ -1155,6 +1174,8 @@
         if (tab === "session") paintSession();
         if (tab === "seen") paintSeen();
         if (tab === "team") paintTeam();
+        if (tab === "coach") paintCoach();
+        if (tab === "rivals") paintRivals();
       }
       async function loadNews(live) {
         const root = document.getElementById("news");
@@ -1271,7 +1292,7 @@
         const shown = [...nav.querySelectorAll("button")].filter((button) => !button.hidden).length;
         nav.dataset.fill = shown <= 8 ? "few" : shown <= 16 ? "some" : "many";
       }
-      const TABS = ["live", "friends", "history", "session", "seen", "store", "bundle", "patches", "esports", "loadout", "agents", "profile", "pass", "records", "maps", "lineups", "deaths", "clutches", "queues", "team", "news", "alerts", "crosshairs", "game", "settings"];
+      const TABS = ["live", "friends", "history", "session", "seen", "store", "bundle", "patches", "esports", "loadout", "agents", "profile", "pass", "records", "maps", "lineups", "deaths", "clutches", "queues", "coach", "rivals", "team", "news", "alerts", "crosshairs", "game", "settings"];
       let quietNav = false;
       function setTab(next, user) {
         const tabStarted = performance.now();
@@ -1333,7 +1354,7 @@
           if (user) { tickMastery(); tickRR(); }
         }
         if (next === "pass") loadPass(!!user);
-        if (next === "records" || next === "maps" || next === "lineups" || next === "deaths" || next === "clutches" || next === "queues" || next === "session" || next === "seen" || next === "team") paintDesk();
+        if (next === "records" || next === "maps" || next === "lineups" || next === "deaths" || next === "clutches" || next === "queues" || next === "coach" || next === "rivals" || next === "session" || next === "seen" || next === "team") paintDesk();
         if (next === "news") loadNews(!!user);
         if (next === "friends" || next === "alerts") loadSocial();
         if (next === "alerts") paintWallet();
@@ -2717,6 +2738,12 @@
           Blood: { bg: "#14080c", panel: "#241016", accent: "#ff3355", you: "#ffb3c0", enemy: "#ff5fa2" },
           Violet: { bg: "#0e0a16", panel: "#1a1428", accent: "#b388ff", you: "#d4c2ff", enemy: "#ff7ad9" },
           Ember: { bg: "#140e0a", panel: "#24180f", accent: "#ff8a3d", you: "#ffd0a8", enemy: "#ff5f7a" },
+          "VCT Red": { bg: "#0f0709", panel: "#1e0e12", accent: "#ff2e4d", you: "#ff9aa8", enemy: "#ff5fa2" },
+          Sunset: { bg: "#120c10", panel: "#22141c", accent: "#ff8f5e", you: "#ffc6a6", enemy: "#ff6d8f" },
+          Ocean: { bg: "#07111a", panel: "#0e1d2b", accent: "#2fa8ff", you: "#9fd8ff", enemy: "#ff7a9c" },
+          Forest: { bg: "#08120d", panel: "#10211a", accent: "#4cc27a", you: "#a6e8c0", enemy: "#ff8f7a" },
+          Sakura: { bg: "#130b12", panel: "#241524", accent: "#ff9ecb", you: "#ffd1e6", enemy: "#a99bff" },
+          Mono: { bg: "#0d0d0f", panel: "#19191d", accent: "#e8e8ee", you: "#c4c4d0", enemy: "#ff8aa0" },
         };
         const THEME_KEY = "valvet-colours";
         let theme = { ...THEMES.Valvet };
@@ -2922,17 +2949,32 @@
           document.getElementById("sheet-title").textContent = "App notes";
           const body = document.getElementById("sheet-body");
           body.replaceChildren();
+          const seenVer = localStorage.getItem("valvet-notes-seen") || "";
+          const newer = (a, b) => {
+            const pa = String(a || "").split(".").map(Number);
+            const pb = String(b || "").split(".").map(Number);
+            for (let i = 0; i < Math.max(pa.length, pb.length); i += 1) {
+              const x = pa[i] || 0, y = pb[i] || 0;
+              if (x !== y) return x > y;
+            }
+            return false;
+          };
           for (const note of visibleNotes()) {
             const card = el("article", "note-card");
+            const fresh = seenVer && note.ver !== seenVer && newer(note.ver, seenVer);
+            if (fresh) card.classList.add("new");
             const head = el("header");
             head.append(el("h3", null, note.title || "Valvet"));
-            head.append(el("span", "note-ver", note.ver));
+            const ver = el("span", "note-ver", note.ver);
+            if (fresh) ver.append(el("i", "note-new", "new"));
+            head.append(ver);
             card.append(head);
             const list = el("ul");
             for (const line of note.lines) list.append(el("li", null, line));
             card.append(list);
             body.append(card);
           }
+          if (typeof NOTES_VER === "string" && /^\d+\.\d+/.test(NOTES_VER)) localStorage.setItem("valvet-notes-seen", NOTES_VER);
           if (box) box.classList.add("notes");
           box.hidden = false;
         };
