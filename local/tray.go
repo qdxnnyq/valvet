@@ -9,12 +9,6 @@ func init() {
 	trayTab.Store("")
 }
 
-func askTray(tab string) {
-	if tab != "" {
-		trayTab.Store(tab)
-	}
-}
-
 func takeTrayTab() string {
 	v := trayTab.Swap("")
 	s, _ := v.(string)

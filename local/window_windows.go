@@ -551,7 +551,7 @@ func trayMenu(hwnd uintptr) uintptr {
 
 func showValvet(settings bool) {
 	if settings {
-		askTray("settings")
+		trayTab.Store("settings")
 	}
 	hwnd := findValvet()
 	if hwnd == 0 {

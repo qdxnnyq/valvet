@@ -26,6 +26,4 @@ var (
 	ntfyHTTP = newHTTPClient(10 * time.Second)
 	// feedbackHTTP sends feedback through the form relay.
 	feedbackHTTP = newHTTPClient(15 * time.Second)
-	// quietLocal polls the local Riot client without blocking the UI.
-	quietLocal = newRiotLocalClient(2, 1200*time.Millisecond)
 )

@@ -35,10 +35,6 @@ type updateOffer struct {
 	Error   string `json:"error,omitempty"`
 }
 
-// updateMaxBytes caps the downloaded installer. installUpdate reads one extra
-// byte past this so a larger file is rejected instead of silently truncated.
-const updateMaxBytes = 40 << 20
-
 func validSHA256(value string) bool {
 	value = strings.TrimSpace(value)
 	if len(value) != 64 {

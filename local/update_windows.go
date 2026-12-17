@@ -17,6 +17,10 @@ import (
 	"syscall"
 )
 
+// updateMaxBytes caps the downloaded installer. installUpdate reads one extra
+// byte past this so a larger file is rejected instead of silently truncated.
+const updateMaxBytes = 40 << 20
+
 func installUpdate(raw, wantSHA string) error {
 	wantSHA = normalizeSHA256(wantSHA)
 	if !validSHA256(wantSHA) {

@@ -10,17 +10,6 @@ import (
 	"time"
 )
 
-func (c *riotClient) busyPhase() bool {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	switch c.snap.Phase {
-	case "In game", "Loading lobby", "Agent select":
-		return true
-	default:
-		return false
-	}
-}
-
 func (c *riotClient) noteIdle(asleep, skipStore, skipBook bool) {
 	c.mu.Lock()
 	c.asleep = asleep
