@@ -12,7 +12,7 @@ const I18N = (() => {
       "nav.live": "Live", "nav.friends": "Friends", "nav.history": "History", "nav.session": "Session",
       "nav.seen": "Seen", "nav.store": "Store", "nav.bundle": "Bundle", "nav.esports": "Esports",
       "nav.loadout": "Collection", "nav.agents": "Agents", "nav.profile": "Profile", "nav.pass": "Pass",
-      "nav.records": "Records", "nav.maps": "Maps", "nav.deaths": "Spots", "nav.clutches": "Clutches",
+      "nav.records": "Records", "nav.maps": "Maps", "nav.lineups": "Lineups", "nav.deaths": "Spots", "nav.clutches": "Clutches",
       "nav.queues": "Queues", "nav.team": "Premier", "nav.news": "News", "nav.patches": "Patches",
       "nav.alerts": "Watch", "nav.crosshairs": "Crosshairs", "nav.game": "Game", "nav.settings": "Settings",
       "group.play": "Play", "group.locker": "Locker", "group.book": "Book", "group.more": "More",
@@ -21,7 +21,7 @@ const I18N = (() => {
       "nav.live": "Live", "nav.friends": "Friends", "nav.history": "History", "nav.session": "Session",
       "nav.seen": "Seen", "nav.store": "Store", "nav.bundle": "Bundle", "nav.esports": "Esports",
       "nav.loadout": "Collection", "nav.agents": "Agents", "nav.profile": "Profile", "nav.pass": "Pass",
-      "nav.records": "Records", "nav.maps": "Maps", "nav.deaths": "Spots", "nav.clutches": "Clutches",
+      "nav.records": "Records", "nav.maps": "Maps", "nav.lineups": "Lineups", "nav.deaths": "Spots", "nav.clutches": "Clutches",
       "nav.queues": "Queues", "nav.team": "Premier", "nav.news": "News", "nav.patches": "Patch notes",
       "nav.alerts": "Watch", "nav.crosshairs": "Crosshairs", "nav.game": "Game", "nav.settings": "Settings",
       "group.play": "Play", "group.locker": "Locker", "group.book": "Book", "group.more": "More",
@@ -30,7 +30,7 @@ const I18N = (() => {
       "nav.live": "En vivo", "nav.friends": "Amigos", "nav.history": "Historial", "nav.session": "Sesión",
       "nav.seen": "Vistos", "nav.store": "Tienda", "nav.bundle": "Pase", "nav.esports": "Esports",
       "nav.loadout": "Colección", "nav.agents": "Agentes", "nav.profile": "Perfil", "nav.pass": "Pase",
-      "nav.records": "Récords", "nav.maps": "Mapas", "nav.deaths": "Zonas", "nav.clutches": "Clutches",
+      "nav.records": "Récords", "nav.maps": "Mapas", "nav.lineups": "Lineups", "nav.deaths": "Zonas", "nav.clutches": "Clutches",
       "nav.queues": "Colas", "nav.team": "Premier", "nav.news": "Noticias", "nav.patches": "Parches",
       "nav.alerts": "Seguimiento", "nav.crosshairs": "Mirillas", "nav.game": "Juego", "nav.settings": "Ajustes",
       "group.play": "Jugar", "group.locker": "Taquilla", "group.book": "Libro", "group.more": "Más",
@@ -39,7 +39,7 @@ const I18N = (() => {
       "nav.live": "En direct", "nav.friends": "Amis", "nav.history": "Historique", "nav.session": "Session",
       "nav.seen": "Vus", "nav.store": "Boutique", "nav.bundle": "Pack", "nav.esports": "Esports",
       "nav.loadout": "Collection", "nav.agents": "Agents", "nav.profile": "Profil", "nav.pass": "Passe",
-      "nav.records": "Records", "nav.maps": "Cartes", "nav.deaths": "Positions", "nav.clutches": "Clutches",
+      "nav.records": "Records", "nav.maps": "Cartes", "nav.lineups": "Lineups", "nav.deaths": "Positions", "nav.clutches": "Clutches",
       "nav.queues": "Files", "nav.team": "Premier", "nav.news": "Actus", "nav.patches": "Notes de version",
       "nav.alerts": "Suivi", "nav.crosshairs": "Réticules", "nav.game": "Jeu", "nav.settings": "Réglages",
       "group.play": "Jouer", "group.locker": "Casier", "group.book": "Carnet", "group.more": "Plus",
@@ -48,7 +48,7 @@ const I18N = (() => {
       "nav.live": "Live", "nav.friends": "Freunde", "nav.history": "Verlauf", "nav.session": "Sitzung",
       "nav.seen": "Gesehen", "nav.store": "Shop", "nav.bundle": "Bundle", "nav.esports": "Esports",
       "nav.loadout": "Sammlung", "nav.agents": "Agenten", "nav.profile": "Profil", "nav.pass": "Pass",
-      "nav.records": "Rekorde", "nav.maps": "Karten", "nav.deaths": "Orte", "nav.clutches": "Clutches",
+      "nav.records": "Rekorde", "nav.maps": "Karten", "nav.lineups": "Lineups", "nav.deaths": "Orte", "nav.clutches": "Clutches",
       "nav.queues": "Warteschlangen", "nav.team": "Premier", "nav.news": "News", "nav.patches": "Patches",
       "nav.alerts": "Beobachtung", "nav.crosshairs": "Fadenkreuze", "nav.game": "Spiel", "nav.settings": "Einstellungen",
       "group.play": "Spielen", "group.locker": "Spind", "group.book": "Buch", "group.more": "Mehr",
@@ -57,7 +57,7 @@ const I18N = (() => {
       "nav.live": "Ao vivo", "nav.friends": "Amigos", "nav.history": "Histórico", "nav.session": "Sessão",
       "nav.seen": "Vistos", "nav.store": "Loja", "nav.bundle": "Pacote", "nav.esports": "Esports",
       "nav.loadout": "Coleção", "nav.agents": "Agentes", "nav.profile": "Perfil", "nav.pass": "Passe",
-      "nav.records": "Recordes", "nav.maps": "Mapas", "nav.deaths": "Locais", "nav.clutches": "Clutches",
+      "nav.records": "Recordes", "nav.maps": "Mapas", "nav.lineups": "Lineups", "nav.deaths": "Locais", "nav.clutches": "Clutches",
       "nav.queues": "Filas", "nav.team": "Premier", "nav.news": "Notícias", "nav.patches": "Atualizações",
       "nav.alerts": "Monitorar", "nav.crosshairs": "Miras", "nav.game": "Jogo", "nav.settings": "Configurações",
       "group.play": "Jogar", "group.locker": "Armário", "group.book": "Livro", "group.more": "Mais",
@@ -1454,10 +1454,15 @@ function announce(text) {
           Gekko: "e370fa57-4757-3604-3648-499e1f642d3f",
           Iso: "0e38b510-41a8-5780-5e8f-568b2a4f2d6c",
           Vyse: "efba5359-4016-a1e5-7626-b1ae76895940",
-          Tejo: "b444168c-4e35-8076-db47-ef9bf368f384"
+          Tejo: "b444168c-4e35-8076-db47-ef9bf368f384",
+          Brimstone: "9f0d8ba9-4140-b941-57d3-a7ad57c6b417",
+          Hush: "ddd5a15c-4fbe-42fa-3789-11a55ca5ee04",
+          Waylay: "df1cb487-4902-002e-5c17-d28e83e78588",
+          Veto: "92eeef5d-43b5-1d4a-8d03-b3927a09034b",
+          Miks: "7c8a4701-4de6-9355-b254-e09bc2a34b72"
         };
         const id = icons[String(name || "").trim()];
-        return id ? "https://media.valorant-api.com/agents/" + id + "/displayicon.png" : "";
+        return id ? cachedArt("https://media.valorant-api.com/agents/" + id + "/displayicon.png") : "";
       }
       function face(player) {
         const img = document.createElement("img");
@@ -6684,6 +6689,7 @@ function announce(text) {
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.27", big: true, title: "Valvet", lines: ["Lineups now has its own page: pick any map and agent to check lineups without being in a game.", "The recommended agent card on the live board shows the agent picture again, including Brimstone, Hush, Waylay, Veto and Miks."] },
         { ver: "1.10.26", big: true, title: "Valvet", lines: ["The take-a-break session nudge is removed, along with its settings.", "Your own row on the live board now has the same agent portrait behind it as everyone else."] },
         { ver: "1.10.25", big: true, title: "Valvet", lines: ["Live parties now show for other players too, including the enemy team, using recent completed games when Riot does not expose a player's party directly.", "Your own row on the live board keeps the same text layout as every other row.", "Every party row now has the same width and padding."] },
         { ver: "1.10.24", big: true, title: "Valvet", lines: ["Session guard no longer warns about a loss streak; it only nudges after a long session, and the loss streak setting is gone.", "The Agent pick suggestion on Live now only shows during agent select and leaves when the game starts, so the scoreboard is not pushed down.", "Days now start at local midnight instead of 6:00 am in stats and Session.", "The top window bar is slimmer with only the window buttons on the right.", "Live: the helper text under the live area is gone, and party grouping is more reliable with better Brazil and OCE region handling."] },
@@ -7488,6 +7494,64 @@ function announce(text) {
           }).catch(() => fetch("/pack/maps.json", { cache: "no-store" }).then((res) => res.json()).then(mapsFrom).catch(() => ({})));
         }
         return mapBookPromise;
+      }
+
+      // Lineups pane: open lineupsvalorant.com for any map and agent, even
+      // when Valvet isn't watching a live game.
+      let lineupFilled = "";
+      async function paintLineups() {
+        const mapSel = document.getElementById("lineup-map");
+        const agentSel = document.getElementById("lineup-agent");
+        const open = document.getElementById("lineup-open");
+        const note = document.getElementById("lineup-note");
+        if (!mapSel || !agentSel || !open) return;
+        const api = await mapBook();
+        if (tab !== "lineups") return;
+        const names = [];
+        const seen = new Set();
+        for (const row of mapRows()) {
+          const name = mapName(row.name);
+          if (name && !seen.has(name)) { seen.add(name); names.push(name); }
+        }
+        for (const name of Object.keys(api || {})) {
+          if (name && !seen.has(name)) { seen.add(name); names.push(name); }
+        }
+        names.sort((a, b) => a.localeCompare(b));
+        const agents = (typeof AGENTS !== "undefined" ? AGENTS : []).slice();
+        const sig = names.join("|") + "#" + agents.join("|");
+        if (lineupFilled !== sig) {
+          const prevMap = localStorage.getItem("valvet-lineup-map") || "";
+          const prevAgent = localStorage.getItem("valvet-lineup-agent") || "";
+          mapSel.replaceChildren(el("option", null, "Any map"));
+          mapSel.firstChild.value = "";
+          for (const name of names) { const option = el("option", null, name); option.value = name; mapSel.append(option); }
+          agentSel.replaceChildren(el("option", null, "Any agent"));
+          agentSel.firstChild.value = "";
+          for (const name of agents) { const option = el("option", null, name); option.value = name; agentSel.append(option); }
+          mapSel.value = names.includes(prevMap) ? prevMap : "";
+          agentSel.value = agents.includes(prevAgent) ? prevAgent : "";
+          const live = (typeof latestState !== "undefined" && latestState) || null;
+          const liveMap = live && live.map ? mapName(live.map) : "";
+          const you = live ? (live.players || []).find((player) => player && player.you) : null;
+          const liveAgent = you && you.agent && you.agent !== "Picking" && you.agent !== "Locked" ? you.agent : "";
+          if (!prevMap && liveMap && names.includes(liveMap)) mapSel.value = liveMap;
+          if (!prevAgent && liveAgent && agents.includes(liveAgent)) agentSel.value = liveAgent;
+          lineupFilled = sig;
+        }
+        open.onclick = (event) => {
+          event.preventDefault();
+          const map = mapSel.value || "";
+          const agent = agentSel.value || "";
+          localStorage.setItem("valvet-lineup-map", map);
+          localStorage.setItem("valvet-lineup-agent", agent);
+          const query = [];
+          if (map) query.push("map=" + encodeURIComponent(map));
+          if (agent) query.push("agent=" + encodeURIComponent(agent));
+          const target = "https://lineupsvalorant.com/" + (query.length ? "?" + query.join("&") : "");
+          fetch("/api/open?url=" + encodeURIComponent(target)).then((res) => {
+            if (note) note.textContent = res.ok ? "Opened lineupsvalorant.com for " + (agent || "all agents") + " on " + (map || "all maps") + "." : "Couldn't open the browser.";
+          }).catch(() => { if (note) note.textContent = "Couldn't open the browser."; });
+        };
       }
 
       function heatSpots(match, mode) {
@@ -8640,6 +8704,7 @@ function announce(text) {
       function paintDesk() {
         if (tab === "records") paintRecords();
         if (tab === "maps") paintMaps();
+        if (tab === "lineups") paintLineups();
         if (tab === "clutches") paintClutches();
         if (tab === "queues") paintQueues();
         if (tab === "deaths") paintDeaths();
@@ -8762,7 +8827,7 @@ function announce(text) {
         const shown = [...nav.querySelectorAll("button")].filter((button) => !button.hidden).length;
         nav.dataset.fill = shown <= 8 ? "few" : shown <= 16 ? "some" : "many";
       }
-      const TABS = ["live", "friends", "history", "session", "seen", "store", "bundle", "patches", "esports", "loadout", "agents", "profile", "pass", "records", "maps", "deaths", "clutches", "queues", "team", "news", "alerts", "crosshairs", "game", "settings"];
+      const TABS = ["live", "friends", "history", "session", "seen", "store", "bundle", "patches", "esports", "loadout", "agents", "profile", "pass", "records", "maps", "lineups", "deaths", "clutches", "queues", "team", "news", "alerts", "crosshairs", "game", "settings"];
       let quietNav = false;
       function setTab(next, user) {
         const tabStarted = performance.now();
@@ -8824,7 +8889,7 @@ function announce(text) {
           if (user) { tickMastery(); tickRR(); }
         }
         if (next === "pass") loadPass(!!user);
-        if (next === "records" || next === "maps" || next === "deaths" || next === "clutches" || next === "queues" || next === "session" || next === "seen" || next === "team") paintDesk();
+        if (next === "records" || next === "maps" || next === "lineups" || next === "deaths" || next === "clutches" || next === "queues" || next === "session" || next === "seen" || next === "team") paintDesk();
         if (next === "news") loadNews(!!user);
         if (next === "friends" || next === "alerts") loadSocial();
         if (next === "alerts") paintWallet();
@@ -9681,7 +9746,7 @@ function announce(text) {
           pushRoom(lookingOn());
         };
       }
-      const AGENTS = ["Astra", "Breach", "Brimstone", "Chamber", "Clove", "Cypher", "Deadlock", "Fade", "Gekko", "Harbor", "Hush", "Iso", "Jett", "KAY/O", "Killjoy", "Neon", "Omen", "Phoenix", "Raze", "Reyna", "Sage", "Skye", "Sova", "Tejo", "Viper", "Vyse", "Waylay", "Yoru"];
+      const AGENTS = ["Astra", "Breach", "Brimstone", "Chamber", "Clove", "Cypher", "Deadlock", "Fade", "Gekko", "Harbor", "Hush", "Iso", "Jett", "KAY/O", "Killjoy", "Miks", "Neon", "Omen", "Phoenix", "Raze", "Reyna", "Sage", "Skye", "Sova", "Tejo", "Veto", "Viper", "Vyse", "Waylay", "Yoru"];
       const agentPick = document.getElementById("want-agent");
       if (agentPick) {
         for (const name of AGENTS) agentPick.append(new Option(name, name));
@@ -13691,7 +13756,8 @@ const VALVET_EXTRA = (() => {
       const you = mine(match);
       if (!you || !you.agent || you.agent === "Picking") continue;
       if (String(mapLabel(match.map || "") || "").toLowerCase() !== target) continue;
-      const row = book[you.agent] || { agent: you.agent, games: 0, wins: 0, kills: 0, deaths: 0, hs: 0, hsN: 0 };
+      const row = book[you.agent] || { agent: you.agent, icon: "", games: 0, wins: 0, kills: 0, deaths: 0, hs: 0, hsN: 0 };
+      if (!row.icon && you.agentIcon) row.icon = you.agentIcon;
       row.games += 1;
       if (match.won === true) row.wins += 1;
       row.kills += num(you.kills, 0);
@@ -13726,7 +13792,7 @@ const VALVET_EXTRA = (() => {
     box.dataset.sig = sig;
     box.replaceChildren();
     const line = el("div", "advice-main");
-    const art = guard(() => (typeof agentArt === "function" ? agentArt(pick.best.agent) : ""), "");
+    const art = guard(() => (pick.best.icon && typeof cachedArt === "function" ? cachedArt(pick.best.icon) : "") || (typeof agentArt === "function" ? agentArt(pick.best.agent) : ""), "");
     if (art) {
       const img = document.createElement("img");
       img.alt = "";

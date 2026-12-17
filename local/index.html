@@ -60,6 +60,7 @@
           <div class="nav-label">Book</div>
           <button id="tab-records" type="button" role="tab" aria-controls="pane-records" data-i18n="nav.records">Records</button>
           <button id="tab-maps" type="button" role="tab" aria-controls="pane-maps" data-i18n="nav.maps">Maps</button>
+          <button id="tab-lineups" type="button" role="tab" aria-controls="pane-lineups" data-i18n="nav.lineups">Lineups</button>
           <button id="tab-deaths" type="button" role="tab" aria-controls="pane-deaths" data-i18n="nav.deaths">Spots</button>
           <button id="tab-clutches" type="button" role="tab" aria-controls="pane-clutches" data-i18n="nav.clutches">Clutches</button>
           <button id="tab-queues" type="button" role="tab" aria-controls="pane-queues" data-i18n="nav.queues">Queues</button>
@@ -388,6 +389,15 @@
         <section id="pane-maps" role="tabpanel" hidden>
           <header class="page-hero"><div><div class="eyebrow">Notebook</div><h1>Maps</h1><p class="sub">Minimap for each map. Bigger opens the full map.</p></div></header>
           <div id="maps" class="empty">Maps show up here.</div>
+        </section>
+        <section id="pane-lineups" role="tabpanel" hidden>
+          <header class="page-hero"><div><div class="eyebrow">Utility</div><h1>Lineups</h1><p class="sub">Pick a map and agent to open lineups for, inside or outside a game.</p></div></header>
+          <div class="desk-card lineup-pick">
+            <label class="field"><span>Map</span><select id="lineup-map" aria-label="Map"></select></label>
+            <label class="field"><span>Agent</span><select id="lineup-agent" aria-label="Agent"></select></label>
+            <button type="button" class="tiny" id="lineup-open">Open lineups</button>
+          </div>
+          <p class="sub lineup-note" id="lineup-note" role="status"></p>
         </section>
         <section id="pane-deaths" role="tabpanel" hidden>
           <header class="page-hero"><div><div class="eyebrow">Maps</div><h1>Spots</h1><p class="sub">Kills and deaths on the minimap.</p></div></header>

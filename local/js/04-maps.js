@@ -197,3 +197,61 @@
         }
         return mapBookPromise;
       }
+
+      // Lineups pane: open lineupsvalorant.com for any map and agent, even
+      // when Valvet isn't watching a live game.
+      let lineupFilled = "";
+      async function paintLineups() {
+        const mapSel = document.getElementById("lineup-map");
+        const agentSel = document.getElementById("lineup-agent");
+        const open = document.getElementById("lineup-open");
+        const note = document.getElementById("lineup-note");
+        if (!mapSel || !agentSel || !open) return;
+        const api = await mapBook();
+        if (tab !== "lineups") return;
+        const names = [];
+        const seen = new Set();
+        for (const row of mapRows()) {
+          const name = mapName(row.name);
+          if (name && !seen.has(name)) { seen.add(name); names.push(name); }
+        }
+        for (const name of Object.keys(api || {})) {
+          if (name && !seen.has(name)) { seen.add(name); names.push(name); }
+        }
+        names.sort((a, b) => a.localeCompare(b));
+        const agents = (typeof AGENTS !== "undefined" ? AGENTS : []).slice();
+        const sig = names.join("|") + "#" + agents.join("|");
+        if (lineupFilled !== sig) {
+          const prevMap = localStorage.getItem("valvet-lineup-map") || "";
+          const prevAgent = localStorage.getItem("valvet-lineup-agent") || "";
+          mapSel.replaceChildren(el("option", null, "Any map"));
+          mapSel.firstChild.value = "";
+          for (const name of names) { const option = el("option", null, name); option.value = name; mapSel.append(option); }
+          agentSel.replaceChildren(el("option", null, "Any agent"));
+          agentSel.firstChild.value = "";
+          for (const name of agents) { const option = el("option", null, name); option.value = name; agentSel.append(option); }
+          mapSel.value = names.includes(prevMap) ? prevMap : "";
+          agentSel.value = agents.includes(prevAgent) ? prevAgent : "";
+          const live = (typeof latestState !== "undefined" && latestState) || null;
+          const liveMap = live && live.map ? mapName(live.map) : "";
+          const you = live ? (live.players || []).find((player) => player && player.you) : null;
+          const liveAgent = you && you.agent && you.agent !== "Picking" && you.agent !== "Locked" ? you.agent : "";
+          if (!prevMap && liveMap && names.includes(liveMap)) mapSel.value = liveMap;
+          if (!prevAgent && liveAgent && agents.includes(liveAgent)) agentSel.value = liveAgent;
+          lineupFilled = sig;
+        }
+        open.onclick = (event) => {
+          event.preventDefault();
+          const map = mapSel.value || "";
+          const agent = agentSel.value || "";
+          localStorage.setItem("valvet-lineup-map", map);
+          localStorage.setItem("valvet-lineup-agent", agent);
+          const query = [];
+          if (map) query.push("map=" + encodeURIComponent(map));
+          if (agent) query.push("agent=" + encodeURIComponent(agent));
+          const target = "https://lineupsvalorant.com/" + (query.length ? "?" + query.join("&") : "");
+          fetch("/api/open?url=" + encodeURIComponent(target)).then((res) => {
+            if (note) note.textContent = res.ok ? "Opened lineupsvalorant.com for " + (agent || "all agents") + " on " + (map || "all maps") + "." : "Couldn't open the browser.";
+          }).catch(() => { if (note) note.textContent = "Couldn't open the browser."; });
+        };
+      }

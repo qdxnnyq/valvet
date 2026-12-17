@@ -186,7 +186,8 @@ const VALVET_EXTRA = (() => {
       const you = mine(match);
       if (!you || !you.agent || you.agent === "Picking") continue;
       if (String(mapLabel(match.map || "") || "").toLowerCase() !== target) continue;
-      const row = book[you.agent] || { agent: you.agent, games: 0, wins: 0, kills: 0, deaths: 0, hs: 0, hsN: 0 };
+      const row = book[you.agent] || { agent: you.agent, icon: "", games: 0, wins: 0, kills: 0, deaths: 0, hs: 0, hsN: 0 };
+      if (!row.icon && you.agentIcon) row.icon = you.agentIcon;
       row.games += 1;
       if (match.won === true) row.wins += 1;
       row.kills += num(you.kills, 0);
@@ -221,7 +222,7 @@ const VALVET_EXTRA = (() => {
     box.dataset.sig = sig;
     box.replaceChildren();
     const line = el("div", "advice-main");
-    const art = guard(() => (typeof agentArt === "function" ? agentArt(pick.best.agent) : ""), "");
+    const art = guard(() => (pick.best.icon && typeof cachedArt === "function" ? cachedArt(pick.best.icon) : "") || (typeof agentArt === "function" ? agentArt(pick.best.agent) : ""), "");
     if (art) {
       const img = document.createElement("img");
       img.alt = "";

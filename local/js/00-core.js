@@ -1190,10 +1190,15 @@
           Gekko: "e370fa57-4757-3604-3648-499e1f642d3f",
           Iso: "0e38b510-41a8-5780-5e8f-568b2a4f2d6c",
           Vyse: "efba5359-4016-a1e5-7626-b1ae76895940",
-          Tejo: "b444168c-4e35-8076-db47-ef9bf368f384"
+          Tejo: "b444168c-4e35-8076-db47-ef9bf368f384",
+          Brimstone: "9f0d8ba9-4140-b941-57d3-a7ad57c6b417",
+          Hush: "ddd5a15c-4fbe-42fa-3789-11a55ca5ee04",
+          Waylay: "df1cb487-4902-002e-5c17-d28e83e78588",
+          Veto: "92eeef5d-43b5-1d4a-8d03-b3927a09034b",
+          Miks: "7c8a4701-4de6-9355-b254-e09bc2a34b72"
         };
         const id = icons[String(name || "").trim()];
-        return id ? "https://media.valorant-api.com/agents/" + id + "/displayicon.png" : "";
+        return id ? cachedArt("https://media.valorant-api.com/agents/" + id + "/displayicon.png") : "";
       }
       function face(player) {
         const img = document.createElement("img");

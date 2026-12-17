@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.27
+
+Lineups: there is a new Lineups page in the sidebar under Maps. Pick a map and an agent there and it opens lineupsvalorant.com for that combo, whether or not you are in a game. Your last pick is remembered, and if a match is live it starts on your map and agent.
+
+Live board: the recommended agent card shows the agent picture again. Brimstone, Hush, Waylay, Veto and Miks were missing from the built-in agent art list, so a recommendation for one of them came up with no image; the card now also uses the picture saved with your past games.
+
 ## 1.10.26
 
 Session guard: the "take a break" nudge is gone. It no longer pops up during long sessions, and the Session guard block in Settings is removed.

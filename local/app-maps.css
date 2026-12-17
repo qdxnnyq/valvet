@@ -412,6 +412,10 @@
       .nudge[hidden], .advice[hidden], .cmdk[hidden], .review-ws[hidden], .nav-edit[hidden] { display: none !important; }
       .nudge .grow { flex: 1 1 220px; min-width: 0; }
       .nudge b { color: var(--ink); }
+      .lineup-pick { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 12px; align-items: end; max-width: 760px; }
+      .lineup-pick .tiny { height: 42px; padding: 0 18px; }
+      .lineup-note { margin: 10px 0 0; }
+      @media (max-width: 720px) { .lineup-pick { grid-template-columns: 1fr; } }
       .advice { margin: 0 0 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--panel) 88%, var(--you) 12%); }
       .advice-main { display: flex; align-items: center; gap: 12px; }
       .advice-main img { width: 46px; height: 46px; border-radius: 10px; object-fit: cover; background: color-mix(in srgb, var(--ink) 8%, transparent); }

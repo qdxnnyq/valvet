@@ -1148,6 +1148,7 @@
       function paintDesk() {
         if (tab === "records") paintRecords();
         if (tab === "maps") paintMaps();
+        if (tab === "lineups") paintLineups();
         if (tab === "clutches") paintClutches();
         if (tab === "queues") paintQueues();
         if (tab === "deaths") paintDeaths();
@@ -1270,7 +1271,7 @@
         const shown = [...nav.querySelectorAll("button")].filter((button) => !button.hidden).length;
         nav.dataset.fill = shown <= 8 ? "few" : shown <= 16 ? "some" : "many";
       }
-      const TABS = ["live", "friends", "history", "session", "seen", "store", "bundle", "patches", "esports", "loadout", "agents", "profile", "pass", "records", "maps", "deaths", "clutches", "queues", "team", "news", "alerts", "crosshairs", "game", "settings"];
+      const TABS = ["live", "friends", "history", "session", "seen", "store", "bundle", "patches", "esports", "loadout", "agents", "profile", "pass", "records", "maps", "lineups", "deaths", "clutches", "queues", "team", "news", "alerts", "crosshairs", "game", "settings"];
       let quietNav = false;
       function setTab(next, user) {
         const tabStarted = performance.now();
@@ -1332,7 +1333,7 @@
           if (user) { tickMastery(); tickRR(); }
         }
         if (next === "pass") loadPass(!!user);
-        if (next === "records" || next === "maps" || next === "deaths" || next === "clutches" || next === "queues" || next === "session" || next === "seen" || next === "team") paintDesk();
+        if (next === "records" || next === "maps" || next === "lineups" || next === "deaths" || next === "clutches" || next === "queues" || next === "session" || next === "seen" || next === "team") paintDesk();
         if (next === "news") loadNews(!!user);
         if (next === "friends" || next === "alerts") loadSocial();
         if (next === "alerts") paintWallet();
@@ -2189,7 +2190,7 @@
           pushRoom(lookingOn());
         };
       }
-      const AGENTS = ["Astra", "Breach", "Brimstone", "Chamber", "Clove", "Cypher", "Deadlock", "Fade", "Gekko", "Harbor", "Hush", "Iso", "Jett", "KAY/O", "Killjoy", "Neon", "Omen", "Phoenix", "Raze", "Reyna", "Sage", "Skye", "Sova", "Tejo", "Viper", "Vyse", "Waylay", "Yoru"];
+      const AGENTS = ["Astra", "Breach", "Brimstone", "Chamber", "Clove", "Cypher", "Deadlock", "Fade", "Gekko", "Harbor", "Hush", "Iso", "Jett", "KAY/O", "Killjoy", "Miks", "Neon", "Omen", "Phoenix", "Raze", "Reyna", "Sage", "Skye", "Sova", "Tejo", "Veto", "Viper", "Vyse", "Waylay", "Yoru"];
       const agentPick = document.getElementById("want-agent");
       if (agentPick) {
         for (const name of AGENTS) agentPick.append(new Option(name, name));
