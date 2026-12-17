@@ -92,6 +92,7 @@ func registerLiveRoutes(mux *http.ServeMux, app *riotClient, token string) {
 			snap.Tray = tab
 		}
 		snap.PauseLookups = lookupsPaused()
+		updateTrayTip(snap)
 		_ = json.NewEncoder(w).Encode(snap)
 	})
 }

@@ -284,6 +284,74 @@ function paintCoach() {
     }
     insights.append(card);
   }
+  // Headshot trend: a small hoverable line over the last 12 decided games.
+  const decided = (history || []).filter((match) => studioYou(match) && (resultOf(match) === true || resultOf(match) === false))
+    .sort((a, b) => matchStart(b) - matchStart(a));
+  const recent = decided.slice(0, 12).reverse();
+  const pts = [];
+  recent.forEach((match, index) => {
+    const you = studioYou(match);
+    const hs = hsPercent(you && you.hs);
+    if (!Number.isFinite(hs)) return;
+    pts.push({ hs, index, won: resultOf(match) === true, when: matchStart(match), agent: you.agent || "", map: (typeof mapName === "function" && mapName(match.map || "")) || match.map || "" });
+  });
+  if (pts.length >= 3) {
+    const trend = el("div", "coach-trend");
+    trend.append(el("div", "eyebrow", "Headshots, last " + pts.length + " games"));
+    const W = 300, H = 58, pad = 8;
+    const SVG = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(SVG, "svg");
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.setAttribute("class", "spark");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "Headshot percentage over your last " + pts.length + " games");
+    const top = Math.max(40, Math.ceil(Math.max(...pts.map((p) => p.hs)) / 10) * 10);
+    const x = (p) => pad + (p.index / Math.max(1, recent.length - 1)) * (W - pad * 2);
+    const y = (p) => H - pad - (p.hs / top) * (H - pad * 2);
+    const area = document.createElementNS(SVG, "polygon");
+    area.setAttribute("points", [x(pts[0]).toFixed(1) + "," + (H - pad), ...pts.map((p) => x(p).toFixed(1) + "," + y(p).toFixed(1)), x(pts[pts.length - 1]).toFixed(1) + "," + (H - pad)].join(" "));
+    area.setAttribute("class", "spark-area");
+    svg.append(area);
+    const line = document.createElementNS(SVG, "polyline");
+    line.setAttribute("points", pts.map((p) => x(p).toFixed(1) + "," + y(p).toFixed(1)).join(" "));
+    line.setAttribute("class", "spark-line");
+    svg.append(line);
+    for (const p of pts) {
+      const dot = document.createElementNS(SVG, "circle");
+      dot.setAttribute("cx", x(p).toFixed(1));
+      dot.setAttribute("cy", y(p).toFixed(1));
+      dot.setAttribute("r", "3.2");
+      dot.setAttribute("class", "spark-dot " + (p.won ? "w" : "l"));
+      const title = document.createElementNS(SVG, "title");
+      title.textContent = [p.map, p.agent, p.hs + "% HS", p.won ? "Win" : "Loss", p.when ? fmtDate(new Date(p.when), { month: "short", day: "numeric" }) : ""].filter(Boolean).join(" · ");
+      dot.append(title);
+      svg.append(dot);
+    }
+    trend.append(svg);
+    const avg = Math.round(pts.reduce((sum, p) => sum + p.hs, 0) / pts.length);
+    trend.append(el("span", "sub", "Average " + avg + "% · dots are green on wins, red on losses. Hover a dot for the game."));
+    insights.append(trend);
+  }
+
+  // Best games this act, ranked by K/D with at least one kill.
+  const best = decided.map((match) => {
+    const you = studioYou(match);
+    const kills = Number(you.kills) || 0;
+    const deaths = Number(you.deaths) || 0;
+    return { match, you, kills, deaths, kd: kills / Math.max(1, deaths), won: resultOf(match) === true };
+  }).filter((row) => row.kills > 0).sort((a, b) => (b.kd - a.kd) || (b.kills - a.kills)).slice(0, 3);
+  if (best.length) {
+    const card = el("div", "coach-best");
+    card.append(el("div", "eyebrow", "Your best games this act"));
+    for (const row of best) {
+      const line = el("div", "coach-best-row " + (row.won ? "win" : "loss"));
+      line.append(el("b", null, row.kills + " / " + row.deaths));
+      const agent = row.you.agent && row.you.agent !== "Picking" && row.you.agent !== "Locked" ? row.you.agent : "";
+      line.append(el("span", null, [typeof mapName === "function" ? mapName(row.match.map || "") || row.match.map : row.match.map, agent, row.won ? "Win" : "Loss", row.kd.toFixed(2) + " K/D"].filter(Boolean).join(" · ")));
+      card.append(line);
+    }
+    insights.append(card);
+  }
   grid.append(side, insights);
   root.append(grid);
 }
@@ -307,9 +375,9 @@ function studioRivals() {
         key, name: player.name || "Player", tag: player.tag || "", puuid: player.puuid || "",
         meetings: 0, wins: 0, losses: 0, mates: 0, last: 0, agents: {}, form: [],
       };
-      row.meetings += 1;
       const mate = !!(you.team && player.team && you.team === player.team);
-      if (mate) row.mates += 1;
+      if (mate) { row.mates += 1; book.set(key, row); continue; }
+      row.meetings += 1;
       if (won === true) row.wins += 1; else if (won === false) row.losses += 1;
       if (when > row.last) row.last = when;
       const agent = player.agent && player.agent !== "Picking" && player.agent !== "Locked" ? player.agent : "";
@@ -319,7 +387,7 @@ function studioRivals() {
       book.set(key, row);
     }
   }
-  const rows = [...book.values()].map((row) => {
+  const rows = [...book.values()].filter((row) => row.meetings > 0).map((row) => {
     const agents = Object.entries(row.agents).sort((a, b) => b[1] - a[1]);
     return { ...row, agent: agents.length ? agents[0][0] : "" };
   }).sort((a, b) => (b.meetings - a.meetings) || (b.last - a.last));
@@ -332,6 +400,7 @@ function studioRivals() {
     if (!you || (won !== true && won !== false)) continue;
     for (const player of match.players || []) {
       if (!player || player.you) continue;
+      if (you.team && player.team && you.team === player.team) continue;
       const key = String(player.puuid || "").toLowerCase() || ((player.name || "") + "#" + (player.tag || "")).toLowerCase();
       const list = form.get(key) || [];
       if (list.length < 5) { list.push(won); form.set(key, list); }
@@ -359,8 +428,8 @@ function paintRivals() {
   const top = shown[0];
   const lead = el("p", "sub rivals-lead");
   lead.textContent = seenAtLeastTwice.length
-    ? "You keep running into " + seenAtLeastTwice.length + " player" + (seenAtLeastTwice.length === 1 ? "" : "s") + ". Most frequent: " + top.name + (top.tag ? " #" + top.tag : "") + " (" + top.meetings + " games, " + top.wins + "–" + top.losses + " for you)."
-    : "Nobody has shown up in more than one saved game yet. Here is everyone from your latest games.";
+    ? "You keep running into " + seenAtLeastTwice.length + " opponent" + (seenAtLeastTwice.length === 1 ? "" : "s") + ". Most frequent: " + top.name + (top.tag ? " #" + top.tag : "") + " (" + top.meetings + " games, " + top.wins + "–" + top.losses + " for you)."
+    : "No opponent has shown up in more than one saved game yet. Here is everyone you faced in your latest games. Teammates live in Queues.";
   root.append(lead);
   const grid = el("div", "rivals-grid");
   for (const row of shown) {

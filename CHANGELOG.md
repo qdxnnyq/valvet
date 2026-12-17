@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.10.29
+
+Live board: the top bar above the window buttons is gone. Minimise, maximise and close now float small in the top-right corner and brighten on hover, and you can drag the window from the Valvet logo.
+
+Live board: the last-game card is compact now. Details opens the round list and death recap, and the x button dismisses it.
+
+Live board: the recommended agent card shows which role your team still needs, a confidence bar, how often you die first on that map, agents to avoid, and other solid picks, all in the same space.
+
+Live board: when you lock your agent, a small banner confirms your pick, your role, your team's picks and the enemy agents already shown. While a game is running the player with the most kills is marked MVP.
+
+Live board: today's row adds your current win or loss streak and the RR you earned today. Three losses in a row today shows a calm one-line nudge you can hide.
+
+Live board: each map leaves a faint colour tint behind the board, and a bell next to your name lists new saved games and RR changes since you last looked.
+
+New Coach page: weekly goals (wins, headshot average, K/D), a daily journal saved on this PC, tips built from your saved games (opening duels, side split, pistol rounds, weak map, best agent, headshot trend), a headshot sparkline and your best games this act.
+
+New Rivals page: opponents you keep meeting, with your record against them, their usual agent, when you last met and their recent form. Teammates stay in Queues.
+
+Queues: a best-win-rate-together line, plus each duo's best map and when you last played together.
+
+History: four new smart filters (big carry games, sharp aim, overtime games, last 30 days).
+
+Looks and controls: six new theme presets (VCT Red, Sunset, Ocean, Forest, Sakura, Mono), a button to collapse the sidebar into a mini-rail, a motion preview in Settings, a copyable system report, Alt+1-9 to jump between sidebar pages, palette actions for common switches, and a new badge on changelog entries you have not seen.
+
 ## 1.10.28
 
 Live board: the recommended agent now ignores agents you have only played once on that map; it needs at least two saved games before it suggests a pick, and if no agent has that it shows nothing.

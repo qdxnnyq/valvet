@@ -1345,6 +1345,26 @@
         stroke.setAttribute("class", "line");
         stroke.setAttribute("d", line);
         svg.append(fill, stroke);
+        const base = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        base.setAttribute("x1", "8");
+        base.setAttribute("x2", "312");
+        base.setAttribute("y1", "78");
+        base.setAttribute("y2", "78");
+        base.setAttribute("class", "rr-base");
+        svg.append(base);
+        const list = points || [];
+        coords.forEach((pair, index) => {
+          const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          dot.setAttribute("cx", pair[0].toFixed(1));
+          dot.setAttribute("cy", pair[1].toFixed(1));
+          dot.setAttribute("r", "3");
+          dot.setAttribute("class", "rr-dot" + (index === coords.length - 1 ? " last" : ""));
+          const point = list[index] || {};
+          const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
+          title.textContent = [(point.rank || "Rank") + " " + (point.rr != null ? point.rr + " RR" : ""), point.earned != null ? ((Number(point.earned) >= 0 ? "+" : "") + point.earned + " RR") : "", point.when ? new Date(Number(point.when)).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : ""].filter(Boolean).join(" · ");
+          dot.append(title);
+          svg.append(dot);
+        });
         return svg;
       }
       let rrPoints = [];

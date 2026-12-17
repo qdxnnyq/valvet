@@ -329,6 +329,22 @@ const VALVET_EXTRA = (() => {
         return Number.isFinite(when) && when >= Date.now() - 7 * 86400000;
       }
       case "friend": return guard(() => typeof withFriend === "function" && withFriend(match), false);
+      case "bigkd": {
+        const you = (match.players || []).find((player) => player && player.you);
+        if (!you) return false;
+        const kills = num(you.kills, 0);
+        const deaths = num(you.deaths, 0);
+        return kills >= 15 && kills / Math.max(1, deaths) >= 1.5;
+      }
+      case "highhs": {
+        const you = (match.players || []).find((player) => player && player.you);
+        return !!you && num(String(you.hs || "").replace("%", ""), 0) >= 25;
+      }
+      case "overtime": return Math.max(num(match.score1, 0), num(match.score2, 0)) >= 14;
+      case "month": {
+        const when = Date.parse(match.when || 0);
+        return Number.isFinite(when) && when >= Date.now() - 30 * 86400000;
+      }
       default: return true;
     }
   }
@@ -396,9 +412,17 @@ const VALVET_EXTRA = (() => {
       const range = parseEventRange(event.dates);
       if (range) {
         const days = (range[0].getTime() - now.getTime()) / 86400000;
-        if (days > -1 && days < 2) out.push({ name: event.name, when: days < 0 ? "is running now" : days < 1 ? "starts today" : "starts tomorrow" });
+        if (days > -1 && days < 2) {
+          const live = days < 0;
+          out.push({
+            name: event.name,
+            when: live ? "is running now" : days < 1 ? "starts today" : "starts tomorrow",
+            status, live: live || /ongo|live|progress|running/.test(status),
+            from: range[0], until: range[1] || new Date(range[0].getTime() + 5 * 86400000),
+          });
+        }
       } else if (/ongo|live|progress|running/.test(status) || status === "active") {
-        out.push({ name: event.name, when: "is live now" });
+        out.push({ name: event.name, when: "is live now", status, live: true });
       }
     }
     return out.slice(0, 3);
@@ -408,7 +432,17 @@ const VALVET_EXTRA = (() => {
     if (!note) return;
     const rows = vctUpcoming();
     if (!rows.length || pref("vct-remind") !== "on") { note.hidden = true; note.textContent = ""; return; }
-    note.textContent = rows.map((r) => r.name + " " + r.when).join(" · ");
+    const now = worldNow().getTime();
+    note.textContent = rows.map((r) => {
+      let left = "";
+      try {
+        const end = r.until ? r.until.getTime() : 0;
+        const start = r.from ? r.from.getTime() : 0;
+        if (end && end > now && (r.live || /live|ongoing/i.test(String(r.status || "")))) left = " · live, ends in " + Math.max(1, Math.round((end - now) / 3600000)) + "h";
+        else if (start && start > now) left = " · starts in " + Math.max(1, Math.round((start - now) / 3600000)) + "h";
+      } catch (error) {}
+      return r.name + " " + r.when + left;
+    }).join(" · ");
     note.hidden = false;
   }
   function vctButton() {
@@ -569,7 +603,24 @@ const VALVET_EXTRA = (() => {
       const tab = card.dataset.set || "look";
       items.push({ kind: "Setting", title: text, sub: "Settings · " + tab, run: () => paletteSetting(tab, text) });
     });
-    return items.slice(0, 240);
+    // Actions: quick switches that would otherwise take a few clicks.
+    const clickChip = (name) => {
+      const chip = [...document.querySelectorAll("#swatches .theme-chip, #sample-swatches .theme-chip")].find((node) => ((node.querySelector("span") || {}).textContent || "").trim() === name);
+      if (chip) chip.click();
+    };
+    const actions = [
+      { title: "Collapse or expand the sidebar", sub: "Mini-rail switch", run: () => { const b = byId("rail-toggle"); if (b) b.click(); } },
+      { title: "Open keyboard shortcuts", sub: "Help overlay", run: () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "?", bubbles: true })) },
+      { title: "Toggle streamer mode", sub: "Hide Riot IDs and notes", run: () => { setPref("streamer", pref("streamer") === "on" ? "off" : "on"); guard(() => applyStreamer()); } },
+      { title: "Copy system report", sub: "Version, platform, saved data counts", run: () => guard(() => moreCopyReport()) },
+      { title: "Clear the history smart filter", sub: "Show every saved match", run: () => { const s = byId("hist-smart"); if (s) { s.value = ""; s.dispatchEvent(new Event("change")); } } },
+      { title: "Export a backup file", sub: "Settings to valvet-backup.json", run: () => { const b = byId("set-export"); if (b) b.click(); } },
+    ];
+    for (const name of ["Valvet", "Ember", "VCT Red", "Sunset", "Ocean", "Forest", "Sakura", "Mono"]) {
+      actions.push({ title: "Theme: " + name, sub: "Switch the colours", run: () => clickChip(name) });
+    }
+    for (const action of actions) items.push({ kind: "Action", title: action.title, sub: action.sub, run: action.run });
+    return items.slice(0, 320);
   }
   function paletteSetting(tabName, text) {
     setTab("settings", true);
@@ -907,11 +958,77 @@ const VALVET_EXTRA = (() => {
     body.append(notesBlock);
 
     const marksBlock = el("div", "review-block");
-    marksBlock.append(el("h3", null, "Round markers"));
+    marksBlock.append(el("h3", null, "Round by round"));
     const rounds = match.rounds || [];
     const savedRounds = roundNotesAll()[key] || {};
     if (!rounds.length) marksBlock.append(el("p", "sub", "Round data for this match is not saved on this PC."));
     else {
+      // Round-by-round viewer: pick a round to see the side, how it ended, the
+      // duels recorded for it, and a marker you can write for later.
+      const edgesByRound = {};
+      for (const edge of match.edges || []) {
+        const r = String(num(edge.round, 0));
+        (edgesByRound[r] = edgesByRound[r] || []).push(edge);
+      }
+      const zero = rounds.some((round) => Number(round.n) === 0);
+      const strip = el("div", "rv-strip");
+      const detail = el("div", "rv-detail");
+      const pick = (round, chip) => {
+        for (const node of strip.querySelectorAll(".rv-chip")) node.classList.toggle("on", node === chip);
+        const n = String(num(round.n, 0) || "");
+        detail.replaceChildren();
+        const head = el("div", "rv-head");
+        head.append(el("b", null, "Round " + n + " · " + (round.you ? "Won" : "Lost")));
+        const first = zero ? 0 : 1, second = zero ? 12 : 13;
+        const slot = zero ? Number(round.n) : Number(round.n) - 1;
+        const half = slot < 0 || slot >= 12 ? "Second half" : "First half";
+        const pistol = slot === 0 || slot === 12 || Number(round.n) === first || Number(round.n) === second;
+        const bits = [];
+        if (round.side) bits.push("You were " + round.side);
+        if (half) bits.push(half);
+        if (round.how) bits.push(round.how);
+        if (Number(round.vs) > 0 && round.you) bits.push("1v" + round.vs + " clutch");
+        if (Number(round.fail)) bits.push("Failed to plant");
+        if (pistol) bits.push("Pistol round");
+        if (round.scoreY != null || round.scoreN != null) bits.push("Score " + (round.scoreY || 0) + "–" + (round.scoreN || 0));
+        head.append(el("span", "sub", bits.join(" · ")));
+        detail.append(head);
+        const edges = edgesByRound[n] || [];
+        if (edges.length) {
+          const youId = String((you && you.puuid) || "").toLowerCase();
+          const list = el("div", "rv-edges");
+          for (const edge of edges.slice(0, 8)) {
+            const mine = Number(edge.round) > 0 && (((youId && String(edge.vid || "").toLowerCase() === youId) || /^you\b/i.test(String(edge.victim || ""))) || ((youId && String(edge.kid || "").toLowerCase() === youId) || /^you\b/i.test(String(edge.killer || ""))));
+            const row = el("div", "rv-edge" + (/^you\b/i.test(String(edge.killer || "")) || (youId && String(edge.kid || "").toLowerCase() === youId) ? " got" : " gave") + (edge.first ? " first" : ""));
+            const who = (edge.killer || "?") + " → " + (edge.victim || "?") + (edge.head || edge.hs ? " · head" : "");
+            row.append(el("i", null, edge.first ? "First" : "Duel"), el("span", null, who));
+            list.append(row);
+            void mine;
+          }
+          detail.append(list);
+        } else {
+          detail.append(el("p", "sub", "No duels were recorded for this round."));
+        }
+        const input = document.createElement("input");
+        input.value = savedRounds[n] || "";
+        input.placeholder = "Marker for round " + n;
+        input.setAttribute("aria-label", "Round " + n + " marker");
+        input.oninput = () => { const all = roundNotesAll(); const bag = all[key] || {}; if (input.value.trim()) bag[n] = input.value.trim().slice(0, 120); else delete bag[n]; all[key] = bag; writeJSON("valvet-review-rounds", all); };
+        detail.append(input);
+      };
+      let lastChip = null;
+      rounds.slice(0, 30).forEach((round) => {
+        const chip = el("button", "rv-chip " + (round.you ? "w" : "l") + (round.how === "Detonate" || round.how === "Defuse" ? " plant" : "") + ((Number(round.vs) || 0) > 0 && round.you ? " clutch" : ""), String(round.n));
+        chip.type = "button";
+        chip.title = "Round " + round.n + " · " + (round.you ? "Won" : "Lost") + (round.how ? " · " + round.how : "");
+        chip.onclick = () => pick(round, chip);
+        strip.append(chip);
+        if (!lastChip) lastChip = chip;
+      });
+      marksBlock.append(strip, detail);
+      if (rounds[0]) pick(rounds[0], lastChip);
+      const keep = el("details", "rv-markers");
+      keep.append(el("summary", null, "All round markers"));
       const list = el("div", "review-rounds");
       for (const round of rounds.slice(0, 30)) {
         const n = String(num(round.n, 0) || "");
@@ -919,13 +1036,14 @@ const VALVET_EXTRA = (() => {
         row.append(el("span", null, "R" + n + " · " + (round.you ? "Won" : "Lost") + (round.how ? " · " + round.how : "")));
         const input = document.createElement("input");
         input.value = savedRounds[n] || "";
-        input.placeholder = "Marker for this round";
+        input.placeholder = "Marker for round " + n;
         input.setAttribute("aria-label", "Round " + n + " marker");
-        input.oninput = () => { const all = roundNotesAll(); const bag = all[key] || {}; if (input.value.trim()) bag[n] = input.value.trim().slice(0, 120); else delete bag[n]; all[key] = bag; writeBag("valvet-review-rounds", all); };
+        input.oninput = () => { const all = roundNotesAll(); const bag = all[key] || {}; if (input.value.trim()) bag[n] = input.value.trim().slice(0, 120); else delete bag[n]; all[key] = bag; writeJSON("valvet-review-rounds", all); };
         row.append(input);
         list.append(row);
       }
-      marksBlock.append(list);
+      keep.append(list);
+      marksBlock.append(keep);
     }
     body.append(marksBlock);
 
@@ -1371,7 +1489,7 @@ const VALVET_EXTRA = (() => {
   })();
 
   return {
-    rankPlan, percentile, rankGroup, benchRows, bestAgent, passesSmart, searchBlob, metaBadges, tagBar, reviewButton,
+    rankPlan, percentile, rankGroup, benchRows, bestAgent, passesSmart, searchBlob, metaBadges, tagBar, reviewButton, openReview,
     reviewSheetText, broadcastURL, syncSidebar, openPalette, closePalette, openNavEdit, resetTab,
     paintBench, paintAdvice, paintVctRemind, applyStreamer, applyDensity, hookEvent, afterTab, navOrder, RESET_KEYS,
   };

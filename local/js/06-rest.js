@@ -267,6 +267,8 @@
         { tab: "deaths", mark: "deaths", kicker: "Spots", title: "Spots", body: "Kills and deaths on the minimap. The circles stay small so the map behind them is still visible." },
         { tab: "clutches", mark: "clutches", kicker: "Clutches", title: "Clutches", body: "1v1, 1v2, and 1v3 are separate. A clutch counts only if you were last alive and the round went your way. Losses stay losses." },
         { tab: "queues", mark: "queues", kicker: "Queues", title: "Queues", body: "Who you queue with, from the games saved here. Two players can sit side by side." },
+        { tab: "coach", mark: "coach", kicker: "Coach", title: "Coach", body: "Weekly goals, a one-line journal saved on this PC, and tips built from your saved games: opening duels, side split, pistol rounds, weak maps, best agents and headshot trends." },
+        { tab: "rivals", mark: "rivals", kicker: "Rivals", title: "Rivals", body: "Players you keep meeting in saved games. Each card shows your record with or against them, their usual agent, when you last met, and their recent form." },
         { tab: "team", mark: "team", kicker: "Team", title: "Premier", body: "Your Premier team, when the client has one. The roster is the people on that team." },
         { tab: "news", mark: "news", kicker: "News", title: "News", body: "Official posts and upcoming bundles. Open a card to read it on playvalorant.com. The list is saved until it is old." },
         { tab: "patches", mark: "patches", kicker: "Patches", title: "Patch notes", body: "Official notes. My agents filters them to the agents you play. Notes stay saved on this PC." },

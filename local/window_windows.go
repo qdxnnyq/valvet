@@ -351,7 +351,9 @@ func trayLoop() {
 	if hwnd == 0 {
 		return
 	}
+	trayHwndMu.Lock()
 	trayHwnd = hwnd
+	trayHwndMu.Unlock()
 	addTrayIcon(hwnd)
 	var msg struct {
 		Hwnd    uintptr
@@ -414,6 +416,47 @@ func addTrayIcon(hwnd uintptr) {
 	}
 	data.Size = uint32(unsafe.Sizeof(data))
 	_, _, _ = syscall.NewLazyDLL("shell32.dll").NewProc("Shell_NotifyIconW").Call(0, uintptr(unsafe.Pointer(&data)))
+}
+
+// setTrayTip updates the hover tooltip on the notification-area icon, so it can
+// show what Valvet is doing (lobby, agent select, in game) without opening it.
+func setTrayTip(text string) {
+	trayHwndMu.Lock()
+	hwnd := trayHwnd
+	trayHwndMu.Unlock()
+	if hwnd == 0 {
+		return
+	}
+	trimmed := text
+	if len(trimmed) > 120 {
+		trimmed = trimmed[:120]
+	}
+	var tip [128]uint16
+	withUTF16(tip[:], trimmed)
+	data := struct {
+		Size      uint32
+		Hwnd      uintptr
+		ID        uint32
+		Flags     uint32
+		Callback  uint32
+		Icon      uintptr
+		Tip       [128]uint16
+		State     uint32
+		StateMask uint32
+		Info      [256]uint16
+		Version   uint32
+		InfoTitle [64]uint16
+		InfoFlags uint32
+		Guid      [16]byte
+		Balloon   uintptr
+	}{
+		Hwnd: hwnd,
+		ID:   1,
+		Tip:  tip,
+	}
+	data.Size = uint32(unsafe.Sizeof(data))
+	// NIM_MODIFY (1) with NIF_TIP (4): change only the tooltip text.
+	_, _, _ = syscall.NewLazyDLL("shell32.dll").NewProc("Shell_NotifyIconW").Call(1, uintptr(unsafe.Pointer(&data)))
 }
 
 // withUTF16 copies s into dst as NUL-terminated UTF-16 code units.
@@ -555,6 +598,7 @@ var (
 	taskbarTries  int
 	taskbarPinned bool
 	trayHwnd      uintptr
+	trayHwndMu    sync.Mutex
 )
 
 func setTaskbarIcon(hwnd uintptr) {

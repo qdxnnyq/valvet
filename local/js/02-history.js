@@ -2883,15 +2883,37 @@
       }
       function compareBoard() {
         if (comparePair.length < 2) return null;
-        const board = el("div", "compare-board");
-        comparePair.forEach((row) => {
-          const col = el("div", "compare-col");
+        const [a, b] = comparePair;
+        const rate = (row) => (row.games ? (row.wins / row.games) * 100 : 0);
+        const kd = (row) => (row.deaths ? row.kills / row.deaths : row.kills);
+        const metrics = [
+          { label: "Win rate together", av: rate(a), bv: rate(b), show: (v) => Math.round(v) + "%" },
+          { label: "Games together", av: a.games || 0, bv: b.games || 0, show: (v) => String(Math.round(v)) },
+          { label: "Kills", av: a.kills || 0, bv: b.kills || 0, show: (v) => String(Math.round(v)) },
+          { label: "Deaths", av: a.deaths || 0, bv: b.deaths || 0, show: (v) => String(Math.round(v)), lower: true },
+          { label: "K/D", av: kd(a), bv: kd(b), show: (v) => v.toFixed(2) },
+          { label: "Headshots", av: a.hs || 0, bv: b.hs || 0, show: (v) => (v ? Math.round(v) + "%" : "—") },
+        ];
+        const board = el("div", "compare-board compare-modern");
+        const head = el("div", "compare-head");
+        head.append(el("span", null, ""));
+        for (const row of comparePair) {
+          const col = el("div", "compare-name");
           col.append(el("b", null, row.name + (row.tag ? " #" + row.tag : "")));
-          const rate = row.games ? Math.round((row.wins / row.games) * 100) + "%" : "—";
-          col.append(el("div", "sub", [row.rank, row.games + " together", rate + " wins"].filter(Boolean).join(" · ")));
-          col.append(el("div", "sub", row.kills + "/" + row.deaths + "/" + row.assists + (row.hs ? " · " + row.hs + "% HS" : "")));
-          board.append(col);
-        });
+          col.append(el("span", "sub", row.rank || "Unranked"));
+          head.append(col);
+        }
+        board.append(head);
+        for (const metric of metrics) {
+          const line = el("div", "compare-row");
+          line.append(el("span", "compare-label", metric.label));
+          const aWin = metric.lower ? metric.av < metric.bv : metric.av > metric.bv;
+          const bWin = metric.lower ? metric.bv < metric.av : metric.bv > metric.av;
+          const av = el("b", aWin ? "win" : "", metric.show(metric.av));
+          const bv = el("b", bWin ? "win" : "", metric.show(metric.bv));
+          line.append(av, bv);
+          board.append(line);
+        }
         return board;
       }
       function renderProfile(seed, data) {

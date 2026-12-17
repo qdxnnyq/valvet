@@ -1609,6 +1609,26 @@ function announce(text) {
         stroke.setAttribute("class", "line");
         stroke.setAttribute("d", line);
         svg.append(fill, stroke);
+        const base = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        base.setAttribute("x1", "8");
+        base.setAttribute("x2", "312");
+        base.setAttribute("y1", "78");
+        base.setAttribute("y2", "78");
+        base.setAttribute("class", "rr-base");
+        svg.append(base);
+        const list = points || [];
+        coords.forEach((pair, index) => {
+          const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          dot.setAttribute("cx", pair[0].toFixed(1));
+          dot.setAttribute("cy", pair[1].toFixed(1));
+          dot.setAttribute("r", "3");
+          dot.setAttribute("class", "rr-dot" + (index === coords.length - 1 ? " last" : ""));
+          const point = list[index] || {};
+          const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
+          title.textContent = [(point.rank || "Rank") + " " + (point.rr != null ? point.rr + " RR" : ""), point.earned != null ? ((Number(point.earned) >= 0 ? "+" : "") + point.earned + " RR") : "", point.when ? new Date(Number(point.when)).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : ""].filter(Boolean).join(" · ");
+          dot.append(title);
+          svg.append(dot);
+        });
         return svg;
       }
       let rrPoints = [];
@@ -5676,15 +5696,37 @@ function announce(text) {
       }
       function compareBoard() {
         if (comparePair.length < 2) return null;
-        const board = el("div", "compare-board");
-        comparePair.forEach((row) => {
-          const col = el("div", "compare-col");
+        const [a, b] = comparePair;
+        const rate = (row) => (row.games ? (row.wins / row.games) * 100 : 0);
+        const kd = (row) => (row.deaths ? row.kills / row.deaths : row.kills);
+        const metrics = [
+          { label: "Win rate together", av: rate(a), bv: rate(b), show: (v) => Math.round(v) + "%" },
+          { label: "Games together", av: a.games || 0, bv: b.games || 0, show: (v) => String(Math.round(v)) },
+          { label: "Kills", av: a.kills || 0, bv: b.kills || 0, show: (v) => String(Math.round(v)) },
+          { label: "Deaths", av: a.deaths || 0, bv: b.deaths || 0, show: (v) => String(Math.round(v)), lower: true },
+          { label: "K/D", av: kd(a), bv: kd(b), show: (v) => v.toFixed(2) },
+          { label: "Headshots", av: a.hs || 0, bv: b.hs || 0, show: (v) => (v ? Math.round(v) + "%" : "—") },
+        ];
+        const board = el("div", "compare-board compare-modern");
+        const head = el("div", "compare-head");
+        head.append(el("span", null, ""));
+        for (const row of comparePair) {
+          const col = el("div", "compare-name");
           col.append(el("b", null, row.name + (row.tag ? " #" + row.tag : "")));
-          const rate = row.games ? Math.round((row.wins / row.games) * 100) + "%" : "—";
-          col.append(el("div", "sub", [row.rank, row.games + " together", rate + " wins"].filter(Boolean).join(" · ")));
-          col.append(el("div", "sub", row.kills + "/" + row.deaths + "/" + row.assists + (row.hs ? " · " + row.hs + "% HS" : "")));
-          board.append(col);
-        });
+          col.append(el("span", "sub", row.rank || "Unranked"));
+          head.append(col);
+        }
+        board.append(head);
+        for (const metric of metrics) {
+          const line = el("div", "compare-row");
+          line.append(el("span", "compare-label", metric.label));
+          const aWin = metric.lower ? metric.av < metric.bv : metric.av > metric.bv;
+          const bWin = metric.lower ? metric.bv < metric.av : metric.bv > metric.av;
+          const av = el("b", aWin ? "win" : "", metric.show(metric.av));
+          const bv = el("b", bWin ? "win" : "", metric.show(metric.bv));
+          line.append(av, bv);
+          board.append(line);
+        }
         return board;
       }
       function renderProfile(seed, data) {
@@ -6722,6 +6764,7 @@ function announce(text) {
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.29", big: true, title: "Valvet", lines: ["The top bar is gone; window buttons float in the corner. The last-game card is compact with Details and a close button.", "New Coach and Rivals pages, a lock-in banner for your agent pick, an MVP mark on the live board, and an activity bell by your name.", "History has four new smart filters, Settings has a sidebar mini-rail and motion preview, and Alt+1-9 jumps between pages."] },
         { ver: "1.10.28", big: true, title: "Valvet", lines: ["The recommended agent now needs at least two games on that map before it suggests a pick.", "Today's games on the live page show your five newest with a +N more button instead of one long row."] },
         { ver: "1.10.27", big: true, title: "Valvet", lines: ["Lineups now has its own page: pick any map and agent to check lineups without being in a game.", "The recommended agent card on the live board shows the agent picture again, including Brimstone, Hush, Waylay, Veto and Miks."] },
         { ver: "1.10.26", big: true, title: "Valvet", lines: ["The take-a-break session nudge is removed, along with its settings.", "Your own row on the live board now has the same agent portrait behind it as everyone else."] },
@@ -11398,6 +11441,8 @@ function announce(text) {
         { tab: "deaths", mark: "deaths", kicker: "Spots", title: "Spots", body: "Kills and deaths on the minimap. The circles stay small so the map behind them is still visible." },
         { tab: "clutches", mark: "clutches", kicker: "Clutches", title: "Clutches", body: "1v1, 1v2, and 1v3 are separate. A clutch counts only if you were last alive and the round went your way. Losses stay losses." },
         { tab: "queues", mark: "queues", kicker: "Queues", title: "Queues", body: "Who you queue with, from the games saved here. Two players can sit side by side." },
+        { tab: "coach", mark: "coach", kicker: "Coach", title: "Coach", body: "Weekly goals, a one-line journal saved on this PC, and tips built from your saved games: opening duels, side split, pistol rounds, weak maps, best agents and headshot trends." },
+        { tab: "rivals", mark: "rivals", kicker: "Rivals", title: "Rivals", body: "Players you keep meeting in saved games. Each card shows your record with or against them, their usual agent, when you last met, and their recent form." },
         { tab: "team", mark: "team", kicker: "Team", title: "Premier", body: "Your Premier team, when the client has one. The roster is the people on that team." },
         { tab: "news", mark: "news", kicker: "News", title: "News", body: "Official posts and upcoming bundles. Open a card to read it on playvalorant.com. The list is saved until it is old." },
         { tab: "patches", mark: "patches", kicker: "Patches", title: "Patch notes", body: "Official notes. My agents filters them to the agents you play. Notes stay saved on this PC." },
@@ -13938,6 +13983,74 @@ function paintCoach() {
     }
     insights.append(card);
   }
+  // Headshot trend: a small hoverable line over the last 12 decided games.
+  const decided = (history || []).filter((match) => studioYou(match) && (resultOf(match) === true || resultOf(match) === false))
+    .sort((a, b) => matchStart(b) - matchStart(a));
+  const recent = decided.slice(0, 12).reverse();
+  const pts = [];
+  recent.forEach((match, index) => {
+    const you = studioYou(match);
+    const hs = hsPercent(you && you.hs);
+    if (!Number.isFinite(hs)) return;
+    pts.push({ hs, index, won: resultOf(match) === true, when: matchStart(match), agent: you.agent || "", map: (typeof mapName === "function" && mapName(match.map || "")) || match.map || "" });
+  });
+  if (pts.length >= 3) {
+    const trend = el("div", "coach-trend");
+    trend.append(el("div", "eyebrow", "Headshots, last " + pts.length + " games"));
+    const W = 300, H = 58, pad = 8;
+    const SVG = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(SVG, "svg");
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.setAttribute("class", "spark");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "Headshot percentage over your last " + pts.length + " games");
+    const top = Math.max(40, Math.ceil(Math.max(...pts.map((p) => p.hs)) / 10) * 10);
+    const x = (p) => pad + (p.index / Math.max(1, recent.length - 1)) * (W - pad * 2);
+    const y = (p) => H - pad - (p.hs / top) * (H - pad * 2);
+    const area = document.createElementNS(SVG, "polygon");
+    area.setAttribute("points", [x(pts[0]).toFixed(1) + "," + (H - pad), ...pts.map((p) => x(p).toFixed(1) + "," + y(p).toFixed(1)), x(pts[pts.length - 1]).toFixed(1) + "," + (H - pad)].join(" "));
+    area.setAttribute("class", "spark-area");
+    svg.append(area);
+    const line = document.createElementNS(SVG, "polyline");
+    line.setAttribute("points", pts.map((p) => x(p).toFixed(1) + "," + y(p).toFixed(1)).join(" "));
+    line.setAttribute("class", "spark-line");
+    svg.append(line);
+    for (const p of pts) {
+      const dot = document.createElementNS(SVG, "circle");
+      dot.setAttribute("cx", x(p).toFixed(1));
+      dot.setAttribute("cy", y(p).toFixed(1));
+      dot.setAttribute("r", "3.2");
+      dot.setAttribute("class", "spark-dot " + (p.won ? "w" : "l"));
+      const title = document.createElementNS(SVG, "title");
+      title.textContent = [p.map, p.agent, p.hs + "% HS", p.won ? "Win" : "Loss", p.when ? fmtDate(new Date(p.when), { month: "short", day: "numeric" }) : ""].filter(Boolean).join(" · ");
+      dot.append(title);
+      svg.append(dot);
+    }
+    trend.append(svg);
+    const avg = Math.round(pts.reduce((sum, p) => sum + p.hs, 0) / pts.length);
+    trend.append(el("span", "sub", "Average " + avg + "% · dots are green on wins, red on losses. Hover a dot for the game."));
+    insights.append(trend);
+  }
+
+  // Best games this act, ranked by K/D with at least one kill.
+  const best = decided.map((match) => {
+    const you = studioYou(match);
+    const kills = Number(you.kills) || 0;
+    const deaths = Number(you.deaths) || 0;
+    return { match, you, kills, deaths, kd: kills / Math.max(1, deaths), won: resultOf(match) === true };
+  }).filter((row) => row.kills > 0).sort((a, b) => (b.kd - a.kd) || (b.kills - a.kills)).slice(0, 3);
+  if (best.length) {
+    const card = el("div", "coach-best");
+    card.append(el("div", "eyebrow", "Your best games this act"));
+    for (const row of best) {
+      const line = el("div", "coach-best-row " + (row.won ? "win" : "loss"));
+      line.append(el("b", null, row.kills + " / " + row.deaths));
+      const agent = row.you.agent && row.you.agent !== "Picking" && row.you.agent !== "Locked" ? row.you.agent : "";
+      line.append(el("span", null, [typeof mapName === "function" ? mapName(row.match.map || "") || row.match.map : row.match.map, agent, row.won ? "Win" : "Loss", row.kd.toFixed(2) + " K/D"].filter(Boolean).join(" · ")));
+      card.append(line);
+    }
+    insights.append(card);
+  }
   grid.append(side, insights);
   root.append(grid);
 }
@@ -13961,9 +14074,9 @@ function studioRivals() {
         key, name: player.name || "Player", tag: player.tag || "", puuid: player.puuid || "",
         meetings: 0, wins: 0, losses: 0, mates: 0, last: 0, agents: {}, form: [],
       };
-      row.meetings += 1;
       const mate = !!(you.team && player.team && you.team === player.team);
-      if (mate) row.mates += 1;
+      if (mate) { row.mates += 1; book.set(key, row); continue; }
+      row.meetings += 1;
       if (won === true) row.wins += 1; else if (won === false) row.losses += 1;
       if (when > row.last) row.last = when;
       const agent = player.agent && player.agent !== "Picking" && player.agent !== "Locked" ? player.agent : "";
@@ -13973,7 +14086,7 @@ function studioRivals() {
       book.set(key, row);
     }
   }
-  const rows = [...book.values()].map((row) => {
+  const rows = [...book.values()].filter((row) => row.meetings > 0).map((row) => {
     const agents = Object.entries(row.agents).sort((a, b) => b[1] - a[1]);
     return { ...row, agent: agents.length ? agents[0][0] : "" };
   }).sort((a, b) => (b.meetings - a.meetings) || (b.last - a.last));
@@ -13986,6 +14099,7 @@ function studioRivals() {
     if (!you || (won !== true && won !== false)) continue;
     for (const player of match.players || []) {
       if (!player || player.you) continue;
+      if (you.team && player.team && you.team === player.team) continue;
       const key = String(player.puuid || "").toLowerCase() || ((player.name || "") + "#" + (player.tag || "")).toLowerCase();
       const list = form.get(key) || [];
       if (list.length < 5) { list.push(won); form.set(key, list); }
@@ -14013,8 +14127,8 @@ function paintRivals() {
   const top = shown[0];
   const lead = el("p", "sub rivals-lead");
   lead.textContent = seenAtLeastTwice.length
-    ? "You keep running into " + seenAtLeastTwice.length + " player" + (seenAtLeastTwice.length === 1 ? "" : "s") + ". Most frequent: " + top.name + (top.tag ? " #" + top.tag : "") + " (" + top.meetings + " games, " + top.wins + "–" + top.losses + " for you)."
-    : "Nobody has shown up in more than one saved game yet. Here is everyone from your latest games.";
+    ? "You keep running into " + seenAtLeastTwice.length + " opponent" + (seenAtLeastTwice.length === 1 ? "" : "s") + ". Most frequent: " + top.name + (top.tag ? " #" + top.tag : "") + " (" + top.meetings + " games, " + top.wins + "–" + top.losses + " for you)."
+    : "No opponent has shown up in more than one saved game yet. Here is everyone you faced in your latest games. Teammates live in Queues.";
   root.append(lead);
   const grid = el("div", "rivals-grid");
   for (const row of shown) {
@@ -14401,6 +14515,225 @@ function polishInit() {
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", polishInit);
 else polishInit();
 
+// More small upgrades: keyboard tab jumps, an MVP marker on the live board,
+// extra history smart views (see extras.js), and a copyable system report.
+// Like 10-polish.js this only adds its own elements and reads shared state.
+
+function moreTry(fn, fallback) {
+  try { return fn(); } catch (error) { return fallback; }
+}
+
+function polishToast(text) {
+  let box = document.getElementById("polish-toast");
+  if (!box) {
+    box = el("div", "polish-toast");
+    box.id = "polish-toast";
+    box.setAttribute("role", "status");
+    document.body.append(box);
+  }
+  box.textContent = text;
+  box.classList.remove("show");
+  void box.offsetWidth;
+  box.classList.add("show");
+  clearTimeout(polishToast.timer);
+  polishToast.timer = setTimeout(() => box.classList.remove("show"), 2400);
+}
+
+// ---------- Alt+1..9 jumps between the visible sidebar pages ----------
+function moreTabJumpsInit() {
+  document.addEventListener("keydown", (event) => {
+    if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (!/^[1-9]$/.test(event.key)) return;
+    const node = event.target;
+    if (node && (node.tagName === "INPUT" || node.tagName === "TEXTAREA" || node.tagName === "SELECT" || node.isContentEditable)) return;
+    const buttons = [...document.querySelectorAll("aside nav button[id^='tab-']")].filter((btn) => !btn.hidden && btn.offsetParent !== null);
+    const target = buttons[Number(event.key) - 1];
+    if (!target) return;
+    event.preventDefault();
+    target.click();
+  });
+  const list = document.querySelector("#shortcuts .shortcut-list");
+  if (list && !list.querySelector("[data-more-keys]")) {
+    const row = document.createElement("div");
+    row.dataset.moreKeys = "1";
+    row.innerHTML = "<dt><kbd>Alt</kbd> <kbd>1</kbd>–<kbd>9</kbd></dt><dd>Jump straight to the 1st–9th page in the sidebar</dd>";
+    const anchor = list.querySelector("div");
+    if (anchor) list.insertBefore(row, anchor.nextSibling); else list.append(row);
+  }
+}
+
+// ---------- MVP marker on the live board ----------
+// The board is redrawn by other files, so this watches it and only adds a
+// class to the row of the player with the most kills while a game is running.
+function moreMvpMark() {
+  const board = document.getElementById("board");
+  const state = typeof latestState !== "undefined" && latestState ? latestState : null;
+  if (!board) return;
+  const rows = [...board.querySelectorAll(".row")];
+  if (!rows.length) return;
+  const live = !!(state && state.phase === "In game");
+  let best = null;
+  if (live) {
+    for (const player of state.players || []) {
+      if (!player || !player.name) continue;
+      const kills = Number(String(player.kills || "").replace(/[^0-9.-]/g, ""));
+      if (!Number.isFinite(kills) || kills <= 0) continue;
+      if (!best || kills > best.kills) best = { player, kills };
+    }
+  }
+  for (const row of rows) {
+    const hit = !!(best && String(row.textContent || "").includes(best.player.name) && !row.classList.contains("self"));
+    if (hit) {
+      if (!row.classList.contains("mvp")) {
+        row.classList.add("mvp");
+        row.dataset.mvpName = best.player.name;
+      }
+    } else if (row.classList.contains("mvp") && row.dataset.mvpName === (best && best.player.name || "")) {
+      row.classList.remove("mvp");
+      row.dataset.mvpName = "";
+    } else if (!hit && row.classList.contains("mvp") && !row.dataset.mvpName) {
+      row.classList.remove("mvp");
+    }
+  }
+}
+
+function moreMvpInit() {
+  const board = document.getElementById("board");
+  if (!board || board.dataset.mvpWatch === "1") return;
+  board.dataset.mvpWatch = "1";
+  const run = () => moreTry(moreMvpMark);
+  new MutationObserver(run).observe(board, { childList: true, subtree: true });
+  setInterval(run, 1500);
+}
+
+// ---------- System report ----------
+function moreSystemReport() {
+  const state = typeof latestState !== "undefined" && latestState ? latestState : null;
+  const saved = typeof history !== "undefined" && Array.isArray(history) ? history : [];
+  const times = saved.map((match) => matchStart(match)).filter((when) => when > 0).sort((a, b) => a - b);
+  const points = typeof rrPoints !== "undefined" && Array.isArray(rrPoints) ? rrPoints : [];
+  let keys = 0;
+  moreTry(() => { for (let i = 0; i < localStorage.length; i += 1) { if (String(localStorage.key(i)).startsWith("valvet-")) keys += 1; } });
+  let theme = "";
+  moreTry(() => { const t = JSON.parse(localStorage.getItem("valvet-colours") || "null"); if (t) theme = [t.bg, t.panel, t.accent, t.you, t.enemy].join(" "); });
+  const diag = (document.getElementById("set-live-diagnostics") || {}).textContent || "";
+  const lines = [
+    "Valvet system report",
+    "Version: " + (document.title || "").replace(/^Valvet\s*/, ""),
+    "Captured: " + new Date().toISOString(),
+    "Window: " + window.innerWidth + "x" + window.innerHeight + " @ " + (window.devicePixelRatio || 1) + "x",
+    "Screen: " + ((window.screen && (screen.width + "x" + screen.height)) || "?"),
+    "Platform: " + navigator.platform + " · " + navigator.userAgent,
+    "Saved matches: " + saved.length + (times.length ? " (first " + new Date(times[0]).toISOString().slice(0, 10) + ", last " + new Date(times[times.length - 1]).toISOString().slice(0, 10) + ")" : ""),
+    "Rank points stored: " + points.length,
+    "Local Valvet keys: " + keys,
+    "Theme: " + (theme || "default"),
+    "Motion: " + ((document.body.dataset.motion) || "full") + " · Corners: " + ((document.body.dataset.corners) || "soft") + " · Rail: " + (document.body.classList.contains("rail") ? "on" : "off"),
+    "Live: " + (state ? [state.phase || "?", state.map || "", state.ok === false ? "client not reachable" : "client ok"].filter(Boolean).join(" · ") : "no state yet"),
+    "Diagnostics: " + (diag.trim() || "not read yet"),
+  ];
+  return lines.join("\n");
+}
+
+function moreCopyReport() {
+  const text = moreSystemReport();
+  const done = () => polishToast("System report copied");
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(() => polishToast("Couldn't copy the report"));
+  } else {
+    polishToast("Clipboard is not available");
+  }
+  return text;
+}
+
+function moreReportButtonInit() {
+  const diag = document.getElementById("set-live-diagnostics");
+  if (!diag || document.getElementById("copy-report")) return;
+  const card = diag.closest(".set-card") || diag.parentNode;
+  const row = el("div", "set-actions more-report");
+  const btn = el("button", "tiny", "Copy system report");
+  btn.id = "copy-report";
+  btn.type = "button";
+  btn.onclick = moreCopyReport;
+  row.append(btn);
+  card.append(row);
+}
+
+function moreKeysHelp() {
+  // A tiny hint of the tab-jump keys under the sidebar version chip.
+  if (document.querySelector("#shortcuts .shortcut-list [data-more-keys]")) return true;
+  return false;
+}
+
+function moreTick() {
+  if (moreKeysHelp()) return;
+  const list = document.querySelector("#shortcuts .shortcut-list");
+  if (!list) return;
+  list.querySelectorAll("[data-more-keys]").forEach((node) => node.remove());
+}
+
+
+// ---------- Result moments on the last-game card ----------
+// Adds a streak line and small badges (ace, clutch, shutout) to the compact card.
+// The card itself is painted elsewhere; this only appends its own row.
+function morePostFlair() {
+  const post = document.getElementById("post");
+  if (!post || post.hidden) return;
+  let row = post.querySelector(".post-flair");
+  const card = typeof postCard !== "undefined" ? postCard : null;
+  const sig = card ? [card.won, card.score, (card.rounds || []).length].join("|") : "";
+  if (!card || (card.won !== true && card.won !== false)) { if (row) row.remove(); return; }
+  const ended = (history || []).filter((match) => resultOf(match) === true || resultOf(match) === false).sort((a, b) => matchStart(b) - matchStart(a));
+  let run = 0;
+  const first = ended.length ? ended[0].won : null;
+  for (const match of ended) { if (match.won === first) run += 1; else break; }
+  const badges = [];
+  const rounds = card.rounds || [];
+  let aces = 0, clutches = 0;
+  const youId = String(card.puuid || "").toLowerCase();
+  for (const round of rounds) {
+    if (Number(round.vs) > 0 && round.you) clutches += 1;
+    if (round.you && (round.ace || round.kills === 5 || Number(round.k) === 5)) aces += 1;
+  }
+  if (aces) badges.push({ key: "ace", text: aces > 1 ? aces + "× Ace" : "Ace" });
+  if (clutches) badges.push({ key: "clutch", text: clutches > 1 ? clutches + "× Clutch" : "Clutch" });
+  const loserScore = rounds.length ? Math.min(...rounds.map((r) => Number(r.scoreN == null ? 99 : r.scoreN)).filter((v) => v !== 99)) : 99;
+  if (card.won === true && rounds.length === 13) badges.push({ key: "shutout", text: "Clean sweep" });
+  if (run >= 2 && card.won === true) badges.push({ key: "streak", text: run + " wins in a row" });
+  if (run >= 3 && card.won === false) badges.push({ key: "tilt", text: "Loss streak: " + run });
+  if (!badges.length) { if (row) row.remove(); return; }
+  if (!row) {
+    row = el("div", "post-flair");
+    const tools = post.querySelector(".post-tools");
+    if (tools) tools.parentNode.insertBefore(row, tools.nextSibling); else post.append(row);
+  }
+  if (row.dataset.sig === sig + badges.map((b) => b.key).join(",")) return;
+  row.dataset.sig = sig + badges.map((b) => b.key).join(",");
+  row.replaceChildren();
+  for (const badge of badges) row.append(el("span", "flair-pill " + badge.key, badge.text));
+  void loserScore; void youId;
+}
+
+function morePostWatch() {
+  const post = document.getElementById("post");
+  if (!post || post.dataset.flairWatch === "1") return;
+  post.dataset.flairWatch = "1";
+  new MutationObserver(() => moreTry(morePostFlair)).observe(post, { attributes: true, attributeFilter: ["hidden", "class"], childList: true });
+  moreTry(morePostFlair);
+}
+
+function moreInit() {
+  moreTry(moreTabJumpsInit);
+  moreTry(morePostWatch);
+  setInterval(() => moreTry(morePostFlair), 1500);
+  moreTry(moreMvpInit);
+  moreTry(moreReportButtonInit);
+  setInterval(() => moreTry(moreTick), 2000);
+}
+
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", moreInit);
+else moreInit();
+
 // Extras: rank-up planner, rank benchmarks, agent-pick advice, match tags and
 // smart filters, VCT reminders, webhooks, restore points,
 // encrypted folder sync, command palette, sidebar editing, settings search,
@@ -14732,6 +15065,22 @@ const VALVET_EXTRA = (() => {
         return Number.isFinite(when) && when >= Date.now() - 7 * 86400000;
       }
       case "friend": return guard(() => typeof withFriend === "function" && withFriend(match), false);
+      case "bigkd": {
+        const you = (match.players || []).find((player) => player && player.you);
+        if (!you) return false;
+        const kills = num(you.kills, 0);
+        const deaths = num(you.deaths, 0);
+        return kills >= 15 && kills / Math.max(1, deaths) >= 1.5;
+      }
+      case "highhs": {
+        const you = (match.players || []).find((player) => player && player.you);
+        return !!you && num(String(you.hs || "").replace("%", ""), 0) >= 25;
+      }
+      case "overtime": return Math.max(num(match.score1, 0), num(match.score2, 0)) >= 14;
+      case "month": {
+        const when = Date.parse(match.when || 0);
+        return Number.isFinite(when) && when >= Date.now() - 30 * 86400000;
+      }
       default: return true;
     }
   }
@@ -14799,9 +15148,17 @@ const VALVET_EXTRA = (() => {
       const range = parseEventRange(event.dates);
       if (range) {
         const days = (range[0].getTime() - now.getTime()) / 86400000;
-        if (days > -1 && days < 2) out.push({ name: event.name, when: days < 0 ? "is running now" : days < 1 ? "starts today" : "starts tomorrow" });
+        if (days > -1 && days < 2) {
+          const live = days < 0;
+          out.push({
+            name: event.name,
+            when: live ? "is running now" : days < 1 ? "starts today" : "starts tomorrow",
+            status, live: live || /ongo|live|progress|running/.test(status),
+            from: range[0], until: range[1] || new Date(range[0].getTime() + 5 * 86400000),
+          });
+        }
       } else if (/ongo|live|progress|running/.test(status) || status === "active") {
-        out.push({ name: event.name, when: "is live now" });
+        out.push({ name: event.name, when: "is live now", status, live: true });
       }
     }
     return out.slice(0, 3);
@@ -14811,7 +15168,17 @@ const VALVET_EXTRA = (() => {
     if (!note) return;
     const rows = vctUpcoming();
     if (!rows.length || pref("vct-remind") !== "on") { note.hidden = true; note.textContent = ""; return; }
-    note.textContent = rows.map((r) => r.name + " " + r.when).join(" · ");
+    const now = worldNow().getTime();
+    note.textContent = rows.map((r) => {
+      let left = "";
+      try {
+        const end = r.until ? r.until.getTime() : 0;
+        const start = r.from ? r.from.getTime() : 0;
+        if (end && end > now && (r.live || /live|ongoing/i.test(String(r.status || "")))) left = " · live, ends in " + Math.max(1, Math.round((end - now) / 3600000)) + "h";
+        else if (start && start > now) left = " · starts in " + Math.max(1, Math.round((start - now) / 3600000)) + "h";
+      } catch (error) {}
+      return r.name + " " + r.when + left;
+    }).join(" · ");
     note.hidden = false;
   }
   function vctButton() {
@@ -14972,7 +15339,24 @@ const VALVET_EXTRA = (() => {
       const tab = card.dataset.set || "look";
       items.push({ kind: "Setting", title: text, sub: "Settings · " + tab, run: () => paletteSetting(tab, text) });
     });
-    return items.slice(0, 240);
+    // Actions: quick switches that would otherwise take a few clicks.
+    const clickChip = (name) => {
+      const chip = [...document.querySelectorAll("#swatches .theme-chip, #sample-swatches .theme-chip")].find((node) => ((node.querySelector("span") || {}).textContent || "").trim() === name);
+      if (chip) chip.click();
+    };
+    const actions = [
+      { title: "Collapse or expand the sidebar", sub: "Mini-rail switch", run: () => { const b = byId("rail-toggle"); if (b) b.click(); } },
+      { title: "Open keyboard shortcuts", sub: "Help overlay", run: () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "?", bubbles: true })) },
+      { title: "Toggle streamer mode", sub: "Hide Riot IDs and notes", run: () => { setPref("streamer", pref("streamer") === "on" ? "off" : "on"); guard(() => applyStreamer()); } },
+      { title: "Copy system report", sub: "Version, platform, saved data counts", run: () => guard(() => moreCopyReport()) },
+      { title: "Clear the history smart filter", sub: "Show every saved match", run: () => { const s = byId("hist-smart"); if (s) { s.value = ""; s.dispatchEvent(new Event("change")); } } },
+      { title: "Export a backup file", sub: "Settings to valvet-backup.json", run: () => { const b = byId("set-export"); if (b) b.click(); } },
+    ];
+    for (const name of ["Valvet", "Ember", "VCT Red", "Sunset", "Ocean", "Forest", "Sakura", "Mono"]) {
+      actions.push({ title: "Theme: " + name, sub: "Switch the colours", run: () => clickChip(name) });
+    }
+    for (const action of actions) items.push({ kind: "Action", title: action.title, sub: action.sub, run: action.run });
+    return items.slice(0, 320);
   }
   function paletteSetting(tabName, text) {
     setTab("settings", true);
@@ -15310,11 +15694,77 @@ const VALVET_EXTRA = (() => {
     body.append(notesBlock);
 
     const marksBlock = el("div", "review-block");
-    marksBlock.append(el("h3", null, "Round markers"));
+    marksBlock.append(el("h3", null, "Round by round"));
     const rounds = match.rounds || [];
     const savedRounds = roundNotesAll()[key] || {};
     if (!rounds.length) marksBlock.append(el("p", "sub", "Round data for this match is not saved on this PC."));
     else {
+      // Round-by-round viewer: pick a round to see the side, how it ended, the
+      // duels recorded for it, and a marker you can write for later.
+      const edgesByRound = {};
+      for (const edge of match.edges || []) {
+        const r = String(num(edge.round, 0));
+        (edgesByRound[r] = edgesByRound[r] || []).push(edge);
+      }
+      const zero = rounds.some((round) => Number(round.n) === 0);
+      const strip = el("div", "rv-strip");
+      const detail = el("div", "rv-detail");
+      const pick = (round, chip) => {
+        for (const node of strip.querySelectorAll(".rv-chip")) node.classList.toggle("on", node === chip);
+        const n = String(num(round.n, 0) || "");
+        detail.replaceChildren();
+        const head = el("div", "rv-head");
+        head.append(el("b", null, "Round " + n + " · " + (round.you ? "Won" : "Lost")));
+        const first = zero ? 0 : 1, second = zero ? 12 : 13;
+        const slot = zero ? Number(round.n) : Number(round.n) - 1;
+        const half = slot < 0 || slot >= 12 ? "Second half" : "First half";
+        const pistol = slot === 0 || slot === 12 || Number(round.n) === first || Number(round.n) === second;
+        const bits = [];
+        if (round.side) bits.push("You were " + round.side);
+        if (half) bits.push(half);
+        if (round.how) bits.push(round.how);
+        if (Number(round.vs) > 0 && round.you) bits.push("1v" + round.vs + " clutch");
+        if (Number(round.fail)) bits.push("Failed to plant");
+        if (pistol) bits.push("Pistol round");
+        if (round.scoreY != null || round.scoreN != null) bits.push("Score " + (round.scoreY || 0) + "–" + (round.scoreN || 0));
+        head.append(el("span", "sub", bits.join(" · ")));
+        detail.append(head);
+        const edges = edgesByRound[n] || [];
+        if (edges.length) {
+          const youId = String((you && you.puuid) || "").toLowerCase();
+          const list = el("div", "rv-edges");
+          for (const edge of edges.slice(0, 8)) {
+            const mine = Number(edge.round) > 0 && (((youId && String(edge.vid || "").toLowerCase() === youId) || /^you\b/i.test(String(edge.victim || ""))) || ((youId && String(edge.kid || "").toLowerCase() === youId) || /^you\b/i.test(String(edge.killer || ""))));
+            const row = el("div", "rv-edge" + (/^you\b/i.test(String(edge.killer || "")) || (youId && String(edge.kid || "").toLowerCase() === youId) ? " got" : " gave") + (edge.first ? " first" : ""));
+            const who = (edge.killer || "?") + " → " + (edge.victim || "?") + (edge.head || edge.hs ? " · head" : "");
+            row.append(el("i", null, edge.first ? "First" : "Duel"), el("span", null, who));
+            list.append(row);
+            void mine;
+          }
+          detail.append(list);
+        } else {
+          detail.append(el("p", "sub", "No duels were recorded for this round."));
+        }
+        const input = document.createElement("input");
+        input.value = savedRounds[n] || "";
+        input.placeholder = "Marker for round " + n;
+        input.setAttribute("aria-label", "Round " + n + " marker");
+        input.oninput = () => { const all = roundNotesAll(); const bag = all[key] || {}; if (input.value.trim()) bag[n] = input.value.trim().slice(0, 120); else delete bag[n]; all[key] = bag; writeJSON("valvet-review-rounds", all); };
+        detail.append(input);
+      };
+      let lastChip = null;
+      rounds.slice(0, 30).forEach((round) => {
+        const chip = el("button", "rv-chip " + (round.you ? "w" : "l") + (round.how === "Detonate" || round.how === "Defuse" ? " plant" : "") + ((Number(round.vs) || 0) > 0 && round.you ? " clutch" : ""), String(round.n));
+        chip.type = "button";
+        chip.title = "Round " + round.n + " · " + (round.you ? "Won" : "Lost") + (round.how ? " · " + round.how : "");
+        chip.onclick = () => pick(round, chip);
+        strip.append(chip);
+        if (!lastChip) lastChip = chip;
+      });
+      marksBlock.append(strip, detail);
+      if (rounds[0]) pick(rounds[0], lastChip);
+      const keep = el("details", "rv-markers");
+      keep.append(el("summary", null, "All round markers"));
       const list = el("div", "review-rounds");
       for (const round of rounds.slice(0, 30)) {
         const n = String(num(round.n, 0) || "");
@@ -15322,13 +15772,14 @@ const VALVET_EXTRA = (() => {
         row.append(el("span", null, "R" + n + " · " + (round.you ? "Won" : "Lost") + (round.how ? " · " + round.how : "")));
         const input = document.createElement("input");
         input.value = savedRounds[n] || "";
-        input.placeholder = "Marker for this round";
+        input.placeholder = "Marker for round " + n;
         input.setAttribute("aria-label", "Round " + n + " marker");
-        input.oninput = () => { const all = roundNotesAll(); const bag = all[key] || {}; if (input.value.trim()) bag[n] = input.value.trim().slice(0, 120); else delete bag[n]; all[key] = bag; writeBag("valvet-review-rounds", all); };
+        input.oninput = () => { const all = roundNotesAll(); const bag = all[key] || {}; if (input.value.trim()) bag[n] = input.value.trim().slice(0, 120); else delete bag[n]; all[key] = bag; writeJSON("valvet-review-rounds", all); };
         row.append(input);
         list.append(row);
       }
-      marksBlock.append(list);
+      keep.append(list);
+      marksBlock.append(keep);
     }
     body.append(marksBlock);
 
@@ -15774,7 +16225,7 @@ const VALVET_EXTRA = (() => {
   })();
 
   return {
-    rankPlan, percentile, rankGroup, benchRows, bestAgent, passesSmart, searchBlob, metaBadges, tagBar, reviewButton,
+    rankPlan, percentile, rankGroup, benchRows, bestAgent, passesSmart, searchBlob, metaBadges, tagBar, reviewButton, openReview,
     reviewSheetText, broadcastURL, syncSidebar, openPalette, closePalette, openNavEdit, resetTab,
     paintBench, paintAdvice, paintVctRemind, applyStreamer, applyDensity, hookEvent, afterTab, navOrder, RESET_KEYS,
   };
