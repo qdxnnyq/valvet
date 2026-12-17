@@ -1412,12 +1412,13 @@
         return null;
       }
       let insightSig = "";
+      let boardSig = "";
       function maybeInsights() {
         if (tab !== "profile") return;
+        const board = document.getElementById("insight-slot");
+        if (board && profileBoardSig() !== boardSig) paintInsights(board);
         const slot = document.getElementById("profile-habits");
-        if (!slot) return;
-        if (profileHabitSig() === insightSig) return;
-        paintProfileHabits(slot);
+        if (slot && profileHabitSig() !== insightSig) paintProfileHabits(slot);
       }
       const heardPings = new Set();
       try { JSON.parse(localStorage.getItem("valvet-pings") || "[]").forEach((id) => heardPings.add(id)); } catch {}
@@ -1465,6 +1466,15 @@
         const post = document.getElementById("post");
         if (post && !(postCard && Date.now() < postUntil)) post.hidden = true;
       }
+      let trendMore = false;
+      let clutchMore = false;
+      let clutchPick = 0;
+      function viewMore(open, hidden, toggle) {
+        const button = el("button", "tiny more-toggle", open ? "Show less" : "View more" + (hidden ? " · " + hidden : ""));
+        button.type = "button";
+        button.onclick = toggle;
+        return button;
+      }
       function friendIds(data) {
         const ids = new Set();
         for (const id of (data && data.friendIds) || []) ids.add(String(id).toLowerCase());
@@ -1479,6 +1489,260 @@
         card.append(el("b", null, title));
         if (sub) card.append(el("div", "sub", sub));
         return card;
+      }
+      function paintTrend(days) {
+        const rows = (days || []).filter((day) => day && day.games);
+        if (!rows.length) return null;
+        const wrap = el("div", "trend");
+        wrap.append(el("h2", null, "Daily"));
+        const last = rows[rows.length - 1];
+        const nums = el("div", "trend-nums");
+        const chip = (kicker, value, color) => {
+          const card = el("article");
+          card.append(el("div", "eyebrow", kicker));
+          const b = el("b", null, value);
+          b.style.color = color;
+          card.append(b);
+          return card;
+        };
+        nums.append(chip("HS", (last.hs || 0) + "%", "#ff5fa2"));
+        nums.append(chip("ACS", String(last.acs || 0), "#c9a6ff"));
+        nums.append(chip("Kills", String(last.kills || 0), "#3dce86"));
+        wrap.append(nums);
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("viewBox", "0 0 640 292");
+        const ns = "http://www.w3.org/2000/svg";
+        const add = (name, attrs) => {
+          const node = document.createElementNS(ns, name);
+          for (const key of Object.keys(attrs)) node.setAttribute(key, attrs[key]);
+          svg.append(node);
+          return node;
+        };
+        const defs = document.createElementNS(ns, "defs");
+        svg.append(defs);
+        let areaSeq = 0;
+        const series = [
+          { key: "hs", color: "var(--accent)", cap: 100, label: "HS", suffix: "%" },
+          { key: "acs", color: "var(--you)", cap: 0, label: "ACS", suffix: "" },
+          { key: "kills", color: "var(--good, #3dce86)", cap: 0, label: "Kills", suffix: "" },
+        ];
+        const legend = el("div", "trend-legend");
+        series.forEach((item) => {
+          const chip = el("span");
+          const dot = el("i");
+          dot.style.background = item.color;
+          chip.append(dot, document.createTextNode(item.label));
+          legend.append(chip);
+        });
+        wrap.append(legend);
+        series.forEach((item, band) => {
+          const vals = rows.map((day) => Number(day[item.key]) || 0);
+          const max = item.cap || Math.max(1, ...vals);
+          const top = 16 + band * 92;
+          const h = 62;
+          const left = 36;
+          const right = 600;
+          add("text", { x: "4", y: String(top + 12), fill: item.color, "font-size": "11" }).textContent = item.label;
+          add("text", { x: "4", y: String(top + h), fill: "var(--muted, #b89aaa)", "font-size": "10" }).textContent = "0";
+          add("text", { x: String(right + 8), y: String(top + 10), fill: "var(--ink, #fff7fa)", "font-size": "12" }).textContent = String(Math.round(max)) + item.suffix;
+          for (const step of [0, 0.5, 1]) {
+            const y = top + h - step * h;
+            add("line", { x1: String(left), y1: String(y), x2: String(right), y2: String(y), stroke: "color-mix(in srgb, var(--ink, #fff7fa) 14%, transparent)", "stroke-width": "1" });
+          }
+          const pts = vals.map((value, index) => {
+            const x = rows.length === 1 ? (left + right) / 2 : left + (index / (rows.length - 1)) * (right - left);
+            const y = top + h - (Math.max(0, Math.min(max, value)) / max) * h;
+            return [x, y];
+          });
+          const gid = "trendArea" + (++areaSeq) + "-" + band + "-" + Math.round((window.performance && performance.now ? performance.now() : Date.now()) * 1000);
+          const grad = document.createElementNS(ns, "linearGradient");
+          grad.setAttribute("id", gid);
+          grad.setAttribute("x1", "0"); grad.setAttribute("y1", "0");
+          grad.setAttribute("x2", "0"); grad.setAttribute("y2", "1");
+          const stopTop = document.createElementNS(ns, "stop");
+          stopTop.setAttribute("offset", "0%"); stopTop.setAttribute("stop-color", item.color); stopTop.setAttribute("stop-opacity", "0.34");
+          const stopBottom = document.createElementNS(ns, "stop");
+          stopBottom.setAttribute("offset", "100%"); stopBottom.setAttribute("stop-color", item.color); stopBottom.setAttribute("stop-opacity", "0");
+          grad.append(stopTop, stopBottom);
+          defs.append(grad);
+          if (pts.length > 1) {
+            const floor = (top + h).toFixed(1);
+            const area = pts.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ") + " " + pts[pts.length - 1][0].toFixed(1) + "," + floor + " " + pts[0][0].toFixed(1) + "," + floor;
+            add("polygon", { points: area, fill: "url(#" + gid + ")", stroke: "none", "pointer-events": "none" });
+          }
+          add("polyline", { points: pts.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" "), fill: "none", stroke: item.color, "stroke-width": "2.5", "stroke-linejoin": "round", "stroke-linecap": "round", "data-series": item.key });
+          const end = pts[pts.length - 1];
+          pts.forEach((point, index) => {
+            const day = rows[index] || {};
+            const label = (day.label || day.day || "Day") + " · " + item.label + " " + Math.round(vals[index]) + item.suffix;
+            const dot = add("circle", { cx: point[0].toFixed(1), cy: point[1].toFixed(1), r: index === pts.length - 1 ? "3.5" : "2.6", fill: item.color, class: "trend-dot", tabindex: "0", role: "img", "aria-label": label });
+            const tip = document.createElementNS(ns, "title");
+            tip.textContent = label;
+            dot.append(tip);
+          });
+          add("text", { x: String(Math.min(right - 8, end[0] + 8)), y: String(end[1] - 6), fill: "var(--ink, #fff7fa)", "font-size": "12" }).textContent = String(Math.round(vals[vals.length - 1])) + item.suffix;
+        });
+        const labels = rows.length > 8 ? rows.filter((_, i) => i === 0 || i === rows.length - 1 || i % 2 === 0) : rows;
+        labels.forEach((day) => {
+          const index = rows.indexOf(day);
+          const x = rows.length === 1 ? 318 : 36 + (index / (rows.length - 1)) * 564;
+          add("text", { x: String(x), y: "286", fill: "var(--muted, #b89aaa)", "font-size": "10", "text-anchor": "middle" }).textContent = day.label || "";
+        });
+        svg.setAttribute("tabindex", "0");
+        svg.setAttribute("role", "img");
+        svg.setAttribute("aria-label", "Trend chart. Use the left and right arrow keys to move through daily values. The table below lists every day.");
+        svg.addEventListener("keydown", (event) => {
+          if (event.key !== "ArrowRight" && event.key !== "ArrowLeft" && event.key !== "Home" && event.key !== "End") return;
+          const dots = [...svg.querySelectorAll(".trend-dot")];
+          if (!dots.length) return;
+          event.preventDefault();
+          let at = dots.indexOf(document.activeElement);
+          if (at < 0) at = 0;
+          if (event.key === "ArrowRight") at = Math.min(dots.length - 1, at + 1);
+          else if (event.key === "ArrowLeft") at = Math.max(0, at - 1);
+          else if (event.key === "Home") at = 0;
+          else if (event.key === "End") at = dots.length - 1;
+          dots[at].focus();
+          announce(dots[at].getAttribute("aria-label") || "");
+        });
+        wrap.append(svg);
+        const ordered = rows.slice().reverse();
+        const shown = trendMore ? ordered : ordered.slice(0, 7);
+        const table = document.createElement("table");
+        table.className = "trend-table";
+        const head = document.createElement("tr");
+        for (const name of ["Day", "Games", "HS", "ACS", "Kills"]) {
+          const th = document.createElement("th");
+          th.textContent = name;
+          head.append(th);
+        }
+        table.append(head);
+        for (const day of shown) {
+          const tr = document.createElement("tr");
+          for (const value of [day.label || day.day, day.games, (day.hs || 0) + "%", day.acs || 0, day.kills || 0]) {
+            const td = document.createElement("td");
+            td.textContent = String(value);
+            tr.append(td);
+          }
+          table.append(tr);
+        }
+        wrap.append(table);
+        if (ordered.length > 7) {
+          wrap.append(viewMore(trendMore, ordered.length - 7, () => {
+            trendMore = !trendMore;
+            const slot = document.getElementById("insight-slot");
+            if (slot) paintInsights(slot);
+          }));
+        }
+        return wrap;
+      }
+      function profileBoardSig() {
+        const rows = history || [];
+        const rec = latestState && latestState.records;
+        const head = [rows.length, (rows[0] && rows[0].id) || "", rows.filter((match) => match && (match.edges || []).length).length].join(":");
+        const recSig = rec ? [rec.games, rec.wins, rec.losses, rec.bestGun, (rec.friends || []).length, (rec.guns || []).length, (rec.maps || []).length, (rec.days || []).length, (rec.rival && rec.rival.games) || 0].join(":") : "0";
+        return head + "|" + recSig + "|" + friendIds(latestState).size;
+      }
+      function paintInsights(root) {
+        if (!root) return;
+        boardSig = profileBoardSig();
+        root.replaceChildren();
+        const rec = latestState && latestState.records;
+        if (rec && rec.games) {
+          const grid = el("div", "insight");
+          grid.append(insightCard("Saved", rec.wins + "–" + rec.losses, rec.games + " games · " + (rec.kd || "—") + " K/D"));
+          const heads = insightCard("Headshots", rec.hs || "—", "Across saved games");
+          grid.append(heads);
+          grid.append(insightCard("ACS", rec.acs ? String(rec.acs) : "—", "Average"));
+          grid.append(insightCard("Best kills", rec.bestKills ? String(rec.bestKills) : "—", rec.bestKillsMap || ""));
+          grid.append(insightCard("Best ACS", rec.bestACS ? String(rec.bestACS) : "—", rec.bestACSMap || ""));
+          grid.append(insightCard("Best weapon", rec.bestGun || "—", "Most finishing kills"));
+          grid.append(insightCard("Best map", rec.bestMap || "—", rec.bestMapRate ? rec.bestMapRate + " wins" : ""));
+          root.append(grid);
+          const trend = paintTrend(rec.days);
+          if (trend) root.append(trend);
+          root.append(el("h2", null, "Rival"));
+          if (rec.rival && rec.rival.games) root.append(insightCard(rec.rival.wins + "–" + rec.rival.losses, rec.rival.name, rec.rival.games + " games against them"));
+          else root.append(el("p", "sub", "A rival needs two games against the same enemy."));
+          root.append(el("h2", null, "With friends"));
+          if ((rec.friends || []).length) {
+            const chem = el("div", "insight");
+            for (const row of rec.friends) {
+              const played = row.wins + row.losses;
+              const pct = played ? Math.round((row.wins / played) * 100) + "% wins" : "Together";
+              chem.append(insightCard(pct, row.name, row.wins + "–" + row.losses + " · " + row.games + " games"));
+            }
+            root.append(chem);
+          } else root.append(el("p", "sub", "Only people on your Riot friends list, and only after two games together."));
+          if ((rec.guns || []).length) {
+            root.append(el("h2", null, "Weapons"));
+            const gunGrid = el("div", "insight");
+            for (const gun of rec.guns) {
+              const hs = gun.shots ? gun.hs + "% HS" : "";
+              gunGrid.append(insightCard(gun.kills + " kills", gun.name, [hs, "Finishing blows"].filter(Boolean).join(" · ")));
+            }
+            root.append(gunGrid);
+          }
+          if ((rec.maps || []).length) {
+            root.append(el("h2", null, "Maps"));
+            const mapGrid = el("div", "insight");
+            for (const map of rec.maps) {
+              const pct = map.games ? Math.round((map.wins / map.games) * 100) + "%" : "—";
+              mapGrid.append(insightCard(pct + " wins", map.name, map.wins + "–" + map.losses + " · " + map.games + " games"));
+            }
+            root.append(mapGrid);
+          }
+          if (rec.note) root.append(el("p", "sub", rec.note));
+          const chemRows = duoChemistry(history);
+          if (chemRows.length) {
+            root.append(el("h2", null, "Chemistry"));
+            const chem = el("div", "insight");
+            for (const row of chemRows) {
+              const bits = [];
+              if (row.pistolN) bits.push(row.pistol + "/" + row.pistolN + " pistols");
+              if (row.trades) bits.push(row.trades + " trades");
+              if (row.first) bits.push("died first " + row.first);
+              chem.append(insightCard(row.wins + "–" + row.losses, row.name, bits.join(" · ") || "Together"));
+            }
+            root.append(chem);
+          }
+          return;
+        }
+        const study = studyHistory(history, friendIds(latestState));
+        const grid = el("div", "insight");
+        grid.append(insightCard("Saved", study.wins + "–" + study.losses, study.games ? study.games + " recent games" : "Waiting for games"));
+        grid.append(insightCard("Record", study.bestKills ? study.bestKills.kills + " kills" : "—", study.bestKills ? study.bestKills.map : ""));
+        grid.append(insightCard("Best ACS", study.bestACS ? String(study.bestACS.acs) : "—", study.bestACS ? study.bestACS.map : ""));
+        grid.append(insightCard("Best weapon", study.guns[0] ? study.guns[0].name : "—", study.guns[0] ? study.guns[0].kills + " kills" : ""));
+        root.append(grid);
+        root.append(el("h2", null, "Rival"));
+        root.append(study.rival
+          ? insightCard(study.rival.wins + "–" + study.rival.losses, study.rival.name, study.rival.games + " games")
+          : el("p", "sub", "A rival needs two games against the same enemy."));
+        root.append(el("h2", null, "With friends"));
+        const chemRows = duoChemistry(history);
+        if (chemRows.length) {
+          const chem = el("div", "insight");
+          for (const row of chemRows) {
+            const played = row.wins + row.losses;
+            const pct = played ? Math.round((row.wins / played) * 100) + "%" : "Together";
+            const bits = [row.wins + "–" + row.losses];
+            if (row.pistolN) bits.push(row.pistol + "/" + row.pistolN + " pistols");
+            if (row.trades) bits.push(row.trades + " trades");
+            if (row.first) bits.push(row.first + " first deaths");
+            chem.append(insightCard(pct, row.name, bits.join(" · ")));
+          }
+          root.append(chem);
+        } else root.append(el("p", "sub", "Only Riot friends, after two games together. Random teammates are skipped."));
+        if (study.maps.length) {
+          root.append(el("h2", null, "Maps"));
+          const mapGrid = el("div", "insight");
+          for (const map of study.maps) {
+            const pct = map.games ? Math.round((map.wins / map.games) * 100) + "%" : "—";
+            mapGrid.append(insightCard(pct, map.name, map.wins + "–" + map.losses));
+          }
+          root.append(mapGrid);
+        }
       }
       // ---------- Profile ----------
       // Profile only shows things that are about you and live nowhere else:
@@ -1516,7 +1780,10 @@
         root.append(rrSlot);
         paintActCompare(root);
         paintRR(rrSlot);
-        if (data.error) root.append(el("p", "sub", data.error));
+        const board = el("div", "profile-board");
+        board.id = "insight-slot";
+        root.append(board);
+        paintInsights(board);
         const habitSlot = el("div", "profile-habits");
         habitSlot.id = "profile-habits";
         root.append(habitSlot);
@@ -1562,18 +1829,10 @@
       // Whole Agent mastery, every agent that came back with an Act or
       // Lifetime level, highest first.
       function paintProfileMastery(root, data) {
+        const list = ((data && data.agents) || []).filter(hasMastery);
+        if (!list.length) return;
         const box = el("section", "profile-mastery");
         box.id = "profile-mastery";
-        box.append(el("h2", null, "Agent mastery"));
-        const list = ((data && data.agents) || []).filter(hasMastery);
-        const explained = "Act level resets each Act; Lifetime never does. Accents unlock at Act 4, 7 and 10, and Lifetime rewards cost Kingdom Credits.";
-        if (list.length) box.append(el("p", "sub", list.length + (list.length === 1 ? " agent" : " agents") + " with mastery, highest first. " + explained));
-        else box.append(el("p", "sub", explained));
-        if (!list.length) {
-          box.append(el("div", "empty", (data && data.error) || "No Act or Lifetime levels came back yet. Open an agent's mastery screen in Valorant once, then come back here. Valvet keeps trying while you are on this page."));
-          root.append(box);
-          return;
-        }
         const grid = el("div", "mastery-grid");
         for (const agent of list) {
           const card = el("article", "mastery-card");

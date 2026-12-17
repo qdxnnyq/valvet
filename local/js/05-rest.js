@@ -107,9 +107,34 @@
         box.append(el("div", "sub", (delta >= 0 ? "+" : "") + delta + " RR across " + rrPoints.length + " games"));
         return box;
       }
+      const clutchRoundJobs = new Map();
+      // Older saved games keep their round details in parked round packs;
+      // /api/replay hands them back once so the clutch list can read them.
+      function loadClutchRounds() {
+        const jobs = [];
+        for (const match of (history || []).slice(0, 20)) {
+          if (!match || !match.id || (match.rounds || []).length || clutchRoundJobs.has(match.id)) continue;
+          const job = (async () => {
+            try {
+              const data = await (await fetch("/api/replay?id=" + encodeURIComponent(match.id), { cache: "no-store" })).json();
+              if (data && data.ok && (data.rounds || []).length) match.rounds = data.rounds;
+            } catch (error) {}
+          })();
+          clutchRoundJobs.set(match.id, job);
+          jobs.push(job);
+        }
+        return jobs;
+      }
       function paintClutches() {
         const root = document.getElementById("clutches");
         if (!root) return;
+        const jobs = loadClutchRounds();
+        if (jobs.length) {
+          Promise.all(jobs).then(() => {
+            root.dataset.sig = "";
+            if (tab === "clutches") paintClutches();
+          });
+        }
         const rows = clutchRows();
         const clutchSig = clutchPick + "|" + (clutchMore ? "1" : "0") + "|" + rows.map((row) => [row.map, row.n, row.fail ? 1 : 0, row.vs, row.agent].join(":")).join("|");
         if (root.dataset.sig === clutchSig && (root.querySelector(".clutch-row") || root.querySelector(".empty"))) return;

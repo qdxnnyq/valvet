@@ -480,8 +480,10 @@
 
       /* Profile: actions, tendencies and Agent mastery */
       #profile .profile-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
-      .profile-habits, .profile-mastery { margin-top: 22px; }
+      .profile-habits, .profile-mastery, .profile-board { margin-top: 22px; }
       .profile-habits h2, .profile-mastery h2 { margin: 0 0 4px; }
+      .profile-board h2 { margin: 22px 0 4px; }
+      .profile-board > h2:first-child, .profile-board > .trend:first-child h2 { margin-top: 0; }
       .habit-grid { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
       .habit-grid article { border-radius: 16px; }
       .habit-note { margin: 8px 0 0; font-size: 12px; }
