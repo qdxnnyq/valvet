@@ -196,7 +196,9 @@ const VALVET_EXTRA = (() => {
       if (Number.isFinite(hs)) { row.hs += hs; row.hsN += 1; }
       book[you.agent] = row;
     }
-    const rows = Object.values(book).filter((row) => row.games >= 1).map((row) => ({
+    // A single game is luck, not a pattern: only agents with at least two
+    // saved games on this map are recommended.
+    const rows = Object.values(book).filter((row) => row.games >= 2).map((row) => ({
       ...row,
       win: row.games ? row.wins / row.games : 0,
       kd: row.deaths ? row.kills / row.deaths : row.kills,
@@ -204,9 +206,7 @@ const VALVET_EXTRA = (() => {
     if (!rows.length) return null;
     const best = rows[0];
     const win = Math.round(best.win * 100);
-    const reason = best.games > 1
-      ? win + "% win rate on " + mapLabel(map) + " across " + best.games + " games" + (best.win > 0.5 ? ", your strongest pick there." : ".")
-      : "Your only saved game on " + mapLabel(map) + " so far" + (best.win ? " (a win)." : ".");
+    const reason = win + "% win rate on " + mapLabel(map) + " across " + best.games + " games" + (best.win > 0.5 ? ", your strongest pick there." : ".");
     return { best, reason, alts: rows.slice(1, 3) };
   }
   function paintAdvice() {

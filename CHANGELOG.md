@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+Live board: the recommended agent now ignores agents you have only played once on that map; it needs at least two saved games before it suggests a pick, and if no agent has that it shows nothing.
+
+Live board: today's games row no longer stretches out when you play a lot. It shows your five latest games and a "+N more" button that expands the rest, with "Show fewer" to fold it back.
+
 ## 1.10.27
 
 Lineups: there is a new Lineups page in the sidebar under Maps. Pick a map and an agent there and it opens lineupsvalorant.com for that combo, whether or not you are in a game. Your last pick is remembered, and if a match is live it starts on your map and agent.

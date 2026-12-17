@@ -1443,14 +1443,18 @@
         const best = (book) => Object.entries(book).sort((a, b) => (b[1].n - a[1].n) || ((b[1].w / b[1].n) - (a[1].w / a[1].n)))[0];
         return { games, wins, map: best(maps), agent: best(agents), rr: Number(weekRR) || 0 };
       }
+      let todayOpen = "";
+      let todaySource = null;
+      const TODAY_SHOWN = 5;
       function paintToday(matches) {
         const root = document.getElementById("today");
         if (!root) return;
+        todaySource = matches;
         const stats = todayStats(matches);
         const week = weekRecap(matches);
         const last = rrPoints.length ? rrPoints[rrPoints.length - 1] : null;
         const kd = !stats.games ? "—" : stats.deaths ? (stats.kills / stats.deaths).toFixed(2) : stats.kills.toFixed(2);
-        const ids = (stats.list || []).slice(0, 8).map((match) => (match.id || "") + ":" + match.score1 + "-" + match.score2 + ":" + match.won);
+        const ids = [String((stats.list || []).length), todayOpen].concat((stats.list || []).slice(0, 8).map((match) => (match.id || "") + ":" + match.score1 + "-" + match.score2 + ":" + match.won));
         const key = JSON.stringify([stats.wins, stats.losses, stats.games, stats.hs, stats.kills, stats.deaths, last && last.rank, last && last.rr, ids, week.games, week.wins, week.rr, week.map && week.map[0], week.agent && week.agent[0]]);
         if (root.dataset.key === key) return;
         root.dataset.key = key;
@@ -1469,7 +1473,10 @@
         );
         root.append(bar);
         const row = el("div", "today-games");
-        for (const match of (stats.list || []).slice(0, 8)) {
+        const all = stats.list || [];
+        const dayKey = String(dayStart(Date.now()));
+        const expanded = todayOpen === dayKey;
+        for (const match of (expanded ? all : all.slice(0, TODAY_SHOWN))) {
           const you = (match.players || []).find((player) => player.you);
           const agent = you && you.agent && you.agent !== "Picking" ? you.agent : "";
           const score = match.score1 != null && match.score2 != null ? match.score1 + "–" + match.score2 : "";
@@ -1477,6 +1484,17 @@
           pill.type = "button";
           pill.onclick = () => openMatchSheet(match);
           row.append(pill);
+        }
+        if (all.length > TODAY_SHOWN) {
+          const more = el("button", "today-pill today-more", expanded ? "Show fewer" : "+" + (all.length - TODAY_SHOWN) + " more");
+          more.type = "button";
+          more.setAttribute("aria-expanded", expanded ? "true" : "false");
+          more.onclick = () => {
+            todayOpen = expanded ? "" : dayKey;
+            root.dataset.key = "";
+            paintToday(todaySource || history);
+          };
+          row.append(more);
         }
         if (row.childElementCount) root.append(row);
         if (week.games || week.rr) {
