@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.10.33
+
+Bug fixes and polish for the 1.10.32 release.
+
+Friends in game: Live and Friends now show friends in a match, including Swiftplay, with their mode, map, and score instead of just online. Valvet reads the newer Riot presence layout with nested player, party, and match blocks and encoded payloads, and a bare online row can no longer hide the row that carries the match.
+
+Clutches: the page was empty because its list helpers were missing. The list and the 1vX picker are back, and older clutches are loaded from saved round packs.
+
+Profile: the Agent mastery heading, its Act and Lifetime explanation, and the empty and error text are gone. The insight cards and Daily chart from earlier releases are back next to Tendencies.
+
+Live: RR today, Rank, and This week RR only show when you played a ranked game today, and the weekly RR only counts ranked games. Unranked, Swiftplay, and Deathmatch no longer bring them back. The waiting heading no longer fades in and out.
+
+Battlepass: reward cards no longer carry the Free track label.
+
+Collection: weapon videos fill the whole card instead of sitting in a small box.
+
+Look: Shaders gets a Mouse glow switch that turns off only the cursor spotlight and keeps the aurora, headings, and rims.
+
+Settings: engine diagnostics, with poll time and request count, moved from Look to Extras. Page and settings descriptions are rewritten to be clearer and no longer mention Agent mastery on Profile.
+
+Simulator: a three-person party with party stripes in agent select and on the live board, real MVP and SVP picks, and a redesigned post-game card with a round close button, result pills inline with the stats, and automatic close after 20 seconds.
+
+Build: Staticcheck unused-symbol warnings are fixed on Windows and Linux, and party and presence helpers are covered by new unit tests.
+
 ## 1.10.32
 
 A big window, Settings and Profile release.

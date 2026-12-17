@@ -905,6 +905,13 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.33", big: true, title: "Valvet", lines: [
+          "Friends in game: people playing Swiftplay and other modes now show as In game on Live and Friends, with their mode, map, and score, instead of just online.",
+          "Clutches shows its list again, including older 1vX rounds from your saved round packs. Profile keeps its insight cards and Daily chart, without the Agent mastery heading and error text.",
+          "Live only shows RR today, Rank, and This week RR when you played a ranked game. The battlepass Free track label is gone, and the waiting heading no longer pulses.",
+          "Collection weapon videos fill the whole card. Look has a new Mouse glow switch that turns off only the cursor spotlight.",
+          "Engine diagnostics moved to Settings > Extras, page and settings descriptions are clearer, and the simulator uses a 3-person party with party stripes, MVP/SVP, and a tidier post-game card that closes itself.",
+        ] },
         { ver: "1.10.32", big: true, title: "Valvet", lines: [
           "New title bar: drag from the top, window buttons at the top right, and the sidebar sits right under it. Valvet reopens at the size and spot you left it.",
           "Startup options all work, including Riot mode that waits in the background and opens when Riot does. The installer offers Update when Valvet is already installed.",
