@@ -216,7 +216,7 @@
             <div>
               <div class="eyebrow">Matches</div>
               <h1>History</h1>
-              <p class="sub">This act's matches, saved on this PC.</p>
+              <p class="sub">Matches saved on this PC. Switch acts, filter by result, or search players, maps, and agents.</p>
             </div>
             <button type="button" class="tiny" id="hist-act">Last act</button>
           </header>
@@ -279,7 +279,7 @@
             <div>
               <div class="eyebrow">Game</div>
               <h1>Patches</h1>
-              <p class="sub">Official patch notes. Pick your agents to filter them.</p>
+              <p class="sub">Official patch notes. Switch to My agents and pick who you play to filter them.</p>
             </div>
           </header>
           <div id="patches" class="empty">Patch notes show up here.</div>
@@ -309,7 +309,7 @@
             <div>
               <div class="eyebrow">You</div>
               <h1>Profile</h1>
-              <p class="sub">Your calling card, how each Act is going, your rank climb, your round tendencies and Agent mastery.</p>
+              <p class="sub">Your calling card, how each Act is going, your rank climb and your round tendencies.</p>
             </div>
           </header>
           <div id="profile" class="empty">Your card shows up here.</div>
@@ -399,7 +399,7 @@
           </div>
         </section>
         <section id="pane-records" role="tabpanel" hidden>
-          <header class="page-hero"><div><div class="eyebrow">Saved games</div><h1>Records</h1><p class="sub">Agent stats for this act.</p></div></header>
+          <header class="page-hero"><div><div class="eyebrow">Saved games</div><h1>Records</h1><p class="sub">How you do on each agent, built from your saved games.</p></div></header>
           <div id="records" class="empty">Records show up after games are saved.</div>
         </section>
         <section id="pane-maps" role="tabpanel" hidden>
@@ -416,11 +416,11 @@
           <p class="sub lineup-note" id="lineup-note" role="status"></p>
         </section>
         <section id="pane-deaths" role="tabpanel" hidden>
-          <header class="page-hero"><div><div class="eyebrow">Maps</div><h1>Spots</h1><p class="sub">Kills and deaths on the minimap.</p></div></header>
+          <header class="page-hero"><div><div class="eyebrow">Maps</div><h1>Spots</h1><p class="sub">Where your kills and deaths happened on each map, drawn on the minimap.</p></div></header>
           <div id="deaths" class="empty">Death spots show up after the next games.</div>
         </section>
         <section id="pane-clutches" role="tabpanel" hidden>
-          <header class="page-hero"><div><div class="eyebrow">1vX</div><h1>Clutches</h1><p class="sub">Rounds you were the last one alive.</p></div></header>
+          <header class="page-hero"><div><div class="eyebrow">1vX</div><h1>Clutches</h1><p class="sub">Rounds where you were the last player alive, held or lost.</p></div></header>
           <div id="clutches" class="empty">Clutches show up after the next games.</div>
         </section>
         <section id="pane-highlights" role="tabpanel" hidden>
@@ -440,7 +440,7 @@
           <div id="rivals"></div>
         </section>
         <section id="pane-team" role="tabpanel" hidden>
-          <header class="page-hero"><div><div class="eyebrow">Roster</div><h1>Premier</h1><p class="sub">Premier from the client on this PC. A typed roster is only there when Premier is not.</p></div></header>
+          <header class="page-hero"><div><div class="eyebrow">Roster</div><h1>Premier</h1><p class="sub">Your Premier team and matches from the client on this PC. You can also type a roster when the client isn't showing Premier.</p></div></header>
           <div id="team" class="empty">Name the team and add Name#Tag.</div>
         </section>
         <section id="pane-session" role="tabpanel" hidden>
@@ -448,7 +448,7 @@
           <div id="session" class="empty">A session starts when a game is found.</div>
         </section>
         <section id="pane-seen" role="tabpanel" hidden>
-          <header class="page-hero"><div><div class="eyebrow">Friends</div><h1>Seen</h1><p class="sub">Who is in a game, online, away, or last seen.</p></div></header>
+          <header class="page-hero"><div><div class="eyebrow">Friends</div><h1>Seen</h1><p class="sub">Friends in a game, online, away, or offline, with when you last saw them.</p></div></header>
           <p class="sub" id="seen-feed-state" hidden></p>
           <div id="seen" class="empty">Open the client. Friends show up as they come online.</div>
         </section>
@@ -462,7 +462,7 @@
               <div>
                 <div class="eyebrow">This PC</div>
                 <h1>Settings</h1>
-                <p class="sub">Everything in Settings is saved on this PC.</p>
+                <p class="sub">Changes apply right away and save on this PC.</p>
               </div>
               <button type="button" class="tiny" id="tour-again">Replay tutorial</button>
             </header>
@@ -495,7 +495,7 @@
                   <option value="quiet">Quiet</option>
                 </select>
               </div>
-              <p class="sub">Profiles pick sound and Windows notice defaults. Your Discord options stay the same.</p>
+              <p class="sub">Sound profiles choose which alerts play and the Windows notice defaults. Discord options stay as you set them.</p>
               <label class="set-row"><span>Interface sounds</span><input id="set-sound" type="checkbox" /></label>
               <label class="set-row"><span>Volume <b id="set-volume-n">15%</b></span><input id="set-volume" type="range" min="0" max="100" /></label>
               <label class="set-row"><span>Win / loss volume <b id="set-result-volume-n">40%</b></span><input id="set-result-volume" type="range" min="0" max="100" /></label>
@@ -714,14 +714,14 @@
                     <option value="low-impact">Low impact</option>
                   </select>
                 </label>
-                <p class="sub" id="polling-note">Recommended suits most PCs. During a live match it checks about every 15 seconds, during agent select about every 6 seconds, and in menus about every 6 seconds. It also backs off when Valvet is hidden or minimised, so it stays quick while you are looking without keeping your CPU busy.</p>
+                <p class="sub" id="polling-note">Recommended suits most PCs: about every 15 seconds during a live match, and about every 6 seconds in agent select and menus. It backs off when Valvet is hidden or minimised, so it stays quick while you are looking without keeping your CPU busy.</p>
                 <p class="sub">The other options are still there if you want them. Responsive checks about every 5 seconds during a match and every 2–3 seconds in agent select and menus, so a queue pop or a lock-in appears fastest, at the cost of more CPU and network. Balanced keeps the same 15-second match rhythm as Recommended but never backs off while Valvet is in the background. Low impact checks about every 30 seconds in a match and every 15 seconds elsewhere; it uses the least CPU and network and suits older laptops or remote play, though a queue pop or a lock-in can show up a little late.</p>
                 <label class="set-row"><span>Shaders</span><input id="set-fx" type="checkbox" /></label>
-                <p class="sub">Live effects drawn over the whole app: a slow aurora glow drifts behind the panels, a soft spotlight follows your cursor across cards, big headings pick up a moving prism sheen, and the selected gun, ranks, and charts get a lit rim. It all pauses in Still motion (and when your system asks for reduced motion). Turn it off for the plain flat look.</p>
+                <p class="sub">Live effects drawn over the whole app: a slow aurora glow behind the panels, a soft spotlight that follows your cursor across cards, a moving prism sheen on big headings, and a lit rim on the selected gun, ranks, and charts. Everything pauses in Still motion and when Windows asks for reduced motion. Turn it off for the plain flat look.</p>
                 <label class="set-row"><span>Mouse glow</span><input id="set-fx-glow" type="checkbox" /></label>
-                <p class="sub">The spotlight that follows your cursor over the app. Turn it off to keep the aurora, headings and rims without the moving glow.</p>
+                <p class="sub">The spotlight that follows your cursor over the app. Turn it off to keep the aurora, headings, and rims without the moving glow.</p>
                 <label class="set-row"><span>Live only</span><input id="set-minimal" type="checkbox" /></label>
-                <p class="sub">Shows only Live and Settings, and pauses background lookups. You can also turn it off with the button on Live.</p>
+                <p class="sub">Shows only Live and Settings and pauses background lookups, for the lightest possible Valvet. You can also switch it off with the button on Live.</p>
                 <h2>Pages</h2>
                 <p class="sub">Hide pages you don't use. Live and Settings always stay.</p>
                 <div id="hide-pages" class="hide-pages"></div>
@@ -870,10 +870,6 @@
                 <div class="eyebrow">Look</div>
                 <h2>More</h2>
                 <label class="set-row"><span>Cats on history</span><input id="set-cats" type="checkbox" checked /></label>
-                <h2>Engine</h2>
-                <h2>Diagnostics</h2>
-                <p class="sub">Time for the latest live refresh. Rank lookups run separately in the background.</p>
-                <p class="sub" id="set-live-diagnostics">Waiting for the first refresh.</p>
                 <label class="set-row"><span>Mouse light</span>
                   <select id="set-light">
                     <option value="off">Off</option>
@@ -891,8 +887,8 @@
                     <option value="bright">Bright</option>
                   </select>
                 </label>
-                <p class="sub">A soft glow for the mouse cursor. Off until you choose a colour.</p>
-                <h2>Lights</h2>
+                <p class="sub">A soft coloured glow drawn around the mouse cursor. Off until you choose a colour; Strength sets how bright it is.</p>
+                <h2>Keyboard and room lights</h2>
                 <label class="set-row"><span>Follow the round</span>
                   <select id="set-lights">
                     <option value="off">Off</option>
@@ -907,14 +903,14 @@
                 <label class="set-row"><span>Death</span><input id="light-death" type="color" value="#dc2846" /></label>
                 <label class="set-row"><span>Clutch</span><input id="light-clutch" type="color" value="#ffc440" /></label>
                 <label class="set-row"><span>Queue pop</span><input id="light-queue" type="color" value="#ff5fa2" /></label>
-                <p class="sub">Give each event its own colour.</p>
+                <p class="sub">Give each event its own colour: Kill, Death, Clutch, and Queue pop.</p>
                 <div class="set-actions">
                   <button class="tiny" id="set-broadcast" type="button">Open broadcast</button>
                   <button class="tiny" id="set-light-test" type="button">Test lights</button>
                 </div>
-                <p class="sub">Use OpenRGB or WLED lights, or open a window for OBS.</p>
+                <p class="sub">Follow the round matches keyboard or room lights to what is happening in game. OpenRGB drives keyboards, WLED drives room lights, and Open broadcast opens a small overlay window you can capture in OBS.</p>
                 <h2>Background</h2>
-                <p class="sub">Upload a picture and Valvet builds its colours from it.</p>
+                <p class="sub">Upload a picture and Valvet builds the app colours from it. Clear puts the default colours back.</p>
                 <div class="set-actions">
                   <button class="tiny" id="set-bg" type="button">Upload background</button>
                   <button class="tiny" id="set-bg-clear" type="button">Clear</button>
@@ -959,6 +955,9 @@
                 <h2>Sidebar</h2>
                 <p class="sub">Pin, reorder, or fold sidebar groups. Click a group name in the sidebar to fold it.</p>
                 <div class="set-actions"><button class="tiny" id="set-nav-edit" type="button">Edit sidebar</button></div>
+                <h2>Engine diagnostics</h2>
+                <p class="sub">Time and request count for the latest live refresh, so you can see what Valvet is doing. Rank lookups run separately in the background.</p>
+                <p class="sub" id="set-live-diagnostics">Waiting for the first refresh.</p>
               </section>
             </div>
           </div>
