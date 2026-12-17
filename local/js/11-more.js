@@ -189,9 +189,14 @@ function morePostFlair() {
   if (run >= 3 && card.won === false) badges.push({ key: "tilt", text: "Loss streak: " + run });
   if (!badges.length) { if (row) row.remove(); return; }
   if (!row) {
+    // Flow the badges inline with the stat pills so the card never grows a
+    // second row of its own and pushes the Live pane into scrolling.
     row = el("div", "post-flair");
+    const stats = post.querySelector(".post-stats");
     const mid = post.querySelector(".post-mid");
-    if (mid) mid.parentNode.insertBefore(row, mid); else post.append(row);
+    if (stats) stats.append(row);
+    else if (mid) mid.append(row);
+    else post.append(row);
   }
   if (row.dataset.sig === sig + badges.map((b) => b.key).join(",")) return;
   row.dataset.sig = sig + badges.map((b) => b.key).join(",");

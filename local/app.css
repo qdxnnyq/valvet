@@ -112,7 +112,7 @@
       .post.loss::before { background: linear-gradient(180deg, #ff4d6d, transparent 88%); }
       .post.win .post-score span { color: #9dffc3; background: color-mix(in srgb, #3dce86 22%, transparent); }
       .post.loss .post-score span { color: #ffb3c0; background: color-mix(in srgb, #ff4d6d 22%, transparent); }
-      .post-tools { display: flex; flex-direction: column-reverse; align-items: flex-end; justify-content: space-between; gap: 6px; flex: none; align-self: stretch; }
+      .post-tools { display: flex; flex-direction: row; align-items: center; justify-content: flex-end; gap: 6px; flex: none; align-self: center; }
       .post-tools .tiny { height: 22px; padding: 0 9px; font-size: 11px; }
       .post-tools .post-x { width: 28px; height: 28px; min-height: 28px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 600; line-height: 1; color: var(--ink); background: rgba(255,255,255,.07); border: 1px solid color-mix(in srgb, var(--line) 85%, transparent); }
       .post-tools .post-x:hover { color: #fff; background: #ff4d6d; border-color: #ff4d6d; }

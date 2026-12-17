@@ -768,7 +768,7 @@
       .rr-graph .rr-dot.last { fill: var(--accent); }
       .rr-graph .rr-dot:hover { r: 5; }
 
-      .post-flair { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+      .post-flair { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
       .flair-pill { display: inline-flex; align-items: center; height: 19px; padding: 0 8px; border-radius: 999px; font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; background: rgba(255,255,255,.08); color: var(--ink); }
       .flair-pill.ace { background: linear-gradient(90deg, #ffd45e, #ffb347); color: #2a1800; }
       .flair-pill.clutch { background: color-mix(in srgb, var(--you) 30%, transparent); color: var(--you); }
