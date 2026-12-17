@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
-	"os"
 	"strings"
 	"time"
 )
@@ -68,9 +67,6 @@ func registerSocialRoutes(mux *http.ServeMux, app *riotClient, token string) {
 			if videos, err := roundVideoDir(); err == nil {
 				dir = videos
 			}
-		} else if which == "replays" {
-			dir = replayDir()
-			_ = os.MkdirAll(dir, 0o755)
 		}
 		revealFolder(dir)
 		w.Header().Set("Content-Type", "application/json")

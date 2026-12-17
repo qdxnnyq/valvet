@@ -591,7 +591,7 @@ func diagnosticRouteName(path string) string {
 	}
 	name := strings.TrimPrefix(path, "/api/")
 	switch name {
-	case "art", "replays", "log", "media", "pause", "prefs", "rank", "player", "replay",
+	case "art", "log", "media", "pause", "prefs", "rank", "player", "replay",
 		"history", "loadout", "search", "agents", "gear", "card", "rr", "news", "patches",
 		"patch", "premier", "acts", "esports", "esports/items", "esports/calendar", "buy", "kc",
 		"pass", "game", "social", "crosshairs", "notify", "open", "folder", "storage", "feedback",

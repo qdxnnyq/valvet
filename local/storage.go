@@ -140,7 +140,6 @@ func storageNow() storageView {
 		storageRow("settings", "Settings and token", "Preferences, window state and API token. Kept.", fileSize(prefsPath())+fileSize(filepath.Join(base, "window.json"))+fileSize(filepath.Join(base, "api.token")), 0, false),
 		storageRow("cache", "Riot and WebView cache", "Safe to delete; downloads again when needed.", dirSize(cacheDir())+cacheDirsSize(web)+cacheDirsSize(filepath.Join(base, "webview")), 0, true),
 		storageRow("art", "Artwork cache", "Agent, map and skin images. Safe to delete.", dirSize(filepath.Join(base, "art")), 0, true),
-		storageRow("replays", "Replay archive", "Copies kept from VALORANT replays. Managed below.", dirSize(replayDir()), countFiles(replayDir(), ".vrf"), false),
 		storageRow("diagnostics", "Diagnostics captures", "Short recordings you started from Settings. Safe to delete.", dirSize(filepath.Join(base, "diagnostics")), countFiles(filepath.Join(base, "diagnostics"), ".jsonl"), true),
 		storageRow("log", "App log", "Closed client, match found and update notes. Kept.", fileSize(filepath.Join(base, "valvet.log")), 0, false),
 		storageRow("media", "Sounds and backgrounds", "Files you picked for alerts and the app background. Kept.", dirSize(filepath.Join(base, "media")), 0, false),

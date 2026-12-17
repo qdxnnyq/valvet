@@ -27,7 +27,10 @@
         img.src = (map && map.displayIcon) || "";
         stage.append(img);
         const layer = el("div", "map-pins");
-        const marks = (pins || []).some((pin) => pin.label) ? spreadPins(pins) : (pins || []);
+        const list = pins || [];
+        const marks = list.some((pin) => pin.label)
+          ? spreadPins(list.filter((pin) => pin.label)).concat(list.filter((pin) => !pin.label))
+          : list;
         for (const pin of marks) {
           const mark = el(pin.label ? "span" : "i", pin.label ? "call" : "ink", pin.label || "");
           mark.style.left = pin.x + "%";
@@ -35,6 +38,7 @@
           layer.append(mark);
         }
         stage.append(layer);
+        if (list.some((pin) => !pin.label) && list.some((pin) => pin.label)) stage.classList.add("has-spots");
         if (paper && paper.length) stage.append(heatLayer(paper, tone || "deaths"));
         const bigger = el("button", "tiny map-bigger", "Bigger");
         bigger.type = "button";
@@ -121,6 +125,95 @@
         }
         return placed;
       }
+      // ---------- Search for Maps and Spots ----------
+      // Cards remember every word a player might type: the map name plus each
+      // callout position ("A Site", "Hookah", "Defense Spawn"...). Typing a
+      // position narrows to the maps that have it and lights up the matching
+      // callout on the minimap. Cards stay in the page; only hidden changes.
+      let mapsQuery = "";
+      let spotsQuery = "";
+
+      function mapSearchBlob(name, map) {
+        const parts = [String(name || "")];
+        for (const pin of calloutPins(map)) {
+          parts.push(pin.label);
+          if (pin.x != null) parts.push(pin.x.toFixed(0));
+          if (pin.y != null) parts.push(pin.y.toFixed(0));
+        }
+        return parts.join(" ").toLowerCase();
+      }
+
+      function mapSearchRow(placeholder, value, onInput) {
+        const box = el("div", "map-search");
+        const wrap = el("label", "map-find");
+        const icon = document.createElement("span");
+        icon.className = "map-find-ico";
+        icon.setAttribute("aria-hidden", "true");
+        icon.textContent = "⌕";
+        const input = document.createElement("input");
+        input.type = "search";
+        input.className = "map-find-q";
+        input.placeholder = placeholder;
+        input.value = value || "";
+        input.setAttribute("aria-label", placeholder);
+        input.spellcheck = false;
+        input.autocomplete = "off";
+        const clear = el("button", "tiny map-find-clear", "Clear");
+        clear.type = "button";
+        clear.hidden = !value;
+        wrap.append(icon, input, clear);
+        const count = el("span", "sub map-find-count");
+        count.setAttribute("role", "status");
+        box.append(wrap, count);
+        const run = () => {
+          clear.hidden = !input.value;
+          onInput(input.value);
+        };
+        input.oninput = run;
+        clear.onclick = () => { input.value = ""; input.focus(); run(); };
+        input.onkeydown = (event) => { if (event.key === "Escape") { input.value = ""; run(); input.blur(); } };
+        return { box, count };
+      }
+
+      // A callout lights up only when every word in the search lands on a word
+      // of its label (or its start), so "A Site" does not light "A Main" just
+      // because both contain the letter "a".
+      function calloutMatchesQuery(label, words) {
+        const text = String(label || "").toLowerCase();
+        if (!words.length || !text) return false;
+        if (words.length > 1 && text.includes(words.join(" "))) return true;
+        const tokens = text.split(/[^a-z0-9]+/).filter(Boolean);
+        return words.every((word) => tokens.some((token) => token === word || (word.length >= 2 && token.startsWith(word))));
+      }
+
+      function filterMapCards(root, query) {
+        const words = String(query || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
+        const cards = [...root.querySelectorAll(":scope > article.desk-card")];
+        let shown = 0;
+        for (const card of cards) {
+          const blob = card.dataset.search || "";
+          const hit = words.every((word) => blob.includes(word));
+          card.hidden = !hit;
+          if (hit) shown += 1;
+          for (const call of card.querySelectorAll(".call")) {
+            const lit = hit && calloutMatchesQuery(call.textContent, words);
+            call.classList.toggle("hit", lit);
+          }
+        }
+        const count = root.querySelector(".map-find-count");
+        if (count) count.textContent = words.length ? shown + " of " + cards.length + " maps" : (cards.length ? cards.length + " maps" : "");
+        let none = root.querySelector(":scope > .map-search-none");
+        if (words.length && !shown) {
+          if (!none) {
+            none = el("p", "empty map-search-none");
+            root.append(none);
+          }
+          none.textContent = "No map or position matches \"" + String(query).trim() + "\".";
+        } else if (none) {
+          none.remove();
+        }
+      }
+
       async function paintMaps() {
         const root = document.getElementById("maps");
         if (!root) return;
@@ -148,11 +241,17 @@
           root.append(el("div", "empty", "No minimaps loaded."));
           return;
         }
+        const search = mapSearchRow("Search maps or positions, like Haven or A Site", mapsQuery, (value) => {
+          mapsQuery = value;
+          filterMapCards(root, value);
+        });
+        root.append(search.box);
         for (const name of names) {
           const map = api[name] || {};
           const row = stats[name];
           const rate = row && row.games ? Math.round((row.wins / row.games) * 100) + "%" : "—";
           const card = el("article", "desk-card");
+          card.dataset.search = mapSearchBlob(name, map);
           if (!map.displayIcon) {
             card.append(el("h2", null, name));
             card.append(el("p", "sub", "No minimap for this name yet."));
@@ -168,6 +267,7 @@
           else card.append(el("p", "sub", "No saved games on this map yet."));
           root.append(card);
         }
+        filterMapCards(root, mapsQuery);
       }
       const warmedMaps = new Set();
       function warmMap(url) {

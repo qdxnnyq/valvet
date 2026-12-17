@@ -92,6 +92,7 @@ type roundBeat struct {
 	ScoreY int    `json:"scoreY,omitempty"`
 	ScoreN int    `json:"scoreN,omitempty"`
 	Fail   bool   `json:"fail,omitempty"`
+	Ace    bool   `json:"ace,omitempty"`
 }
 
 type recentMatch struct {
@@ -1512,5 +1513,34 @@ func finalizeRecent(detail map[string]any, self string, agents map[string]agentI
 	row.Lines = len(row.Edges)
 	relabelEdges(row)
 	markEdgeFlags(row.Edges, row.Players)
+	markRoundAces(row.Rounds, row.Edges, row.Players)
 	return row
+}
+
+// markRoundAces flags rounds where the local player got all five kills. Round
+// beats come from the scoreboard and do not carry kills per round, so this is
+// read from the kill timeline and saved with the round pack for Highlights.
+func markRoundAces(rounds []roundBeat, edges []killEdge, players []player) {
+	if len(rounds) == 0 || len(edges) == 0 {
+		return
+	}
+	me := ""
+	for _, p := range players {
+		if p.You {
+			me = strings.ToLower(strings.TrimSpace(p.PUUID))
+			break
+		}
+	}
+	kills := map[int]int{}
+	for _, edge := range edges {
+		kid := strings.ToLower(strings.TrimSpace(edge.KID))
+		if strings.EqualFold(strings.TrimSpace(edge.Killer), "You") || (me != "" && kid == me) {
+			kills[edge.Round]++
+		}
+	}
+	for i := range rounds {
+		if kills[rounds[i].N] >= 5 {
+			rounds[i].Ace = true
+		}
+	}
 }

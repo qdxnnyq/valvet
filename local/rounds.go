@@ -238,6 +238,9 @@ func loadRoundPack(id string) (roundPack, bool) {
 }
 
 func (pack roundPack) asMatch() *recentMatch {
+	// Older packs were saved before round beats carried the Ace flag; work it
+	// out from the kill lines they already hold.
+	markRoundAces(pack.Rounds, pack.Edges, pack.Players)
 	row := recentMatch{ID: pack.ID, Edges: pack.Edges, Rounds: pack.Rounds, Buys: pack.Buys, Players: pack.Players}
 	if pack.Full {
 		row.Lines = 1

@@ -16,7 +16,6 @@ import (
 
 var (
 	user32                = syscall.NewLazyDLL("user32.dll")
-	procFindWindowW       = user32.NewProc("FindWindowW")
 	procGetWindowRect     = user32.NewProc("GetWindowRect")
 	procSetWindowPos      = user32.NewProc("SetWindowPos")
 	procMonitorFromWindow = user32.NewProc("MonitorFromWindow")
@@ -25,9 +24,17 @@ var (
 	procSetWindowLong     = user32.NewProc("SetWindowLongPtrW")
 	procCallWindowProc    = user32.NewProc("CallWindowProcW")
 	procScreenToClient    = user32.NewProc("ScreenToClient")
+	procGetDpiForWindow   = user32.NewProc("GetDpiForWindow")
+	procEnumWindows       = user32.NewProc("EnumWindows")
+	procGetWindowThreadID = user32.NewProc("GetWindowThreadProcessId")
+	procGetWindowTextW    = user32.NewProc("GetWindowTextW")
+	procIsWindowVisible   = user32.NewProc("IsWindowVisible")
 	prevWndProc           uintptr
 	frameHitCB            uintptr
 )
+
+// titleHeight is the CSS height of .app-frame in app.css. Keep in sync.
+const titleHeight = 36
 
 func frameHit(hwnd, msg, wp, lp uintptr) uintptr {
 	if msg == 0x0084 && prevWndProc != 0 {
@@ -38,9 +45,14 @@ func frameHit(hwnd, msg, wp, lp uintptr) uintptr {
 		var rc rawRect
 		procGetWindowRect.Call(hwnd, uintptr(unsafe.Pointer(&rc)))
 		width := rc.Right - rc.Left
-		// Keep in sync with .app-frame in app.css: 28px tall, buttons 3 x 40px.
-		if pt.Y >= 0 && pt.Y < 28 && pt.X >= 0 && pt.X < width-120 {
-			return 2
+		scale := int32(96)
+		if dpi, _, _ := procGetDpiForWindow.Call(hwnd); dpi > 0 {
+			scale = int32(dpi)
+		}
+		limit := titleHeight * scale / 96
+		// Buttons are 3 x 44 CSS px at the right end; leave them clickable.
+		if pt.Y >= 0 && pt.Y < limit && pt.X >= 0 && pt.X < width-(132*scale/96) {
+			return 2 // HTCAPTION
 		}
 	}
 	ret, _, _ := procCallWindowProc.Call(prevWndProc, hwnd, msg, wp, lp)
@@ -86,10 +98,32 @@ type rawRect struct {
 	Left, Top, Right, Bottom int32
 }
 
+// findValvet looks for this process's own visible top-level window. WebView2
+// copies the page title ("Valvet 1.10.32") to the window, so matching the exact
+// title "Valvet" missed it and the drag hook never attached.
 func findValvet() uintptr {
-	title, _ := syscall.UTF16PtrFromString("Valvet")
-	hwnd, _, _ := procFindWindowW.Call(0, uintptr(unsafe.Pointer(title)))
-	return hwnd
+	self := uint32(os.Getpid())
+	found := uintptr(0)
+	cb := syscall.NewCallback(func(hwnd, _ uintptr) uintptr {
+		var pid uint32
+		procGetWindowThreadID.Call(hwnd, uintptr(unsafe.Pointer(&pid)))
+		if pid != self {
+			return 1
+		}
+		if vis, _, _ := procIsWindowVisible.Call(hwnd); vis == 0 {
+			return 1
+		}
+		var buf [64]uint16
+		n, _, _ := procGetWindowTextW.Call(hwnd, uintptr(unsafe.Pointer(&buf[0])), 64)
+		title := syscall.UTF16ToString(buf[:n])
+		if title == "Valvet" || strings.HasPrefix(title, "Valvet ") {
+			found = hwnd
+			return 0
+		}
+		return 1
+	})
+	procEnumWindows.Call(cb, 0)
+	return found
 }
 
 func readValvet(hwnd uintptr) (winRect, bool) {

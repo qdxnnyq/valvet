@@ -35,6 +35,10 @@
         target.textContent = parts.join(" · ");
       }
       async function tick() {
+        // While a developer simulator is running it owns the Live page; real
+        // polls keep their timer but draw the simulated state instead.
+        const mock = typeof simTick === "function" ? simTick() : null;
+        if (mock) { draw(mock); return; }
         try {
           const res = await fetch("/api/state" + stateQuery(), { cache: "no-store" });
           const data = await res.json();
@@ -54,11 +58,13 @@
         const phase = (latestState && latestState.phase) || "";
         const active = phase === "In game" || phase === "Agent select" || phase === "Loading lobby" || phase === "In queue" || phase === "In lobby";
         const ranksDue = ((latestState && latestState.players) || []).some((player) => player && player.puuid && (!player.rank || (player.rank === "Unranked" && !(Number(player.tier) >= 3))));
-        const preset = {
+        const presets = {
+          recommended: { live: 15000, select: 6000, idle: 6000, hidden: 120000 },
+          balanced: { live: 15000, select: 6000, idle: 6000, hidden: 6000 },
           responsive: { live: 2500, select: 2000, idle: 3000, hidden: 30000 },
-          balanced: { live: 5000, select: 3000, idle: 4000, hidden: 60000 },
           "low-impact": { live: 15000, select: 10000, idle: 15000, hidden: 120000 },
-        }[pollingMode()];
+        };
+        const preset = presets[pollingMode()] || presets.recommended;
         const wait = document.hidden ? preset.hidden : phase === "Loading lobby" || phase === "In game" ? preset.live : phase === "Agent select" ? preset.select : active ? preset.idle : preset.idle;
         setTimeout(() => {
           if (gen !== tickGen) return;
@@ -563,7 +569,7 @@
       const jumpSounds = document.getElementById("jump-sounds");
       if (jumpSounds) jumpSounds.onclick = () => setTab("sounds");
       function applySetTab(name) {
-        const allowed = ["look", "sound", "window", "share", "discord", "backup", "about", "extras"];
+        const allowed = ["look", "sound", "window", "share", "discord", "storage", "keys", "about", "extras"];
         if (localStorage.getItem("valvet-devmode") === "on") allowed.push("developer");
         const pick = allowed.indexOf(name) >= 0 ? name : (localStorage.getItem("valvet-set-tab") || "look");
         const use = allowed.indexOf(pick) >= 0 ? pick : "look";
@@ -617,7 +623,7 @@
         if (localStorage.getItem("valvet-devmode") !== "on") return;
         recordDevUIEvent({ action: "ui_event", name, detail: devUILabel(detail) });
       }
-      const DEV_API_ROUTES = new Set(["art", "replays", "log", "media", "pause", "prefs", "rank", "player",
+      const DEV_API_ROUTES = new Set(["art", "log", "media", "pause", "prefs", "rank", "player",
         "replay", "history", "loadout", "search", "agents", "gear", "card", "rr", "news", "patches",
         "patch", "premier", "acts", "esports", "esports/items", "esports/calendar", "buy", "kc", "pass",
         "game", "social", "crosshairs", "notify", "open", "folder", "storage", "feedback", "discord",
@@ -818,6 +824,7 @@
           if (devlogStatus) devlogStatus.textContent = error.message || "Could not lock developer settings.";
           return;
         }
+        if (window.devSimStop) window.devSimStop();
         localStorage.removeItem("valvet-devmode");
         localStorage.setItem("valvet-set-tab", "look");
         if (developerTab) developerTab.hidden = true;
@@ -878,17 +885,59 @@
       paintHidePages();
       applyHiddenNav();
       const logBtn = document.getElementById("set-log");
-      if (logBtn) logBtn.onclick = async () => {
-        const box = document.getElementById("app-log");
-        if (!box) return;
-        if (!box.hidden) { box.hidden = true; return; }
-        box.hidden = false;
-        box.textContent = "Reading…";
+      const logBox = document.getElementById("app-log");
+      const logRefresh = document.getElementById("set-log-refresh");
+      const logCopy = document.getElementById("set-log-copy");
+      const paintLogButtons = () => {
+        const open = !!(logBox && !logBox.hidden);
+        if (logBtn) {
+          logBtn.textContent = open ? "Hide log" : "Open log";
+          logBtn.setAttribute("aria-expanded", open ? "true" : "false");
+        }
+        if (logRefresh) logRefresh.hidden = !open;
+        if (logCopy) logCopy.hidden = !open;
+      };
+      const readLog = async () => {
+        if (!logBox) return;
+        logBox.hidden = false;
+        logBox.textContent = "Reading…";
+        paintLogButtons();
         try {
           const data = await (await fetch("/api/log", { cache: "no-store" })).json();
-          box.textContent = (data && data.text) || "Nothing logged yet.";
+          logBox.textContent = (data && data.text) || "Nothing logged yet.";
         } catch {
-          box.textContent = "Couldn't read the log.";
+          logBox.textContent = "Couldn't read the log.";
+        }
+        logBox.scrollTop = logBox.scrollHeight;
+      };
+      if (logBtn) logBtn.onclick = async () => {
+        if (!logBox) return;
+        if (!logBox.hidden) { logBox.hidden = true; paintLogButtons(); return; }
+        await readLog();
+      };
+      if (logRefresh) logRefresh.onclick = () => { readLog(); };
+      if (logCopy) logCopy.onclick = async () => {
+        const text = (logBox && logBox.textContent) || "";
+        try {
+          await navigator.clipboard.writeText(text);
+          logCopy.textContent = "Copied";
+        } catch {
+          logCopy.textContent = "Couldn't copy";
+        }
+        setTimeout(() => { logCopy.textContent = "Copy"; }, 1500);
+      };
+      paintLogButtons();
+      const uninstallBtn = document.getElementById("set-uninstall");
+      if (uninstallBtn) uninstallBtn.onclick = async () => {
+        const note = document.getElementById("set-uninstall-note");
+        if (typeof window.valvetUninstall !== "function") {
+          if (note) note.textContent = "Uninstall is only available in the Valvet desktop app on Windows.";
+          return;
+        }
+        if (note) note.textContent = "Closing Valvet and opening the uninstaller…";
+        try { await window.valvetUninstall(); }
+        catch {
+          if (note) note.textContent = "Couldn't start the uninstaller. Run Uninstall Valvet from the Start menu instead.";
         }
       };
       const AGENT_LIGHT = { Jett: "#9ad7ff", Phoenix: "#ff6a2a", Sage: "#3dce9a", Reyna: "#c94bff", Raze: "#ffb020", Omen: "#7a5cff", Killjoy: "#ffd23a", Cypher: "#d7c4a1", Sova: "#4aa3ff", Breach: "#ff7a3c", Brimstone: "#ff5a3c", Viper: "#3dce6a", Skye: "#7dffb2", Yoru: "#6a7cff", Astra: "#c9a6ff", "KAY/O": "#d7dde8", Chamber: "#e6c27a", Neon: "#3dfff2", Fade: "#c98bff", Harbor: "#3db7ff", Gekko: "#b6ff4a", Deadlock: "#e7e2dc", Iso: "#9aa4ff", Clove: "#e7a0ff", Vyse: "#c6ff4a", Tejo: "#ff5a3c", Waylay: "#8af0ff" };

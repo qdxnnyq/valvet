@@ -55,7 +55,8 @@ func setLaunchMode(mode string) string {
 		return mode
 	}
 	runHidden("reg", "delete", key, "/v", "Velvet", "/f")
-	runHidden("reg", "add", key, "/v", "Valvet", "/t", "REG_SZ", "/d", exe+" --autostart", "/f")
+	// Quote the path: an install folder with spaces (C:\Program Files\...) breaks the Run entry otherwise.
+	runHidden("reg", "add", key, "/v", "Valvet", "/t", "REG_SZ", "/d", `"`+exe+`" --autostart`, "/f")
 	return mode
 }
 
@@ -63,6 +64,20 @@ func runHidden(name string, args ...string) {
 	cmd := exec.Command(name, args...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
 	_ = cmd.Run()
+}
+
+// showFlagPath is where a manual launch leaves a note for an instance that is
+// still waiting for Riot in the background, so it opens straight away.
+func showFlagPath() string {
+	return filepath.Join(valvetDir(), "show.flag")
+}
+
+// signalShowPending asks a waiting instance to open its window now.
+func signalShowPending() {
+	if err := os.MkdirAll(valvetDir(), 0o755); err != nil {
+		return
+	}
+	_ = os.WriteFile(showFlagPath(), []byte("1"), 0o600)
 }
 
 func maybeWaitForRiot() {
@@ -75,10 +90,10 @@ func maybeWaitForRiot() {
 	if !auto || launchMode() != "riot" {
 		return
 	}
-	for i := 0; i < 240; i++ {
-		if _, _, err := readLockfile(); err == nil {
-			return
-		}
-		time.Sleep(2 * time.Second)
-	}
+	// Riot may be opened hours after login, so wait up to 12 hours, wake early
+	// when Valvet is launched by hand, and open anyway after that.
+	waitForRiotOrShow(func() bool {
+		_, _, err := readLockfile()
+		return err == nil
+	}, showFlagPath(), 12*time.Hour, 2*time.Second)
 }

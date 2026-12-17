@@ -166,6 +166,8 @@
       body:has(#pane-live.match:not([hidden])) main { padding: 8px 8px 8px; }
       #pane-live.match { display: flex; flex-direction: column; overflow: auto; flex: 1 1 auto; height: 100%; min-height: 0; max-height: none; width: 100%; }
       #pane-live > .wait[hidden], #wait[hidden] { display: none !important; }
+      /* No game running means an empty board; without this its flex gap still takes 12px and the lobby overflows. */
+      #pane-live > #board:empty { display: none; }
       #pane-live.match > .live-top, #pane-live.match > .wait, #pane-live.match > #note { display: none !important; }
       #pane-live.match #status { flex: none; width: 100%; align-self: stretch; margin: 0; padding: 12px 18px; background: #160d14; border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); border-radius: 16px; }
       #pane-live.match #status h1 { font-size: 40px; color: var(--accent); }
@@ -253,8 +255,10 @@
       .pill { border-radius: 999px; padding: 2px 7px; font-size: 10px; font-weight: 750; letter-spacing: 0.06em; text-transform: uppercase; background: rgba(255, 255, 255, 0.08); color: var(--muted); flex: none; }
       .pcard.offline .art { filter: grayscale(1); opacity: 0.62; }
       .pill.offline { background: rgba(255, 255, 255, 0.06); color: #8d8088; }
+      .pill.online { background: rgba(255, 255, 255, 0.08); color: var(--muted); }
+      .pill.inlobby { background: color-mix(in srgb, #3dce86 20%, transparent); color: #b6ffd4; }
       .friend-switch { display: flex; gap: 8px; margin-top: 12px; }
-      .pill.ingame { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--ink); }
+      .pill.ingame { background: var(--accent); color: #1a0610; font-weight: 800; }
       .pill.queue { background: color-mix(in srgb, #e2b657 35%, transparent); color: var(--ink); }
       .pill.select { background: color-mix(in srgb, var(--you) 35%, transparent); color: var(--ink); }
       .rewards { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; margin-top: 14px; }

@@ -11,10 +11,11 @@
   </head>
   <body>
     <div class="app-frame" id="app-frame">
+      <div class="frame-brand"><img src="/pack/mark.svg" alt="" /><b class="word">VAL<span>VET</span></b><span class="frame-ver">__VALVET__</span></div>
       <div class="frame-acts" aria-label="Window controls">
-        <button type="button" id="frame-min" aria-label="Minimize">–</button>
-        <button type="button" id="frame-max" aria-label="Maximize">□</button>
-        <button type="button" id="frame-close" aria-label="Close">×</button>
+        <button type="button" id="frame-min" aria-label="Minimize" title="Minimize"><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2 6.5h8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
+        <button type="button" id="frame-max" aria-label="Maximize" title="Maximize"><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><rect x="2.2" y="2.2" width="7.6" height="7.6" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></button>
+        <button type="button" id="frame-close" aria-label="Close" title="Close"><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="m2.6 2.6 6.8 6.8M9.4 2.6 2.6 9.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
       </div>
     </div>
     <div id="update-bar" class="update-bar" hidden>
@@ -308,7 +309,7 @@
             <div>
               <div class="eyebrow">You</div>
               <h1>Profile</h1>
-              <p class="sub">Your card, guns, and maps this act.</p>
+              <p class="sub">Your calling card, how each Act is going, your rank climb, your round tendencies and Agent mastery.</p>
             </div>
           </header>
           <div id="profile" class="empty">Your card shows up here.</div>
@@ -471,7 +472,8 @@
               <button type="button" role="tab" aria-selected="false" data-set="window">Window</button>
               <button type="button" role="tab" aria-selected="false" data-set="share">Share</button>
               <button type="button" role="tab" aria-selected="false" data-set="discord">Discord</button>
-              <button type="button" role="tab" aria-selected="false" data-set="backup">Backup</button>
+              <button type="button" role="tab" aria-selected="false" data-set="storage">Storage</button>
+              <button type="button" role="tab" aria-selected="false" data-set="keys">Shortcuts</button>
               <button type="button" role="tab" aria-selected="false" data-set="about">About</button>
               <button type="button" role="tab" aria-selected="false" data-set="extras">Extras</button>
               <button type="button" role="tab" aria-selected="false" data-set="developer" id="developer-tab" hidden>Developer</button>
@@ -706,23 +708,21 @@
                 <h2>Refresh</h2>
                 <label class="set-row"><span>Check frequency</span>
                   <select id="set-polling">
+                    <option value="recommended">Recommended</option>
                     <option value="responsive">Responsive</option>
                     <option value="balanced">Balanced</option>
                     <option value="low-impact">Low impact</option>
                   </select>
                 </label>
-                <p class="sub">Responsive checks a live match about every 5 seconds, Balanced every 15, and Low impact every 30. Checks slow down when nothing is happening.</p>
+                <p class="sub" id="polling-note">Recommended suits most PCs. During a live match it checks about every 15 seconds, during agent select about every 6 seconds, and in menus about every 6 seconds. It also backs off when Valvet is hidden or minimised, so it stays quick while you are looking without keeping your CPU busy.</p>
+                <p class="sub">The other options are still there if you want them. Responsive checks about every 5 seconds during a match and every 2–3 seconds in agent select and menus, so a queue pop or a lock-in appears fastest, at the cost of more CPU and network. Balanced keeps the same 15-second match rhythm as Recommended but never backs off while Valvet is in the background. Low impact checks about every 30 seconds in a match and every 15 seconds elsewhere; it uses the least CPU and network and suits older laptops or remote play, though a queue pop or a lock-in can show up a little late.</p>
                 <label class="set-row"><span>Shaders</span><input id="set-fx" type="checkbox" /></label>
-                <p class="sub">Adds a soft light that follows the cursor, a glow on the selected gun, a subtle sheen on cards and ranks, and fine film grain.</p>
+                <p class="sub">Live effects drawn over the whole app: a slow aurora glow drifts behind the panels, a soft spotlight follows your cursor across cards, big headings pick up a moving prism sheen, and the selected gun, ranks, and charts get a lit rim. It all pauses in Still motion (and when your system asks for reduced motion). Turn it off for the plain flat look.</p>
                 <label class="set-row"><span>Live only</span><input id="set-minimal" type="checkbox" /></label>
                 <p class="sub">Shows only Live and Settings, and pauses background lookups. You can also turn it off with the button on Live.</p>
                 <h2>Pages</h2>
                 <p class="sub">Hide pages you don't use. Live and Settings always stay.</p>
                 <div id="hide-pages" class="hide-pages"></div>
-                <h2>Log</h2>
-                <p class="sub">Events like the Riot Client closing, a match found, a match lost, and a failed update are listed here.</p>
-                <div class="set-actions"><button class="tiny" id="set-log" type="button">Open log</button></div>
-                <pre id="app-log" class="app-log" hidden></pre>
                 </div>
               </section>
               <section class="set-card" id="about-card" data-set="about">
@@ -734,6 +734,20 @@
                   <button class="tiny" id="set-update" type="button">Check for update</button>
                 </div>
                 <p class="sub" id="set-update-note">Checks GitHub right now instead of waiting for the next check.</p>
+                <h2>Log</h2>
+                <p class="sub">Events like the Riot Client closing, a match found, a match lost, and a failed update are listed here. Newest lines are at the bottom.</p>
+                <div class="set-actions">
+                  <button class="tiny" id="set-log" type="button" aria-expanded="false">Open log</button>
+                  <button class="tiny" id="set-log-refresh" type="button" hidden>Refresh</button>
+                  <button class="tiny" id="set-log-copy" type="button" hidden>Copy</button>
+                </div>
+                <pre id="app-log" class="app-log" tabindex="0" hidden></pre>
+                <h2>Uninstall</h2>
+                <p class="sub">Removes Valvet, its shortcuts, and the start-up entry. The uninstaller asks first and lets you keep your saved matches and settings.</p>
+                <div class="set-actions">
+                  <button class="tiny danger" id="set-uninstall" type="button">Uninstall Valvet…</button>
+                </div>
+                <p class="sub" id="set-uninstall-note" role="status"></p>
               </section>
               <section class="set-card" id="feedback-card" data-set="about">
                 <div class="eyebrow">Contact</div>
@@ -746,8 +760,8 @@
                 </div>
                 <p class="sub" id="set-feedback-note"></p>
               </section>
-              <section class="set-card" id="backup-card" data-set="backup">
-                <div class="eyebrow">This PC</div>
+              <section class="set-card" id="backup-card" data-set="extras">
+                <div class="eyebrow">Extras</div>
                 <h2>Backup</h2>
                 <p class="sub">Save your settings, watch list, wishes, crosshairs, and custom sounds to one file. Import restores them on this PC.</p>
                 <label class="set-row"><span>Gmail</span><input id="set-gmail" type="email" placeholder="you@gmail.com" spellcheck="false" /></label>
@@ -759,14 +773,16 @@
                   <button class="tiny solid" id="set-gmail-send" type="button">Email backup</button>
                   <input id="set-file" type="file" accept="application/json" aria-label="Settings backup file" hidden />
                 </div>
-                <h2>Restore points</h2>
-                <p class="sub">Valvet saves a copy of your matches and settings about every half hour and keeps the newest 12. Before a restore it saves a safety copy, so you can undo it.</p>
-                <div id="backup-list" class="backup-list"></div>
+              </section>
+              <section class="set-card set-wide" id="keys-card" data-set="keys">
+                <div class="eyebrow">Keyboard</div>
+                <h2>Keyboard shortcuts</h2>
+                <p class="sub">Every shortcut in Valvet is listed here. Press Change, then press the keys you want. Click a shortcut with the mouse to change it. Backspace clears a shortcut, Esc cancels, and Reset brings the defaults back.</p>
+                <div id="keys-list" class="keys-list"></div>
                 <div class="set-actions">
-                  <button class="tiny solid" id="backup-create" type="button">Create restore point</button>
-                  <button class="tiny" id="backup-undo" type="button" hidden>Undo last restore</button>
+                  <button class="tiny" id="keys-reset" type="button">Reset shortcuts</button>
                 </div>
-                <p class="sub" id="backup-note" role="status"></p>
+                <p class="sub" id="keys-note" role="status"></p>
               </section>
               <section class="set-card set-wide" id="developer-card" data-set="developer" hidden>
                 <div class="eyebrow">Local tools</div>
@@ -779,8 +795,26 @@
                   <button class="tiny" id="devmode-lock" type="button">Lock developer settings</button>
                 </div>
                 <p class="sub" id="devlog-status" role="status">Checking diagnostic writer…</p>
+                <div class="sim-deck" id="sim-deck">
+                  <h2>Simulators</h2>
+                  <p class="sub">Fake Riot states in the same shape Valvet normally reads, shown on the real Live page, Friends list and post-game card. Nothing is sent to Riot, Discord or saved to your history; leaving the simulator restores what was there before.</p>
+                  <div class="sim-grid" role="group" aria-label="Simulate live states">
+                    <button class="tiny" type="button" data-sim="queue">Match found</button>
+                    <button class="tiny" type="button" data-sim="select">Agent select and lock-ins</button>
+                    <button class="tiny" type="button" data-sim="live">Live game found</button>
+                    <button class="tiny" type="button" data-sim="play">Play a full game</button>
+                    <button class="tiny" type="button" data-sim="win">Post-game card (win)</button>
+                    <button class="tiny" type="button" data-sim="loss">Post-game card (loss)</button>
+                    <button class="tiny" type="button" data-sim="friends">Friend status changes</button>
+                    <button class="tiny" type="button" data-sim="rr">Rank and RR change</button>
+                  </div>
+                  <div class="set-actions">
+                    <button class="tiny solid" type="button" id="sim-exit" hidden>Exit simulator</button>
+                  </div>
+                  <p class="sub" id="sim-status" role="status"></p>
+                </div>
               </section>
-              <section class="set-card" data-set="backup">
+              <section class="set-card set-wide" data-set="storage" id="storage-card">
                 <div class="eyebrow">This PC</div>
                 <h2>Storage</h2>
                 <p class="sub" id="storage-use">Checking space…</p>
@@ -791,41 +825,29 @@
                   <button class="tiny" id="set-folder" type="button">Open folder</button>
                   <button class="tiny" id="set-rounds" type="button">Round videos</button>
                 </div>
-              </section>
-              <section class="set-card" data-set="backup" id="replay-card">
-                <div class="eyebrow">Replays</div>
-                <h2>Replay archive</h2>
-                <p class="sub" id="replay-use">Checking replays…</p>
-                <label class="set-row"><span>Keep replays under</span>
-                  <select id="set-replay-cap" aria-label="Replay archive size cap">
-                    <option value="1">1 GB</option>
-                    <option value="2">2 GB</option>
-                    <option value="4" selected>4 GB</option>
-                    <option value="8">8 GB</option>
-                  </select>
-                </label>
-                <label class="set-row"><span>Delete old replays after</span>
-                  <select id="set-replay-keep" aria-label="Replay archive age limit">
-                    <option value="30">30 days</option>
-                    <option value="90" selected>90 days</option>
-                    <option value="180">180 days</option>
-                  </select>
-                </label>
-                <div class="set-actions">
-                  <button class="tiny" id="set-replay-prune" type="button">Clean up now</button>
-                  <button class="tiny" id="set-replays-folder" type="button">Open replay folder</button>
-                </div>
-                <p class="sub" id="replay-note" role="status"></p>
-                <div id="replay-list" class="storage-list"></div>
-              </section>
-              <section class="set-card" data-set="backup" id="token-card">
-                <div class="eyebrow">Local API</div>
-                <h2>Access token</h2>
-                <p class="sub">Other local tools and the broadcast overlay use this token to talk to Valvet. It is a random secret made for this PC and saved as <b>api.token</b> in the Valvet data folder.</p>
-                <div class="set-actions">
+                <div class="token-mini">
+                  <span><b>Local API token</b> for the broadcast overlay and local tools. Saved as api.token on this PC.</span>
                   <button class="tiny" id="set-token-rotate" type="button">Rotate token</button>
+                  <span class="sub" id="set-token-note" role="status"></span>
                 </div>
-                <p class="sub" id="set-token-note" role="status"></p>
+                <h2>Restore points</h2>
+                <p class="sub">A restore point is a copy of your matches and settings. Valvet keeps the newest 12, and before a restore it saves a safety copy so you can undo it.</p>
+                <label class="set-row"><span>Save restore points automatically</span>
+                  <select id="backup-every" aria-label="Automatic restore point schedule">
+                    <option value="daily">Once a day</option>
+                    <option value="weekly">Once a week</option>
+                    <option value="monthly">Once a month</option>
+                    <option value="manual">Only when I press the button</option>
+                    <option value="off">Never</option>
+                  </select>
+                </label>
+                <p class="sub" id="backup-every-note">Once a day is the default. Manual and Never turn automatic copies off; Create restore point still works any time.</p>
+                <div id="backup-list" class="backup-list"></div>
+                <div class="set-actions">
+                  <button class="tiny solid" id="backup-create" type="button">Create restore point</button>
+                  <button class="tiny" id="backup-undo" type="button" hidden>Undo last restore</button>
+                </div>
+                <p class="sub" id="backup-note" role="status"></p>
               </section>
               <section class="set-card" id="discord-card" data-set="discord">
                 <div class="eyebrow">Discord</div>
@@ -1026,16 +1048,17 @@
         <div class="eyebrow">Help</div>
         <h2 id="shortcuts-title">Keyboard shortcuts</h2>
         <dl class="shortcut-list">
-          <div><dt><kbd>?</kbd></dt><dd>Open or close this help</dd></div>
+          <div data-key-id="help"><dt><kbd>?</kbd></dt><dd>Open or close this help</dd></div>
           <div><dt><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd></dt><dd>Move between sidebar tabs when a tab is focused</dd></div>
           <div><dt><kbd>Home</kbd> <kbd>End</kbd></dt><dd>Jump to the first or last sidebar tab</dd></div>
-          <div><dt><kbd>/</kbd></dt><dd>Focus the player search box</dd></div>
-          <div><dt><kbd>Ctrl</kbd> <kbd>K</kbd></dt><dd>Open the command palette to jump to a page, player, map, match, or setting</dd></div>
-          <div><dt><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>S</kbd></dt><dd>Toggle streamer mode and hide Riot IDs and notes</dd></div>
+          <div data-key-id="search"><dt><kbd>/</kbd></dt><dd>Focus the player search box</dd></div>
+          <div data-key-id="palette"><dt><kbd>Ctrl</kbd> <kbd>K</kbd></dt><dd>Open the command palette to jump to a page, player, map, match, or setting</dd></div>
+          <div data-key-id="tabs"><dt><kbd>Alt</kbd> <kbd>1</kbd>–<kbd>9</kbd></dt><dd>Jump straight to the 1st–9th page in the sidebar</dd></div>
+          <div data-key-id="streamer"><dt><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>S</kbd></dt><dd>Toggle streamer mode and hide Riot IDs and notes</dd></div>
           <div><dt><kbd>Esc</kbd></dt><dd>Close open panels, this help, or leave a search box</dd></div>
           <div><dt><kbd>Enter</kbd> / <kbd>Space</kbd></dt><dd>Open the selected tab, match, or control</dd></div>
         </dl>
-        <p class="sub">Search boxes and other text fields keep their normal typing keys.</p>
+        <p class="sub">Change any of these in Settings › Shortcuts. Search boxes and other text fields keep their normal typing keys.</p>
         <div class="set-actions"><button class="tiny solid" id="shortcuts-close" type="button">Close</button></div>
       </div>
     </div>

@@ -61,6 +61,12 @@ func (c *riotClient) masteryFor(ctx context.Context, sess riotSession, agentID s
 	c.mu.Unlock()
 	rows, msg := c.loadMastery(ctx, sess)
 	c.mu.Lock()
+	// A failed refresh keeps the last good mastery list instead of blanking
+	// Profile and the agent sheet; the short error cache still retries soon.
+	if msg != "" && len(rows) == 0 && len(c.masteryRows) > 0 {
+		rows = c.masteryRows
+		msg = ""
+	}
 	c.masteryRows = rows
 	c.masteryErr = msg
 	c.masteryAt = time.Now()

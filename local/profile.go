@@ -110,6 +110,15 @@ func (c *riotClient) borderBook(ctx context.Context) []borderBit {
 	return out
 }
 
+func cardHasMastery(view cardView) bool {
+	for _, row := range view.Agents {
+		if row.Act > 0 || row.Lifetime > 0 || row.Points > 0 {
+			return true
+		}
+	}
+	return false
+}
+
 func (c *riotClient) cardProfile(ctx context.Context) cardView {
 	c.mu.Lock()
 	cached := c.cardSnap
@@ -117,7 +126,15 @@ func (c *riotClient) cardProfile(ctx context.Context) cardView {
 	busy := c.cardBusy
 	has := !c.cardAt.IsZero() && (cached.Name != "" || cached.Level > 0 || cached.Card != "")
 	c.mu.Unlock()
+	// A cached card without any Agent mastery is refreshed quickly: Riot often
+	// answers the mastery part a little later than the card itself.
+	if has && age < 45*time.Second && (cardHasMastery(cached) || age < 8*time.Second) {
+		return cached
+	}
 	if has && age < 45*time.Second {
+		if !busy {
+			go c.refreshCard()
+		}
 		return cached
 	}
 	if has {
@@ -187,6 +204,15 @@ func (c *riotClient) buildCard(ctx context.Context) cardView {
 	agents, masteryErr := c.masteryFor(ctx, sess, "")
 	if agents == nil {
 		agents = []masteryAgent{}
+	}
+	if len(agents) == 0 {
+		// Keep whatever mastery was already known if this read came back empty.
+		c.mu.Lock()
+		if len(c.cardSnap.Agents) > 0 {
+			agents = append([]masteryAgent(nil), c.cardSnap.Agents...)
+			masteryErr = ""
+		}
+		c.mu.Unlock()
 	}
 	errText := loadout.Error
 	if masteryErr != "" {

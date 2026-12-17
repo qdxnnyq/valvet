@@ -519,7 +519,7 @@ const VALVET_EXTRA = (() => {
     if (!list) return;
     list.replaceChildren();
     const rows = (data && data.backups) || [];
-    if (!rows.length) list.append(el("p", "sub", "No restore points yet. One is created on the next check."));
+    if (!rows.length) list.append(el("p", "sub", "No restore points yet. Press Create restore point to make one now."));
     for (const row of rows.slice(0, 8)) {
       const line = el("div", "backup-row");
       const text = el("div", "grow");
@@ -539,6 +539,20 @@ const VALVET_EXTRA = (() => {
       list.append(line);
     }
     if (undo) undo.hidden = !(data && data.undo);
+    const every = byId("backup-every");
+    if (every && data && data.every) every.value = data.every;
+    const everyNote = byId("backup-every-note");
+    if (everyNote && data && data.every) {
+      everyNote.textContent = data.every === "off"
+        ? "Automatic restore points are off. Create restore point still works any time."
+        : data.every === "manual"
+          ? "Restore points are only made when you press Create restore point."
+          : data.every === "weekly"
+            ? "A new restore point is saved once a week while Valvet is open, and the newest 12 are kept."
+            : data.every === "monthly"
+              ? "A new restore point is saved once a month while Valvet is open, and the newest 12 are kept."
+              : "Once a day is the default. A new restore point is saved when you open Valvet if the newest one is more than a day old, and the newest 12 are kept.";
+    }
     if (note && data && !note.textContent) note.textContent = "";
   }
   async function loadBackups() {
@@ -798,10 +812,19 @@ const VALVET_EXTRA = (() => {
     if (!label.dataset.navKey) label.dataset.navKey = label.textContent.trim();
     return label.dataset.navKey;
   }
+  // The order the sidebar ships with, captured before any reorder touches the
+  // DOM. Reset falls back to this instead of whatever order is on screen.
+  const navDefault = [];
   function syncSidebar() {
     const nav = document.querySelector("nav.nav");
     if (!nav) return;
-    const order = navOrder();
+    if (!navDefault.length) {
+      for (const kid of nav.children) {
+        if (kid.tagName === "BUTTON" && kid.id && kid.id.startsWith("tab-")) navDefault.push(kid.id);
+      }
+    }
+    const savedOrder = navOrder();
+    const order = savedOrder.length ? savedOrder : navDefault;
     const pins = new Set(navPins());
     const folded = foldedGroups();
     guard(() => { if (localStorage.getItem("valvet-nav-folded") != null) localStorage.removeItem("valvet-nav-folded"); });
@@ -871,7 +894,7 @@ const VALVET_EXTRA = (() => {
     const body = byId("nav-edit-body");
     if (!box || !body) return;
     body.replaceChildren();
-    const order = navOrder();
+    const order = navOrder().length ? navOrder() : navDefault;
     const pins = new Set(navPins());
     for (const group of navGroups()) {
       const wrap = el("div", "nav-edit-group");
@@ -938,10 +961,11 @@ const VALVET_EXTRA = (() => {
   const RESET_KEYS = {
     look: ["valvet-colours", "valvet-corners", "valvet-motion", "valvet-glass", "valvet-text-scale", "valvet-high-contrast", "valvet-size", "valvet-compact", "valvet-minimal", "valvet-cats", "valvet-light", "valvet-light-power", "valvet-lights", "valvet-backdrop", "valvet-dpi", "valvet-edpi-target", "valvet-friend-edpi"],
     sound: ["valvet-sound", "valvet-volume", "valvet-result-volume", "valvet-pack", "valvet-soundpack", "valvet-chime", "valvet-win", "valvet-loss", "valvet-ready", "valvet-join", "valvet-alert-profile", "valvet-friend-sound", "valvet-watch-sound", "valvet-played-sound", "valvet-quiet-from", "valvet-quiet-to"],
-    window: ["valvet-hidden-tabs", "valvet-polling", "valvet-replay-cap", "valvet-replay-keep"],
+    window: ["valvet-hidden-tabs", "valvet-polling"],
     share: ["valvet-share-discord"],
     discord: ["valvet-discord", "valvet-discord-url", "valvet-discord-status", "valvet-discord-app", "valvet-discord-rounds", "valvet-discord-live", "valvet-discord-end", "valvet-discord-watch", "valvet-discord-unfriend"],
-    backup: ["valvet-gmail", "valvet-rr-goal"],
+    storage: ["valvet-backup-every"],
+    keys: ["valvet-keys"],
     extras: ["valvet-streamer", "valvet-broadcast-layout", "valvet-density", "valvet-webhook-url", "valvet-webhook-found", "valvet-webhook-ended", "valvet-webhook-rank"],
   };
   function resetTab() {
@@ -1236,8 +1260,15 @@ const VALVET_EXTRA = (() => {
     if (backupCreate) backupCreate.onclick = async () => {
       const note = byId("backup-note"); if (note) note.textContent = "Creating restore point…";
       const out = await backupsCall("create").catch(() => null);
-      if (note) note.textContent = out && out.ok ? "Restore point created." : (out && out.error) || "Couldn't create a restore point.";
       if (out && out.ok) paintBackups(out);
+      if (note) note.textContent = out && out.ok ? "Restore point created." : (out && out.error) || "Couldn't create a restore point.";
+    };
+    const every = byId("backup-every");
+    if (every) every.onchange = async () => {
+      const note = byId("backup-note"); if (note) note.textContent = "Saving schedule…";
+      const out = await backupsCall("schedule", every.value).catch(() => null);
+      if (out && out.ok) { paintBackups(out); if (note) note.textContent = "Schedule saved."; }
+      else if (note) note.textContent = "Couldn't save the schedule.";
     };
     const undo = byId("backup-undo");
     if (undo) undo.onclick = async () => {
@@ -1260,9 +1291,8 @@ const VALVET_EXTRA = (() => {
 
   function initKeys() {
     document.addEventListener("keydown", (event) => {
-      if (event.key === "k" && (event.ctrlKey || event.metaKey) && !event.altKey) { event.preventDefault(); openPalette(); return; }
-      if (event.key === "K" && event.shiftKey && (event.ctrlKey || event.metaKey)) { event.preventDefault(); setPref("streamer", pref("streamer") === "on" ? "off" : "on"); applyStreamer(); return; }
-      if (event.key === "S" && event.shiftKey && (event.ctrlKey || event.metaKey)) { event.preventDefault(); setPref("streamer", pref("streamer") === "on" ? "off" : "on"); applyStreamer(); return; }
+      if (keysMatch("palette", event)) { event.preventDefault(); openPalette(); return; }
+      if (keysMatch("streamer", event)) { event.preventDefault(); setPref("streamer", pref("streamer") === "on" ? "off" : "on"); applyStreamer(); return; }
       paletteKey(event);
       if (event.key === "Escape") { closeNavEdit(); closeReview(); }
     });

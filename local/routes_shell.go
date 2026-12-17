@@ -3,7 +3,6 @@ package main
 import (
 	"bytes"
 	"encoding/json"
-	"io"
 	"net/http"
 	"os"
 	"strings"
@@ -13,42 +12,6 @@ import (
 func registerShellRoutes(mux *http.ServeMux, app *riotClient, token string) {
 	mux.Handle("/pack/", packHandler())
 	mux.HandleFunc("/api/art", artHandler)
-	mux.HandleFunc("/api/replays", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		w.Header().Set("Cache-Control", "no-store")
-		if r.Method == http.MethodPost {
-			var body struct {
-				Name  string `json:"name"`
-				Prune bool   `json:"prune"`
-			}
-			_ = json.NewDecoder(io.LimitReader(r.Body, 2000)).Decode(&body)
-			if body.Prune {
-				kept, freed, pruned := pruneReplaysNow()
-				view := replayArchiveView(kept)
-				view.Pruned = pruned
-				view.FreedBytes = freed
-				if freed > 0 {
-					view.Freed = "Freed " + formatBytes(freed) + "."
-				} else {
-					view.Freed = "Nothing to prune."
-				}
-				_ = json.NewEncoder(w).Encode(view)
-				return
-			}
-			if path, ok := replayPath(body.Name); ok {
-				if err := openReplayFile(path); err != nil {
-					view := replayArchiveView(loadReplayIndex())
-					view.OK = false
-					view.Error = err.Error()
-					_ = json.NewEncoder(w).Encode(view)
-					return
-				}
-				_ = json.NewEncoder(w).Encode(replayArchiveView(loadReplayIndex()))
-				return
-			}
-		}
-		_ = json.NewEncoder(w).Encode(replayArchiveView(archiveReplays()))
-	})
 	mux.HandleFunc("/api/log", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")

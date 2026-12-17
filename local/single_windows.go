@@ -17,17 +17,22 @@ func claimSingleInstance() bool {
 		return true
 	}
 	if errno, ok := callErr.(syscall.Errno); ok && errno == 183 {
-		focusExisting()
+		if !focusExisting() {
+			// No window yet: the first instance is probably waiting for Riot to
+			// open at login. Ask it to show itself now.
+			signalShowPending()
+		}
 		return false
 	}
 	return true
 }
 
-func focusExisting() {
+func focusExisting() bool {
 	hwnd := findValvet()
 	if hwnd == 0 {
-		return
+		return false
 	}
 	user32.NewProc("ShowWindow").Call(hwnd, 9)
 	user32.NewProc("SetForegroundWindow").Call(hwnd)
+	return true
 }

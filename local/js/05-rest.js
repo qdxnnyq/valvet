@@ -41,10 +41,16 @@
         }
         const book = await mapBook();
         if (tab !== "deaths" || root.dataset.sig !== sig) return;
+        const search = mapSearchRow("Search spots by map or position, like Ascent or A Main", spotsQuery, (value) => {
+          spotsQuery = value;
+          filterMapCards(root, value);
+        });
+        root.append(search.box);
         for (const name of names) {
           const map = book[name] || {};
           const plotted = groups[name].map((spot) => plotSpot(map, spot)).filter(Boolean);
           const card = el("article", "desk-card");
+          card.dataset.search = mapSearchBlob(name, map);
           card.append(el("div", "eyebrow", mode === "kills" ? "Kills" : "Deaths"));
           card.append(el("h2", null, name + " · " + plotted.length));
           card.append(el("p", "sub", mode === "kills" ? plotted.length + " kills. Gold is where they were standing. The dot is the exact spot." : plotted.length + " deaths. Red pools where you died. The dot is the exact spot."));
@@ -52,7 +58,9 @@
             card.append(el("p", "sub", "No minimap for " + name + "."));
           } else {
             warmMap(map.displayIcon);
-            card.append(mapFrame(map, [], plotted, mode));
+            // Callout names sit under the spots at low opacity so they help
+            // you read the map without hiding where the dots are.
+            card.append(mapFrame(map, calloutPins(map).concat(plotted), plotted, mode));
             const save = el("button", "tiny", "Save picture");
             save.type = "button";
             save.onclick = async () => {
@@ -72,6 +80,7 @@
           }
           root.append(card);
         }
+        filterMapCards(root, spotsQuery);
       }
       function playClutch(row) {
         const phase = (latestState && latestState.phase) || "";
@@ -374,8 +383,8 @@
       let seenObservationToken = "";
       let seenFeedObservation = { status: "unknown", at: 0, token: "" };
       function pollingMode() {
-        const mode = localStorage.getItem("valvet-polling") || "balanced";
-        return mode === "responsive" || mode === "low-impact" ? mode : "balanced";
+        const mode = localStorage.getItem("valvet-polling") || "recommended";
+        return mode === "responsive" || mode === "low-impact" || mode === "balanced" ? mode : "recommended";
       }
       function seenFreshnessMs() {
         return pollingMode() === "responsive" ? 20000 : pollingMode() === "low-impact" ? 75000 : 45000;
@@ -1367,7 +1376,7 @@
         if (next === "crosshairs") drawXH();
         if (next === "together") refreshRoom(true);
         if (next === "game") loadGame(!!user);
-        if (next === "settings") { loadStorage(); loadReplays(); }
+        if (next === "settings") { loadStorage(); }
         applyHiddenNav();
         if (typeof VALVET_EXTRA !== "undefined") {
           if (VALVET_EXTRA.syncSidebar) { try { VALVET_EXTRA.syncSidebar(); } catch (err) {} }
@@ -1610,13 +1619,13 @@
             return;
           }
           if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
-          if (event.key === "?") {
+          if (keysMatch("help", event)) {
             if (typing) return;
             event.preventDefault();
             if (shortcutsPop.hidden) shortcutsOpen(); else shortcutsShut();
             return;
           }
-          if (event.key === "/" && !typing && shortcutsPop.hidden) {
+          if (keysMatch("search", event) && !typing && shortcutsPop.hidden) {
             const find = document.getElementById("find-q");
             if (find && !find.hidden && find.offsetParent !== null) {
               event.preventDefault();
@@ -1768,16 +1777,19 @@
         } catch {}
       }
       loadKC();
-      function applySize(name) {
+      // Only an explicit click resizes the native window. On launch the window
+      // reopens at the exact size and monitor saved last time, so applying the
+      // stored preset here would throw that away on every start.
+      function applySize(name, resize) {
         const allowed = { compact: 1, standard: 1, wide: 1, large: 1 };
         const size = allowed[name] ? name : "standard";
         localStorage.setItem("valvet-size", size);
         document.body.dataset.size = size;
         document.querySelectorAll("#sizes button").forEach((button) => button.classList.toggle("on", button.dataset.size === size));
-        if (typeof valvetResize === "function") valvetResize(size).catch(() => {});
+        if (resize && typeof valvetResize === "function") valvetResize(size).catch(() => {});
       }
       document.querySelectorAll("#sizes button").forEach((button) => {
-        button.onclick = () => applySize(button.dataset.size);
+        button.onclick = () => applySize(button.dataset.size, true);
       });
       applySize(localStorage.getItem("valvet-size") || "standard");
       const polling = document.getElementById("set-polling");
@@ -1846,8 +1858,6 @@
       if (openFolder) openFolder.onclick = () => fetch("/api/folder", { method: "POST" }).catch(() => {});
       const openRounds = document.getElementById("set-rounds");
       if (openRounds) openRounds.onclick = () => fetch("/api/folder?which=rounds", { method: "POST" }).catch(() => {});
-      const openReplays = document.getElementById("set-replays-folder");
-      if (openReplays) openReplays.onclick = () => fetch("/api/folder?which=replays", { method: "POST" }).catch(() => {});
       let storageStatus = "";
       function sizeLabel(bytes) {
         const n = Number(bytes) || 0;
@@ -1892,7 +1902,6 @@
                 const next = await (await fetch("/api/storage", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clear: item.id }) })).json();
                 storageStatus = (next && next.cleared) || "";
                 renderStorage(next);
-                loadReplays();
               } catch {
                 storageStatus = "Couldn't clear that.";
                 renderStorage(data);
@@ -1913,93 +1922,6 @@
           renderStorage(null);
         }
       }
-      let replayNoteTimer = 0;
-      function paintReplays(data, note) {
-        const use = document.getElementById("replay-use");
-        const list = document.getElementById("replay-list");
-        const noteNode = document.getElementById("replay-note");
-        if (data) {
-          const cap = document.getElementById("set-replay-cap");
-          const keep = document.getElementById("set-replay-keep");
-          if (cap && !localStorage.getItem("valvet-replay-cap") && data.cap_gb) cap.value = String(data.cap_gb);
-          if (keep && !localStorage.getItem("valvet-replay-keep") && data.keep_days) keep.value = String(data.keep_days);
-          if (use) {
-            const files = data.count === 1 ? "1 replay" : fmtNumber(data.count || 0) + " replays";
-            use.textContent = (data.ok === false && data.error)
-              ? "Couldn't open that replay: " + data.error
-              : files + " using " + sizeLabel(data.bytes) + " · cap " + fmtNumber(data.cap_gb || 4) + " GB, keep " + fmtNumber(data.keep_days || 90) + " days.";
-          }
-          if (list) {
-            list.textContent = "";
-            (data.replays || []).slice(0, 25).forEach((row) => {
-              const item = el("div", "storage-row");
-              const head = el("div", "storage-head");
-              head.append(el("b", null, row.name || "replay.vrf"), el("span", "sub", sizeLabel(row.bytes || 0)));
-              item.append(head);
-              const when = row.saved ? fmtDate(new Date(row.saved)) : "";
-              if (when) item.append(el("div", "sub", (row.patch ? row.patch + " · " : "") + when));
-              const actions = el("div", "set-actions");
-              const open = el("button", "tiny", "Open");
-              open.type = "button";
-              open.setAttribute("aria-label", "Open replay " + (row.name || ""));
-              open.onclick = async () => {
-                open.disabled = true;
-                try {
-                  const next = await (await fetch("/api/replays", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: row.name }) })).json();
-                  paintReplays(next, next && next.ok ? "Opening replay in VALORANT." : "");
-                } catch {
-                  paintReplays(data, "Couldn't open that replay.");
-                }
-                open.disabled = false;
-              };
-              actions.append(open);
-              item.append(actions);
-              list.append(item);
-            });
-          }
-        }
-        if (noteNode) noteNode.textContent = note || "";
-      }
-      async function pruneReplaysNow() {
-        const noteNode = document.getElementById("replay-note");
-        if (noteNode) noteNode.textContent = "Checking replays…";
-        try {
-          const data = await (await fetch("/api/replays", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prune: true }) })).json();
-          paintReplays(data, (data && data.freed) || "");
-          loadStorage();
-        } catch {
-          if (noteNode) noteNode.textContent = "Couldn't check replays.";
-        }
-      }
-      async function loadReplays() {
-        if (!document.getElementById("replay-use")) return;
-        try {
-          paintReplays(await (await fetch("/api/replays", { cache: "no-store" })).json(), "");
-        } catch {
-          const use = document.getElementById("replay-use");
-          if (use) use.textContent = "Couldn't read replays.";
-        }
-      }
-      const replayCap = document.getElementById("set-replay-cap");
-      const replayKeep = document.getElementById("set-replay-keep");
-      const onReplayLimit = () => {
-        if (replayCap) localStorage.setItem("valvet-replay-cap", replayCap.value);
-        if (replayKeep) localStorage.setItem("valvet-replay-keep", replayKeep.value);
-        clearTimeout(replayNoteTimer);
-        replayNoteTimer = setTimeout(pruneReplaysNow, 500);
-      };
-      if (replayCap) {
-        const savedCap = localStorage.getItem("valvet-replay-cap");
-        if (savedCap && ["1", "2", "4", "8"].indexOf(savedCap) >= 0) replayCap.value = savedCap;
-        replayCap.onchange = onReplayLimit;
-      }
-      if (replayKeep) {
-        const savedKeep = localStorage.getItem("valvet-replay-keep");
-        if (savedKeep && ["30", "90", "180"].indexOf(savedKeep) >= 0) replayKeep.value = savedKeep;
-        replayKeep.onchange = onReplayLimit;
-      }
-      const replayPrune = document.getElementById("set-replay-prune");
-      if (replayPrune) replayPrune.onclick = () => pruneReplaysNow();
       const tokenRotate = document.getElementById("set-token-rotate");
       const tokenNote = document.getElementById("set-token-note");
       if (tokenRotate) tokenRotate.onclick = async () => {
@@ -2019,7 +1941,6 @@
         tokenRotate.disabled = false;
       };
       loadStorage();
-      loadReplays();
       document.getElementById("set-export").onclick = async () => {
         const social = await (await fetch("/api/social", { cache: "no-store" })).json().catch(() => ({}));
         const bag = { valvet: 27, watch: social.watch || [] };
@@ -2501,6 +2422,15 @@
         if (!document.body.classList.contains("fx")) return;
         document.body.style.setProperty("--cx", event.clientX + "px");
         document.body.style.setProperty("--cy", event.clientY + "px");
+        // Spotlight inside hovered cards: the card's own sheen follows the cursor.
+        const card = event.target && event.target.closest ? event.target.closest(".skin, .duo-person") : null;
+        if (card) {
+          const box = card.getBoundingClientRect();
+          if (box.width > 0 && box.height > 0) {
+            card.style.setProperty("--mx", Math.round(((event.clientX - box.left) / box.width) * 100) + "%");
+            card.style.setProperty("--my", Math.round(((event.clientY - box.top) / box.height) * 100) + "%");
+          }
+        }
       }
       function motionReduced() {
         return document.body.dataset.motion === "still" ||
@@ -2760,7 +2690,9 @@
           root.setProperty("--accent", next.accent);
           root.setProperty("--you", next.you);
           root.setProperty("--enemy", next.enemy);
-          document.body.style.background = document.body.classList.contains("custom-bg") ? document.body.style.background : next.bg;
+          // Don't pin an inline background: it would outrank the stylesheet
+          // (body.glass, body.fx shaders). The colour already lives in --bg.
+          if (!document.body.classList.contains("custom-bg")) document.body.style.removeProperty("background");
           if (window.valvetChrome) valvetChrome(next.bg, next.accent);
         }
         applyTheme(theme);

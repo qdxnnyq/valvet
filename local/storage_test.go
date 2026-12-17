@@ -48,7 +48,6 @@ func TestStorageItemsAndPerItemClear(t *testing.T) {
 	write("diagnostics/valvet-diagnostics-1.jsonl", 30)
 	write("media/notify", 20)
 	write("records.json", 40)
-	write("replays/a.vrf", 70)
 
 	find := func(view storageView, id string) storageItem {
 		for _, item := range view.Items {
@@ -77,9 +76,6 @@ func TestStorageItemsAndPerItemClear(t *testing.T) {
 	}
 	if got := find(view, "history"); got.Bytes < 40 || got.Clearable {
 		t.Fatalf("history item = %+v", got)
-	}
-	if got := find(view, "replays"); got.Bytes < 70 || got.Count != 1 || got.Clearable {
-		t.Fatalf("replays item = %+v", got)
 	}
 
 	cleared := clearStorageItem("art")

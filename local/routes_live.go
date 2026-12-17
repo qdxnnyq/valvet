@@ -80,9 +80,6 @@ func registerLiveRoutes(mux *http.ServeMux, app *riotClient, token string) {
 		w.Header().Set("Cache-Control", "no-store")
 		app.setLiveOnly(r.URL.Query().Get("live") == "1")
 		app.noteIdle(r.URL.Query().Get("asleep") == "1", r.URL.Query().Get("store") == "0", r.URL.Query().Get("book") == "0")
-		if r.URL.Query().Get("asleep") != "1" && !app.busyPhase() {
-			maybeArchiveReplays()
-		}
 		pollMode := r.URL.Query().Get("poll")
 		if pollMode != "responsive" && pollMode != "low-impact" {
 			pollMode = "balanced"

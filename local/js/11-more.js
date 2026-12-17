@@ -25,12 +25,12 @@ function polishToast(text) {
 // ---------- Alt+1..9 jumps between the visible sidebar pages ----------
 function moreTabJumpsInit() {
   document.addEventListener("keydown", (event) => {
-    if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    if (!/^[1-9]$/.test(event.key)) return;
+    const digit = typeof keysDigit === "function" ? keysDigit(event) : 0;
+    if (!digit) return;
     const node = event.target;
     if (node && (node.tagName === "INPUT" || node.tagName === "TEXTAREA" || node.tagName === "SELECT" || node.isContentEditable)) return;
     const buttons = [...document.querySelectorAll("aside nav button[id^='tab-']")].filter((btn) => !btn.hidden && btn.offsetParent !== null);
-    const target = buttons[Number(event.key) - 1];
+    const target = buttons[digit - 1];
     if (!target) return;
     event.preventDefault();
     target.click();
@@ -39,6 +39,7 @@ function moreTabJumpsInit() {
   if (list && !list.querySelector("[data-more-keys]")) {
     const row = document.createElement("div");
     row.dataset.moreKeys = "1";
+    row.dataset.keyId = "tabs";
     row.innerHTML = "<dt><kbd>Alt</kbd> <kbd>1</kbd>–<kbd>9</kbd></dt><dd>Jump straight to the 1st–9th page in the sidebar</dd>";
     const anchor = list.querySelector("div");
     if (anchor) list.insertBefore(row, anchor.nextSibling); else list.append(row);

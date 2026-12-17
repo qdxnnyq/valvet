@@ -336,13 +336,43 @@
         }
         return block;
       }
+      // Riot sends states in mixed case ("In game", "online", "MENUS"...).
+      // statusText makes one clean label; statusClass picks the pill colour.
+      function statusText(state) {
+        const low = String(state || "").trim().toLowerCase();
+        if (!low) return "Online";
+        if (low === "in game" || low === "ingame" || low === "playing") return "In game";
+        if (low === "agent select" || low === "agentselect" || low === "pregame" || low === "select") return "Agent select";
+        if (low === "in queue" || low === "inqueue" || low === "matchmaking" || low === "queued") return "In queue";
+        if (low === "in lobby" || low === "inlobby" || low === "menus" || low === "lobby") return "In lobby";
+        if (low === "online") return "Online";
+        if (low === "afk" || low === "away" || low === "idle") return "AFK";
+        if (low === "offline") return "Offline";
+        return String(state).trim();
+      }
       function statusClass(state) {
-        if (String(state || "").toLowerCase() === "offline") return "offline";
-        if (state === "In game") return "ingame";
-        if (state === "In queue") return "queue";
-        if (state === "Agent select") return "select";
-        if (state === "AFK" || state === "Away") return "afk";
+        const label = statusText(state);
+        if (label === "Offline") return "offline";
+        if (label === "In game") return "ingame";
+        if (label === "Agent select") return "select";
+        if (label === "In queue") return "queue";
+        if (label === "AFK") return "afk";
+        if (label === "Online") return "online";
+        if (label === "In lobby") return "inlobby";
         return "lobby";
+      }
+      function statusPlaying(state) {
+        const cls = statusClass(state);
+        return cls === "ingame" || cls === "select" || cls === "queue";
+      }
+      // Header suffix for a band of friends: "2 in game · 3 online".
+      function friendBandSummary(list) {
+        const rows = list || [];
+        const playing = rows.filter((person) => statusPlaying(person && person.state)).length;
+        const online = rows.length - playing;
+        if (playing && online) return rows.length + " · " + playing + " in game, " + online + " online";
+        if (playing) return rows.length + " · " + (playing === 1 ? "1 in game" : playing + " in game");
+        return rows.length + " online";
       }
       function company(person) {
         const n = Number(person.partySize || 0);
@@ -388,7 +418,10 @@
         const withWho = company(person);
         const modeName = String(person.mode || "").trim();
         const status = el("div", "status-line");
-        status.append(el("span", "pill " + statusClass(person.state), person.state || "Online"));
+        const label = statusText(person.state);
+        const pill = el("span", "pill " + statusClass(person.state), label);
+        pill.title = label === "In game" ? "In a match right now" : label === "Online" ? "Online, not in a match" : label;
+        status.append(pill);
         body.append(status);
         const bits = el("div", "live-bits");
         if (modeName && modeName.toLowerCase() !== "match") bits.append(el("span", null, modeName));
@@ -482,7 +515,7 @@
           return;
         }
         if (band) band.hidden = false;
-        if (friendsHead) friendsHead.textContent = "Valorant · " + listFriends.length;
+        if (friendsHead) friendsHead.textContent = "Valorant · " + friendBandSummary(listFriends);
         const grid = el("div", "friends");
         for (const person of pinnedFirst(listFriends)) grid.append(personCard(person));
         friends.append(grid);
@@ -579,7 +612,7 @@
         const leagueCard = document.getElementById("league") ? document.getElementById("league").closest(".desk-card") : null;
         if (friends2) {
           friends2.replaceChildren();
-          if (valorantHead) valorantHead.textContent = valorantShown.length ? "Valorant · " + valorantShown.length : "Valorant";
+          if (valorantHead) valorantHead.textContent = valorantShown.length ? "Valorant · " + friendBandSummary(valorantShown) : "Valorant";
           if (valorantShown.length) {
             const grid = el("div", "friends");
             for (const person of pinnedFirst(valorantShown)) grid.append(personCard(person));

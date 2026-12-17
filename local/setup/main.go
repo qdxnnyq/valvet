@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"syscall"
+	"time"
 	"unsafe"
 
 	"github.com/jchv/go-webview2"
@@ -52,6 +53,9 @@ func runWindow() bool {
 			return ""
 		}
 		return dir
+	})
+	_ = window.Bind("setupState", func() string {
+		return setupStateJSON()
 	})
 	_ = window.Bind("setupInstall", func(dir string, desktop, start, windows bool) string {
 		return installTo(dir, desktop, start, windows)
@@ -124,6 +128,106 @@ func main() {
 	_ = launchInstalled()
 }
 
+type setupState struct {
+	Installed bool   `json:"installed"`
+	Version   string `json:"version"`
+	Dir       string `json:"dir"`
+	Current   string `json:"current"`
+	Mode      string `json:"mode"`
+	Launch    bool   `json:"launch"`
+}
+
+func regQueryValue(key, name string) string {
+	cmd := exec.Command("reg", "query", key, "/v", name)
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
+	out, err := cmd.Output()
+	if err != nil {
+		return ""
+	}
+	for _, line := range strings.Split(string(out), "\n") {
+		fields := strings.Fields(line)
+		if len(fields) >= 3 && strings.EqualFold(fields[0], name) {
+			return strings.TrimSpace(strings.Join(fields[2:], " "))
+		}
+	}
+	return ""
+}
+
+func regKeyExists(key string) bool {
+	cmd := exec.Command("reg", "query", key)
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
+	return cmd.Run() == nil
+}
+
+func versionParts(v string) []int {
+	parts := []int{}
+	for _, bit := range strings.Split(strings.TrimSpace(strings.TrimPrefix(v, "v")), ".") {
+		n := 0
+		for _, r := range bit {
+			if r < '0' || r > '9' {
+				break
+			}
+			n = n*10 + int(r-'0')
+		}
+		parts = append(parts, n)
+	}
+	for len(parts) < 3 {
+		parts = append(parts, 0)
+	}
+	return parts
+}
+
+// compareVersion returns 1 when a is newer than b, -1 when older, 0 when equal.
+func compareVersion(a, b string) int {
+	pa, pb := versionParts(a), versionParts(b)
+	for i := 0; i < len(pa) || i < len(pb); i++ {
+		x, y := 0, 0
+		if i < len(pa) {
+			x = pa[i]
+		}
+		if i < len(pb) {
+			y = pb[i]
+		}
+		if x != y {
+			if x > y {
+				return 1
+			}
+			return -1
+		}
+	}
+	return 0
+}
+
+func setupStateJSON() string {
+	const key = `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\Valvet`
+	state := setupState{Current: "__VALVET__", Mode: "install"}
+	version := regQueryValue(key, "DisplayVersion")
+	dir := regQueryValue(key, "InstallLocation")
+	if dir != "" && version != "" {
+		state.Installed = true
+		state.Version = version
+		state.Dir = dir
+		switch cmp := compareVersion("__VALVET__", version); {
+		case cmp > 0:
+			state.Mode = "update"
+		case cmp == 0:
+			state.Mode = "reinstall"
+		default:
+			state.Mode = "newer"
+		}
+	}
+	state.Launch = regKeyExists(`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`) && regQueryValue(`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, "Valvet") != ""
+	raw, _ := json.Marshal(state)
+	return string(raw)
+}
+
+// closeRunning stops an open Valvet so the installer can replace Valvet.exe.
+func closeRunning() {
+	cmd := exec.Command("taskkill", "/F", "/IM", "Valvet.exe")
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
+	_ = cmd.Run()
+}
+
 func installTo(dir string, desktop, start, windows bool) string {
 	dir = strings.TrimSpace(dir)
 	if dir == "" {
@@ -133,12 +237,19 @@ func installTo(dir string, desktop, start, windows bool) string {
 		return "Couldn't create that folder."
 	}
 	dest := filepath.Join(dir, "Valvet.exe")
-	if err := os.WriteFile(dest, payload, 0o755); err != nil {
+	writeErr := os.WriteFile(dest, payload, 0o755)
+	if writeErr != nil {
+		// A running Valvet locks Valvet.exe. Close it and try once more.
+		closeRunning()
+		time.Sleep(700 * time.Millisecond)
+		writeErr = os.WriteFile(dest, payload, 0o755)
+	}
+	if writeErr != nil {
 		return "Close Valvet if it is open, then run the installer again."
 	}
 	registerSetup(dir, dest)
 	link := func(path string) {
-		script := `$s=(New-Object -ComObject WScript.Shell).CreateShortcut('` + psQuote(path) + `'); $s.TargetPath='` + psQuote(dest) + `'; $s.WorkingDirectory='` + psQuote(dir) + `'; $s.IconLocation='` + psQuote(dest) + `,0'; $s.Description='Valvet'; $s.Save()`
+		script := `$s=(New-Object -ComObject WScript.Shell).CreateShortcut('` + psQuote(path) + `'); $s.TargetPath='` + psQuote(dest) + `'; $s.WorkingDirectory='` + psQuote(dir) + `'; $s.IconLocation='` + psQuote(dest) + `,0'; $s.Save()`
 		cmd := exec.Command("powershell", "-NoProfile", "-WindowStyle", "Hidden", "-Command", script)
 		cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
 		_ = cmd.Run()
@@ -153,20 +264,44 @@ func installTo(dir string, desktop, start, windows bool) string {
 			link(filepath.Join(home, "Desktop", "Valvet.lnk"))
 		}
 	}
-	if windows {
-		base := os.Getenv("LOCALAPPDATA")
-		if base != "" {
-			folder := filepath.Join(base, "Valvet")
-			_ = os.MkdirAll(folder, 0o755)
-			raw, _ := json.Marshal(map[string]string{"mode": "windows"})
-			_ = os.WriteFile(filepath.Join(folder, "launch.json"), raw, 0o600)
+	base := os.Getenv("LOCALAPPDATA")
+	if base == "" {
+		base = os.TempDir()
+	}
+	folder := filepath.Join(base, "Valvet")
+	_ = os.MkdirAll(folder, 0o755)
+	launchFile := filepath.Join(folder, "launch.json")
+	mode := ""
+	if raw, err := os.ReadFile(launchFile); err == nil {
+		var pref struct {
+			Mode string `json:"mode"`
 		}
-		add := exec.Command("reg", "add", `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, "/v", "Valvet", "/t", "REG_SZ", "/d", dest+" --autostart", "/f")
+		if json.Unmarshal(raw, &pref) == nil {
+			mode = pref.Mode
+		}
+	}
+	runKey := `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`
+	if windows {
+		if mode != "riot" {
+			mode = "windows"
+		}
+		raw, _ := json.Marshal(map[string]string{"mode": mode})
+		_ = os.WriteFile(launchFile, raw, 0o600)
+		add := exec.Command("reg", "add", runKey, "/v", "Valvet", "/t", "REG_SZ", "/d", `"`+dest+`" --autostart`, "/f")
 		add.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
 		_ = add.Run()
-		del := exec.Command("reg", "delete", `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, "/v", "Velvet", "/f")
+		del := exec.Command("reg", "delete", runKey, "/v", "Velvet", "/f")
 		del.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
 		_ = del.Run()
+	} else {
+		if mode == "windows" || mode == "" {
+			mode = "off"
+			raw, _ := json.Marshal(map[string]string{"mode": mode})
+			_ = os.WriteFile(launchFile, raw, 0o600)
+		}
+		rm := exec.Command("reg", "delete", runKey, "/v", "Valvet", "/f")
+		rm.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
+		_ = rm.Run()
 	}
 	installedPath = dest
 	return "ok"

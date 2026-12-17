@@ -862,6 +862,7 @@
         }).catch(() => {});
       }
       function syncDiscord(data) {
+        if (typeof simRunning === "function" && simRunning()) return;
         const phase = data.phase || "";
         const live = phase === "Agent select" || phase === "In game" || phase === "Loading lobby";
         const key = live ? [phase, data.map || "", data.mode || ""].join("|") : "";
@@ -909,6 +910,7 @@
         return { us: left, them: right };
       }
       function syncRounds(data) {
+        if (typeof simRunning === "function" && simRunning()) return;
         const phase = data.phase || "";
         if (phase !== "In game") {
           roundMark = null;
@@ -942,6 +944,7 @@
         return { title, text: bits.join(" · ") || "Waiting for a game" };
       }
       async function pushStatus(data) {
+        if (typeof simRunning === "function" && simRunning()) return;
         const status = discordStatusText(data);
         const key = status.title + "|" + status.text;
         const app = (localStorage.getItem("valvet-discord-app") || "").trim();
@@ -1502,10 +1505,17 @@
           cell("Today", stats.games ? stats.wins + "–" + stats.losses : "No games"),
           cell("HS", stats.hs == null ? "—" : stats.hs + "%"),
           cell("K/D", kd),
-          cell("Streak", streak),
-          cell("RR today", rrTodayText),
-          cell("Rank", last ? (last.rank || "RR") + " " + last.rr : "—")
+          cell("Streak", streak)
         );
+        // RR only means something on a day you actually played. On rest days
+        // the bar stays short instead of showing two empty cells.
+        const playedToday = stats.games > 0 || rrToday !== 0;
+        if (playedToday) {
+          bar.append(
+            cell("RR today", rrTodayText),
+            cell("Rank", last ? (last.rank || "RR") + " " + last.rr : "—")
+          );
+        }
         root.append(bar);
         const row = el("div", "today-games");
         const all = stats.list || [];

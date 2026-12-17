@@ -35,6 +35,7 @@ function studioPeriodStats(since) {
   const out = {
     games: 0, wins: 0, losses: 0, hsSum: 0, hsN: 0, kills: 0, deaths: 0,
     firstK: 0, firstD: 0, atkW: 0, atkL: 0, defW: 0, defL: 0, pistolW: 0, pistolL: 0,
+    clutchW: 0, clutchN: 0, aces: 0, roundN: 0,
     maps: {}, agents: {},
   };
   for (const match of history || []) {
@@ -79,6 +80,12 @@ function studioPeriodStats(since) {
       else if (round.side === "Defenders") { if (round.you) out.defW += 1; else out.defL += 1; }
       const n = Number(round.n);
       if (n === p1 || n === p2) { if (round.you) out.pistolW += 1; else out.pistolL += 1; }
+      out.roundN += 1;
+      if (Number(round.vs) > 0) {
+        out.clutchN += 1;
+        if (round.you) out.clutchW += 1;
+      }
+      if (round.ace === true) out.aces += 1;
     }
   }
   return out;
@@ -88,21 +95,55 @@ function studioPct(a, b) {
   return b ? Math.round((a / b) * 100) : 0;
 }
 
+// How many games an agent needs before its win rate says anything. Three
+// wins out of three is a nice evening, not a recommendation.
+const COACH_AGENT_MIN = 6;
+const COACH_MAP_MIN = 3;
+const COACH_FOCUS = [["all", "All"], ["duels", "Duels"], ["sides", "Sides"], ["aim", "Aim"], ["maps", "Maps"], ["agents", "Agents"]];
+
+function coachRecord(row) {
+  return row.wins + "–" + (row.games - row.wins) + " (" + studioPct(row.wins, row.games) + "%)";
+}
+
+function coachAgentName(you) {
+  const agent = you && you.agent;
+  return agent && agent !== "Picking" && agent !== "Locked" ? agent : "";
+}
+
 function studioCoachInsights() {
   const out = [];
   const all = studioPeriodStats(0);
   if (!all.games) return out;
+  const overall = studioPct(all.wins, all.games);
+
   // Opening duels.
   const fb = all.firstK + all.firstD;
   if (fb >= 6) {
     const share = studioPct(all.firstK, fb);
     out.push({
+      group: "duels", tag: "Opening duels",
+      tone: share >= 50 ? "good" : "watch",
       title: share >= 50 ? "You win the opening duel" : "You lose the opening duel too often",
       text: "You get the first kill in " + share + "% of rounds that have one (" + all.firstK + " first kills, " + all.firstD + " first deaths). " +
-        (share < 50 ? "Play the first few seconds with your team or hold an off-angle instead of peeking alone." : "Keep taking those duels early."),
+        (share < 50 ? "Play the first few seconds with your team or hold an off-angle instead of peeking alone." : "Keep taking those duels early, and trade for your team when they get there first."),
       query: "",
     });
   }
+
+  // Clutch rounds and aces, from the saved round list.
+  if (all.clutchN >= 6) {
+    const pct = studioPct(all.clutchW, all.clutchN);
+    const aceLine = all.aces ? " You also closed out " + all.aces + (all.aces === 1 ? " round with an ace." : " rounds with an ace.") : "";
+    out.push({
+      group: "duels", tag: "Clutch rounds",
+      tone: pct >= 30 ? "good" : "watch",
+      title: pct >= 30 ? "You hold your own in clutches" : "Clutches are slipping away",
+      text: "You won " + all.clutchW + " of " + all.clutchN + " rounds that left you alone against the enemy (" + pct + "%)." + aceLine + " " +
+        (pct < 30 ? "In a 1vX, play for the plant or the defuse timer first and take one fight at a time." : "Keep isolating the fights one at a time."),
+      query: "",
+    });
+  }
+
   // Side split.
   const atkN = all.atkW + all.atkL;
   const defN = all.defW + all.defL;
@@ -112,6 +153,8 @@ function studioCoachInsights() {
     const gap = atk - def;
     if (Math.abs(gap) >= 8) {
       out.push({
+        group: "sides", tag: "Attack vs defense",
+        tone: "watch",
         title: gap > 0 ? "Attack is your stronger half" : "Defense is your stronger half",
         text: "Attack rounds: " + atk + "% won (" + all.atkW + "–" + all.atkL + "). Defense rounds: " + def + "% won (" + all.defW + "–" + all.defL + "). " +
           (gap > 0 ? "Work on retakes and holding sites on defense." : "Work on entry and mid-round defaults on attack."),
@@ -119,42 +162,101 @@ function studioCoachInsights() {
       });
     }
   }
+
   // Pistol rounds.
   const pisN = all.pistolW + all.pistolL;
   if (pisN >= 4) {
     const pct = studioPct(all.pistolW, pisN);
     out.push({
+      group: "sides", tag: "Pistol rounds",
+      tone: pct >= 50 ? "good" : "watch",
       title: pct >= 50 ? "Pistol rounds are going your way" : "Pistol rounds are slipping",
       text: "You win " + pct + "% of pistol rounds (" + all.pistolW + "–" + all.pistolL + "). " +
         (pct < 50 ? "Buy armour on pistol rounds and group up for the first fight." : "Keep the same pistol buys."),
       query: "",
     });
   }
-  // Maps.
-  const maps = Object.entries(all.maps).filter(([, row]) => row.games >= 3).sort((a, b) => (a[1].wins / a[1].games) - (b[1].wins / b[1].games));
-  if (maps.length >= 2) {
-    const [worstName, worst] = maps[0];
-    const [bestName, best] = maps[maps.length - 1];
+
+  // Maps: records for every map, and a lean only when the gap is clear and
+  // both maps have a real sample.
+  const mapRows = Object.entries(all.maps).filter(([, row]) => row.games >= 2);
+  if (mapRows.length) {
+    const byRate = mapRows.slice().sort((a, b) => (b[1].wins / b[1].games) - (a[1].wins / a[1].games));
+    const ranked = mapRows.filter(([, row]) => row.games >= COACH_MAP_MIN).sort((a, b) => (a[1].wins / a[1].games) - (b[1].wins / b[1].games));
+    let title = "Map records so far";
+    let text = mapRows.length === 1
+      ? mapRows[0][0] + " is the only map with more than one game (" + coachRecord(mapRows[0][1]) + "). Play a few more maps to compare."
+      : "No map has " + COACH_MAP_MIN + " games yet, so these are small samples. They settle as you queue more.";
+    let query = "";
+    let tone = "info";
+    if (ranked.length >= 2) {
+      const [worstName, worst] = ranked[0];
+      const [bestName, best] = ranked[ranked.length - 1];
+      const gap = studioPct(best.wins, best.games) - studioPct(worst.wins, worst.games);
+      if (gap >= 15) {
+        title = "Your map pool leans " + bestName;
+        text = bestName + " is " + coachRecord(best) + " over " + best.games + " games; " + worstName + " is " + coachRecord(worst) + " over " + worst.games + ". " +
+          "Open Lineups for " + worstName + " before you queue it, and pick " + bestName + " when you want a comfortable game.";
+        query = worstName;
+        tone = "watch";
+      } else {
+        title = "Your maps are close";
+        text = bestName + " (" + coachRecord(best) + ") and " + worstName + " (" + coachRecord(worst) + ") are within " + Math.max(0, gap) + " points over " + COACH_MAP_MIN + "+ games each. No map is holding you back right now.";
+        tone = "good";
+      }
+    }
     out.push({
-      title: "Weak map: " + worstName,
-      text: worstName + " is " + studioPct(worst.wins, worst.games) + "% across " + worst.games + " games, your lowest. " + bestName + " is your best at " + studioPct(best.wins, best.games) + "% (max " + best.games + "). Open Lineups for " + worstName + " before you queue it.",
-      query: worstName,
+      group: "maps", tag: "Maps", tone, title, text, query,
+      lines: byRate.slice(0, 5).map(([name, row]) => ({ label: name, value: coachRecord(row) + " · " + row.games + (row.games === 1 ? " game" : " games") })),
     });
   }
-  // Agents.
-  const agents = Object.entries(all.agents).filter(([, row]) => row.games >= 2).sort((a, b) => (b[1].wins / b[1].games) - (a[1].wins / a[1].games));
-  if (agents.length >= 2) {
-    const [bestName, best] = agents[0];
-    const [worstName, worst] = agents[agents.length - 1];
-    if ((best.wins / best.games) - (worst.wins / worst.games) >= 0.25) {
-      out.push({
-        title: "Stick with " + bestName,
-        text: bestName + " is " + studioPct(best.wins, best.games) + "% over " + best.games + " games. " + worstName + " is " + studioPct(worst.wins, worst.games) + "% over " + worst.games + ". Save " + worstName + " for scrims until something changes.",
-        query: worstName,
-      });
+
+  // Agents: never call a favourite based on a handful of games. Records are
+  // always shown; advice needs COACH_AGENT_MIN games behind it and a clear gap
+  // against the player's own overall win rate.
+  const agentRows = Object.entries(all.agents).sort((a, b) => (b[1].games - a[1].games) || ((b[1].wins / b[1].games) - (a[1].wins / a[1].games)));
+  if (agentRows.length) {
+    const lines = agentRows.slice(0, 5).map(([name, row]) => ({
+      label: name,
+      value: coachRecord(row) + " · " + row.games + (row.games === 1 ? " game" : " games") + (row.games < COACH_AGENT_MIN ? " · small sample" : ""),
+    }));
+    const proven = agentRows.filter(([, row]) => row.games >= COACH_AGENT_MIN).sort((a, b) => (b[1].wins / b[1].games) - (a[1].wins / a[1].games));
+    let title = "Your agent pool";
+    let text = "Nobody has " + COACH_AGENT_MIN + " games on one agent yet, so the win rates below swing too much to pick a main from. Play who you enjoy and the picture fills in.";
+    let query = "";
+    let tone = "info";
+    if (proven.length >= 2) {
+      const [bestName, best] = proven[0];
+      const [worstName, worst] = proven[proven.length - 1];
+      const bestPct = studioPct(best.wins, best.games);
+      const worstPct = studioPct(worst.wins, worst.games);
+      if (bestPct - overall >= 12 && bestPct - worstPct >= 15) {
+        title = bestName + " is your best results so far";
+        text = bestName + " is " + coachRecord(best) + " over " + best.games + " games, against " + overall + "% overall. " + worstName + " is " + coachRecord(worst) + " over " + worst.games + ". " +
+          "That is enough games to lean on " + bestName + " when you care about winning. Before you drop " + worstName + ", check those losses in History to see whether it was the agent or the map.";
+        query = worstName;
+        tone = bestPct >= 55 ? "good" : "info";
+      } else if (overall - worstPct >= 20) {
+        title = worstName + " is not clicking yet";
+        text = worstName + " is " + coachRecord(worst) + " over " + worst.games + " games, well below your " + overall + "% overall. " + bestName + " leads at " + coachRecord(best) + ". " +
+          "Before writing " + worstName + " off, open one of those games in History and see whether it was the agent or the map.";
+        query = worstName;
+        tone = "watch";
+      } else {
+        title = "Your agents are getting similar results";
+        text = proven.map(([name, row]) => name + " " + coachRecord(row) + " over " + row.games).join(" · ") + ". Your overall win rate is " + overall + "% — no agent stands out enough to change what you pick.";
+        tone = "good";
+      }
+    } else if (proven.length === 1) {
+      const [name, row] = proven[0];
+      title = name + " is your only agent with a real sample";
+      text = name + " is " + coachRecord(row) + " over " + row.games + " games (" + overall + "% overall). No other agent has " + COACH_AGENT_MIN + " games yet, so there is nothing to compare it with.";
+      tone = "info";
     }
+    out.push({ group: "agents", tag: "Agents", tone, title, text, query, lines });
   }
-  // Headshot trend: last 10 decided games vs the 10 before.
+
+  // Headshot and K/D trend: last 10 decided games vs the 10 before.
   const decided = (history || []).filter((match) => studioYou(match) && (resultOf(match) === true || resultOf(match) === false))
     .sort((a, b) => matchStart(b) - matchStart(a));
   const hsOf = (rows) => {
@@ -167,6 +269,8 @@ function studioCoachInsights() {
     const before = hsOf(decided.slice(10, 20));
     if (recent != null && before != null && Math.abs(recent - before) >= 4) {
       out.push({
+        group: "aim", tag: "Headshots",
+        tone: recent > before ? "good" : "watch",
         title: recent > before ? "Your aim is trending up" : "Your headshot rate dipped",
         text: "Last 10 games: " + Math.round(recent) + "% headshots. The 10 before: " + Math.round(before) + "%. " +
           (recent < before ? "Try a short aim warm-up before queueing." : "Keep the same warm-up."),
@@ -174,7 +278,26 @@ function studioCoachInsights() {
       });
     }
   }
-  return out.slice(0, 5);
+  const kdOf = (rows) => {
+    let k = 0, d = 0;
+    for (const match of rows) { const you = studioYou(match); k += Number(you.kills) || 0; d += Number(you.deaths) || 0; }
+    return k + d ? k / Math.max(1, d) : 0;
+  };
+  if (decided.length >= 20) {
+    const recent = kdOf(decided.slice(0, 10));
+    const before = kdOf(decided.slice(10, 20));
+    if (Math.abs(recent - before) >= 0.2) {
+      out.push({
+        group: "aim", tag: "K/D trend",
+        tone: recent > before ? "good" : "watch",
+        title: recent > before ? "Your K/D is climbing" : "Your K/D has slipped",
+        text: "Last 10 games: " + recent.toFixed(2) + " K/D. The 10 before: " + before.toFixed(2) + ". " +
+          (recent < before ? "Look at whether you are dying first more often — your opening duels above show it." : "Whatever changed in your routine, keep it."),
+        query: "",
+      });
+    }
+  }
+  return out.slice(0, 8);
 }
 
 function studioFindMatches(query) {
@@ -269,20 +392,89 @@ function paintCoach() {
   // Insights
   const insights = el("section", "desk-card coach-insights");
   insights.append(el("div", "eyebrow", "From your games"), el("h2", null, "What to work on"));
+  const everything = studioPeriodStats(0);
+  if (everything.games) {
+    const kdAll = everything.deaths ? everything.kills / everything.deaths : everything.kills;
+    const hsAll = everything.hsN ? Math.round(everything.hsSum / everything.hsN) : 0;
+    const duelAll = everything.firstK + everything.firstD;
+    const summary = el("div", "coach-summary");
+    const cell = (value, label) => {
+      const bit = el("div", "coach-stat");
+      bit.append(el("b", null, value), el("span", null, label));
+      return bit;
+    };
+    summary.append(cell(String(everything.games), "Games"));
+    summary.append(cell(everything.wins + "–" + everything.losses, "W–L"));
+    summary.append(cell(studioPct(everything.wins, everything.games) + "%", "Win rate"));
+    summary.append(cell(kdAll.toFixed(2), "K/D"));
+    summary.append(cell(hsAll ? hsAll + "%" : "—", "Avg HS"));
+    summary.append(cell(duelAll ? studioPct(everything.firstK, duelAll) + "%" : "—", "Opening duels"));
+    insights.append(summary);
+  }
   const list = studioCoachInsights();
   if (!list.length) {
-    insights.append(el("p", "sub", "Play a few more saved games and this fills in with your opening duels, side split, pistol rounds and weak maps."));
-  }
-  for (const item of list) {
-    const card = el("article", "coach-tip");
-    card.append(el("b", null, item.title), el("p", null, item.text));
-    if (item.query) {
-      const go = el("button", "tiny", "Show those games");
-      go.type = "button";
-      go.onclick = () => studioFindMatches(item.query);
-      card.append(go);
+    insights.append(el("p", "sub", "Play a few more saved games and this fills in with your opening duels, clutch rounds, side split, pistol rounds, maps and agents."));
+  } else {
+    // Focus chips filter the tips below; the choice stays on this PC.
+    const focusKey = "valvet-coach-focus";
+    let focus = "all";
+    try { focus = localStorage.getItem(focusKey) || "all"; } catch (error) {}
+    if (!COACH_FOCUS.some((pair) => pair[0] === focus)) focus = "all";
+    const bar = el("div", "coach-focus");
+    bar.setAttribute("role", "tablist");
+    bar.setAttribute("aria-label", "Filter what to work on");
+    const emptyNote = el("p", "sub coach-focus-empty", "Nothing in this area yet — it fills in as you save more games.");
+    const applyFocus = () => {
+      let shown = 0;
+      for (const card of insights.querySelectorAll(".coach-tip")) {
+        const hide = focus !== "all" && card.dataset.group !== focus;
+        card.hidden = hide;
+        if (!hide) shown += 1;
+      }
+      for (const chip of bar.querySelectorAll("button")) {
+        const on = chip.dataset.focus === focus;
+        chip.classList.toggle("on", on);
+        chip.setAttribute("aria-selected", on ? "true" : "false");
+      }
+      emptyNote.hidden = shown > 0;
+    };
+    for (const [key, label] of COACH_FOCUS) {
+      const chip = el("button", "tiny coach-focus-chip", label);
+      chip.type = "button";
+      chip.dataset.focus = key;
+      chip.onclick = () => {
+        focus = key;
+        try { localStorage.setItem(focusKey, focus); } catch (error) {}
+        applyFocus();
+      };
+      bar.append(chip);
     }
-    insights.append(card);
+    insights.append(bar);
+    for (const item of list) {
+      const card = el("article", "coach-tip tone-" + (item.tone || "info"));
+      card.dataset.group = item.group || "";
+      const head = el("div", "coach-tip-head");
+      head.append(el("span", "coach-tip-tag", item.tag || ""));
+      card.append(head, el("b", null, item.title), el("p", null, item.text));
+      if (item.lines && item.lines.length) {
+        const rowsBox = el("div", "coach-tip-rows");
+        for (const row of item.lines) {
+          const line = el("div", "coach-tip-row");
+          line.append(el("span", "coach-tip-row-name", row.label), el("span", "coach-tip-row-val", row.value));
+          rowsBox.append(line);
+        }
+        card.append(rowsBox);
+      }
+      if (item.query) {
+        const go = el("button", "tiny", "Show those games");
+        go.type = "button";
+        go.onclick = () => studioFindMatches(item.query);
+        card.append(go);
+      }
+      insights.append(card);
+    }
+    insights.append(emptyNote);
+    applyFocus();
   }
   // Headshot trend: a small hoverable line over the last 12 decided games.
   const decided = (history || []).filter((match) => studioYou(match) && (resultOf(match) === true || resultOf(match) === false))
@@ -346,7 +538,7 @@ function paintCoach() {
     for (const row of best) {
       const line = el("div", "coach-best-row " + (row.won ? "win" : "loss"));
       line.append(el("b", null, row.kills + " / " + row.deaths));
-      const agent = row.you.agent && row.you.agent !== "Picking" && row.you.agent !== "Locked" ? row.you.agent : "";
+      const agent = coachAgentName(row.you);
       line.append(el("span", null, [typeof mapName === "function" ? mapName(row.match.map || "") || row.match.map : row.match.map, agent, row.won ? "Win" : "Loss", row.kd.toFixed(2) + " K/D"].filter(Boolean).join(" · ")));
       card.append(line);
     }

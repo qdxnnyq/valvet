@@ -49,6 +49,25 @@ func setReg(key, name, kind, value string) {
 	runHidden("reg", "add", key, "/v", name, "/t", kind, "/d", value, "/f")
 }
 
+// startUninstall opens the uninstall window as its own process, then closes
+// this one. The uninstaller asks about saved data before removing anything.
+func startUninstall() string {
+	exe, err := os.Executable()
+	if err != nil || exe == "" {
+		return "Couldn't find Valvet.exe."
+	}
+	cmd := exec.Command(exe, "-uninstall")
+	cmd.Dir = filepath.Dir(exe)
+	if err := cmd.Start(); err != nil {
+		return "Couldn't open the uninstaller."
+	}
+	go func() {
+		time.Sleep(900 * time.Millisecond)
+		os.Exit(0)
+	}()
+	return "ok"
+}
+
 func uninstallValvet() {
 	window := webview2.NewWithOptions(webview2.WebViewOptions{
 		WindowOptions: webview2.WindowOptions{

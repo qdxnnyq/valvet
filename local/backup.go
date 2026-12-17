@@ -16,10 +16,71 @@ import (
 
 const (
 	backupKeep    = 12
-	backupMinGap  = 30 * time.Minute
 	backupTick    = 20 * time.Minute
 	backupMaxFile = 16 << 20
 )
+
+// backupEvery is how often an automatic restore point is saved. Zero means
+// only the Create restore point button makes one. The choice is the pref
+// valvet-backup-every: daily (default), weekly, monthly, manual or off.
+func backupEvery() time.Duration {
+	switch strings.ToLower(strings.TrimSpace(readPrefs()["valvet-backup-every"])) {
+	case "off", "never", "manual":
+		return 0
+	case "weekly":
+		return 7 * 24 * time.Hour
+	case "monthly":
+		return 30 * 24 * time.Hour
+	default:
+		return 24 * time.Hour
+	}
+}
+
+func backupScheduleName() string {
+	switch strings.ToLower(strings.TrimSpace(readPrefs()["valvet-backup-every"])) {
+	case "off", "never":
+		return "off"
+	case "manual":
+		return "manual"
+	case "weekly":
+		return "weekly"
+	case "monthly":
+		return "monthly"
+	default:
+		return "daily"
+	}
+}
+
+// backupDue reports whether the newest restore point is older than the chosen
+// schedule. A missing or unreadable stamp counts as due.
+func backupScheduleName2(value string) string {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "off", "never":
+		return "off"
+	case "manual":
+		return "manual"
+	case "weekly":
+		return "weekly"
+	case "monthly":
+		return "monthly"
+	default:
+		return "daily"
+	}
+}
+
+func backupDue(rows []backupView, now time.Time, every time.Duration) bool {
+	if every <= 0 {
+		return false
+	}
+	if len(rows) == 0 {
+		return true
+	}
+	when, err := time.Parse(time.RFC3339, rows[0].When)
+	if err != nil {
+		return true
+	}
+	return now.Sub(when) >= every
+}
 
 type backupManifest struct {
 	Name   string   `json:"name"`
@@ -295,14 +356,12 @@ func startBackupLoop() {
 		go func() {
 			store := defaultBackupStore()
 			run := func() {
-				rows := store.List()
-				if len(rows) > 0 {
-					if when, err := time.Parse(time.RFC3339, rows[0].When); err == nil && time.Since(when) < backupMinGap {
-						return
-					}
+				now := time.Now()
+				if !backupDue(store.List(), now, backupEvery()) {
+					return
 				}
 				recordsMu.Lock()
-				_, _ = store.Create("auto", time.Now(), true)
+				_, _ = store.Create("auto", now, true)
 				recordsMu.Unlock()
 			}
 			run()
@@ -321,7 +380,7 @@ func handleBackups(w http.ResponseWriter, r *http.Request) {
 	store := defaultBackupStore()
 	if r.Method == http.MethodGet {
 		undo := store.readUndo()
-		_ = json.NewEncoder(w).Encode(map[string]any{"ok": true, "backups": store.List(), "undo": undo.Safety != "", "restored": undo.Restored})
+		_ = json.NewEncoder(w).Encode(map[string]any{"ok": true, "backups": store.List(), "undo": undo.Safety != "", "restored": undo.Restored, "every": backupScheduleName()})
 		return
 	}
 	if r.Method != http.MethodPost {
@@ -337,6 +396,11 @@ func handleBackups(w http.ResponseWriter, r *http.Request) {
 	defer recordsMu.Unlock()
 	now := time.Now()
 	switch strings.ToLower(strings.TrimSpace(body.Action)) {
+	case "schedule":
+		bag := readPrefs()
+		bag["valvet-backup-every"] = backupScheduleName2(body.Name)
+		_ = writePrefs(bag)
+		_ = json.NewEncoder(w).Encode(map[string]any{"ok": true, "every": backupScheduleName(), "backups": store.List()})
 	case "create":
 		view, err := store.Create("manual", now, true)
 		if err != nil {

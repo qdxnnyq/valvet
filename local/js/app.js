@@ -1126,6 +1126,7 @@ function announce(text) {
         }).catch(() => {});
       }
       function syncDiscord(data) {
+        if (typeof simRunning === "function" && simRunning()) return;
         const phase = data.phase || "";
         const live = phase === "Agent select" || phase === "In game" || phase === "Loading lobby";
         const key = live ? [phase, data.map || "", data.mode || ""].join("|") : "";
@@ -1173,6 +1174,7 @@ function announce(text) {
         return { us: left, them: right };
       }
       function syncRounds(data) {
+        if (typeof simRunning === "function" && simRunning()) return;
         const phase = data.phase || "";
         if (phase !== "In game") {
           roundMark = null;
@@ -1206,6 +1208,7 @@ function announce(text) {
         return { title, text: bits.join(" · ") || "Waiting for a game" };
       }
       async function pushStatus(data) {
+        if (typeof simRunning === "function" && simRunning()) return;
         const status = discordStatusText(data);
         const key = status.title + "|" + status.text;
         const app = (localStorage.getItem("valvet-discord-app") || "").trim();
@@ -1766,10 +1769,17 @@ function announce(text) {
           cell("Today", stats.games ? stats.wins + "–" + stats.losses : "No games"),
           cell("HS", stats.hs == null ? "—" : stats.hs + "%"),
           cell("K/D", kd),
-          cell("Streak", streak),
-          cell("RR today", rrTodayText),
-          cell("Rank", last ? (last.rank || "RR") + " " + last.rr : "—")
+          cell("Streak", streak)
         );
+        // RR only means something on a day you actually played. On rest days
+        // the bar stays short instead of showing two empty cells.
+        const playedToday = stats.games > 0 || rrToday !== 0;
+        if (playedToday) {
+          bar.append(
+            cell("RR today", rrTodayText),
+            cell("Rank", last ? (last.rank || "RR") + " " + last.rr : "—")
+          );
+        }
         root.append(bar);
         const row = el("div", "today-games");
         const all = stats.list || [];
@@ -2173,13 +2183,43 @@ function announce(text) {
         }
         return block;
       }
+      // Riot sends states in mixed case ("In game", "online", "MENUS"...).
+      // statusText makes one clean label; statusClass picks the pill colour.
+      function statusText(state) {
+        const low = String(state || "").trim().toLowerCase();
+        if (!low) return "Online";
+        if (low === "in game" || low === "ingame" || low === "playing") return "In game";
+        if (low === "agent select" || low === "agentselect" || low === "pregame" || low === "select") return "Agent select";
+        if (low === "in queue" || low === "inqueue" || low === "matchmaking" || low === "queued") return "In queue";
+        if (low === "in lobby" || low === "inlobby" || low === "menus" || low === "lobby") return "In lobby";
+        if (low === "online") return "Online";
+        if (low === "afk" || low === "away" || low === "idle") return "AFK";
+        if (low === "offline") return "Offline";
+        return String(state).trim();
+      }
       function statusClass(state) {
-        if (String(state || "").toLowerCase() === "offline") return "offline";
-        if (state === "In game") return "ingame";
-        if (state === "In queue") return "queue";
-        if (state === "Agent select") return "select";
-        if (state === "AFK" || state === "Away") return "afk";
+        const label = statusText(state);
+        if (label === "Offline") return "offline";
+        if (label === "In game") return "ingame";
+        if (label === "Agent select") return "select";
+        if (label === "In queue") return "queue";
+        if (label === "AFK") return "afk";
+        if (label === "Online") return "online";
+        if (label === "In lobby") return "inlobby";
         return "lobby";
+      }
+      function statusPlaying(state) {
+        const cls = statusClass(state);
+        return cls === "ingame" || cls === "select" || cls === "queue";
+      }
+      // Header suffix for a band of friends: "2 in game · 3 online".
+      function friendBandSummary(list) {
+        const rows = list || [];
+        const playing = rows.filter((person) => statusPlaying(person && person.state)).length;
+        const online = rows.length - playing;
+        if (playing && online) return rows.length + " · " + playing + " in game, " + online + " online";
+        if (playing) return rows.length + " · " + (playing === 1 ? "1 in game" : playing + " in game");
+        return rows.length + " online";
       }
       function company(person) {
         const n = Number(person.partySize || 0);
@@ -2225,7 +2265,10 @@ function announce(text) {
         const withWho = company(person);
         const modeName = String(person.mode || "").trim();
         const status = el("div", "status-line");
-        status.append(el("span", "pill " + statusClass(person.state), person.state || "Online"));
+        const label = statusText(person.state);
+        const pill = el("span", "pill " + statusClass(person.state), label);
+        pill.title = label === "In game" ? "In a match right now" : label === "Online" ? "Online, not in a match" : label;
+        status.append(pill);
         body.append(status);
         const bits = el("div", "live-bits");
         if (modeName && modeName.toLowerCase() !== "match") bits.append(el("span", null, modeName));
@@ -2319,7 +2362,7 @@ function announce(text) {
           return;
         }
         if (band) band.hidden = false;
-        if (friendsHead) friendsHead.textContent = "Valorant · " + listFriends.length;
+        if (friendsHead) friendsHead.textContent = "Valorant · " + friendBandSummary(listFriends);
         const grid = el("div", "friends");
         for (const person of pinnedFirst(listFriends)) grid.append(personCard(person));
         friends.append(grid);
@@ -2416,7 +2459,7 @@ function announce(text) {
         const leagueCard = document.getElementById("league") ? document.getElementById("league").closest(".desk-card") : null;
         if (friends2) {
           friends2.replaceChildren();
-          if (valorantHead) valorantHead.textContent = valorantShown.length ? "Valorant · " + valorantShown.length : "Valorant";
+          if (valorantHead) valorantHead.textContent = valorantShown.length ? "Valorant · " + friendBandSummary(valorantShown) : "Valorant";
           if (valorantShown.length) {
             const grid = el("div", "friends");
             for (const person of pinnedFirst(valorantShown)) grid.append(personCard(person));
@@ -3578,6 +3621,7 @@ function announce(text) {
         const stage = document.getElementById("stage");
         const pane = document.getElementById("pane-live");
         const inMatch = data.phase === "Agent select" || data.phase === "In game" || data.phase === "Loading lobby";
+        const simmed = typeof simRunning === "function" && simRunning();
         const demo = sampleLive && document.body.classList.contains("touring") && !inMatch;
         const party = (data.party || []).filter((person) => person && !isLeague(person));
         const stageWant = party.length >= 2 && !inMatch ? party.map((person) => [person.puuid, person.name, person.card, person.rank, person.state, person.partySize].join(":")).join("|") : "";
@@ -3709,12 +3753,12 @@ function announce(text) {
           if (!announced) { announced = true; lastPhase = data.phase || ""; stageLive(data); syncDiscord(data); return; }
           const phase = data.phase || "";
           const popped = lastPhase === "In queue" && (phase === "Agent select" || phase === "Loading lobby");
-          if (popped) {
+          if (popped && !simmed) {
             notePop(data);
             lightEvent("queue");
           }
-          if (popped && localStorage.getItem("valvet-pop") === "on") playQueue();
-          if (!popped && localStorage.getItem("valvet-chime") === "on" && phase !== lastPhase && (phase === "In game" || phase === "Loading lobby" || phase === "Agent select")) playPack();
+          if (popped && !simmed && localStorage.getItem("valvet-pop") === "on") playQueue();
+          if (!simmed && !popped && localStorage.getItem("valvet-chime") === "on" && phase !== lastPhase && (phase === "In game" || phase === "Loading lobby" || phase === "Agent select")) playPack();
           lastPhase = phase;
           noteSession(data);
           if (tab === "session" || tab === "seen") paintDesk();
@@ -4238,13 +4282,10 @@ function announce(text) {
       let insightSig = "";
       function maybeInsights() {
         if (tab !== "profile") return;
-        const slot = document.getElementById("insight-slot");
+        const slot = document.getElementById("profile-habits");
         if (!slot) return;
-        const rec = latestState && latestState.records;
-        const sig = rec ? [rec.games, rec.wins, rec.bestGun, (rec.friends || []).length].join(":") : "0";
-        if (sig === insightSig) return;
-        insightSig = sig;
-        paintInsights(slot);
+        if (profileHabitSig() === insightSig) return;
+        paintProfileHabits(slot);
       }
       const heardPings = new Set();
       try { JSON.parse(localStorage.getItem("valvet-pings") || "[]").forEach((id) => heardPings.add(id)); } catch {}
@@ -4292,161 +4333,6 @@ function announce(text) {
         const post = document.getElementById("post");
         if (post && !(postCard && Date.now() < postUntil)) post.hidden = true;
       }
-      let trendMore = false;
-      let clutchMore = false;
-      let clutchPick = 0;
-      function viewMore(open, hidden, toggle) {
-        const button = el("button", "tiny more-toggle", open ? "Show less" : "View more" + (hidden ? " · " + hidden : ""));
-        button.type = "button";
-        button.onclick = toggle;
-        return button;
-      }
-      function paintTrend(days) {
-        const rows = (days || []).filter((day) => day && day.games);
-        if (!rows.length) return null;
-        const wrap = el("div", "trend");
-        wrap.append(el("h2", null, "Daily"));
-        const last = rows[rows.length - 1];
-        const nums = el("div", "trend-nums");
-        const chip = (kicker, value, color) => {
-          const card = el("article");
-          card.append(el("div", "eyebrow", kicker));
-          const b = el("b", null, value);
-          b.style.color = color;
-          card.append(b);
-          return card;
-        };
-        nums.append(chip("HS", (last.hs || 0) + "%", "#ff5fa2"));
-        nums.append(chip("ACS", String(last.acs || 0), "#c9a6ff"));
-        nums.append(chip("Kills", String(last.kills || 0), "#3dce86"));
-        wrap.append(nums);
-        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-        svg.setAttribute("viewBox", "0 0 640 292");
-        const ns = "http://www.w3.org/2000/svg";
-        const add = (name, attrs) => {
-          const node = document.createElementNS(ns, name);
-          for (const key of Object.keys(attrs)) node.setAttribute(key, attrs[key]);
-          svg.append(node);
-          return node;
-        };
-        const defs = document.createElementNS(ns, "defs");
-        svg.append(defs);
-        let areaSeq = 0;
-        const series = [
-          { key: "hs", color: "var(--accent)", cap: 100, label: "HS", suffix: "%" },
-          { key: "acs", color: "var(--you)", cap: 0, label: "ACS", suffix: "" },
-          { key: "kills", color: "var(--good, #3dce86)", cap: 0, label: "Kills", suffix: "" },
-        ];
-        const legend = el("div", "trend-legend");
-        series.forEach((item) => {
-          const chip = el("span");
-          const dot = el("i");
-          dot.style.background = item.color;
-          chip.append(dot, document.createTextNode(item.label));
-          legend.append(chip);
-        });
-        wrap.append(legend);
-        series.forEach((item, band) => {
-          const vals = rows.map((day) => Number(day[item.key]) || 0);
-          const max = item.cap || Math.max(1, ...vals);
-          const top = 16 + band * 92;
-          const h = 62;
-          const left = 36;
-          const right = 600;
-          add("text", { x: "4", y: String(top + 12), fill: item.color, "font-size": "11" }).textContent = item.label;
-          add("text", { x: "4", y: String(top + h), fill: "var(--muted, #b89aaa)", "font-size": "10" }).textContent = "0";
-          add("text", { x: String(right + 8), y: String(top + 10), fill: "var(--ink, #fff7fa)", "font-size": "12" }).textContent = String(Math.round(max)) + item.suffix;
-          for (const step of [0, 0.5, 1]) {
-            const y = top + h - step * h;
-            add("line", { x1: String(left), y1: String(y), x2: String(right), y2: String(y), stroke: "color-mix(in srgb, var(--ink, #fff7fa) 14%, transparent)", "stroke-width": "1" });
-          }
-          const pts = vals.map((value, index) => {
-            const x = rows.length === 1 ? (left + right) / 2 : left + (index / (rows.length - 1)) * (right - left);
-            const y = top + h - (Math.max(0, Math.min(max, value)) / max) * h;
-            return [x, y];
-          });
-          const gid = "trendArea" + (++areaSeq) + "-" + band + "-" + Math.round((window.performance && performance.now ? performance.now() : Date.now()) * 1000);
-          const grad = document.createElementNS(ns, "linearGradient");
-          grad.setAttribute("id", gid);
-          grad.setAttribute("x1", "0"); grad.setAttribute("y1", "0");
-          grad.setAttribute("x2", "0"); grad.setAttribute("y2", "1");
-          const stopTop = document.createElementNS(ns, "stop");
-          stopTop.setAttribute("offset", "0%"); stopTop.setAttribute("stop-color", item.color); stopTop.setAttribute("stop-opacity", "0.34");
-          const stopBottom = document.createElementNS(ns, "stop");
-          stopBottom.setAttribute("offset", "100%"); stopBottom.setAttribute("stop-color", item.color); stopBottom.setAttribute("stop-opacity", "0");
-          grad.append(stopTop, stopBottom);
-          defs.append(grad);
-          if (pts.length > 1) {
-            const floor = (top + h).toFixed(1);
-            const area = pts.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ") + " " + pts[pts.length - 1][0].toFixed(1) + "," + floor + " " + pts[0][0].toFixed(1) + "," + floor;
-            add("polygon", { points: area, fill: "url(#" + gid + ")", stroke: "none", "pointer-events": "none" });
-          }
-          add("polyline", { points: pts.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" "), fill: "none", stroke: item.color, "stroke-width": "2.5", "stroke-linejoin": "round", "stroke-linecap": "round", "data-series": item.key });
-          const end = pts[pts.length - 1];
-          pts.forEach((point, index) => {
-            const day = rows[index] || {};
-            const label = (day.label || day.day || "Day") + " · " + item.label + " " + Math.round(vals[index]) + item.suffix;
-            const dot = add("circle", { cx: point[0].toFixed(1), cy: point[1].toFixed(1), r: index === pts.length - 1 ? "3.5" : "2.6", fill: item.color, class: "trend-dot", tabindex: "0", role: "img", "aria-label": label });
-            const tip = document.createElementNS(ns, "title");
-            tip.textContent = label;
-            dot.append(tip);
-          });
-          add("text", { x: String(Math.min(right - 8, end[0] + 8)), y: String(end[1] - 6), fill: "var(--ink, #fff7fa)", "font-size": "12" }).textContent = String(Math.round(vals[vals.length - 1])) + item.suffix;
-        });
-        const labels = rows.length > 8 ? rows.filter((_, i) => i === 0 || i === rows.length - 1 || i % 2 === 0) : rows;
-        labels.forEach((day) => {
-          const index = rows.indexOf(day);
-          const x = rows.length === 1 ? 318 : 36 + (index / (rows.length - 1)) * 564;
-          add("text", { x: String(x), y: "286", fill: "var(--muted, #b89aaa)", "font-size": "10", "text-anchor": "middle" }).textContent = day.label || "";
-        });
-        svg.setAttribute("tabindex", "0");
-        svg.setAttribute("role", "img");
-        svg.setAttribute("aria-label", "Trend chart. Use the left and right arrow keys to move through daily values. The table below lists every day.");
-        svg.addEventListener("keydown", (event) => {
-          if (event.key !== "ArrowRight" && event.key !== "ArrowLeft" && event.key !== "Home" && event.key !== "End") return;
-          const dots = [...svg.querySelectorAll(".trend-dot")];
-          if (!dots.length) return;
-          event.preventDefault();
-          let at = dots.indexOf(document.activeElement);
-          if (at < 0) at = 0;
-          if (event.key === "ArrowRight") at = Math.min(dots.length - 1, at + 1);
-          else if (event.key === "ArrowLeft") at = Math.max(0, at - 1);
-          else if (event.key === "Home") at = 0;
-          else if (event.key === "End") at = dots.length - 1;
-          dots[at].focus();
-          announce(dots[at].getAttribute("aria-label") || "");
-        });
-        wrap.append(svg);
-        const ordered = rows.slice().reverse();
-        const shown = trendMore ? ordered : ordered.slice(0, 7);
-        const table = document.createElement("table");
-        table.className = "trend-table";
-        const head = document.createElement("tr");
-        for (const name of ["Day", "Games", "HS", "ACS", "Kills"]) {
-          const th = document.createElement("th");
-          th.textContent = name;
-          head.append(th);
-        }
-        table.append(head);
-        for (const day of shown) {
-          const tr = document.createElement("tr");
-          for (const value of [day.label || day.day, day.games, (day.hs || 0) + "%", day.acs || 0, day.kills || 0]) {
-            const td = document.createElement("td");
-            td.textContent = String(value);
-            tr.append(td);
-          }
-          table.append(tr);
-        }
-        wrap.append(table);
-        if (ordered.length > 7) {
-          wrap.append(viewMore(trendMore, ordered.length - 7, () => {
-            trendMore = !trendMore;
-            const slot = document.getElementById("insight-slot");
-            if (slot) paintInsights(slot);
-          }));
-        }
-        return wrap;
-      }
       function friendIds(data) {
         const ids = new Set();
         for (const id of (data && data.friendIds) || []) ids.add(String(id).toLowerCase());
@@ -4462,174 +4348,48 @@ function announce(text) {
         if (sub) card.append(el("div", "sub", sub));
         return card;
       }
-      function paintInsights(root) {
-        root.replaceChildren();
-        const rec = latestState && latestState.records;
-        if (rec && rec.games) {
-          const grid = el("div", "insight");
-          grid.append(insightCard("Saved", rec.wins + "–" + rec.losses, rec.games + " games · " + (rec.kd || "—") + " K/D"));
-          const heads = insightCard("Headshots", rec.hs || "—", "Across saved games");
-          grid.append(heads);
-          grid.append(insightCard("ACS", rec.acs ? String(rec.acs) : "—", "Average"));
-          grid.append(insightCard("Best kills", rec.bestKills ? String(rec.bestKills) : "—", rec.bestKillsMap || ""));
-          grid.append(insightCard("Best ACS", rec.bestACS ? String(rec.bestACS) : "—", rec.bestACSMap || ""));
-          grid.append(insightCard("Best weapon", rec.bestGun || "—", "Most finishing kills"));
-          grid.append(insightCard("Best map", rec.bestMap || "—", rec.bestMapRate ? rec.bestMapRate + " wins" : ""));
-          root.append(grid);
-          const trend = paintTrend(rec.days);
-          if (trend) root.append(trend);
-          root.append(el("h2", null, "Rival"));
-          if (rec.rival && rec.rival.games) root.append(insightCard(rec.rival.wins + "–" + rec.rival.losses, rec.rival.name, rec.rival.games + " games against them"));
-          else root.append(el("p", "sub", "A rival needs two games against the same enemy."));
-          root.append(el("h2", null, "With friends"));
-          if ((rec.friends || []).length) {
-            const chem = el("div", "insight");
-            for (const row of rec.friends) {
-              const played = row.wins + row.losses;
-              const pct = played ? Math.round((row.wins / played) * 100) + "% wins" : "Together";
-              chem.append(insightCard(pct, row.name, row.wins + "–" + row.losses + " · " + row.games + " games"));
-            }
-            root.append(chem);
-          } else root.append(el("p", "sub", "Only people on your Riot friends list, and only after two games together."));
-          if ((rec.guns || []).length) {
-            root.append(el("h2", null, "Weapons"));
-            const gunGrid = el("div", "insight");
-            for (const gun of rec.guns) {
-              const hs = gun.shots ? gun.hs + "% HS" : "";
-              gunGrid.append(insightCard(gun.kills + " kills", gun.name, [hs, "Finishing blows"].filter(Boolean).join(" · ")));
-            }
-            root.append(gunGrid);
-          }
-          if ((rec.maps || []).length) {
-            root.append(el("h2", null, "Maps"));
-            const mapGrid = el("div", "insight");
-            for (const map of rec.maps) {
-              const pct = map.games ? Math.round((map.wins / map.games) * 100) + "%" : "—";
-              mapGrid.append(insightCard(pct + " wins", map.name, map.wins + "–" + map.losses + " · " + map.games + " games"));
-            }
-            root.append(mapGrid);
-          }
-          if (rec.note) root.append(el("p", "sub", rec.note));
-          const chemRows = duoChemistry(history);
-          if (chemRows.length) {
-            root.append(el("h2", null, "Chemistry"));
-            const chem = el("div", "insight");
-            for (const row of chemRows) {
-              const bits = [];
-              if (row.pistolN) bits.push(row.pistol + "/" + row.pistolN + " pistols");
-              if (row.trades) bits.push(row.trades + " trades");
-              if (row.first) bits.push("died first " + row.first);
-              chem.append(insightCard(row.wins + "–" + row.losses, row.name, bits.join(" · ") || "Together"));
-            }
-            root.append(chem);
-          }
-          const habits = tendencyCards(history);
-          if (habits.length) {
-            root.append(el("h2", null, "Tendencies"));
-            const grid = el("div", "insight");
-            for (const card of habits) grid.append(insightCard(card.value, card.label, card.note));
-            root.append(grid);
-          }
-          return;
-        }
-        const study = studyHistory(history, friendIds(latestState));
-        const grid = el("div", "insight");
-        grid.append(insightCard("Saved", study.wins + "–" + study.losses, study.games ? study.games + " recent games" : "Waiting for games"));
-        grid.append(insightCard("Record", study.bestKills ? study.bestKills.kills + " kills" : "—", study.bestKills ? study.bestKills.map : ""));
-        grid.append(insightCard("Best ACS", study.bestACS ? String(study.bestACS.acs) : "—", study.bestACS ? study.bestACS.map : ""));
-        grid.append(insightCard("Best weapon", study.guns[0] ? study.guns[0].name : "—", study.guns[0] ? study.guns[0].kills + " kills" : ""));
-        root.append(grid);
-        root.append(el("h2", null, "Rival"));
-        root.append(study.rival
-          ? insightCard(study.rival.wins + "–" + study.rival.losses, study.rival.name, study.rival.games + " games")
-          : el("p", "sub", "A rival needs two games against the same enemy."));
-        root.append(el("h2", null, "With friends"));
-        const chemRows = duoChemistry(history);
-        if (chemRows.length) {
-          const chem = el("div", "insight");
-          for (const row of chemRows) {
-            const played = row.wins + row.losses;
-            const pct = played ? Math.round((row.wins / played) * 100) + "%" : "Together";
-            const bits = [row.wins + "–" + row.losses];
-            if (row.pistolN) bits.push(row.pistol + "/" + row.pistolN + " pistols");
-            if (row.trades) bits.push(row.trades + " trades");
-            if (row.first) bits.push(row.first + " first deaths");
-            chem.append(insightCard(pct, row.name, bits.join(" · ")));
-          }
-          root.append(chem);
-        } else root.append(el("p", "sub", "Only Riot friends, after two games together. Random teammates are skipped."));
-        const habits = tendencyCards(history);
-        if (habits.length) {
-          root.append(el("h2", null, "Tendencies"));
-          const grid = el("div", "insight");
-          for (const card of habits) grid.append(insightCard(card.value, card.label, card.note));
-          root.append(grid);
-        }
-        if (study.maps.length) {
-          root.append(el("h2", null, "Maps"));
-          const mapGrid = el("div", "insight");
-          for (const map of study.maps) {
-            const pct = map.games ? Math.round((map.wins / map.games) * 100) + "%" : "—";
-            mapGrid.append(insightCard(pct, map.name, map.wins + "–" + map.losses));
-          }
-          root.append(mapGrid);
-        }
-      }
+      // ---------- Profile ----------
+      // Profile only shows things that are about you and live nowhere else:
+      // your calling card, the Act comparison, your rank graph, your round
+      // tendencies and the whole Agent mastery list. Records, History, Maps
+      // and Rivals keep their own numbers.
       function paintProfile(data) {
         const root = document.getElementById("profile");
         root.className = "";
         root.replaceChildren();
-          const card = el("div", "calling");
-          if (data.card) card.style.backgroundImage = "url(" + data.card + ")";
-          if (data.border) {
-            const frame = document.createElement("img");
-            frame.className = "frame";
-            frame.alt = "";
-            frame.src = data.border;
-            card.append(frame);
-          }
-          const id = el("div", "id");
-          id.append(el("b", null, (data.name || "You") + (data.tag ? " #" + data.tag : "")));
-          id.append(el("div", null, data.title || "No title"));
-          id.append(el("div", "sub", [data.level ? "Level " + data.level : "Level unavailable", data.kc ? data.kc + " KC" : ""].filter(Boolean).join(" · ")));
-          if (data.level) card.append(el("b", "acct", String(data.level)));
-          card.append(id);
-          root.append(card);
-          paintActCompare(root);
-          const poster = el("button", "tiny", "Act poster");
-          poster.type = "button";
-          poster.onclick = () => copyActPoster(poster);
-          root.append(poster);
-          const slot = el("div");
-          slot.id = "insight-slot";
-          root.append(slot);
-          paintInsights(slot);
-          const rrSlot = el("div");
-          rrSlot.id = "rr-slot";
-          root.append(rrSlot);
-          paintRR(rrSlot);
-          if (data.error) root.append(el("p", "sub", data.error));
-          root.append(el("h2", null, "Agent mastery"));
-          root.append(el("p", "sub", "Act level resets each Act. Lifetime level stays. One Act level is one Lifetime level. Portrait accents land at 4, 7 and 10."));
-          const list = (data.agents || []).filter(hasMastery);
-          if (!list.length) root.append(el("div", "empty", data.error || "No Act or Lifetime levels came back. Open an agent's mastery screen in Valorant once, then open Profile again."));
-          for (const agent of list) {
-            const row = el("div", "gear-row");
-            if (agent.icon) {
-              const img = document.createElement("img");
-              img.className = "agent";
-              img.alt = "";
-              img.src = agent.icon;
-              row.append(img);
-            }
-            const text = el("div");
-            text.append(el("b", null, agent.name || "Agent"));
-            text.append(masteryStats(agent));
-            const bits = [agent.accent || "", agent.owned ? "" : "locked"].filter(Boolean);
-            if (bits.length) text.append(el("div", "sub", bits.join(" · ")));
-            row.append(text);
-            root.append(row);
-          }
+        const card = el("div", "calling");
+        if (data.card) card.style.backgroundImage = "url(" + data.card + ")";
+        if (data.border) {
+          const frame = document.createElement("img");
+          frame.className = "frame";
+          frame.alt = "";
+          frame.src = data.border;
+          card.append(frame);
+        }
+        const id = el("div", "id");
+        id.append(el("b", null, (data.name || "You") + (data.tag ? " #" + data.tag : "")));
+        id.append(el("div", null, data.title || "No title"));
+        id.append(el("div", "sub", [data.level ? "Level " + data.level : "Level unavailable", data.kc ? data.kc + " KC" : ""].filter(Boolean).join(" · ")));
+        if (data.level) card.append(el("b", "acct", String(data.level)));
+        card.append(id);
+        root.append(card);
+        const tools = el("div", "profile-tools");
+        const poster = el("button", "tiny", "Act poster");
+        poster.type = "button";
+        poster.onclick = () => copyActPoster(poster);
+        tools.append(poster);
+        root.append(tools);
+        const rrSlot = el("div");
+        rrSlot.id = "rr-slot";
+        root.append(rrSlot);
+        paintActCompare(root);
+        paintRR(rrSlot);
+        if (data.error) root.append(el("p", "sub", data.error));
+        const habitSlot = el("div", "profile-habits");
+        habitSlot.id = "profile-habits";
+        root.append(habitSlot);
+        paintProfileHabits(habitSlot);
+        paintProfileMastery(root, data);
       }
       function actCell(label, games, wins) {
         const cell = el("div", "act-cell");
@@ -4660,10 +4420,66 @@ function announce(text) {
         const prev = root.querySelector("#act-compare");
         if (prev) prev.replaceWith(box);
         else {
-          const slot = root.querySelector("#insight-slot");
-          if (slot) slot.before(box);
+          const tools = root.querySelector(".profile-tools");
+          const rr = root.querySelector("#rr-slot");
+          if (tools) tools.after(box);
+          else if (rr) root.insertBefore(box, rr);
           else root.append(box);
         }
+      }
+      // Whole Agent mastery, every agent that came back with an Act or
+      // Lifetime level, highest first.
+      function paintProfileMastery(root, data) {
+        const box = el("section", "profile-mastery");
+        box.id = "profile-mastery";
+        box.append(el("h2", null, "Agent mastery"));
+        const list = ((data && data.agents) || []).filter(hasMastery);
+        const explained = "Act level resets each Act; Lifetime never does. Accents unlock at Act 4, 7 and 10, and Lifetime rewards cost Kingdom Credits.";
+        if (list.length) box.append(el("p", "sub", list.length + (list.length === 1 ? " agent" : " agents") + " with mastery, highest first. " + explained));
+        else box.append(el("p", "sub", explained));
+        if (!list.length) {
+          box.append(el("div", "empty", (data && data.error) || "No Act or Lifetime levels came back yet. Open an agent's mastery screen in Valorant once, then come back here. Valvet keeps trying while you are on this page."));
+          root.append(box);
+          return;
+        }
+        const grid = el("div", "mastery-grid");
+        for (const agent of list) {
+          const card = el("article", "mastery-card");
+          const top = el("div", "mastery-top");
+          if (agent.icon) {
+            const img = document.createElement("img");
+            img.className = "agent";
+            img.alt = "";
+            img.src = agent.icon;
+            top.append(img);
+          }
+          const who = el("div", "mastery-who");
+          who.append(el("b", null, agent.name || "Agent"));
+          if (agent.accent) who.append(el("span", "sub", agent.accent));
+          top.append(who);
+          card.append(top);
+          const stats = el("div", "mastery-line");
+          const stat = (value, label) => {
+            const bit = el("div", "m-stat");
+            bit.append(el("b", null, String(value)), el("span", null, label));
+            return bit;
+          };
+          const actMax = Number(agent.actMax) || 10;
+          const act = Number(agent.act || 0);
+          const over = Number(agent.over || 0);
+          stats.append(stat(over ? actMax + " +" + over : act + " / " + actMax, "Act"));
+          stats.append(stat(agent.lifetime || 0, "Lifetime"));
+          if (agent.points) stats.append(stat(commas(agent.points), "MP"));
+          card.append(stats);
+          const meter = el("div", "m-meter");
+          const fill = document.createElement("span");
+          fill.style.width = Math.max(0, Math.min(100, (act / actMax) * 100)) + "%";
+          meter.append(fill);
+          card.append(meter);
+          grid.append(card);
+        }
+        box.append(grid);
+        root.append(box);
       }
       async function loadProfile(live) {
         const root = document.getElementById("profile");
@@ -4679,7 +4495,13 @@ function announce(text) {
           root.className = "";
           root.replaceChildren(el("div", "empty", "Loading your card…"));
         }
-        const need = !ok || (live && !cacheFresh(key, 30 * 60 * 1000));
+        const oldAgents = (saved && saved.agents) || [];
+        const hadMastery = oldAgents.some(hasMastery);
+        // Agent mastery is the slow part of the card call and can miss while
+        // Riot is still starting. While Profile is open, an empty mastery list
+        // is retried every few seconds instead of waiting out the 30 minute cache.
+        const masteryRetry = live && !hadMastery && !cacheFresh(key, 8 * 1000);
+        const need = !ok || (live && (!cacheFresh(key, 30 * 60 * 1000) || masteryRetry));
         if (!need) return;
         if (!ok && !live) {
           root.className = "";
@@ -4687,9 +4509,17 @@ function announce(text) {
         }
         try {
           const data = await (await fetch("/api/card", { cache: "no-store" })).json();
-          writeJSON(key, data);
+          const next = Object.assign({}, data);
+          const gotMastery = (next.agents || []).some(hasMastery);
+          if (!gotMastery && hadMastery) {
+            // A failed refresh must not throw away the mastery list already on screen.
+            next.agents = oldAgents;
+            if (next.name || next.card || next.level) next.error = "";
+          }
+          writeJSON(key, next);
           stampCache(key);
-          if (!saved || JSON.stringify(saved) !== JSON.stringify(data)) paintProfile(data);
+          if (!saved || JSON.stringify(saved) !== JSON.stringify(next)) paintProfile(next);
+          else if (!gotMastery && !hadMastery) paintProfile(next);
         } catch {
           if (!ok) root.replaceChildren(el("div", "empty", "Couldn't load your profile."));
         }
@@ -4758,6 +4588,29 @@ function announce(text) {
         row.append(title);
         return row;
       }
+      function passRewardCard(reward, level) {
+        const current = reward.level === level;
+        const card = el("article", "reward" + (reward.got ? " got" : "") + (current ? " now" : ""));
+        const top = el("div", "reward-top");
+        top.append(el("span", "tier", "Tier " + reward.level));
+        if (reward.got) top.append(el("span", "flag", "Earned"));
+        else if (current) top.append(el("span", "flag", "Current"));
+        card.append(top);
+        const preview = reward.anim && !String(reward.anim).includes(".mp4") ? reward.anim : reward.icon;
+        if (preview) {
+          const stage = el("div", "pedestal");
+          const img = document.createElement("img");
+          img.alt = "";
+          img.src = preview;
+          stage.append(img);
+          card.append(stage);
+        }
+        card.append(el("b", "reward-name", reward.name || "Reward"));
+        if (reward.free) card.append(el("span", "reward-kind", "Free track"));
+        card.style.cursor = "pointer";
+        card.onclick = () => openZoom({ icon: reward.icon, anim: reward.anim, name: "Tier " + reward.level + " · " + (reward.name || "Reward") + (reward.got ? " · claimed" : "") });
+        return card;
+      }
       function drawPass(data) {
         const root = document.getElementById("pass");
         root.className = "";
@@ -4796,21 +4649,8 @@ function announce(text) {
           const grid = el("div", "rewards pass-scroll");
           let current = null;
           for (const reward of rewards) {
-            const card = el("article", "reward" + (reward.got ? " got" : "") + (reward.level === data.level ? " now" : ""));
+            const card = passRewardCard(reward, data.level);
             if (reward.level === data.level) current = card;
-            const preview = reward.anim && !String(reward.anim).includes(".mp4") ? reward.anim : reward.icon;
-            if (preview) {
-              const stage = el("div", "pedestal");
-              const img = document.createElement("img");
-              img.alt = "";
-              img.src = preview;
-              stage.append(img);
-              card.append(stage);
-            }
-            card.style.cursor = "pointer";
-            card.onclick = () => openZoom({ icon: reward.icon, anim: reward.anim, name: "Tier " + reward.level + " · " + (reward.name || "Reward") + (reward.got ? " · claimed" : "") });
-            card.append(el("div", "eyebrow", "Tier " + reward.level + (reward.free ? " · free" : "") + (reward.got ? " · claimed" : "")));
-            card.append(el("b", null, reward.name || "Reward"));
             grid.append(card);
           }
           root.append(grid);
@@ -4837,21 +4677,7 @@ function announce(text) {
           root.append(el("h2", null, (track.kind || "Pass") + " rewards · " + rewards2.length));
           const grid2 = el("div", "rewards");
           for (const reward of rewards2) {
-            const card = el("article", "reward" + (reward.got ? " got" : "") + (reward.level === track.level ? " now" : ""));
-            const preview = reward.anim && !String(reward.anim).includes(".mp4") ? reward.anim : reward.icon;
-            if (preview) {
-              const stage = el("div", "pedestal");
-              const img = document.createElement("img");
-              img.alt = "";
-              img.src = preview;
-              stage.append(img);
-              card.append(stage);
-            }
-            card.style.cursor = "pointer";
-            card.onclick = () => openZoom({ icon: reward.icon, anim: reward.anim, name: "Tier " + reward.level + " · " + (reward.name || "Reward") + (reward.free ? " · free" : "") });
-            card.append(el("div", "eyebrow", "Tier " + reward.level + (reward.free ? " · free" : "") + (reward.got ? " · claimed" : "")));
-            card.append(el("b", null, reward.name || "Reward"));
-            grid2.append(card);
+            grid2.append(passRewardCard(reward, track.level));
           }
           root.append(grid2);
         }
@@ -5047,49 +4873,109 @@ function announce(text) {
         }
         return [...book.values()].filter((row) => row.wins + row.losses >= 2).sort((a, b) => (b.wins + b.losses) - (a.wins + a.losses)).slice(0, 6);
       }
+      // ---------- Profile: tendencies ----------
+      // First kill, first death and saves come from the kill-by-kill timeline,
+      // which history rows keep parked in their round packs. The packs load
+      // once per match through /api/replay and stay on the row afterwards.
+      const tendencyJobs = new Map();
+      function profileHabitSig() {
+        const rows = history || [];
+        return [rows.length, (rows[0] && rows[0].id) || "", rows.filter((match) => match && (match.edges || []).length).length].join(":");
+      }
+      function tendencyRows(limit) {
+        return (history || [])
+          .filter((match) => match && (match.rounds || []).length >= 3)
+          .slice(0, limit || 20);
+      }
+      function loadTendencyEdges(rows) {
+        const jobs = [];
+        for (const match of rows) {
+          if (!match.id || (match.edges || []).length || tendencyJobs.has(match.id)) continue;
+          const job = (async () => {
+            try {
+              const data = await (await fetch("/api/replay?id=" + encodeURIComponent(match.id), { cache: "no-store" })).json();
+              if (!data || !data.ok) return;
+              if ((data.edges || []).length) match.edges = data.edges;
+              if ((data.rounds || []).length && !(match.rounds || []).length) match.rounds = data.rounds;
+            } catch (error) {}
+          })();
+          tendencyJobs.set(match.id, job);
+          jobs.push(job);
+        }
+        return jobs;
+      }
+      async function paintProfileHabits(slot) {
+        if (!slot) return;
+        const gen = (slot.dataset.gen = String(Number(slot.dataset.gen || 0) + 1));
+        insightSig = profileHabitSig();
+        const intro = "How your rounds open and close, read from the kill-by-kill timeline of your recent saved games.";
+        const rows = tendencyRows(20);
+        const fresh = rows.filter((match) => !(match.edges || []).length && !tendencyJobs.has(match.id));
+        if (fresh.length) {
+          slot.replaceChildren(el("h2", null, "Tendencies"), el("p", "sub", intro), el("p", "sub habit-note", "Reading round details…"));
+          const jobs = loadTendencyEdges(fresh);
+          await Promise.all(jobs);
+          if (slot.dataset.gen !== gen || !slot.isConnected) return;
+          insightSig = profileHabitSig();
+        }
+        slot.replaceChildren();
+        slot.append(el("h2", null, "Tendencies"));
+        slot.append(el("p", "sub", intro));
+        if (!rows.length) {
+          slot.append(el("div", "empty", "Tendencies need saved games with round details. They show up after your next finished match."));
+          return;
+        }
+        const data = tendencyCards(rows);
+        if (!data.cards.length) {
+          slot.append(el("div", "empty", "No round timelines came back for these games yet."));
+          return;
+        }
+        const grid = el("div", "insight habit-grid");
+        for (const card of data.cards) grid.append(insightCard(card.value, card.label, card.note));
+        slot.append(grid);
+        slot.append(el("p", "sub habit-note", "From " + data.rounds + " rounds across " + data.games + " saved " + (data.games === 1 ? "game" : "games") + "."));
+      }
       function tendencyCards(matches) {
         let rounds = 0;
         let firstK = 0;
         let firstD = 0;
         let lost = 0;
         let saved = 0;
+        let games = 0;
         for (const match of matches || []) {
-          const you = (match.players || []).find((player) => player.you);
-          if (!you || !(match.rounds || []).length) continue;
-          const youId = String(you.puuid || "").toLowerCase();
-          const byRound = {};
-          for (const edge of match.edges || []) {
-            const list = byRound[edge.round] || [];
-            list.push(edge);
-            byRound[edge.round] = list;
-          }
+          const edgesAll = match && match.edges;
+          if (!edgesAll || !edgesAll.length || !(match.rounds || []).length) continue;
+          const you = (match.players || []).find((player) => player && player.you) || null;
+          const youId = String((you && you.puuid) || "").toLowerCase();
+          const youName = String((you && you.name) || "").trim().toLowerCase();
+          const mine = (id, label) => (youId && String(id || "").toLowerCase() === youId)
+            || /^you\b/i.test(String(label || ""))
+            || (!!youName && String(label || "").trim().toLowerCase() === youName);
+          games += 1;
           for (const round of match.rounds) {
+            if (!round) continue;
+            const edges = edgesAll
+              .filter((edge) => edge && Number(edge.round) === Number(round.n))
+              .sort((a, b) => (Number(a.t) || 0) - (Number(b.t) || 0));
+            if (!edges.length) continue;
             rounds += 1;
-            const edges = (byRound[round.n] || []).slice().sort((a, b) => a.t - b.t);
             const first = edges.find((edge) => edge.first) || edges[0];
-            if (first) {
-              const kid = String(first.kid || "").toLowerCase();
-              const vid = String(first.vid || "").toLowerCase();
-              if ((youId && kid === youId) || /^you\b/i.test(String(first.killer || ""))) firstK += 1;
-              if ((youId && vid === youId) || /^you\b/i.test(String(first.victim || ""))) firstD += 1;
-            }
+            if (mine(first.kid, first.killer)) firstK += 1;
+            if (mine(first.vid, first.victim)) firstD += 1;
             if (round.you === false) {
               lost += 1;
-              const died = edges.some((edge) => {
-                const vid = String(edge.vid || "").toLowerCase();
-                return (youId && vid === youId) || /^you\b/i.test(String(edge.victim || ""));
-              });
-              if (!died) saved += 1;
+              if (!edges.some((edge) => mine(edge.vid, edge.victim))) saved += 1;
             }
           }
         }
-        if (!rounds) return [];
+        if (!rounds) return { cards: [], rounds: 0, games };
         const cards = [
           { value: firstK + " / " + rounds, label: "Swing first", note: "Rounds you took the first kill" },
           { value: firstD + " / " + rounds, label: "Die first", note: "Rounds you were the first death" },
         ];
+        if (firstK + firstD > 0) cards.push({ value: Math.round((firstK / (firstK + firstD)) * 100) + "%", label: "Opening duels won", note: firstK + (firstK === 1 ? " first kill · " : " first kills · ") + firstD + (firstD === 1 ? " first death" : " first deaths") });
         if (lost) cards.push({ value: saved + " / " + lost, label: "Saves", note: "Lost rounds you were still alive" });
-        return cards;
+        return { cards, rounds, games };
       }
       function scoutCard(player) {
         const id = String((player && player.puuid) || "").toLowerCase();
@@ -6777,6 +6663,13 @@ function announce(text) {
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.32", big: true, title: "Valvet", lines: [
+          "New title bar: drag from the top, window buttons at the top right, and the sidebar sits right under it. Valvet reopens at the size and spot you left it.",
+          "Startup options all work, including Riot mode that waits in the background and opens when Riot does. The installer offers Update when Valvet is already installed.",
+          "Settings is reorganized with Storage, Shortcuts and About tabs, a Recommended check frequency, restore-point schedules, and Uninstall in About.",
+          "Shaders are remade: drifting aurora, cursor spotlight, prism headings and lit rims. Collection and Battlepass cards are rebuilt.",
+          "Maps and Spots have search, and Spots maps show callouts. Live and Friends show who is in game, and Profile, Coach and Highlights are reworked.",
+        ] },
         { ver: "1.10.31", big: true, title: "Valvet", lines: ["The sidebar is cleaned up: the logo is level, search is a small icon next to it, and the bell moved up beside it. The collapse button is a proper panel icon and the collapsed rail is tidier.", "The thin page-top line is gone. Records' saved match trends list is redesigned, and the notes, check-ins, exports, screenshot import, and scrim import cards are removed from Records.", "Queues now leads with the player you play the most games with."] },
         { ver: "1.10.30", big: true, title: "Valvet", lines: ["Enemy read on the live board now shows meetings, your record, their usual agent and role, their K/D, and the last result.", "New Highlights page: best games, kills, K/D, aim, aces, clutches, and streaks; click a standout round to open it in Match review.", "History saved views keep the smart filter, picks, and search together and come back from one picker.", "Coach has four trend cards that draw in; Queues adds a squad chemistry card; esports adds live countdowns; search is ranked with highlights and recents, esports countdowns, ranked search with highlights and recents, and search across friends, notes, and views.", "Empty pages show loading bars while they fill in."] },
         { ver: "1.10.29", big: true, title: "Valvet", lines: ["The top bar is gone; window buttons float in the corner. The last-game card is compact with Details and a close button.", "New Coach and Rivals pages, a lock-in banner for your agent pick, an MVP mark on the live board, and an activity bell by your name.", "History has four new smart filters, Settings has a sidebar mini-rail and motion preview, and Alt+1-9 jumps between pages."] },
@@ -7429,7 +7322,10 @@ function announce(text) {
         img.src = (map && map.displayIcon) || "";
         stage.append(img);
         const layer = el("div", "map-pins");
-        const marks = (pins || []).some((pin) => pin.label) ? spreadPins(pins) : (pins || []);
+        const list = pins || [];
+        const marks = list.some((pin) => pin.label)
+          ? spreadPins(list.filter((pin) => pin.label)).concat(list.filter((pin) => !pin.label))
+          : list;
         for (const pin of marks) {
           const mark = el(pin.label ? "span" : "i", pin.label ? "call" : "ink", pin.label || "");
           mark.style.left = pin.x + "%";
@@ -7437,6 +7333,7 @@ function announce(text) {
           layer.append(mark);
         }
         stage.append(layer);
+        if (list.some((pin) => !pin.label) && list.some((pin) => pin.label)) stage.classList.add("has-spots");
         if (paper && paper.length) stage.append(heatLayer(paper, tone || "deaths"));
         const bigger = el("button", "tiny map-bigger", "Bigger");
         bigger.type = "button";
@@ -7523,6 +7420,95 @@ function announce(text) {
         }
         return placed;
       }
+      // ---------- Search for Maps and Spots ----------
+      // Cards remember every word a player might type: the map name plus each
+      // callout position ("A Site", "Hookah", "Defense Spawn"...). Typing a
+      // position narrows to the maps that have it and lights up the matching
+      // callout on the minimap. Cards stay in the page; only hidden changes.
+      let mapsQuery = "";
+      let spotsQuery = "";
+
+      function mapSearchBlob(name, map) {
+        const parts = [String(name || "")];
+        for (const pin of calloutPins(map)) {
+          parts.push(pin.label);
+          if (pin.x != null) parts.push(pin.x.toFixed(0));
+          if (pin.y != null) parts.push(pin.y.toFixed(0));
+        }
+        return parts.join(" ").toLowerCase();
+      }
+
+      function mapSearchRow(placeholder, value, onInput) {
+        const box = el("div", "map-search");
+        const wrap = el("label", "map-find");
+        const icon = document.createElement("span");
+        icon.className = "map-find-ico";
+        icon.setAttribute("aria-hidden", "true");
+        icon.textContent = "⌕";
+        const input = document.createElement("input");
+        input.type = "search";
+        input.className = "map-find-q";
+        input.placeholder = placeholder;
+        input.value = value || "";
+        input.setAttribute("aria-label", placeholder);
+        input.spellcheck = false;
+        input.autocomplete = "off";
+        const clear = el("button", "tiny map-find-clear", "Clear");
+        clear.type = "button";
+        clear.hidden = !value;
+        wrap.append(icon, input, clear);
+        const count = el("span", "sub map-find-count");
+        count.setAttribute("role", "status");
+        box.append(wrap, count);
+        const run = () => {
+          clear.hidden = !input.value;
+          onInput(input.value);
+        };
+        input.oninput = run;
+        clear.onclick = () => { input.value = ""; input.focus(); run(); };
+        input.onkeydown = (event) => { if (event.key === "Escape") { input.value = ""; run(); input.blur(); } };
+        return { box, count };
+      }
+
+      // A callout lights up only when every word in the search lands on a word
+      // of its label (or its start), so "A Site" does not light "A Main" just
+      // because both contain the letter "a".
+      function calloutMatchesQuery(label, words) {
+        const text = String(label || "").toLowerCase();
+        if (!words.length || !text) return false;
+        if (words.length > 1 && text.includes(words.join(" "))) return true;
+        const tokens = text.split(/[^a-z0-9]+/).filter(Boolean);
+        return words.every((word) => tokens.some((token) => token === word || (word.length >= 2 && token.startsWith(word))));
+      }
+
+      function filterMapCards(root, query) {
+        const words = String(query || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
+        const cards = [...root.querySelectorAll(":scope > article.desk-card")];
+        let shown = 0;
+        for (const card of cards) {
+          const blob = card.dataset.search || "";
+          const hit = words.every((word) => blob.includes(word));
+          card.hidden = !hit;
+          if (hit) shown += 1;
+          for (const call of card.querySelectorAll(".call")) {
+            const lit = hit && calloutMatchesQuery(call.textContent, words);
+            call.classList.toggle("hit", lit);
+          }
+        }
+        const count = root.querySelector(".map-find-count");
+        if (count) count.textContent = words.length ? shown + " of " + cards.length + " maps" : (cards.length ? cards.length + " maps" : "");
+        let none = root.querySelector(":scope > .map-search-none");
+        if (words.length && !shown) {
+          if (!none) {
+            none = el("p", "empty map-search-none");
+            root.append(none);
+          }
+          none.textContent = "No map or position matches \"" + String(query).trim() + "\".";
+        } else if (none) {
+          none.remove();
+        }
+      }
+
       async function paintMaps() {
         const root = document.getElementById("maps");
         if (!root) return;
@@ -7550,11 +7536,17 @@ function announce(text) {
           root.append(el("div", "empty", "No minimaps loaded."));
           return;
         }
+        const search = mapSearchRow("Search maps or positions, like Haven or A Site", mapsQuery, (value) => {
+          mapsQuery = value;
+          filterMapCards(root, value);
+        });
+        root.append(search.box);
         for (const name of names) {
           const map = api[name] || {};
           const row = stats[name];
           const rate = row && row.games ? Math.round((row.wins / row.games) * 100) + "%" : "—";
           const card = el("article", "desk-card");
+          card.dataset.search = mapSearchBlob(name, map);
           if (!map.displayIcon) {
             card.append(el("h2", null, name));
             card.append(el("p", "sub", "No minimap for this name yet."));
@@ -7570,6 +7562,7 @@ function announce(text) {
           else card.append(el("p", "sub", "No saved games on this map yet."));
           root.append(card);
         }
+        filterMapCards(root, mapsQuery);
       }
       const warmedMaps = new Set();
       function warmMap(url) {
@@ -7701,10 +7694,16 @@ function announce(text) {
         }
         const book = await mapBook();
         if (tab !== "deaths" || root.dataset.sig !== sig) return;
+        const search = mapSearchRow("Search spots by map or position, like Ascent or A Main", spotsQuery, (value) => {
+          spotsQuery = value;
+          filterMapCards(root, value);
+        });
+        root.append(search.box);
         for (const name of names) {
           const map = book[name] || {};
           const plotted = groups[name].map((spot) => plotSpot(map, spot)).filter(Boolean);
           const card = el("article", "desk-card");
+          card.dataset.search = mapSearchBlob(name, map);
           card.append(el("div", "eyebrow", mode === "kills" ? "Kills" : "Deaths"));
           card.append(el("h2", null, name + " · " + plotted.length));
           card.append(el("p", "sub", mode === "kills" ? plotted.length + " kills. Gold is where they were standing. The dot is the exact spot." : plotted.length + " deaths. Red pools where you died. The dot is the exact spot."));
@@ -7712,7 +7711,9 @@ function announce(text) {
             card.append(el("p", "sub", "No minimap for " + name + "."));
           } else {
             warmMap(map.displayIcon);
-            card.append(mapFrame(map, [], plotted, mode));
+            // Callout names sit under the spots at low opacity so they help
+            // you read the map without hiding where the dots are.
+            card.append(mapFrame(map, calloutPins(map).concat(plotted), plotted, mode));
             const save = el("button", "tiny", "Save picture");
             save.type = "button";
             save.onclick = async () => {
@@ -7732,6 +7733,7 @@ function announce(text) {
           }
           root.append(card);
         }
+        filterMapCards(root, spotsQuery);
       }
       function playClutch(row) {
         const phase = (latestState && latestState.phase) || "";
@@ -8034,8 +8036,8 @@ function announce(text) {
       let seenObservationToken = "";
       let seenFeedObservation = { status: "unknown", at: 0, token: "" };
       function pollingMode() {
-        const mode = localStorage.getItem("valvet-polling") || "balanced";
-        return mode === "responsive" || mode === "low-impact" ? mode : "balanced";
+        const mode = localStorage.getItem("valvet-polling") || "recommended";
+        return mode === "responsive" || mode === "low-impact" || mode === "balanced" ? mode : "recommended";
       }
       function seenFreshnessMs() {
         return pollingMode() === "responsive" ? 20000 : pollingMode() === "low-impact" ? 75000 : 45000;
@@ -9027,7 +9029,7 @@ function announce(text) {
         if (next === "crosshairs") drawXH();
         if (next === "together") refreshRoom(true);
         if (next === "game") loadGame(!!user);
-        if (next === "settings") { loadStorage(); loadReplays(); }
+        if (next === "settings") { loadStorage(); }
         applyHiddenNav();
         if (typeof VALVET_EXTRA !== "undefined") {
           if (VALVET_EXTRA.syncSidebar) { try { VALVET_EXTRA.syncSidebar(); } catch (err) {} }
@@ -9270,13 +9272,13 @@ function announce(text) {
             return;
           }
           if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
-          if (event.key === "?") {
+          if (keysMatch("help", event)) {
             if (typing) return;
             event.preventDefault();
             if (shortcutsPop.hidden) shortcutsOpen(); else shortcutsShut();
             return;
           }
-          if (event.key === "/" && !typing && shortcutsPop.hidden) {
+          if (keysMatch("search", event) && !typing && shortcutsPop.hidden) {
             const find = document.getElementById("find-q");
             if (find && !find.hidden && find.offsetParent !== null) {
               event.preventDefault();
@@ -9428,16 +9430,19 @@ function announce(text) {
         } catch {}
       }
       loadKC();
-      function applySize(name) {
+      // Only an explicit click resizes the native window. On launch the window
+      // reopens at the exact size and monitor saved last time, so applying the
+      // stored preset here would throw that away on every start.
+      function applySize(name, resize) {
         const allowed = { compact: 1, standard: 1, wide: 1, large: 1 };
         const size = allowed[name] ? name : "standard";
         localStorage.setItem("valvet-size", size);
         document.body.dataset.size = size;
         document.querySelectorAll("#sizes button").forEach((button) => button.classList.toggle("on", button.dataset.size === size));
-        if (typeof valvetResize === "function") valvetResize(size).catch(() => {});
+        if (resize && typeof valvetResize === "function") valvetResize(size).catch(() => {});
       }
       document.querySelectorAll("#sizes button").forEach((button) => {
-        button.onclick = () => applySize(button.dataset.size);
+        button.onclick = () => applySize(button.dataset.size, true);
       });
       applySize(localStorage.getItem("valvet-size") || "standard");
       const polling = document.getElementById("set-polling");
@@ -9506,8 +9511,6 @@ function announce(text) {
       if (openFolder) openFolder.onclick = () => fetch("/api/folder", { method: "POST" }).catch(() => {});
       const openRounds = document.getElementById("set-rounds");
       if (openRounds) openRounds.onclick = () => fetch("/api/folder?which=rounds", { method: "POST" }).catch(() => {});
-      const openReplays = document.getElementById("set-replays-folder");
-      if (openReplays) openReplays.onclick = () => fetch("/api/folder?which=replays", { method: "POST" }).catch(() => {});
       let storageStatus = "";
       function sizeLabel(bytes) {
         const n = Number(bytes) || 0;
@@ -9552,7 +9555,6 @@ function announce(text) {
                 const next = await (await fetch("/api/storage", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clear: item.id }) })).json();
                 storageStatus = (next && next.cleared) || "";
                 renderStorage(next);
-                loadReplays();
               } catch {
                 storageStatus = "Couldn't clear that.";
                 renderStorage(data);
@@ -9573,93 +9575,6 @@ function announce(text) {
           renderStorage(null);
         }
       }
-      let replayNoteTimer = 0;
-      function paintReplays(data, note) {
-        const use = document.getElementById("replay-use");
-        const list = document.getElementById("replay-list");
-        const noteNode = document.getElementById("replay-note");
-        if (data) {
-          const cap = document.getElementById("set-replay-cap");
-          const keep = document.getElementById("set-replay-keep");
-          if (cap && !localStorage.getItem("valvet-replay-cap") && data.cap_gb) cap.value = String(data.cap_gb);
-          if (keep && !localStorage.getItem("valvet-replay-keep") && data.keep_days) keep.value = String(data.keep_days);
-          if (use) {
-            const files = data.count === 1 ? "1 replay" : fmtNumber(data.count || 0) + " replays";
-            use.textContent = (data.ok === false && data.error)
-              ? "Couldn't open that replay: " + data.error
-              : files + " using " + sizeLabel(data.bytes) + " · cap " + fmtNumber(data.cap_gb || 4) + " GB, keep " + fmtNumber(data.keep_days || 90) + " days.";
-          }
-          if (list) {
-            list.textContent = "";
-            (data.replays || []).slice(0, 25).forEach((row) => {
-              const item = el("div", "storage-row");
-              const head = el("div", "storage-head");
-              head.append(el("b", null, row.name || "replay.vrf"), el("span", "sub", sizeLabel(row.bytes || 0)));
-              item.append(head);
-              const when = row.saved ? fmtDate(new Date(row.saved)) : "";
-              if (when) item.append(el("div", "sub", (row.patch ? row.patch + " · " : "") + when));
-              const actions = el("div", "set-actions");
-              const open = el("button", "tiny", "Open");
-              open.type = "button";
-              open.setAttribute("aria-label", "Open replay " + (row.name || ""));
-              open.onclick = async () => {
-                open.disabled = true;
-                try {
-                  const next = await (await fetch("/api/replays", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: row.name }) })).json();
-                  paintReplays(next, next && next.ok ? "Opening replay in VALORANT." : "");
-                } catch {
-                  paintReplays(data, "Couldn't open that replay.");
-                }
-                open.disabled = false;
-              };
-              actions.append(open);
-              item.append(actions);
-              list.append(item);
-            });
-          }
-        }
-        if (noteNode) noteNode.textContent = note || "";
-      }
-      async function pruneReplaysNow() {
-        const noteNode = document.getElementById("replay-note");
-        if (noteNode) noteNode.textContent = "Checking replays…";
-        try {
-          const data = await (await fetch("/api/replays", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prune: true }) })).json();
-          paintReplays(data, (data && data.freed) || "");
-          loadStorage();
-        } catch {
-          if (noteNode) noteNode.textContent = "Couldn't check replays.";
-        }
-      }
-      async function loadReplays() {
-        if (!document.getElementById("replay-use")) return;
-        try {
-          paintReplays(await (await fetch("/api/replays", { cache: "no-store" })).json(), "");
-        } catch {
-          const use = document.getElementById("replay-use");
-          if (use) use.textContent = "Couldn't read replays.";
-        }
-      }
-      const replayCap = document.getElementById("set-replay-cap");
-      const replayKeep = document.getElementById("set-replay-keep");
-      const onReplayLimit = () => {
-        if (replayCap) localStorage.setItem("valvet-replay-cap", replayCap.value);
-        if (replayKeep) localStorage.setItem("valvet-replay-keep", replayKeep.value);
-        clearTimeout(replayNoteTimer);
-        replayNoteTimer = setTimeout(pruneReplaysNow, 500);
-      };
-      if (replayCap) {
-        const savedCap = localStorage.getItem("valvet-replay-cap");
-        if (savedCap && ["1", "2", "4", "8"].indexOf(savedCap) >= 0) replayCap.value = savedCap;
-        replayCap.onchange = onReplayLimit;
-      }
-      if (replayKeep) {
-        const savedKeep = localStorage.getItem("valvet-replay-keep");
-        if (savedKeep && ["30", "90", "180"].indexOf(savedKeep) >= 0) replayKeep.value = savedKeep;
-        replayKeep.onchange = onReplayLimit;
-      }
-      const replayPrune = document.getElementById("set-replay-prune");
-      if (replayPrune) replayPrune.onclick = () => pruneReplaysNow();
       const tokenRotate = document.getElementById("set-token-rotate");
       const tokenNote = document.getElementById("set-token-note");
       if (tokenRotate) tokenRotate.onclick = async () => {
@@ -9679,7 +9594,6 @@ function announce(text) {
         tokenRotate.disabled = false;
       };
       loadStorage();
-      loadReplays();
       document.getElementById("set-export").onclick = async () => {
         const social = await (await fetch("/api/social", { cache: "no-store" })).json().catch(() => ({}));
         const bag = { valvet: 27, watch: social.watch || [] };
@@ -10161,6 +10075,15 @@ function announce(text) {
         if (!document.body.classList.contains("fx")) return;
         document.body.style.setProperty("--cx", event.clientX + "px");
         document.body.style.setProperty("--cy", event.clientY + "px");
+        // Spotlight inside hovered cards: the card's own sheen follows the cursor.
+        const card = event.target && event.target.closest ? event.target.closest(".skin, .duo-person") : null;
+        if (card) {
+          const box = card.getBoundingClientRect();
+          if (box.width > 0 && box.height > 0) {
+            card.style.setProperty("--mx", Math.round(((event.clientX - box.left) / box.width) * 100) + "%");
+            card.style.setProperty("--my", Math.round(((event.clientY - box.top) / box.height) * 100) + "%");
+          }
+        }
       }
       function motionReduced() {
         return document.body.dataset.motion === "still" ||
@@ -10420,7 +10343,9 @@ function announce(text) {
           root.setProperty("--accent", next.accent);
           root.setProperty("--you", next.you);
           root.setProperty("--enemy", next.enemy);
-          document.body.style.background = document.body.classList.contains("custom-bg") ? document.body.style.background : next.bg;
+          // Don't pin an inline background: it would outrank the stylesheet
+          // (body.glass, body.fx shaders). The colour already lives in --bg.
+          if (!document.body.classList.contains("custom-bg")) document.body.style.removeProperty("background");
           if (window.valvetChrome) valvetChrome(next.bg, next.accent);
         }
         applyTheme(theme);
@@ -11241,6 +11166,10 @@ function announce(text) {
         target.textContent = parts.join(" · ");
       }
       async function tick() {
+        // While a developer simulator is running it owns the Live page; real
+        // polls keep their timer but draw the simulated state instead.
+        const mock = typeof simTick === "function" ? simTick() : null;
+        if (mock) { draw(mock); return; }
         try {
           const res = await fetch("/api/state" + stateQuery(), { cache: "no-store" });
           const data = await res.json();
@@ -11260,11 +11189,13 @@ function announce(text) {
         const phase = (latestState && latestState.phase) || "";
         const active = phase === "In game" || phase === "Agent select" || phase === "Loading lobby" || phase === "In queue" || phase === "In lobby";
         const ranksDue = ((latestState && latestState.players) || []).some((player) => player && player.puuid && (!player.rank || (player.rank === "Unranked" && !(Number(player.tier) >= 3))));
-        const preset = {
+        const presets = {
+          recommended: { live: 15000, select: 6000, idle: 6000, hidden: 120000 },
+          balanced: { live: 15000, select: 6000, idle: 6000, hidden: 6000 },
           responsive: { live: 2500, select: 2000, idle: 3000, hidden: 30000 },
-          balanced: { live: 5000, select: 3000, idle: 4000, hidden: 60000 },
           "low-impact": { live: 15000, select: 10000, idle: 15000, hidden: 120000 },
-        }[pollingMode()];
+        };
+        const preset = presets[pollingMode()] || presets.recommended;
         const wait = document.hidden ? preset.hidden : phase === "Loading lobby" || phase === "In game" ? preset.live : phase === "Agent select" ? preset.select : active ? preset.idle : preset.idle;
         setTimeout(() => {
           if (gen !== tickGen) return;
@@ -11769,7 +11700,7 @@ function announce(text) {
       const jumpSounds = document.getElementById("jump-sounds");
       if (jumpSounds) jumpSounds.onclick = () => setTab("sounds");
       function applySetTab(name) {
-        const allowed = ["look", "sound", "window", "share", "discord", "backup", "about", "extras"];
+        const allowed = ["look", "sound", "window", "share", "discord", "storage", "keys", "about", "extras"];
         if (localStorage.getItem("valvet-devmode") === "on") allowed.push("developer");
         const pick = allowed.indexOf(name) >= 0 ? name : (localStorage.getItem("valvet-set-tab") || "look");
         const use = allowed.indexOf(pick) >= 0 ? pick : "look";
@@ -11823,7 +11754,7 @@ function announce(text) {
         if (localStorage.getItem("valvet-devmode") !== "on") return;
         recordDevUIEvent({ action: "ui_event", name, detail: devUILabel(detail) });
       }
-      const DEV_API_ROUTES = new Set(["art", "replays", "log", "media", "pause", "prefs", "rank", "player",
+      const DEV_API_ROUTES = new Set(["art", "log", "media", "pause", "prefs", "rank", "player",
         "replay", "history", "loadout", "search", "agents", "gear", "card", "rr", "news", "patches",
         "patch", "premier", "acts", "esports", "esports/items", "esports/calendar", "buy", "kc", "pass",
         "game", "social", "crosshairs", "notify", "open", "folder", "storage", "feedback", "discord",
@@ -12024,6 +11955,7 @@ function announce(text) {
           if (devlogStatus) devlogStatus.textContent = error.message || "Could not lock developer settings.";
           return;
         }
+        if (window.devSimStop) window.devSimStop();
         localStorage.removeItem("valvet-devmode");
         localStorage.setItem("valvet-set-tab", "look");
         if (developerTab) developerTab.hidden = true;
@@ -12084,17 +12016,59 @@ function announce(text) {
       paintHidePages();
       applyHiddenNav();
       const logBtn = document.getElementById("set-log");
-      if (logBtn) logBtn.onclick = async () => {
-        const box = document.getElementById("app-log");
-        if (!box) return;
-        if (!box.hidden) { box.hidden = true; return; }
-        box.hidden = false;
-        box.textContent = "Reading…";
+      const logBox = document.getElementById("app-log");
+      const logRefresh = document.getElementById("set-log-refresh");
+      const logCopy = document.getElementById("set-log-copy");
+      const paintLogButtons = () => {
+        const open = !!(logBox && !logBox.hidden);
+        if (logBtn) {
+          logBtn.textContent = open ? "Hide log" : "Open log";
+          logBtn.setAttribute("aria-expanded", open ? "true" : "false");
+        }
+        if (logRefresh) logRefresh.hidden = !open;
+        if (logCopy) logCopy.hidden = !open;
+      };
+      const readLog = async () => {
+        if (!logBox) return;
+        logBox.hidden = false;
+        logBox.textContent = "Reading…";
+        paintLogButtons();
         try {
           const data = await (await fetch("/api/log", { cache: "no-store" })).json();
-          box.textContent = (data && data.text) || "Nothing logged yet.";
+          logBox.textContent = (data && data.text) || "Nothing logged yet.";
         } catch {
-          box.textContent = "Couldn't read the log.";
+          logBox.textContent = "Couldn't read the log.";
+        }
+        logBox.scrollTop = logBox.scrollHeight;
+      };
+      if (logBtn) logBtn.onclick = async () => {
+        if (!logBox) return;
+        if (!logBox.hidden) { logBox.hidden = true; paintLogButtons(); return; }
+        await readLog();
+      };
+      if (logRefresh) logRefresh.onclick = () => { readLog(); };
+      if (logCopy) logCopy.onclick = async () => {
+        const text = (logBox && logBox.textContent) || "";
+        try {
+          await navigator.clipboard.writeText(text);
+          logCopy.textContent = "Copied";
+        } catch {
+          logCopy.textContent = "Couldn't copy";
+        }
+        setTimeout(() => { logCopy.textContent = "Copy"; }, 1500);
+      };
+      paintLogButtons();
+      const uninstallBtn = document.getElementById("set-uninstall");
+      if (uninstallBtn) uninstallBtn.onclick = async () => {
+        const note = document.getElementById("set-uninstall-note");
+        if (typeof window.valvetUninstall !== "function") {
+          if (note) note.textContent = "Uninstall is only available in the Valvet desktop app on Windows.";
+          return;
+        }
+        if (note) note.textContent = "Closing Valvet and opening the uninstaller…";
+        try { await window.valvetUninstall(); }
+        catch {
+          if (note) note.textContent = "Couldn't start the uninstaller. Run Uninstall Valvet from the Start menu instead.";
         }
       };
       const AGENT_LIGHT = { Jett: "#9ad7ff", Phoenix: "#ff6a2a", Sage: "#3dce9a", Reyna: "#c94bff", Raze: "#ffb020", Omen: "#7a5cff", Killjoy: "#ffd23a", Cypher: "#d7c4a1", Sova: "#4aa3ff", Breach: "#ff7a3c", Brimstone: "#ff5a3c", Viper: "#3dce6a", Skye: "#7dffb2", Yoru: "#6a7cff", Astra: "#c9a6ff", "KAY/O": "#d7dde8", Chamber: "#e6c27a", Neon: "#3dfff2", Fade: "#c98bff", Harbor: "#3db7ff", Gekko: "#b6ff4a", Deadlock: "#e7e2dc", Iso: "#9aa4ff", Clove: "#e7a0ff", Vyse: "#c6ff4a", Tejo: "#ff5a3c", Waylay: "#8af0ff" };
@@ -13460,6 +13434,7 @@ function studioPeriodStats(since) {
   const out = {
     games: 0, wins: 0, losses: 0, hsSum: 0, hsN: 0, kills: 0, deaths: 0,
     firstK: 0, firstD: 0, atkW: 0, atkL: 0, defW: 0, defL: 0, pistolW: 0, pistolL: 0,
+    clutchW: 0, clutchN: 0, aces: 0, roundN: 0,
     maps: {}, agents: {},
   };
   for (const match of history || []) {
@@ -13504,6 +13479,12 @@ function studioPeriodStats(since) {
       else if (round.side === "Defenders") { if (round.you) out.defW += 1; else out.defL += 1; }
       const n = Number(round.n);
       if (n === p1 || n === p2) { if (round.you) out.pistolW += 1; else out.pistolL += 1; }
+      out.roundN += 1;
+      if (Number(round.vs) > 0) {
+        out.clutchN += 1;
+        if (round.you) out.clutchW += 1;
+      }
+      if (round.ace === true) out.aces += 1;
     }
   }
   return out;
@@ -13513,21 +13494,55 @@ function studioPct(a, b) {
   return b ? Math.round((a / b) * 100) : 0;
 }
 
+// How many games an agent needs before its win rate says anything. Three
+// wins out of three is a nice evening, not a recommendation.
+const COACH_AGENT_MIN = 6;
+const COACH_MAP_MIN = 3;
+const COACH_FOCUS = [["all", "All"], ["duels", "Duels"], ["sides", "Sides"], ["aim", "Aim"], ["maps", "Maps"], ["agents", "Agents"]];
+
+function coachRecord(row) {
+  return row.wins + "–" + (row.games - row.wins) + " (" + studioPct(row.wins, row.games) + "%)";
+}
+
+function coachAgentName(you) {
+  const agent = you && you.agent;
+  return agent && agent !== "Picking" && agent !== "Locked" ? agent : "";
+}
+
 function studioCoachInsights() {
   const out = [];
   const all = studioPeriodStats(0);
   if (!all.games) return out;
+  const overall = studioPct(all.wins, all.games);
+
   // Opening duels.
   const fb = all.firstK + all.firstD;
   if (fb >= 6) {
     const share = studioPct(all.firstK, fb);
     out.push({
+      group: "duels", tag: "Opening duels",
+      tone: share >= 50 ? "good" : "watch",
       title: share >= 50 ? "You win the opening duel" : "You lose the opening duel too often",
       text: "You get the first kill in " + share + "% of rounds that have one (" + all.firstK + " first kills, " + all.firstD + " first deaths). " +
-        (share < 50 ? "Play the first few seconds with your team or hold an off-angle instead of peeking alone." : "Keep taking those duels early."),
+        (share < 50 ? "Play the first few seconds with your team or hold an off-angle instead of peeking alone." : "Keep taking those duels early, and trade for your team when they get there first."),
       query: "",
     });
   }
+
+  // Clutch rounds and aces, from the saved round list.
+  if (all.clutchN >= 6) {
+    const pct = studioPct(all.clutchW, all.clutchN);
+    const aceLine = all.aces ? " You also closed out " + all.aces + (all.aces === 1 ? " round with an ace." : " rounds with an ace.") : "";
+    out.push({
+      group: "duels", tag: "Clutch rounds",
+      tone: pct >= 30 ? "good" : "watch",
+      title: pct >= 30 ? "You hold your own in clutches" : "Clutches are slipping away",
+      text: "You won " + all.clutchW + " of " + all.clutchN + " rounds that left you alone against the enemy (" + pct + "%)." + aceLine + " " +
+        (pct < 30 ? "In a 1vX, play for the plant or the defuse timer first and take one fight at a time." : "Keep isolating the fights one at a time."),
+      query: "",
+    });
+  }
+
   // Side split.
   const atkN = all.atkW + all.atkL;
   const defN = all.defW + all.defL;
@@ -13537,6 +13552,8 @@ function studioCoachInsights() {
     const gap = atk - def;
     if (Math.abs(gap) >= 8) {
       out.push({
+        group: "sides", tag: "Attack vs defense",
+        tone: "watch",
         title: gap > 0 ? "Attack is your stronger half" : "Defense is your stronger half",
         text: "Attack rounds: " + atk + "% won (" + all.atkW + "–" + all.atkL + "). Defense rounds: " + def + "% won (" + all.defW + "–" + all.defL + "). " +
           (gap > 0 ? "Work on retakes and holding sites on defense." : "Work on entry and mid-round defaults on attack."),
@@ -13544,42 +13561,101 @@ function studioCoachInsights() {
       });
     }
   }
+
   // Pistol rounds.
   const pisN = all.pistolW + all.pistolL;
   if (pisN >= 4) {
     const pct = studioPct(all.pistolW, pisN);
     out.push({
+      group: "sides", tag: "Pistol rounds",
+      tone: pct >= 50 ? "good" : "watch",
       title: pct >= 50 ? "Pistol rounds are going your way" : "Pistol rounds are slipping",
       text: "You win " + pct + "% of pistol rounds (" + all.pistolW + "–" + all.pistolL + "). " +
         (pct < 50 ? "Buy armour on pistol rounds and group up for the first fight." : "Keep the same pistol buys."),
       query: "",
     });
   }
-  // Maps.
-  const maps = Object.entries(all.maps).filter(([, row]) => row.games >= 3).sort((a, b) => (a[1].wins / a[1].games) - (b[1].wins / b[1].games));
-  if (maps.length >= 2) {
-    const [worstName, worst] = maps[0];
-    const [bestName, best] = maps[maps.length - 1];
+
+  // Maps: records for every map, and a lean only when the gap is clear and
+  // both maps have a real sample.
+  const mapRows = Object.entries(all.maps).filter(([, row]) => row.games >= 2);
+  if (mapRows.length) {
+    const byRate = mapRows.slice().sort((a, b) => (b[1].wins / b[1].games) - (a[1].wins / a[1].games));
+    const ranked = mapRows.filter(([, row]) => row.games >= COACH_MAP_MIN).sort((a, b) => (a[1].wins / a[1].games) - (b[1].wins / b[1].games));
+    let title = "Map records so far";
+    let text = mapRows.length === 1
+      ? mapRows[0][0] + " is the only map with more than one game (" + coachRecord(mapRows[0][1]) + "). Play a few more maps to compare."
+      : "No map has " + COACH_MAP_MIN + " games yet, so these are small samples. They settle as you queue more.";
+    let query = "";
+    let tone = "info";
+    if (ranked.length >= 2) {
+      const [worstName, worst] = ranked[0];
+      const [bestName, best] = ranked[ranked.length - 1];
+      const gap = studioPct(best.wins, best.games) - studioPct(worst.wins, worst.games);
+      if (gap >= 15) {
+        title = "Your map pool leans " + bestName;
+        text = bestName + " is " + coachRecord(best) + " over " + best.games + " games; " + worstName + " is " + coachRecord(worst) + " over " + worst.games + ". " +
+          "Open Lineups for " + worstName + " before you queue it, and pick " + bestName + " when you want a comfortable game.";
+        query = worstName;
+        tone = "watch";
+      } else {
+        title = "Your maps are close";
+        text = bestName + " (" + coachRecord(best) + ") and " + worstName + " (" + coachRecord(worst) + ") are within " + Math.max(0, gap) + " points over " + COACH_MAP_MIN + "+ games each. No map is holding you back right now.";
+        tone = "good";
+      }
+    }
     out.push({
-      title: "Weak map: " + worstName,
-      text: worstName + " is " + studioPct(worst.wins, worst.games) + "% across " + worst.games + " games, your lowest. " + bestName + " is your best at " + studioPct(best.wins, best.games) + "% (max " + best.games + "). Open Lineups for " + worstName + " before you queue it.",
-      query: worstName,
+      group: "maps", tag: "Maps", tone, title, text, query,
+      lines: byRate.slice(0, 5).map(([name, row]) => ({ label: name, value: coachRecord(row) + " · " + row.games + (row.games === 1 ? " game" : " games") })),
     });
   }
-  // Agents.
-  const agents = Object.entries(all.agents).filter(([, row]) => row.games >= 2).sort((a, b) => (b[1].wins / b[1].games) - (a[1].wins / a[1].games));
-  if (agents.length >= 2) {
-    const [bestName, best] = agents[0];
-    const [worstName, worst] = agents[agents.length - 1];
-    if ((best.wins / best.games) - (worst.wins / worst.games) >= 0.25) {
-      out.push({
-        title: "Stick with " + bestName,
-        text: bestName + " is " + studioPct(best.wins, best.games) + "% over " + best.games + " games. " + worstName + " is " + studioPct(worst.wins, worst.games) + "% over " + worst.games + ". Save " + worstName + " for scrims until something changes.",
-        query: worstName,
-      });
+
+  // Agents: never call a favourite based on a handful of games. Records are
+  // always shown; advice needs COACH_AGENT_MIN games behind it and a clear gap
+  // against the player's own overall win rate.
+  const agentRows = Object.entries(all.agents).sort((a, b) => (b[1].games - a[1].games) || ((b[1].wins / b[1].games) - (a[1].wins / a[1].games)));
+  if (agentRows.length) {
+    const lines = agentRows.slice(0, 5).map(([name, row]) => ({
+      label: name,
+      value: coachRecord(row) + " · " + row.games + (row.games === 1 ? " game" : " games") + (row.games < COACH_AGENT_MIN ? " · small sample" : ""),
+    }));
+    const proven = agentRows.filter(([, row]) => row.games >= COACH_AGENT_MIN).sort((a, b) => (b[1].wins / b[1].games) - (a[1].wins / a[1].games));
+    let title = "Your agent pool";
+    let text = "Nobody has " + COACH_AGENT_MIN + " games on one agent yet, so the win rates below swing too much to pick a main from. Play who you enjoy and the picture fills in.";
+    let query = "";
+    let tone = "info";
+    if (proven.length >= 2) {
+      const [bestName, best] = proven[0];
+      const [worstName, worst] = proven[proven.length - 1];
+      const bestPct = studioPct(best.wins, best.games);
+      const worstPct = studioPct(worst.wins, worst.games);
+      if (bestPct - overall >= 12 && bestPct - worstPct >= 15) {
+        title = bestName + " is your best results so far";
+        text = bestName + " is " + coachRecord(best) + " over " + best.games + " games, against " + overall + "% overall. " + worstName + " is " + coachRecord(worst) + " over " + worst.games + ". " +
+          "That is enough games to lean on " + bestName + " when you care about winning. Before you drop " + worstName + ", check those losses in History to see whether it was the agent or the map.";
+        query = worstName;
+        tone = bestPct >= 55 ? "good" : "info";
+      } else if (overall - worstPct >= 20) {
+        title = worstName + " is not clicking yet";
+        text = worstName + " is " + coachRecord(worst) + " over " + worst.games + " games, well below your " + overall + "% overall. " + bestName + " leads at " + coachRecord(best) + ". " +
+          "Before writing " + worstName + " off, open one of those games in History and see whether it was the agent or the map.";
+        query = worstName;
+        tone = "watch";
+      } else {
+        title = "Your agents are getting similar results";
+        text = proven.map(([name, row]) => name + " " + coachRecord(row) + " over " + row.games).join(" · ") + ". Your overall win rate is " + overall + "% — no agent stands out enough to change what you pick.";
+        tone = "good";
+      }
+    } else if (proven.length === 1) {
+      const [name, row] = proven[0];
+      title = name + " is your only agent with a real sample";
+      text = name + " is " + coachRecord(row) + " over " + row.games + " games (" + overall + "% overall). No other agent has " + COACH_AGENT_MIN + " games yet, so there is nothing to compare it with.";
+      tone = "info";
     }
+    out.push({ group: "agents", tag: "Agents", tone, title, text, query, lines });
   }
-  // Headshot trend: last 10 decided games vs the 10 before.
+
+  // Headshot and K/D trend: last 10 decided games vs the 10 before.
   const decided = (history || []).filter((match) => studioYou(match) && (resultOf(match) === true || resultOf(match) === false))
     .sort((a, b) => matchStart(b) - matchStart(a));
   const hsOf = (rows) => {
@@ -13592,6 +13668,8 @@ function studioCoachInsights() {
     const before = hsOf(decided.slice(10, 20));
     if (recent != null && before != null && Math.abs(recent - before) >= 4) {
       out.push({
+        group: "aim", tag: "Headshots",
+        tone: recent > before ? "good" : "watch",
         title: recent > before ? "Your aim is trending up" : "Your headshot rate dipped",
         text: "Last 10 games: " + Math.round(recent) + "% headshots. The 10 before: " + Math.round(before) + "%. " +
           (recent < before ? "Try a short aim warm-up before queueing." : "Keep the same warm-up."),
@@ -13599,7 +13677,26 @@ function studioCoachInsights() {
       });
     }
   }
-  return out.slice(0, 5);
+  const kdOf = (rows) => {
+    let k = 0, d = 0;
+    for (const match of rows) { const you = studioYou(match); k += Number(you.kills) || 0; d += Number(you.deaths) || 0; }
+    return k + d ? k / Math.max(1, d) : 0;
+  };
+  if (decided.length >= 20) {
+    const recent = kdOf(decided.slice(0, 10));
+    const before = kdOf(decided.slice(10, 20));
+    if (Math.abs(recent - before) >= 0.2) {
+      out.push({
+        group: "aim", tag: "K/D trend",
+        tone: recent > before ? "good" : "watch",
+        title: recent > before ? "Your K/D is climbing" : "Your K/D has slipped",
+        text: "Last 10 games: " + recent.toFixed(2) + " K/D. The 10 before: " + before.toFixed(2) + ". " +
+          (recent < before ? "Look at whether you are dying first more often — your opening duels above show it." : "Whatever changed in your routine, keep it."),
+        query: "",
+      });
+    }
+  }
+  return out.slice(0, 8);
 }
 
 function studioFindMatches(query) {
@@ -13694,20 +13791,89 @@ function paintCoach() {
   // Insights
   const insights = el("section", "desk-card coach-insights");
   insights.append(el("div", "eyebrow", "From your games"), el("h2", null, "What to work on"));
+  const everything = studioPeriodStats(0);
+  if (everything.games) {
+    const kdAll = everything.deaths ? everything.kills / everything.deaths : everything.kills;
+    const hsAll = everything.hsN ? Math.round(everything.hsSum / everything.hsN) : 0;
+    const duelAll = everything.firstK + everything.firstD;
+    const summary = el("div", "coach-summary");
+    const cell = (value, label) => {
+      const bit = el("div", "coach-stat");
+      bit.append(el("b", null, value), el("span", null, label));
+      return bit;
+    };
+    summary.append(cell(String(everything.games), "Games"));
+    summary.append(cell(everything.wins + "–" + everything.losses, "W–L"));
+    summary.append(cell(studioPct(everything.wins, everything.games) + "%", "Win rate"));
+    summary.append(cell(kdAll.toFixed(2), "K/D"));
+    summary.append(cell(hsAll ? hsAll + "%" : "—", "Avg HS"));
+    summary.append(cell(duelAll ? studioPct(everything.firstK, duelAll) + "%" : "—", "Opening duels"));
+    insights.append(summary);
+  }
   const list = studioCoachInsights();
   if (!list.length) {
-    insights.append(el("p", "sub", "Play a few more saved games and this fills in with your opening duels, side split, pistol rounds and weak maps."));
-  }
-  for (const item of list) {
-    const card = el("article", "coach-tip");
-    card.append(el("b", null, item.title), el("p", null, item.text));
-    if (item.query) {
-      const go = el("button", "tiny", "Show those games");
-      go.type = "button";
-      go.onclick = () => studioFindMatches(item.query);
-      card.append(go);
+    insights.append(el("p", "sub", "Play a few more saved games and this fills in with your opening duels, clutch rounds, side split, pistol rounds, maps and agents."));
+  } else {
+    // Focus chips filter the tips below; the choice stays on this PC.
+    const focusKey = "valvet-coach-focus";
+    let focus = "all";
+    try { focus = localStorage.getItem(focusKey) || "all"; } catch (error) {}
+    if (!COACH_FOCUS.some((pair) => pair[0] === focus)) focus = "all";
+    const bar = el("div", "coach-focus");
+    bar.setAttribute("role", "tablist");
+    bar.setAttribute("aria-label", "Filter what to work on");
+    const emptyNote = el("p", "sub coach-focus-empty", "Nothing in this area yet — it fills in as you save more games.");
+    const applyFocus = () => {
+      let shown = 0;
+      for (const card of insights.querySelectorAll(".coach-tip")) {
+        const hide = focus !== "all" && card.dataset.group !== focus;
+        card.hidden = hide;
+        if (!hide) shown += 1;
+      }
+      for (const chip of bar.querySelectorAll("button")) {
+        const on = chip.dataset.focus === focus;
+        chip.classList.toggle("on", on);
+        chip.setAttribute("aria-selected", on ? "true" : "false");
+      }
+      emptyNote.hidden = shown > 0;
+    };
+    for (const [key, label] of COACH_FOCUS) {
+      const chip = el("button", "tiny coach-focus-chip", label);
+      chip.type = "button";
+      chip.dataset.focus = key;
+      chip.onclick = () => {
+        focus = key;
+        try { localStorage.setItem(focusKey, focus); } catch (error) {}
+        applyFocus();
+      };
+      bar.append(chip);
     }
-    insights.append(card);
+    insights.append(bar);
+    for (const item of list) {
+      const card = el("article", "coach-tip tone-" + (item.tone || "info"));
+      card.dataset.group = item.group || "";
+      const head = el("div", "coach-tip-head");
+      head.append(el("span", "coach-tip-tag", item.tag || ""));
+      card.append(head, el("b", null, item.title), el("p", null, item.text));
+      if (item.lines && item.lines.length) {
+        const rowsBox = el("div", "coach-tip-rows");
+        for (const row of item.lines) {
+          const line = el("div", "coach-tip-row");
+          line.append(el("span", "coach-tip-row-name", row.label), el("span", "coach-tip-row-val", row.value));
+          rowsBox.append(line);
+        }
+        card.append(rowsBox);
+      }
+      if (item.query) {
+        const go = el("button", "tiny", "Show those games");
+        go.type = "button";
+        go.onclick = () => studioFindMatches(item.query);
+        card.append(go);
+      }
+      insights.append(card);
+    }
+    insights.append(emptyNote);
+    applyFocus();
   }
   // Headshot trend: a small hoverable line over the last 12 decided games.
   const decided = (history || []).filter((match) => studioYou(match) && (resultOf(match) === true || resultOf(match) === false))
@@ -13771,7 +13937,7 @@ function paintCoach() {
     for (const row of best) {
       const line = el("div", "coach-best-row " + (row.won ? "win" : "loss"));
       line.append(el("b", null, row.kills + " / " + row.deaths));
-      const agent = row.you.agent && row.you.agent !== "Picking" && row.you.agent !== "Locked" ? row.you.agent : "";
+      const agent = coachAgentName(row.you);
       line.append(el("span", null, [typeof mapName === "function" ? mapName(row.match.map || "") || row.match.map : row.match.map, agent, row.won ? "Win" : "Loss", row.kd.toFixed(2) + " K/D"].filter(Boolean).join(" · ")));
       card.append(line);
     }
@@ -14274,12 +14440,12 @@ function polishToast(text) {
 // ---------- Alt+1..9 jumps between the visible sidebar pages ----------
 function moreTabJumpsInit() {
   document.addEventListener("keydown", (event) => {
-    if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    if (!/^[1-9]$/.test(event.key)) return;
+    const digit = typeof keysDigit === "function" ? keysDigit(event) : 0;
+    if (!digit) return;
     const node = event.target;
     if (node && (node.tagName === "INPUT" || node.tagName === "TEXTAREA" || node.tagName === "SELECT" || node.isContentEditable)) return;
     const buttons = [...document.querySelectorAll("aside nav button[id^='tab-']")].filter((btn) => !btn.hidden && btn.offsetParent !== null);
-    const target = buttons[Number(event.key) - 1];
+    const target = buttons[digit - 1];
     if (!target) return;
     event.preventDefault();
     target.click();
@@ -14288,6 +14454,7 @@ function moreTabJumpsInit() {
   if (list && !list.querySelector("[data-more-keys]")) {
     const row = document.createElement("div");
     row.dataset.moreKeys = "1";
+    row.dataset.keyId = "tabs";
     row.innerHTML = "<dt><kbd>Alt</kbd> <kbd>1</kbd>–<kbd>9</kbd></dt><dd>Jump straight to the 1st–9th page in the sidebar</dd>";
     const anchor = list.querySelector("div");
     if (anchor) list.insertBefore(row, anchor.nextSibling); else list.append(row);
@@ -14900,7 +15067,7 @@ function gapsRoundTags(round) {
   const tags = [];
   if (!round) return tags;
   const kills = gapsNum(round.kills, NaN);
-  if (round.ace || kills === 5) tags.push({ key: "ace", label: "Ace" });
+  if (round.ace === true || kills === 5 || round.fivek === true) tags.push({ key: "ace", label: "Ace" });
   if (Number(round.vs) > 0 && round.you) tags.push({ key: "clutch", label: Number(round.vs) === 1 ? "1v1 clutch" : "1v" + Number(round.vs) + " clutch" });
   else if (kills >= 3) tags.push({ key: "multi", label: kills + "k round" });
   if (round.first === true || round.firstkill === true || round.fk === true) tags.push({ key: "first", label: "First blood" });
@@ -14991,7 +15158,13 @@ function gapsPaintHighlights() {
   };
   if (model.topKills) stats.append(stat(String(model.topKills.value), "Most kills in a game", mapOf(model.topKills.match) + " · " + scoreOf(model.topKills.match), model.topKills.match));
   if (model.topKd) stats.append(stat(model.topKd.value.toFixed(2), "Best K/D (8+ kills)", model.topKd.k + "/" + model.topKd.d + " on " + mapOf(model.topKd.match), model.topKd.match));
-  if (model.topHs) stats.append(stat(Math.round(model.topHs.value) + "%", "Sharpest aim", mapOf(model.topHs.match) + " · " + scoreOf(model.topHs.match), model.topHs.match));
+  if (model.topHs) {
+    const aim = model.topHs;
+    const aimK = gapsNum(aim.you.kills, 0);
+    const aimD = gapsNum(aim.you.deaths, 0);
+    const aimLine = [mapOf(aim.match), scoreOf(aim.match), aimK + "/" + aimD + " K/D"].filter(Boolean).join(" · ");
+    stats.append(stat(Math.round(aim.value) + "%", "Sharpest aim", aimLine, aim.match));
+  }
   stats.append(stat(String(model.topClutch ? model.topClutch.value : 0), "Clutches in one game", model.topClutch ? mapOf(model.topClutch.match) : "Last one alive rounds", model.topClutch ? model.topClutch.match : model.list[0]));
   stats.append(stat(String(model.aces), model.aces === 1 ? "Ace round" : "Ace rounds", "Saved round history", model.list[0]));
   stats.append(stat("W" + model.topStreak, "Longest win streak", model.lossStreak ? "loss streak " + model.lossStreak : "no loss streak", model.list[0]));
@@ -15671,7 +15844,7 @@ const VALVET_EXTRA = (() => {
     if (!list) return;
     list.replaceChildren();
     const rows = (data && data.backups) || [];
-    if (!rows.length) list.append(el("p", "sub", "No restore points yet. One is created on the next check."));
+    if (!rows.length) list.append(el("p", "sub", "No restore points yet. Press Create restore point to make one now."));
     for (const row of rows.slice(0, 8)) {
       const line = el("div", "backup-row");
       const text = el("div", "grow");
@@ -15691,6 +15864,20 @@ const VALVET_EXTRA = (() => {
       list.append(line);
     }
     if (undo) undo.hidden = !(data && data.undo);
+    const every = byId("backup-every");
+    if (every && data && data.every) every.value = data.every;
+    const everyNote = byId("backup-every-note");
+    if (everyNote && data && data.every) {
+      everyNote.textContent = data.every === "off"
+        ? "Automatic restore points are off. Create restore point still works any time."
+        : data.every === "manual"
+          ? "Restore points are only made when you press Create restore point."
+          : data.every === "weekly"
+            ? "A new restore point is saved once a week while Valvet is open, and the newest 12 are kept."
+            : data.every === "monthly"
+              ? "A new restore point is saved once a month while Valvet is open, and the newest 12 are kept."
+              : "Once a day is the default. A new restore point is saved when you open Valvet if the newest one is more than a day old, and the newest 12 are kept.";
+    }
     if (note && data && !note.textContent) note.textContent = "";
   }
   async function loadBackups() {
@@ -15950,10 +16137,19 @@ const VALVET_EXTRA = (() => {
     if (!label.dataset.navKey) label.dataset.navKey = label.textContent.trim();
     return label.dataset.navKey;
   }
+  // The order the sidebar ships with, captured before any reorder touches the
+  // DOM. Reset falls back to this instead of whatever order is on screen.
+  const navDefault = [];
   function syncSidebar() {
     const nav = document.querySelector("nav.nav");
     if (!nav) return;
-    const order = navOrder();
+    if (!navDefault.length) {
+      for (const kid of nav.children) {
+        if (kid.tagName === "BUTTON" && kid.id && kid.id.startsWith("tab-")) navDefault.push(kid.id);
+      }
+    }
+    const savedOrder = navOrder();
+    const order = savedOrder.length ? savedOrder : navDefault;
     const pins = new Set(navPins());
     const folded = foldedGroups();
     guard(() => { if (localStorage.getItem("valvet-nav-folded") != null) localStorage.removeItem("valvet-nav-folded"); });
@@ -16023,7 +16219,7 @@ const VALVET_EXTRA = (() => {
     const body = byId("nav-edit-body");
     if (!box || !body) return;
     body.replaceChildren();
-    const order = navOrder();
+    const order = navOrder().length ? navOrder() : navDefault;
     const pins = new Set(navPins());
     for (const group of navGroups()) {
       const wrap = el("div", "nav-edit-group");
@@ -16090,10 +16286,11 @@ const VALVET_EXTRA = (() => {
   const RESET_KEYS = {
     look: ["valvet-colours", "valvet-corners", "valvet-motion", "valvet-glass", "valvet-text-scale", "valvet-high-contrast", "valvet-size", "valvet-compact", "valvet-minimal", "valvet-cats", "valvet-light", "valvet-light-power", "valvet-lights", "valvet-backdrop", "valvet-dpi", "valvet-edpi-target", "valvet-friend-edpi"],
     sound: ["valvet-sound", "valvet-volume", "valvet-result-volume", "valvet-pack", "valvet-soundpack", "valvet-chime", "valvet-win", "valvet-loss", "valvet-ready", "valvet-join", "valvet-alert-profile", "valvet-friend-sound", "valvet-watch-sound", "valvet-played-sound", "valvet-quiet-from", "valvet-quiet-to"],
-    window: ["valvet-hidden-tabs", "valvet-polling", "valvet-replay-cap", "valvet-replay-keep"],
+    window: ["valvet-hidden-tabs", "valvet-polling"],
     share: ["valvet-share-discord"],
     discord: ["valvet-discord", "valvet-discord-url", "valvet-discord-status", "valvet-discord-app", "valvet-discord-rounds", "valvet-discord-live", "valvet-discord-end", "valvet-discord-watch", "valvet-discord-unfriend"],
-    backup: ["valvet-gmail", "valvet-rr-goal"],
+    storage: ["valvet-backup-every"],
+    keys: ["valvet-keys"],
     extras: ["valvet-streamer", "valvet-broadcast-layout", "valvet-density", "valvet-webhook-url", "valvet-webhook-found", "valvet-webhook-ended", "valvet-webhook-rank"],
   };
   function resetTab() {
@@ -16388,8 +16585,15 @@ const VALVET_EXTRA = (() => {
     if (backupCreate) backupCreate.onclick = async () => {
       const note = byId("backup-note"); if (note) note.textContent = "Creating restore point…";
       const out = await backupsCall("create").catch(() => null);
-      if (note) note.textContent = out && out.ok ? "Restore point created." : (out && out.error) || "Couldn't create a restore point.";
       if (out && out.ok) paintBackups(out);
+      if (note) note.textContent = out && out.ok ? "Restore point created." : (out && out.error) || "Couldn't create a restore point.";
+    };
+    const every = byId("backup-every");
+    if (every) every.onchange = async () => {
+      const note = byId("backup-note"); if (note) note.textContent = "Saving schedule…";
+      const out = await backupsCall("schedule", every.value).catch(() => null);
+      if (out && out.ok) { paintBackups(out); if (note) note.textContent = "Schedule saved."; }
+      else if (note) note.textContent = "Couldn't save the schedule.";
     };
     const undo = byId("backup-undo");
     if (undo) undo.onclick = async () => {
@@ -16412,9 +16616,8 @@ const VALVET_EXTRA = (() => {
 
   function initKeys() {
     document.addEventListener("keydown", (event) => {
-      if (event.key === "k" && (event.ctrlKey || event.metaKey) && !event.altKey) { event.preventDefault(); openPalette(); return; }
-      if (event.key === "K" && event.shiftKey && (event.ctrlKey || event.metaKey)) { event.preventDefault(); setPref("streamer", pref("streamer") === "on" ? "off" : "on"); applyStreamer(); return; }
-      if (event.key === "S" && event.shiftKey && (event.ctrlKey || event.metaKey)) { event.preventDefault(); setPref("streamer", pref("streamer") === "on" ? "off" : "on"); applyStreamer(); return; }
+      if (keysMatch("palette", event)) { event.preventDefault(); openPalette(); return; }
+      if (keysMatch("streamer", event)) { event.preventDefault(); setPref("streamer", pref("streamer") === "on" ? "off" : "on"); applyStreamer(); return; }
       paletteKey(event);
       if (event.key === "Escape") { closeNavEdit(); closeReview(); }
     });
@@ -16729,3 +16932,610 @@ const VALVET_EXTRA = (() => {
     paintBench, paintAdvice, paintVctRemind, applyStreamer, applyDensity, hookEvent, afterTab, navOrder, RESET_KEYS,
   };
 })();
+
+// ---------- Keyboard shortcuts: one list, rebindable ----------
+// Every action shortcut is stored as text such as "Ctrl+K" or "?" under the
+// valvet-keys pref. Other modules call keysMatch(id, event) so a changed key
+// takes effect everywhere, and the Settings > Shortcuts tab edits that map.
+// A cleared shortcut is stored as "", which turns the action's key off.
+var KEYS_FIXED = [
+  { keys: ["↑", "↓", "←", "→"], label: "Move between sidebar tabs", hint: "When a sidebar tab has focus" },
+  { keys: ["Home", "End"], label: "First or last sidebar tab", hint: "When a sidebar tab has focus" },
+  { keys: ["Enter", "Space"], label: "Open the selected tab, match, or control", hint: "Built-in button and list behaviour" },
+  { keys: ["Esc"], label: "Close open panels or leave a search box", hint: "Also stops listening for a new shortcut" },
+];
+
+function keysDefs() {
+  return [
+    { id: "palette", label: "Command palette", hint: "Jump to a page, player, map, match, or setting", fixed: "Ctrl+K" },
+    { id: "search", label: "Focus search", hint: "Put the cursor in the player search box", fixed: "/" },
+    { id: "tabs", label: "Jump to a sidebar page", hint: "Press the digit of the page's position, 1 to 9", fixed: "Alt+1-9" },
+    { id: "streamer", label: "Toggle streamer mode", hint: "Hide Riot IDs and notes on screen", fixed: "Ctrl+Shift+S" },
+    { id: "help", label: "Shortcut help", hint: "Open or close the shortcut list", fixed: "?" },
+  ];
+}
+
+function keysDefaults() {
+  const out = {};
+  for (const def of keysDefs()) out[def.id] = def.fixed;
+  return out;
+}
+
+function keysMap() {
+  const out = keysDefaults();
+  try {
+    const raw = JSON.parse(localStorage.getItem("valvet-keys") || "{}");
+    if (raw && typeof raw === "object") {
+      for (const id of Object.keys(out)) {
+        if (typeof raw[id] === "string") out[id] = raw[id];
+      }
+    }
+  } catch (error) {}
+  return out;
+}
+
+function keysSave(map) {
+  try { localStorage.setItem("valvet-keys", JSON.stringify(map)); } catch (error) {}
+}
+
+function keysParse(text) {
+  const mods = { ctrl: false, shift: false, alt: false };
+  const raw = String(text == null ? "" : text);
+  if (!raw) return { mods, key: "" };
+  const parts = raw.split("+");
+  const key = parts.pop() || "";
+  for (const part of parts) {
+    if (part === "Ctrl" || part === "Control" || part === "Cmd") mods.ctrl = true;
+    else if (part === "Shift") mods.shift = true;
+    else if (part === "Alt") mods.alt = true;
+  }
+  return { mods, key };
+}
+
+function keysModText(mods) {
+  const out = [];
+  if (mods.ctrl) out.push("Ctrl");
+  if (mods.shift) out.push("Shift");
+  if (mods.alt) out.push("Alt");
+  return out;
+}
+
+function keysTokens(text) {
+  const p = keysParse(text);
+  if (!p.key) return [];
+  return keysModText(p.mods).concat([p.key === "1-9" ? "1–9" : p.key]);
+}
+
+function keysEventKey(event) {
+  let key = event.key || "";
+  if (key === " " || key === "Spacebar") return "Space";
+  if (key === "Esc") return "Escape";
+  if (key === "Add") return "+";
+  if (key.length === 1) return /[a-z]/i.test(key) ? key.toUpperCase() : key;
+  return key;
+}
+
+function keysIsTypedKey(key) {
+  return /^[A-Z0-9]$/.test(key) || key.length > 1;
+}
+
+// keysMatchEvent checks one stored binding against a keydown event.
+function keysMatchEvent(binding, event) {
+  const p = keysParse(binding);
+  if (!p.key) return false;
+  const ctrl = !!(event.ctrlKey || event.metaKey);
+  if (ctrl !== p.mods.ctrl || !!event.altKey !== p.mods.alt) return false;
+  if (p.key === "1-9") {
+    if (!!event.shiftKey !== p.mods.shift) return false;
+    return /^(Digit|Numpad)[1-9]$/.test(event.code || "") || /^[1-9]$/.test(event.key || "");
+  }
+  const key = keysEventKey(event);
+  if (key.toUpperCase() !== p.key.toUpperCase()) return false;
+  // Letters, digits and named keys need Shift to match exactly. Symbols such
+  // as ? and / already require Shift to type on most layouts, so either works.
+  if (keysIsTypedKey(p.key)) {
+    if (!!event.shiftKey !== p.mods.shift) return false;
+  } else if (p.mods.shift && !event.shiftKey) {
+    return false;
+  }
+  return true;
+}
+
+function keysMatch(id, event) {
+  return keysMatchEvent(keysMap()[id], event);
+}
+
+// keysDigit returns 1-9 when the event is the "jump to page" shortcut.
+function keysDigit(event) {
+  const map = keysMap();
+  if (!keysMatchEvent(map.tabs, event)) return 0;
+  const p = keysParse(map.tabs);
+  void p;
+  const code = String(event.code || "").match(/^(?:Digit|Numpad)([1-9])$/);
+  const key = String(event.key || "").match(/^[1-9]$/);
+  return Number((code && code[1]) || (key && key[1]) || 0);
+}
+
+function keysCombo(event) {
+  const key = keysEventKey(event);
+  if (!key || key === "Escape" || key === "+") return "";
+  if (["Shift", "Control", "Alt", "Meta", "AltGraph", "CapsLock", "Dead", "Unidentified", "Process", "NumLock", "ScrollLock"].includes(key)) return "";
+  // Modifier keys only make a shortcut together with a normal key.
+  if (/^(Shift|Control|Alt|Meta)/.test(key) && key.length > 1) return "";
+  const mods = { ctrl: !!(event.ctrlKey || event.metaKey), alt: !!event.altKey, shift: !!event.shiftKey && keysIsTypedKey(key) };
+  const shown = keysModText(mods).concat([key]);
+  return shown.join("+");
+}
+
+function keysPrint(binding) {
+  const p = keysParse(binding);
+  if (!p.key) return "Off";
+  return keysModText(p.mods).concat([p.key === "1-9" ? "1–9" : p.key]).join(" + ");
+}
+
+var keysCapture = null;
+
+function keysPaint() {
+  const list = document.getElementById("keys-list");
+  if (!list) return;
+  const map = keysMap();
+  const defs = keysDefs();
+  list.replaceChildren();
+  for (const def of defs) {
+    const row = document.createElement("div");
+    row.className = "key-row" + (keysCapture === def.id ? " recording" : "");
+    row.dataset.keyId = def.id;
+    const text = document.createElement("div");
+    text.className = "key-text";
+    const name = document.createElement("b");
+    name.textContent = def.label;
+    const hint = document.createElement("small");
+    hint.textContent = keysCapture === def.id ? "Press the keys you want now. Esc cancels, Backspace turns it off." : def.hint;
+    text.append(name, hint);
+    const combo = document.createElement("span");
+    combo.className = "key-combo";
+    for (const token of keysTokens(map[def.id])) {
+      const kbd = document.createElement("kbd");
+      kbd.textContent = token;
+      combo.append(kbd);
+    }
+    if (!keysTokens(map[def.id]).length) {
+      const off = document.createElement("em");
+      off.textContent = "Off";
+      combo.append(off);
+    }
+    const change = document.createElement("button");
+    change.type = "button";
+    change.className = "tiny key-change";
+    change.textContent = keysCapture === def.id ? "Listening…" : "Change";
+    change.setAttribute("aria-label", "Change the shortcut for " + def.label);
+    change.onclick = (event) => {
+      event.stopPropagation();
+      keysCapture = keysCapture === def.id ? null : def.id;
+      keysSay(keysCapture ? "Press the keys for " + def.label + ". Esc cancels." : "");
+      keysPaint();
+    };
+    row.onclick = () => {
+      keysCapture = def.id;
+      keysSay("Press the keys for " + def.label + ". Esc cancels.");
+      keysPaint();
+    };
+    row.append(text, combo, change);
+    list.append(row);
+  }
+  const fixedHead = document.createElement("div");
+  fixedHead.className = "key-group";
+  fixedHead.textContent = "Built-in keys";
+  list.append(fixedHead);
+  for (const item of KEYS_FIXED) {
+    const row = document.createElement("div");
+    row.className = "key-row fixed";
+    const text = document.createElement("div");
+    text.className = "key-text";
+    const name = document.createElement("b");
+    name.textContent = item.label;
+    const hint = document.createElement("small");
+    hint.textContent = item.hint;
+    text.append(name, hint);
+    const combo = document.createElement("span");
+    combo.className = "key-combo";
+    for (const token of item.keys) {
+      const kbd = document.createElement("kbd");
+      kbd.textContent = token;
+      combo.append(kbd);
+    }
+    row.append(text, combo);
+    list.append(row);
+  }
+  keysPaintHelp(map);
+}
+
+function keysSay(text) {
+  const note = document.getElementById("keys-note");
+  if (note) note.textContent = text || "";
+}
+
+// The help overlay opened with ? shows the current keys, not the defaults.
+function keysPaintHelp(map) {
+  const current = map || keysMap();
+  for (const def of keysDefs()) {
+    const row = document.querySelector('#shortcuts .shortcut-list [data-key-id="' + def.id + '"] dt');
+    if (!row) continue;
+    row.replaceChildren();
+    for (const token of keysTokens(current[def.id])) {
+      const kbd = document.createElement("kbd");
+      kbd.textContent = token;
+      row.append(kbd);
+    }
+    if (!keysTokens(current[def.id]).length) {
+      const off = document.createElement("span");
+      off.className = "key-off";
+      off.textContent = "Off";
+      row.append(off);
+    }
+  }
+}
+
+function keysOnCapture(event) {
+  if (!keysCapture) return;
+  if (event.key === "Escape") {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    keysCapture = null;
+    keysSay("Cancelled.");
+    keysPaint();
+    return;
+  }
+  if (event.key === "Backspace" || event.key === "Delete") {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const map = keysMap();
+    map[keysCapture] = "";
+    keysSave(map);
+    keysSay("Shortcut turned off.");
+    keysCapture = null;
+    keysPaint();
+    return;
+  }
+  if (event.key === "Tab") return;
+  const combo = keysCombo(event);
+  if (!combo) {
+    // Modifier on its own: let the browser keep waiting for the main key.
+    if (event.key && event.key.length > 1 && /^(Shift|Control|Alt|Meta)/.test(event.key)) event.preventDefault();
+    return;
+  }
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  const id = keysCapture;
+  const map = keysMap();
+  const clash = keysDefs().find((def) => def.id !== id && map[def.id] && keysSameBinding(map[def.id], combo));
+  if (clash) {
+    keysCapture = null;
+    keysSay("Already used by " + clash.label + ". Pick another key, or change that one first.");
+    keysPaint();
+    return;
+  }
+  map[id] = combo;
+  keysSave(map);
+  const def = keysDefs().find((d) => d.id === id);
+  keysSay((def ? def.label : "Shortcut") + " is now " + keysPrint(combo) + ".");
+  keysCapture = null;
+  keysPaint();
+}
+
+function keysSameBinding(a, b) {
+  const pa = keysParse(a), pb = keysParse(b);
+  return pa.key.toUpperCase() === pb.key.toUpperCase() && pa.mods.ctrl === pb.mods.ctrl && pa.mods.shift === pb.mods.shift && pa.mods.alt === pb.mods.alt;
+}
+
+function keysInit() {
+  keysPaint();
+  // Capture listener runs before the normal shortcut handlers so a key that
+  // is being recorded never also fires its old action.
+  document.addEventListener("keydown", keysOnCapture, true);
+  const reset = document.getElementById("keys-reset");
+  if (reset) reset.onclick = () => {
+    try { localStorage.removeItem("valvet-keys"); } catch (error) {}
+    keysCapture = null;
+    keysSay("Shortcuts are back to their defaults.");
+    keysPaint();
+  };
+}
+
+if (typeof document !== "undefined") {
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", keysInit);
+  else keysInit();
+}
+
+// ---------- Developer simulators ----------
+// A small scripted fake Riot state, driven from Settings > Developer. Every
+// scenario builds plain state objects in the same shape /api/state returns and
+// feeds them through draw(), so the real Live page, Friends list and post-game
+// card are what you are looking at. Nothing is sent to Riot or Discord and the
+// simulated history/RR is put back the moment you exit.
+var devSim = null;
+var devSimSaved = null;
+function simRunning() { return !!devSim; }
+function simTick() { return devSim ? devSim.state : null; }
+
+function devSimInit() {
+  const deck = document.getElementById("sim-deck");
+  if (!deck || deck.dataset.bound === "1") return;
+  deck.dataset.bound = "1";
+  const status = document.getElementById("sim-status");
+  const exit = document.getElementById("sim-exit");
+  const say = (text) => { if (status) status.textContent = text || ""; };
+  const AGENTS = ["Jett", "Sova", "Omen", "Reyna", "Cypher", "Raze", "Sage", "Neon", "Phoenix", "Killjoy"];
+  const CREW = [["Rin", "rin"], ["Mika", "mika"], ["Sol", "sol"], ["Ash", "ash"], ["Kai", "kai"]];
+
+  function youRow(extra) {
+    return Object.assign({ name: "SimTester", tag: "sim", puuid: "sim-you", you: true, state: "In lobby", product: "valorant", level: 120, rank: "Diamond 2", agent: "Jett" }, extra || {});
+  }
+  function crew(stateFor) {
+    return CREW.map(([name, tag], i) => {
+      const extra = stateFor(i) || {};
+      return Object.assign({ name, tag, puuid: "sim-f" + (i + 1), product: "valorant", level: 80 + i * 13, rank: ["Diamond 1", "Platinum 3", "Diamond 2", "Ascendant 1", "Platinum 1"][i], state: "Online" }, extra);
+    });
+  }
+  // `states` is a list of 5 entries: a string ("Online", "Offline"...) or an
+  // object with state plus map/mode/score.
+  function crewWith(states) {
+    return crew((i) => {
+      const want = states[i];
+      return typeof want === "string" ? { state: want } : (want || {});
+    });
+  }
+  function base(phase, extra) {
+    return Object.assign({
+      ok: true, phase: phase || "Menu", you: "SimTester#sim", level: 120,
+      map: "", mode: "", queue: "Competitive", server: "Frankfurt",
+      score1: 0, score2: 0, team1: "Attackers", team2: "Defenders",
+      players: [], party: [youRow()], friends: crewWith(["In game", "Online", "In lobby", "Online", "Offline"]),
+      recent: [], readAt: "",
+    }, extra || {});
+  }
+  // Ten players. `agents` is a list of 10 names; anything missing shows as
+  // "Picking" so the board looks like agent select.
+  function roster(agents, opts) {
+    const o = opts || {};
+    const allies = ["SimTester", "Mika", "Rin", "Sol", "Ash"];
+    const foes = ["Nova", "Kite", "Ivy", "Lux", "Eve"];
+    const tags = [["SimTester", "sim"], ["Mika", "mika"], ["Rin", "rin"], ["Sol", "sol"], ["Ash", "ash"], ["Nova", "nova"], ["Kite", "kite"], ["Ivy", "ivy"], ["Lux", "lux"], ["Eve", "eve"]];
+    const ranks = ["Diamond 2", "Diamond 1", "Platinum 3", "Diamond 2", "Platinum 1", "Ascendant 2", "Diamond 3", "Diamond 1", "Platinum 2", "Diamond 2"];
+    return tags.map(([name, tag], i) => {
+      const ally = i < 5;
+      const agent = agents[i] || "Picking";
+      const row = { name, tag, puuid: i === 0 ? "sim-you" : (ally ? "sim-m" + i : "sim-e" + (i - 5)), team: ally ? "Attackers" : "Defenders", agent, rank: ranks[i], level: 90 + i * 9, locked: agent !== "Picking" };
+      if (!ally) row.enemy = true;
+      if (i === 0) row.you = true;
+      if (o.stats) {
+        row.kills = String(ally ? [o.youKills != null ? o.youKills : 0, 14, 11, 9, 8][i] : [0, 7, 6, 5, 4][i] + Math.floor((o.round || 0) / 3));
+        row.deaths = String(ally ? [o.youDeaths != null ? o.youDeaths : 0, 10, 12, 13, 11][i] : [0, 9, 10, 11, 8][i] + Math.floor((o.round || 0) / 4));
+        row.assists = String(i === 0 ? 5 : 3 + (i % 4));
+      }
+      return row;
+    });
+  }
+  // A finished match shaped like the ones /api/history returns.
+  function finished(won) {
+    const now = Date.now();
+    const rounds = [];
+    for (let n = 1; n <= 22; n += 1) {
+      const side = n <= 12 ? "Attackers" : "Defenders";
+      const youWon = n % 2 === 0 ? won : !won;
+      rounds.push({ n, side, won: youWon, you: youWon, team: side });
+    }
+    const players = roster(AGENTS, { stats: true, round: 22 });
+    Object.assign(players[0], { kills: won ? "24" : "16", deaths: won ? "15" : "19", assists: "6", hs: won ? "27" : "18", acs: won ? "245" : "164", adr: won ? "160" : "118", rr: "64", rank: "Diamond 2" });
+    return {
+      id: "sim-match-" + now + "-0000000000000000000000",
+      started: now, when: new Date(now).toISOString(), map: won ? "Ascent" : "Lotus", mode: "Competitive", agent: "Jett",
+      score1: won ? 13 : 11, score2: won ? 11 : 13, team1: "Attackers", team2: "Defenders", won, players, rounds,
+      edges: [{ round: 3, kid: "sim-you", vid: "sim-e0", killer: "SimTester", victim: "Nova", first: true, head: true }],
+    };
+  }
+
+  function keepHistory() {
+    if (devSimSaved) return;
+    devSimSaved = { history, rrPoints: rrPoints.slice(), weekRR: Number(weekRR) || 0, postCard, postUntil };
+  }
+  function advance() {
+    const s = devSim;
+    if (!s) return;
+    clearTimeout(s.timer);
+    if (s.i >= s.steps.length) {
+      say(s.label + " finished. The last frame stays until you exit the simulator.");
+      return;
+    }
+    const step = s.steps[s.i];
+    s.i += 1;
+    try { step.apply(s); } catch (error) { say("Simulator error: " + error.message); }
+    try { draw(s.state); } catch (error) { say("Simulator error: " + error.message); }
+    if (s.i < s.steps.length) {
+      say((s.note || s.label) + " — step " + s.i + " of " + s.steps.length + ".");
+      s.timer = setTimeout(advance, s.steps[s.i].wait == null ? 800 : s.steps[s.i].wait);
+    } else {
+      say(s.label + " finished. The last frame stays until you exit the simulator.");
+    }
+  }
+  function stop(silent) {
+    if (devSim) clearTimeout(devSim.timer);
+    devSim = null;
+    if (exit) exit.hidden = true;
+    deck.querySelectorAll("[data-sim]").forEach((btn) => btn.classList.remove("on"));
+    if (devSimSaved) {
+      history = devSimSaved.history;
+      rrPoints = devSimSaved.rrPoints;
+      weekRR = devSimSaved.weekRR;
+      // A simulated post-game card must not linger after leaving the simulator.
+      postCard = devSimSaved.postCard;
+      postUntil = devSimSaved.postUntil;
+      devSimSaved = null;
+      try { paintPost(); } catch (error) {}
+    }
+    if (silent) return;
+    say("");
+    try { tick(); } catch (error) {}
+  }
+  function run(key, label, steps) {
+    if (devSim) { clearTimeout(devSim.timer); devSim = null; }
+    keepHistory();
+    const s = { key, label, steps, i: 0, state: null, timer: 0, note: "" };
+    devSim = s;
+    if (exit) exit.hidden = false;
+    deck.querySelectorAll("[data-sim]").forEach((btn) => btn.classList.toggle("on", btn.dataset.sim === key));
+    // Jump to the Live page so the scenario is visible straight away; Settings
+    // remembers the Developer tab, so one click on Settings brings the deck back.
+    try { if (typeof setTab === "function") setTab("live"); } catch (error) {}
+    advance();
+  }
+
+  const lockedAgents = AGENTS.slice();
+  const pending = () => lockedAgents.map(() => "Picking");
+
+  const scenarios = {
+    // Queue, pop, empty lobby, then everyone picks and locks in.
+    queue() {
+      const picking = pending();
+      picking[0] = "Jett";
+      const steps = [];
+      steps.push({ wait: 0, apply(s) { s.state = base("In queue", { mode: "Competitive" }); s.state.party = [youRow(), youRow({ name: "Mika", tag: "mika", puuid: "sim-m1", state: "In queue" }), youRow({ name: "Rin", tag: "rin", puuid: "sim-m2", state: "In queue" })]; } });
+      steps.push({ wait: 1800, apply(s) { s.state = base("Agent select", { map: "Ascent", mode: "Competitive", players: [] }); s.note = "Match found, lobby loading"; } });
+      steps.push({ wait: 1300, apply(s) { s.state = base("Agent select", { map: "Ascent", mode: "Competitive", players: roster(picking) }); s.note = "Agent select, you locked Jett"; } });
+      for (let i = 1; i < AGENTS.length; i += 1) {
+        steps.push({ wait: 600, apply(s) {
+          picking[i] = AGENTS[i];
+          s.state = base("Agent select", { map: "Ascent", mode: "Competitive", players: roster(picking) });
+          s.note = ["Mika", "Rin", "Sol", "Ash", "Nova", "Kite", "Ivy", "Lux", "Eve"][i - 1] + " locked " + AGENTS[i];
+        } });
+      }
+      return steps;
+    },
+    // Straight to agent select with half the lobby still choosing.
+    select() {
+      const picking = pending();
+      picking[0] = "Jett";
+      picking[1] = "Sova";
+      picking[5] = "Reyna";
+      const order = [2, 6, 3, 7, 4, 8, 9];
+      const steps = [];
+      steps.push({ wait: 0, apply(s) { s.state = base("Agent select", { map: "Bind", mode: "Competitive", players: roster(picking), party: [youRow(), youRow({ name: "Mika", tag: "mika", puuid: "sim-m1", state: "Agent select" })] }); s.note = "Agent select"; } });
+      for (const i of order) {
+        steps.push({ wait: 650, apply(s) { picking[i] = AGENTS[i]; s.state = base("Agent select", { map: "Bind", mode: "Competitive", players: roster(picking) }); s.note = "Lock-in " + AGENTS[i]; } });
+      }
+      return steps;
+    },
+    // You are already in a game; the score ticks a few rounds.
+    live() {
+      const steps = [];
+      const scores = [[3, 1], [4, 1], [4, 2], [5, 2], [6, 2], [6, 3]];
+      scores.forEach(([a, b], n) => {
+        steps.push({ wait: n === 0 ? 0 : 1100, apply(s) {
+          s.state = base("In game", { map: "Ascent", mode: "Competitive", score1: a, score2: b, players: roster(AGENTS, { stats: true, round: n * 2, youKills: 6 + n, youDeaths: 2 + Math.floor(n / 2) }) });
+          s.note = "In game " + a + "–" + b;
+        } });
+      });
+      return steps;
+    },
+    // In game from 0–0 to 13–9, round by round, then the post-game card.
+    play() {
+      const steps = [];
+      let us = 0;
+      let them = 0;
+      let r = 0;
+      steps.push({ wait: 0, apply(s) { s.state = base("In game", { map: "Ascent", mode: "Competitive", score1: 0, score2: 0, players: roster(AGENTS, { stats: true, round: 0 }) }); s.note = "Game start 0–0"; } });
+      while (us < 13 && them < 13) {
+        r += 1;
+        if (them < 9 && (us + them) % 3 === 0) them += 1; else us += 1;
+        const a = us;
+        const b = them;
+        const round = r;
+        steps.push({ wait: r === 1 ? 900 : 620, apply(s) {
+          s.state = base("In game", { map: "Ascent", mode: "Competitive", score1: a, score2: b, players: roster(AGENTS, { stats: true, round, youKills: Math.round(24 * round / 22), youDeaths: Math.round(15 * round / 22) }) });
+          s.note = "Round " + round + " · " + a + "–" + b;
+        } });
+      }
+      steps.push({ wait: 1300, apply(s) { s.state = base("Menu", { recent: [finished(true)] }); s.note = "Match over, post-game card"; } });
+      return steps;
+    },
+    win() {
+      return [
+        { wait: 0, apply(s) { s.state = base("In game", { map: "Ascent", mode: "Competitive", score1: 12, score2: 11, players: roster(AGENTS, { stats: true, round: 22, youKills: 24, youDeaths: 15 }) }); s.note = "In game 12–11"; } },
+        { wait: 1100, apply(s) { s.state = base("In game", { map: "Ascent", mode: "Competitive", score1: 13, score2: 11, players: roster(AGENTS, { stats: true, round: 23, youKills: 26, youDeaths: 16 }) }); s.note = "Round won, 13–11"; } },
+        { wait: 1400, apply(s) { s.state = base("Menu", { recent: [finished(true)] }); s.note = "Post-game card"; } },
+      ];
+    },
+    loss() {
+      return [
+        { wait: 0, apply(s) { s.state = base("In game", { map: "Lotus", mode: "Competitive", score1: 11, score2: 12, players: roster(AGENTS, { stats: true, round: 22, youKills: 15, youDeaths: 18 }) }); s.note = "In game 11–12"; } },
+        { wait: 1100, apply(s) { s.state = base("In game", { map: "Lotus", mode: "Competitive", score1: 11, score2: 13, players: roster(AGENTS, { stats: true, round: 23, youKills: 16, youDeaths: 19 }) }); s.note = "Round lost, 11–13"; } },
+        { wait: 1400, apply(s) { s.state = base("Menu", { recent: [finished(false)] }); s.note = "Post-game card"; } },
+      ];
+    },
+    // Friends moving through the states Riot reports for them.
+    friends() {
+      const timeline = [
+        ["In queue", "Online", "Online", "Online", "Online"],
+        ["Agent select", "Online", "Online", "Online", "Online"],
+        [{ state: "In game", map: "Ascent", mode: "Competitive", score: "3–1" }, { state: "In queue" }, "Online", "Online", "Online"],
+        [{ state: "In game", map: "Ascent", mode: "Competitive", score: "4–2" }, { state: "In queue" }, "In lobby", "Online", "Online"],
+        ["Online", { state: "In queue" }, { state: "Agent select" }, "Online", "Online"],
+        ["Online", { state: "In game", map: "Bind", mode: "Competitive", score: "5–4" }, { state: "Agent select" }, "Online", "Online"],
+        ["Online", { state: "In game", map: "Bind", mode: "Competitive", score: "6–4" }, { state: "In game", map: "Haven", mode: "Competitive", score: "1–0" }, "Online", "AFK"],
+        ["Online", { state: "In game", map: "Bind", mode: "Competitive", score: "9–6" }, { state: "In game", map: "Haven", mode: "Competitive", score: "7–5" }, "Online", "AFK"],
+        ["Offline", "Online", { state: "In game", map: "Haven", mode: "Competitive", score: "9–8" }, "Online", "Online"],
+        ["Online", "Online", "Online", "Online", "Online"],
+      ];
+      return timeline.map((states, n) => ({ wait: n === 0 ? 0 : 1300, apply(s) { s.state = base("Menu", { friends: crewWith(states) }); s.note = "Friends update " + (n + 1) + " of " + timeline.length; } }));
+    },
+    // A fresh RR point lands and the Live page's rank numbers update.
+    rr() {
+      const steps = [];
+      steps.push({ wait: 0, apply(s) {
+        s.state = base("Menu");
+        const at = Date.now();
+        const point = { tier: 18, rr: 64, rank: "Diamond 2", when: at, earned: 19, id: "sim-rr-" + at };
+        rrPoints = rrPoints.concat([point]);
+        weekRR = (Number(weekRR) || 0) + 19;
+        const today = document.getElementById("today");
+        if (today) today.dataset.key = "";
+        paintToday(history);
+        paintRR(document.getElementById("rr-slot"));
+        if (typeof setTab === "function") setTab("live");
+        s.note = "Rank and RR +19";
+      } });
+      steps.push({ wait: 1800, apply(s) {
+        const at = Date.now();
+        const last = rrPoints[rrPoints.length - 1] || {};
+        const point = { tier: 18, rr: 45, rank: "Diamond 2", when: at, earned: -19, id: "sim-rr-" + at };
+        rrPoints = rrPoints.concat([point]);
+        weekRR = (Number(weekRR) || 0) - 19;
+        const today = document.getElementById("today");
+        if (today) today.dataset.key = "";
+        paintToday(history);
+        paintRR(document.getElementById("rr-slot"));
+        s.note = "Rank and RR −19";
+      } });
+      return steps;
+    },
+  };
+  const labels = { queue: "Match found flow", select: "Agent select and lock-ins", live: "Live game found", play: "Full game", win: "Post-game card (win)", loss: "Post-game card (loss)", friends: "Friend status changes", rr: "Rank and RR change" };
+
+  deck.addEventListener("click", (event) => {
+    const btn = event.target.closest("button[data-sim]");
+    if (!btn) return;
+    const key = btn.dataset.sim;
+    if (!scenarios[key]) return;
+    run(key, labels[key] || key, scenarios[key]());
+  });
+  if (exit) exit.onclick = () => stop(false);
+  window.devSimStop = () => stop(false);
+  // Leaving Settings (switching tabs) should not leave a half-played scenario
+  // running forever; the simulator keeps going but the status follows the deck.
+  window.devSimActive = () => !!devSim;
+}
+
+if (typeof document !== "undefined") {
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", devSimInit);
+  else devSimInit();
+}

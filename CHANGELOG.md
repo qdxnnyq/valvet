@@ -1,5 +1,43 @@
 # Changelog
 
+## 1.10.32
+
+A big window, Settings and Profile release.
+
+Window: the separate top strip is replaced by a real title bar that is part of the window. It drags from anywhere on the left, minimize, maximize and close sit at the top right, and the sidebar starts directly below it with no seam or floating line. Dragging, double-click to maximize and the button hit areas are DPI-aware, so they land where you click on scaled displays. Valvet reopens at the size, monitor and spot you left it at; picking a size in Settings resizes the window once, and a restart no longer overwrites that saved size with the preset.
+
+Startup: Off, Windows and Riot all work as described. Windows adds a login entry with a quoted path, so an install folder with spaces still starts. Riot starts hidden and waits for Riot to open, for up to 12 hours instead of 8 minutes, and launching Valvet by hand while it waits brings the window up straight away. Also fixed: the installer's Run entry quoting, and the installer now closes a running Valvet before it starts.
+
+Installer: rebuilt flow. Running setup again on a PC that already has Valvet offers Update (keeps your data and launch mode) instead of reinstalling over it, and a newer build already on the PC is reported instead of downgraded.
+
+Settings: reorganized into Look, Sound, Window, Share, Discord, Storage, Shortcuts, About and Extras, plus Developer when developer mode is on. Backup is renamed Storage, the restore-point card moved to the top of Extras, and the access token is a small compact row instead of a wide box. Uninstall moved into About next to the update controls and the log buttons, with a plain note when it is not available.
+
+Restore points: create one by hand at any time and pick a schedule: daily, weekly, monthly, manual or never. Daily is the default and the card explains when the next one runs.
+
+Check frequency: Recommended is new and is the default. It checks every 15 seconds in a live match, every 6 seconds in agent select and menus, and backs off to every 2 minutes while Valvet is hidden. The page explains what each option actually does and why Recommended suits most PCs.
+
+Shaders: remade. Instead of flat effects over the page, the app draws a slow aurora that drifts behind translucent panels, a soft spotlight that follows your cursor across the window, a moving prism sheen on big headings, and lit rims on the selected gun, rank buttons and charts. Still motion pauses all of it, and a custom background keeps its own picture. Also fixed the theme layer that was silently overriding the shader background.
+
+Shortcuts: a new Shortcuts tab lists every shortcut and lets you rebind the ones you own (search, page shortcuts, streamer mode, help and more). Rebind keys are saved on this PC, clashes are flagged before saving, Backspace or Delete turns one off, and Reset returns to the defaults. The ? overlay always shows your current keys.
+
+Sidebar: Edit sidebar opens inside the window as a proper dialog where you can pin, unpin and reorder pages. Reset sidebar now returns to the shipped order instead of the order currently on screen. No separate browser window is opened.
+
+Collection and Battlepass: weapon cards no longer tilt or show the striped screen backgrounds; videos stay, and the gun sits on a still, lit shelf with a hover lift. Battlepass reward cards are rebuilt with the tier, an Earned or Current flag, the item, its name and a Free track label, so nothing clips above the card and the titles read as titles.
+
+Maps and Spots: both pages have a search box. Type a map name, a callout like A Main or B Site, or a rough coordinate to filter the cards; matching callouts light up, the count updates and Clear restores everything. Spots maps now show map callouts too, labelled so they never hide your death or kill spots, and the heat layers stay visible.
+
+Live and Friends: people are shown as In game, Agent select, In queue, In lobby, Online or AFK instead of just online, with a solid highlight for in game and a summary line like "2 · 1 in game, 1 online". Live no longer shows RR today or Rank when you have not played today. The Live page also fits without a scrollbar when the post-game card with result flair is showing.
+
+Developer: a simulator deck for developer mode. It walks through a queue pop, agent select, a live game that ticks round by round, a finished game played out round by round, instant win and loss cards, friends coming online and in game, and RR changes. Simulations feed the real screens, never write to history, and exit restores everything as it was.
+
+Profile: rebuilt around what is only yours: your calling card, how this Act compares with the last, your rank graph, your round tendencies and every Agent's mastery, highest first, with Act and Lifetime levels, MP and the accent tier. The Records, History and Rivals repeats are gone. Tendencies now work: first kill, first death, opening duel win rate and saves are read from the kill-by-kill round timelines, with the round count shown. Agent mastery is kept when a Riot refresh fails, and Profile retries an empty list every few seconds while it is open.
+
+Coach: no more "stick with" calls from a handful of games. An agent needs at least 6 games before any recommendation, small samples are labelled, records are always shown as W-L, and the scrim wording is gone. New clutch round and ace insight, map pool and agent pool rows, a K/D trend, a totals strip (games, W-L, win rate, K/D, average HS, opening duels) and focus chips to filter by duels, sides, aim, maps or agents.
+
+Highlights: Ace rounds now counts aces, worked out from the kill timeline on new games and filled in for older saved round packs. Sharpest aim now shows the K/D behind it, like "Ascent · 13-9 · 26/15 K/D".
+
+Removed: the replay archive list and everything that went with it. Round timelines and the round-by-round viewer remain. Fixed a square corner that could show behind round cards in glass mode, and a few smaller layout edges.
+
 ## 1.10.31
 
 Visual cleanup across the sidebar and Records, based on your screenshot.

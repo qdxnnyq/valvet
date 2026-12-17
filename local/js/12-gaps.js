@@ -432,7 +432,7 @@ function gapsRoundTags(round) {
   const tags = [];
   if (!round) return tags;
   const kills = gapsNum(round.kills, NaN);
-  if (round.ace || kills === 5) tags.push({ key: "ace", label: "Ace" });
+  if (round.ace === true || kills === 5 || round.fivek === true) tags.push({ key: "ace", label: "Ace" });
   if (Number(round.vs) > 0 && round.you) tags.push({ key: "clutch", label: Number(round.vs) === 1 ? "1v1 clutch" : "1v" + Number(round.vs) + " clutch" });
   else if (kills >= 3) tags.push({ key: "multi", label: kills + "k round" });
   if (round.first === true || round.firstkill === true || round.fk === true) tags.push({ key: "first", label: "First blood" });
@@ -523,7 +523,13 @@ function gapsPaintHighlights() {
   };
   if (model.topKills) stats.append(stat(String(model.topKills.value), "Most kills in a game", mapOf(model.topKills.match) + " · " + scoreOf(model.topKills.match), model.topKills.match));
   if (model.topKd) stats.append(stat(model.topKd.value.toFixed(2), "Best K/D (8+ kills)", model.topKd.k + "/" + model.topKd.d + " on " + mapOf(model.topKd.match), model.topKd.match));
-  if (model.topHs) stats.append(stat(Math.round(model.topHs.value) + "%", "Sharpest aim", mapOf(model.topHs.match) + " · " + scoreOf(model.topHs.match), model.topHs.match));
+  if (model.topHs) {
+    const aim = model.topHs;
+    const aimK = gapsNum(aim.you.kills, 0);
+    const aimD = gapsNum(aim.you.deaths, 0);
+    const aimLine = [mapOf(aim.match), scoreOf(aim.match), aimK + "/" + aimD + " K/D"].filter(Boolean).join(" · ");
+    stats.append(stat(Math.round(aim.value) + "%", "Sharpest aim", aimLine, aim.match));
+  }
   stats.append(stat(String(model.topClutch ? model.topClutch.value : 0), "Clutches in one game", model.topClutch ? mapOf(model.topClutch.match) : "Last one alive rounds", model.topClutch ? model.topClutch.match : model.list[0]));
   stats.append(stat(String(model.aces), model.aces === 1 ? "Ace round" : "Ace rounds", "Saved round history", model.list[0]));
   stats.append(stat("W" + model.topStreak, "Longest win streak", model.lossStreak ? "loss streak " + model.lossStreak : "no loss streak", model.list[0]));

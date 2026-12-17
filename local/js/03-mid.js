@@ -905,6 +905,13 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.32", big: true, title: "Valvet", lines: [
+          "New title bar: drag from the top, window buttons at the top right, and the sidebar sits right under it. Valvet reopens at the size and spot you left it.",
+          "Startup options all work, including Riot mode that waits in the background and opens when Riot does. The installer offers Update when Valvet is already installed.",
+          "Settings is reorganized with Storage, Shortcuts and About tabs, a Recommended check frequency, restore-point schedules, and Uninstall in About.",
+          "Shaders are remade: drifting aurora, cursor spotlight, prism headings and lit rims. Collection and Battlepass cards are rebuilt.",
+          "Maps and Spots have search, and Spots maps show callouts. Live and Friends show who is in game, and Profile, Coach and Highlights are reworked.",
+        ] },
         { ver: "1.10.31", big: true, title: "Valvet", lines: ["The sidebar is cleaned up: the logo is level, search is a small icon next to it, and the bell moved up beside it. The collapse button is a proper panel icon and the collapsed rail is tidier.", "The thin page-top line is gone. Records' saved match trends list is redesigned, and the notes, check-ins, exports, screenshot import, and scrim import cards are removed from Records.", "Queues now leads with the player you play the most games with."] },
         { ver: "1.10.30", big: true, title: "Valvet", lines: ["Enemy read on the live board now shows meetings, your record, their usual agent and role, their K/D, and the last result.", "New Highlights page: best games, kills, K/D, aim, aces, clutches, and streaks; click a standout round to open it in Match review.", "History saved views keep the smart filter, picks, and search together and come back from one picker.", "Coach has four trend cards that draw in; Queues adds a squad chemistry card; esports adds live countdowns; search is ranked with highlights and recents, esports countdowns, ranked search with highlights and recents, and search across friends, notes, and views.", "Empty pages show loading bars while they fill in."] },
         { ver: "1.10.29", big: true, title: "Valvet", lines: ["The top bar is gone; window buttons float in the corner. The last-game card is compact with Details and a close button.", "New Coach and Rivals pages, a lock-in banner for your agent pick, an MVP mark on the live board, and an activity bell by your name.", "History has four new smart filters, Settings has a sidebar mini-rail and motion preview, and Alt+1-9 jumps between pages."] },
