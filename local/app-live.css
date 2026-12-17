@@ -316,11 +316,10 @@
       .person .ranks { display: inline-flex; align-items: center; gap: 4px; flex: none; min-width: 0; }
       .person .kda { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 760; flex: none; }
       .wait { min-height: 240px; display: grid; place-items: center; text-align: center; padding: 28px 0 12px; }
-      .wait h1 { margin: 8px 0 0; font-size: 48px; letter-spacing: -0.05em; animation: waitglow 2.2s ease-in-out infinite; }
+      .wait h1 { margin: 8px 0 0; font-size: 48px; letter-spacing: -0.05em; animation: none; }
       .wait .sub { margin: 8px 0 0; color: var(--muted); }
       .ring { width: 84px; height: 84px; border-radius: 50%; border: 2px solid var(--accent); margin: 0 auto; box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent) 18%, transparent); animation: ping 1.8s ease-in-out infinite; }
       @keyframes ping { 0%, 100% { transform: scale(.82); opacity: 1; } 50% { transform: scale(1.08); opacity: .72; } }
-      @keyframes waitglow { 50% { color: var(--accent); } }
       .rail { display: flex; gap: 12px; overflow-x: auto; padding: 4px 2px 14px; scroll-snap-type: x mandatory; }
       .rail .weapon { flex: 0 0 220px; scroll-snap-align: start; cursor: pointer; }
       .rail .weapon.on { box-shadow: inset 0 0 0 2px var(--accent); }

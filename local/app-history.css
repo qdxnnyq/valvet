@@ -319,6 +319,20 @@
         linear-gradient(180deg, #1b1118, #120a10); box-shadow: inset 0 0 0 1px rgba(255,255,255,.04); }
       .turntable .gun { width: 86%; height: 100px; max-width: 92%; object-fit: contain; background: transparent; animation: none; transform: none; filter: drop-shadow(0 6px 10px rgba(0,0,0,.55)); transition: transform .25s ease, filter .25s ease; }
       .weapon:hover .turntable .gun, .editor .turntable .gun:hover { transform: translateY(-3px) scale(1.03); filter: drop-shadow(0 10px 14px rgba(0,0,0,.6)); }
+      /* Collection weapons: the clip fills the whole tile and the name sits on
+         a scrim over its lower edge, instead of a small video card in a card. */
+      .weapon-rail .weapon { position: relative; flex: 0 0 272px; height: 196px; padding: 0; overflow: hidden; border-radius: 18px; background: #0b0609; }
+      .weapon-rail .weapon .turntable { position: absolute; inset: 0; width: 100%; height: 100%; display: block; border-radius: inherit; box-shadow: none; background:
+        radial-gradient(120% 95% at 50% 105%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 66%),
+        linear-gradient(180deg, #1b1118, #0f080d); }
+      .weapon-rail .weapon .turntable .gun { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; transform: none; filter: none; transition: transform .35s ease; }
+      .weapon-rail .weapon:hover .turntable .gun { transform: scale(1.035); filter: none; }
+      .weapon-rail .weapon .turntable canvas.rim { display: none; }
+      .weapon-rail .weapon > .weapon-copy { position: absolute; inset: auto 0 0 0; z-index: 2; padding: 36px 14px 12px; gap: 2px; pointer-events: none;
+        background: linear-gradient(180deg, rgba(8,4,7,0), rgba(8,4,7,.58) 42%, rgba(8,4,7,.93)); }
+      .weapon-rail .weapon .weapon-copy .meta { font-size: 10px; font-weight: 760; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+      .weapon-rail .weapon .weapon-copy b { min-height: 0; font-size: 16px; line-height: 1.15; letter-spacing: -0.03em; color: var(--ink); text-shadow: 0 1px 10px rgba(0,0,0,.85); }
+      .weapon-rail .weapon .weapon-copy .buddy { margin-top: 4px; font-size: 11px; text-shadow: 0 1px 8px rgba(0,0,0,.85); }
       .pedestal { display: grid; place-items: center; height: 92px; overflow: hidden; border-radius: 10px; background:
         radial-gradient(110% 80% at 50% 110%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 68%), #130b11; }
       .reward .pedestal { height: auto; aspect-ratio: 1; background:
@@ -342,7 +356,6 @@
       #pane-pass .reward .pedestal img, #pane-pass .reward.now .pedestal img { width: 76%; height: 76%; max-width: none; max-height: none; object-fit: contain; }
       #pane-pass .reward.got .pedestal img { opacity: .94; }
       #pane-pass .reward .reward-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.5em; margin: 0; font-size: 12.5px; font-weight: 650; line-height: 1.25; letter-spacing: -0.01em; color: var(--ink); white-space: normal; }
-      #pane-pass .reward .reward-kind { font-size: 10px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--you); }
       .sport-more { grid-column: 1 / -1; width: fit-content; }
       #pane-live.match #board .grid { background: transparent; border: 0; border-radius: 0; padding: 0; gap: 12px; box-shadow: none; }
       #pane-live.match .team.enemy { box-shadow: inset 3px 0 0 var(--enemy); }
@@ -383,6 +396,10 @@
       body.fx .shell { background: transparent; }
       body.fx aside { background: color-mix(in srgb, #140910 88%, transparent); }
       body.fx::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 5; background: radial-gradient(460px 320px at var(--cx, 50%) var(--cy, 30%), color-mix(in srgb, var(--accent) 15%, transparent), transparent 72%); }
+      /* Settings > Look > Mouse glow: drops only the cursor spotlight and the
+         cursor sheen on cards; aurora, prism headings and rims stay on. */
+      body.fx.no-glow::after { display: none; }
+      body.fx.no-glow .skin::before, body.fx.no-glow .duo-person::before { display: none; }
       @keyframes fx-prism { from { background-position: 130% 0; } to { background-position: -130% 0; } }
       body.fx .page-hero h1, body.fx #set-hero h1, body.fx #pane-live > .wait h1, body.fx #pane-live.match #status h1, body.fx .bundle-poster h1, body.fx .post h1, body.fx .pass h1 {
         background-image: linear-gradient(100deg, currentColor 0%, currentColor 36%, #fff 46%, color-mix(in srgb, var(--accent) 40%, #fff) 50%, #fff 54%, currentColor 64%, currentColor 100%);

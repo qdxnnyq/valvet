@@ -1068,12 +1068,12 @@
         expressions.id = "expressions";
         root.append(expressions);
         root.append(el("h2", null, "Weapons"));
-        const rail = el("div", "rail");
+        const rail = el("div", "rail weapon-rail");
         for (const gun of data.guns || []) {
           const card = el("article", "skin weapon");
           card.dataset.id = gun.id || "";
           card.append(gunMedia(gun));
-          const body = el("div");
+          const body = el("div", "weapon-copy");
           body.append(el("div", "meta", gun.name));
           body.append(el("b", null, gun.skin));
           if (gun.buddy || gun.buddyIcon) {
@@ -1997,7 +1997,6 @@
           card.append(stage);
         }
         card.append(el("b", "reward-name", reward.name || "Reward"));
-        if (reward.free) card.append(el("span", "reward-kind", "Free track"));
         card.style.cursor = "pointer";
         card.onclick = () => openZoom({ icon: reward.icon, anim: reward.anim, name: "Tier " + reward.level + " · " + (reward.name || "Reward") + (reward.got ? " · claimed" : "") });
         return card;

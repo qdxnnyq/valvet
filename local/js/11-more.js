@@ -165,13 +165,15 @@ function morePostFlair() {
   if (!post || post.hidden) return;
   let row = post.querySelector(".post-flair");
   const card = typeof postCard !== "undefined" ? postCard : null;
-  const sig = card ? [card.won, card.score, (card.rounds || []).length].join("|") : "";
+  const sig = card ? [card.won, card.score, (card.rounds || []).length, card.mvp ? 1 : 0, card.svp ? 1 : 0].join("|") : "";
   if (!card || (card.won !== true && card.won !== false)) { if (row) row.remove(); return; }
   const ended = (history || []).filter((match) => resultOf(match) === true || resultOf(match) === false).sort((a, b) => matchStart(b) - matchStart(a));
   let run = 0;
   const first = ended.length ? ended[0].won : null;
   for (const match of ended) { if (match.won === first) run += 1; else break; }
   const badges = [];
+  if (card.mvp) badges.push({ key: "mvp", text: "MVP" });
+  else if (card.svp) badges.push({ key: "svp", text: "SVP" });
   const rounds = card.rounds || [];
   let aces = 0, clutches = 0;
   const youId = String(card.puuid || "").toLowerCase();
@@ -188,8 +190,8 @@ function morePostFlair() {
   if (!badges.length) { if (row) row.remove(); return; }
   if (!row) {
     row = el("div", "post-flair");
-    const tools = post.querySelector(".post-tools");
-    if (tools) tools.parentNode.insertBefore(row, tools.nextSibling); else post.append(row);
+    const mid = post.querySelector(".post-mid");
+    if (mid) mid.parentNode.insertBefore(row, mid); else post.append(row);
   }
   if (row.dataset.sig === sig + badges.map((b) => b.key).join(",")) return;
   row.dataset.sig = sig + badges.map((b) => b.key).join(",");

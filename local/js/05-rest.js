@@ -2444,7 +2444,7 @@
         return wrap;
       }
       function trackShadeLight(event) {
-        if (!document.body.classList.contains("fx")) return;
+        if (!document.body.classList.contains("fx") || document.body.classList.contains("no-glow")) return;
         document.body.style.setProperty("--cx", event.clientX + "px");
         document.body.style.setProperty("--cy", event.clientY + "px");
         // Spotlight inside hovered cards: the card's own sheen follows the cursor.
@@ -2814,9 +2814,11 @@
         document.body.classList.toggle("compact", compact.checked);
         const glass = document.getElementById("set-glass");
         const fx = document.getElementById("set-fx");
+        const glow = document.getElementById("set-fx-glow");
         const syncLook = () => {
           document.body.classList.toggle("glass", !!(glass && glass.checked));
           document.body.classList.toggle("fx", !!(fx && fx.checked));
+          document.body.classList.toggle("no-glow", !!(glow && !glow.checked));
           startShade();
           if (document.body.classList.contains("fx")) {
             document.addEventListener("pointermove", trackShadeLight);
@@ -2834,6 +2836,13 @@
           fx.checked = localStorage.getItem("valvet-fx") === "on";
           fx.onchange = () => {
             localStorage.setItem("valvet-fx", fx.checked ? "on" : "off");
+            syncLook();
+          };
+        }
+        if (glow) {
+          glow.checked = localStorage.getItem("valvet-fx-glow") !== "off";
+          glow.onchange = () => {
+            localStorage.setItem("valvet-fx-glow", glow.checked ? "on" : "off");
             syncLook();
           };
         }

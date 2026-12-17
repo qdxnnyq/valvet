@@ -646,6 +646,9 @@
       let sawLiveGame = false;
       let postCard = null;
       let postUntil = 0;
+      let postTimer = 0;
+      let postTimerUntil = 0;
+      const POST_LINGER_MS = 20000;
       let wasLive = false;
       let heldLive = null;
       function hsLabel(you) {
@@ -675,7 +678,7 @@
         if (wasLive && sawLiveGame) {
           const match = finishedYou(beforeMatch) || (history || [])[0];
           postCard = buildPost(heldLive, match && match.id !== beforeMatch ? match : null);
-          postUntil = Date.now() + 45000;
+          postUntil = Date.now() + POST_LINGER_MS;
           fillPostRR();
           resultWait = Date.now() + 90000;
           sawLiveGame = false;
@@ -696,6 +699,8 @@
           adr: you && you.adr ? String(you.adr) : "",
           score,
           won: match && (match.won === true || match.won === false) ? match.won : null,
+          mvp: !!(you && you.mvp),
+          svp: !!(you && you.svp && !you.mvp),
           line: [kda, hs ? hs + " HS" : "", you && you.adr ? you.adr + " ADR" : "", you && (you.acs || you.score) ? (you.acs || you.score) + " ACS" : ""].filter(Boolean).join(" · "),
           rounds: match && match.rounds,
         };
@@ -792,6 +797,22 @@
         if (!node) return;
         const pane = document.getElementById("pane-live");
         const show = !!(postCard && Date.now() < postUntil && pane && !pane.classList.contains("match"));
+        // Auto-close on time, even when no new poll comes in to repaint the card.
+        if (show) {
+          if (postTimerUntil !== postUntil) {
+            clearTimeout(postTimer);
+            postTimerUntil = postUntil;
+            postTimer = setTimeout(() => {
+              postTimer = 0;
+              postTimerUntil = 0;
+              paintPost();
+            }, Math.max(40, postUntil - Date.now() + 30));
+          }
+        } else if (postTimer) {
+          clearTimeout(postTimer);
+          postTimer = 0;
+          postTimerUntil = 0;
+        }
         if (!show && samplePost) {
           node.hidden = false;
           return;

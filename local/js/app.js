@@ -910,6 +910,9 @@ function announce(text) {
       let sawLiveGame = false;
       let postCard = null;
       let postUntil = 0;
+      let postTimer = 0;
+      let postTimerUntil = 0;
+      const POST_LINGER_MS = 20000;
       let wasLive = false;
       let heldLive = null;
       function hsLabel(you) {
@@ -939,7 +942,7 @@ function announce(text) {
         if (wasLive && sawLiveGame) {
           const match = finishedYou(beforeMatch) || (history || [])[0];
           postCard = buildPost(heldLive, match && match.id !== beforeMatch ? match : null);
-          postUntil = Date.now() + 45000;
+          postUntil = Date.now() + POST_LINGER_MS;
           fillPostRR();
           resultWait = Date.now() + 90000;
           sawLiveGame = false;
@@ -960,6 +963,8 @@ function announce(text) {
           adr: you && you.adr ? String(you.adr) : "",
           score,
           won: match && (match.won === true || match.won === false) ? match.won : null,
+          mvp: !!(you && you.mvp),
+          svp: !!(you && you.svp && !you.mvp),
           line: [kda, hs ? hs + " HS" : "", you && you.adr ? you.adr + " ADR" : "", you && (you.acs || you.score) ? (you.acs || you.score) + " ACS" : ""].filter(Boolean).join(" · "),
           rounds: match && match.rounds,
         };
@@ -1056,6 +1061,22 @@ function announce(text) {
         if (!node) return;
         const pane = document.getElementById("pane-live");
         const show = !!(postCard && Date.now() < postUntil && pane && !pane.classList.contains("match"));
+        // Auto-close on time, even when no new poll comes in to repaint the card.
+        if (show) {
+          if (postTimerUntil !== postUntil) {
+            clearTimeout(postTimer);
+            postTimerUntil = postUntil;
+            postTimer = setTimeout(() => {
+              postTimer = 0;
+              postTimerUntil = 0;
+              paintPost();
+            }, Math.max(40, postUntil - Date.now() + 30));
+          }
+        } else if (postTimer) {
+          clearTimeout(postTimer);
+          postTimer = 0;
+          postTimerUntil = 0;
+        }
         if (!show && samplePost) {
           node.hidden = false;
           return;
@@ -3946,12 +3967,12 @@ function announce(text) {
         expressions.id = "expressions";
         root.append(expressions);
         root.append(el("h2", null, "Weapons"));
-        const rail = el("div", "rail");
+        const rail = el("div", "rail weapon-rail");
         for (const gun of data.guns || []) {
           const card = el("article", "skin weapon");
           card.dataset.id = gun.id || "";
           card.append(gunMedia(gun));
-          const body = el("div");
+          const body = el("div", "weapon-copy");
           body.append(el("div", "meta", gun.name));
           body.append(el("b", null, gun.skin));
           if (gun.buddy || gun.buddyIcon) {
@@ -4875,7 +4896,6 @@ function announce(text) {
           card.append(stage);
         }
         card.append(el("b", "reward-name", reward.name || "Reward"));
-        if (reward.free) card.append(el("span", "reward-kind", "Free track"));
         card.style.cursor = "pointer";
         card.onclick = () => openZoom({ icon: reward.icon, anim: reward.anim, name: "Tier " + reward.level + " · " + (reward.name || "Reward") + (reward.got ? " · claimed" : "") });
         return card;
@@ -10366,7 +10386,7 @@ function announce(text) {
         return wrap;
       }
       function trackShadeLight(event) {
-        if (!document.body.classList.contains("fx")) return;
+        if (!document.body.classList.contains("fx") || document.body.classList.contains("no-glow")) return;
         document.body.style.setProperty("--cx", event.clientX + "px");
         document.body.style.setProperty("--cy", event.clientY + "px");
         // Spotlight inside hovered cards: the card's own sheen follows the cursor.
@@ -10736,9 +10756,11 @@ function announce(text) {
         document.body.classList.toggle("compact", compact.checked);
         const glass = document.getElementById("set-glass");
         const fx = document.getElementById("set-fx");
+        const glow = document.getElementById("set-fx-glow");
         const syncLook = () => {
           document.body.classList.toggle("glass", !!(glass && glass.checked));
           document.body.classList.toggle("fx", !!(fx && fx.checked));
+          document.body.classList.toggle("no-glow", !!(glow && !glow.checked));
           startShade();
           if (document.body.classList.contains("fx")) {
             document.addEventListener("pointermove", trackShadeLight);
@@ -10756,6 +10778,13 @@ function announce(text) {
           fx.checked = localStorage.getItem("valvet-fx") === "on";
           fx.onchange = () => {
             localStorage.setItem("valvet-fx", fx.checked ? "on" : "off");
+            syncLook();
+          };
+        }
+        if (glow) {
+          glow.checked = localStorage.getItem("valvet-fx-glow") !== "off";
+          glow.onchange = () => {
+            localStorage.setItem("valvet-fx-glow", glow.checked ? "on" : "off");
             syncLook();
           };
         }
@@ -14874,13 +14903,15 @@ function morePostFlair() {
   if (!post || post.hidden) return;
   let row = post.querySelector(".post-flair");
   const card = typeof postCard !== "undefined" ? postCard : null;
-  const sig = card ? [card.won, card.score, (card.rounds || []).length].join("|") : "";
+  const sig = card ? [card.won, card.score, (card.rounds || []).length, card.mvp ? 1 : 0, card.svp ? 1 : 0].join("|") : "";
   if (!card || (card.won !== true && card.won !== false)) { if (row) row.remove(); return; }
   const ended = (history || []).filter((match) => resultOf(match) === true || resultOf(match) === false).sort((a, b) => matchStart(b) - matchStart(a));
   let run = 0;
   const first = ended.length ? ended[0].won : null;
   for (const match of ended) { if (match.won === first) run += 1; else break; }
   const badges = [];
+  if (card.mvp) badges.push({ key: "mvp", text: "MVP" });
+  else if (card.svp) badges.push({ key: "svp", text: "SVP" });
   const rounds = card.rounds || [];
   let aces = 0, clutches = 0;
   const youId = String(card.puuid || "").toLowerCase();
@@ -14897,8 +14928,8 @@ function morePostFlair() {
   if (!badges.length) { if (row) row.remove(); return; }
   if (!row) {
     row = el("div", "post-flair");
-    const tools = post.querySelector(".post-tools");
-    if (tools) tools.parentNode.insertBefore(row, tools.nextSibling); else post.append(row);
+    const mid = post.querySelector(".post-mid");
+    if (mid) mid.parentNode.insertBefore(row, mid); else post.append(row);
   }
   if (row.dataset.sig === sig + badges.map((b) => b.key).join(",")) return;
   row.dataset.sig = sig + badges.map((b) => b.key).join(",");
@@ -17579,12 +17610,23 @@ function devSimInit() {
       return typeof want === "string" ? { state: want } : (want || {});
     });
   }
+  // Your lobby party: you plus Mika and Rin, sharing one party id and size so
+  // the friends list and the Live hero show real party companions (3/5).
+  function partyRows(stateName) {
+    const say = stateName || "In lobby";
+    const mate = (name, tag, puuid) => ({ name, tag, puuid, you: false, product: "valorant", level: 110, rank: "Diamond 2", state: say, partyId: "sim-party", partySize: 3, maxParty: 5 });
+    return [
+      youRow({ state: say, partyId: "sim-party", partySize: 3, maxParty: 5 }),
+      mate("Mika", "mika", "sim-m1"),
+      mate("Rin", "rin", "sim-m2"),
+    ];
+  }
   function base(phase, extra) {
     return Object.assign({
       ok: true, phase: phase || "Menu", you: "SimTester#sim", level: 120,
       map: "", mode: "", queue: "Competitive", server: "Frankfurt",
       score1: 0, score2: 0, team1: "Attackers", team2: "Defenders",
-      players: [], party: [youRow()], friends: crewWith(["In game", "Online", "In lobby", "Online", "Offline"]),
+      players: [], party: partyRows(), friends: crewWith(["In lobby", "In lobby", "Online", "Online", "Offline"]),
       recent: [], readAt: "",
     }, extra || {});
   }
@@ -17602,9 +17644,12 @@ function devSimInit() {
       const row = { name, tag, puuid: i === 0 ? "sim-you" : (ally ? "sim-m" + i : "sim-e" + (i - 5)), team: ally ? "Attackers" : "Defenders", agent, rank: ranks[i], level: 90 + i * 9, locked: agent !== "Picking" };
       if (!ally) row.enemy = true;
       if (i === 0) row.you = true;
+      // You, Mika and Rin queued together: same party key, so the board draws
+      // party stripes / "P3" markers like a real premade.
+      if (i < 3) { row.party = "sim-party"; row.partyN = 3; }
       if (o.stats) {
-        row.kills = String(ally ? [o.youKills != null ? o.youKills : 0, 14, 11, 9, 8][i] : [0, 7, 6, 5, 4][i] + Math.floor((o.round || 0) / 3));
-        row.deaths = String(ally ? [o.youDeaths != null ? o.youDeaths : 0, 10, 12, 13, 11][i] : [0, 9, 10, 11, 8][i] + Math.floor((o.round || 0) / 4));
+        row.kills = String(ally ? [o.youKills != null ? o.youKills : 0, 12, 10, 8, 7][i] : [0, 7, 6, 5, 4][i] + Math.floor((o.round || 0) / 3));
+        row.deaths = String(ally ? [o.youDeaths != null ? o.youDeaths : 0, 16, 17, 18, 16][i] : [0, 9, 10, 11, 8][i] + Math.floor((o.round || 0) / 4));
         row.assists = String(i === 0 ? 5 : 3 + (i % 4));
       }
       return row;
@@ -17621,12 +17666,16 @@ function devSimInit() {
     }
     const players = roster(AGENTS, { stats: true, round: 22 });
     Object.assign(players[0], { kills: won ? "24" : "16", deaths: won ? "15" : "19", assists: "6", hs: won ? "27" : "18", acs: won ? "245" : "164", adr: won ? "160" : "118", rr: "64", rank: "Diamond 2" });
-    return {
+    const match = {
       id: "sim-match-" + now + "-0000000000000000000000",
       started: now, when: new Date(now).toISOString(), map: won ? "Ascent" : "Lotus", mode: "Competitive", agent: "Jett",
       score1: won ? 13 : 11, score2: won ? 11 : 13, team1: "Attackers", team2: "Defenders", won, players, rounds,
       edges: [{ round: 3, kid: "sim-you", vid: "sim-e0", killer: "SimTester", victim: "Nova", first: true, head: true }],
     };
+    // Same award pass the History list runs: the top KDA on each side gets
+    // mvp / svp, so the post-game card can show yours.
+    if (typeof markAwards === "function") markAwards(match);
+    return match;
   }
 
   function keepHistory() {
@@ -17693,7 +17742,7 @@ function devSimInit() {
       const picking = pending();
       picking[0] = "Jett";
       const steps = [];
-      steps.push({ wait: 0, apply(s) { s.state = base("In queue", { mode: "Competitive" }); s.state.party = [youRow(), youRow({ name: "Mika", tag: "mika", puuid: "sim-m1", state: "In queue" }), youRow({ name: "Rin", tag: "rin", puuid: "sim-m2", state: "In queue" })]; } });
+      steps.push({ wait: 0, apply(s) { s.state = base("In queue", { mode: "Competitive" }); s.state.party = partyRows("In queue"); s.state.friends = crewWith(["In queue", "In queue", "Online", "Online", "Offline"]); } });
       steps.push({ wait: 1800, apply(s) { s.state = base("Agent select", { map: "Ascent", mode: "Competitive", players: [] }); s.note = "Match found, lobby loading"; } });
       steps.push({ wait: 1300, apply(s) { s.state = base("Agent select", { map: "Ascent", mode: "Competitive", players: roster(picking) }); s.note = "Agent select, you locked Jett"; } });
       for (let i = 1; i < AGENTS.length; i += 1) {
@@ -17713,7 +17762,7 @@ function devSimInit() {
       picking[5] = "Reyna";
       const order = [2, 6, 3, 7, 4, 8, 9];
       const steps = [];
-      steps.push({ wait: 0, apply(s) { s.state = base("Agent select", { map: "Bind", mode: "Competitive", players: roster(picking), party: [youRow(), youRow({ name: "Mika", tag: "mika", puuid: "sim-m1", state: "Agent select" })] }); s.note = "Agent select"; } });
+      steps.push({ wait: 0, apply(s) { s.state = base("Agent select", { map: "Bind", mode: "Competitive", players: roster(picking), party: partyRows("Agent select"), friends: crewWith(["Agent select", "Agent select", "Online", "Online", "Offline"]) }); s.note = "Agent select"; } });
       for (const i of order) {
         steps.push({ wait: 650, apply(s) { picking[i] = AGENTS[i]; s.state = base("Agent select", { map: "Bind", mode: "Competitive", players: roster(picking) }); s.note = "Lock-in " + AGENTS[i]; } });
       }
@@ -17725,7 +17774,7 @@ function devSimInit() {
       const scores = [[3, 1], [4, 1], [4, 2], [5, 2], [6, 2], [6, 3]];
       scores.forEach(([a, b], n) => {
         steps.push({ wait: n === 0 ? 0 : 1100, apply(s) {
-          s.state = base("In game", { map: "Ascent", mode: "Competitive", score1: a, score2: b, players: roster(AGENTS, { stats: true, round: n * 2, youKills: 6 + n, youDeaths: 2 + Math.floor(n / 2) }) });
+          s.state = base("In game", { party: partyRows("In game"), map: "Ascent", mode: "Competitive", score1: a, score2: b, players: roster(AGENTS, { stats: true, round: n * 2, youKills: 6 + n, youDeaths: 2 + Math.floor(n / 2) }) });
           s.note = "In game " + a + "–" + b;
         } });
       });
@@ -17737,7 +17786,7 @@ function devSimInit() {
       let us = 0;
       let them = 0;
       let r = 0;
-      steps.push({ wait: 0, apply(s) { s.state = base("In game", { map: "Ascent", mode: "Competitive", score1: 0, score2: 0, players: roster(AGENTS, { stats: true, round: 0 }) }); s.note = "Game start 0–0"; } });
+      steps.push({ wait: 0, apply(s) { s.state = base("In game", { party: partyRows("In game"), map: "Ascent", mode: "Competitive", score1: 0, score2: 0, players: roster(AGENTS, { stats: true, round: 0 }) }); s.note = "Game start 0–0"; } });
       while (us < 13 && them < 13) {
         r += 1;
         if (them < 9 && (us + them) % 3 === 0) them += 1; else us += 1;
@@ -17745,25 +17794,25 @@ function devSimInit() {
         const b = them;
         const round = r;
         steps.push({ wait: r === 1 ? 900 : 620, apply(s) {
-          s.state = base("In game", { map: "Ascent", mode: "Competitive", score1: a, score2: b, players: roster(AGENTS, { stats: true, round, youKills: Math.round(24 * round / 22), youDeaths: Math.round(15 * round / 22) }) });
+          s.state = base("In game", { party: partyRows("In game"), map: "Ascent", mode: "Competitive", score1: a, score2: b, players: roster(AGENTS, { stats: true, round, youKills: Math.round(24 * round / 22), youDeaths: Math.round(15 * round / 22) }) });
           s.note = "Round " + round + " · " + a + "–" + b;
         } });
       }
-      steps.push({ wait: 1300, apply(s) { s.state = base("Menu", { recent: [finished(true)] }); s.note = "Match over, post-game card"; } });
+      steps.push({ wait: 1300, apply(s) { s.state = base("Menu", { party: partyRows("In lobby"), recent: [finished(true)] }); s.note = "Match over, post-game card"; } });
       return steps;
     },
     win() {
       return [
-        { wait: 0, apply(s) { s.state = base("In game", { map: "Ascent", mode: "Competitive", score1: 12, score2: 11, players: roster(AGENTS, { stats: true, round: 22, youKills: 24, youDeaths: 15 }) }); s.note = "In game 12–11"; } },
-        { wait: 1100, apply(s) { s.state = base("In game", { map: "Ascent", mode: "Competitive", score1: 13, score2: 11, players: roster(AGENTS, { stats: true, round: 23, youKills: 26, youDeaths: 16 }) }); s.note = "Round won, 13–11"; } },
-        { wait: 1400, apply(s) { s.state = base("Menu", { recent: [finished(true)] }); s.note = "Post-game card"; } },
+        { wait: 0, apply(s) { s.state = base("In game", { party: partyRows("In game"), map: "Ascent", mode: "Competitive", score1: 12, score2: 11, players: roster(AGENTS, { stats: true, round: 22, youKills: 24, youDeaths: 15 }) }); s.note = "In game 12–11"; } },
+        { wait: 1100, apply(s) { s.state = base("In game", { party: partyRows("In game"), map: "Ascent", mode: "Competitive", score1: 13, score2: 11, players: roster(AGENTS, { stats: true, round: 23, youKills: 26, youDeaths: 16 }) }); s.note = "Round won, 13–11"; } },
+        { wait: 1400, apply(s) { s.state = base("Menu", { party: partyRows("In lobby"), recent: [finished(true)] }); s.note = "Post-game card"; } },
       ];
     },
     loss() {
       return [
-        { wait: 0, apply(s) { s.state = base("In game", { map: "Lotus", mode: "Competitive", score1: 11, score2: 12, players: roster(AGENTS, { stats: true, round: 22, youKills: 15, youDeaths: 18 }) }); s.note = "In game 11–12"; } },
-        { wait: 1100, apply(s) { s.state = base("In game", { map: "Lotus", mode: "Competitive", score1: 11, score2: 13, players: roster(AGENTS, { stats: true, round: 23, youKills: 16, youDeaths: 19 }) }); s.note = "Round lost, 11–13"; } },
-        { wait: 1400, apply(s) { s.state = base("Menu", { recent: [finished(false)] }); s.note = "Post-game card"; } },
+        { wait: 0, apply(s) { s.state = base("In game", { party: partyRows("In game"), map: "Lotus", mode: "Competitive", score1: 11, score2: 12, players: roster(AGENTS, { stats: true, round: 22, youKills: 15, youDeaths: 18 }) }); s.note = "In game 11–12"; } },
+        { wait: 1100, apply(s) { s.state = base("In game", { party: partyRows("In game"), map: "Lotus", mode: "Competitive", score1: 11, score2: 13, players: roster(AGENTS, { stats: true, round: 23, youKills: 16, youDeaths: 19 }) }); s.note = "Round lost, 11–13"; } },
+        { wait: 1400, apply(s) { s.state = base("Menu", { party: partyRows("In lobby"), recent: [finished(false)] }); s.note = "Post-game card"; } },
       ];
     },
     // Friends moving through the states Riot reports for them.

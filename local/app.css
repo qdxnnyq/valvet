@@ -96,25 +96,34 @@
       .wish-pick.on { box-shadow: inset 0 0 0 2px var(--accent); }
       .wish-pick.hot { box-shadow: inset 0 0 0 2px #3dce86; }
       .seen { margin-left: 6px; color: #ffd27a; font-size: 11px; font-weight: 750; letter-spacing: 0.04em; }
-      .post { position: relative; overflow: hidden; margin: 0 0 10px; padding: 14px 16px 12px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); background: #160d14; }
-      .post::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: transparent; }
-      .post-top { display: flex; align-items: center; gap: 14px; }
-      .post-top > div:nth-child(1) { min-width: 0; flex: 1; }
-      .post-cat, #post-cat.mood-box { width: 48px; height: 48px; border-radius: 50%; overflow: hidden; background: #120910; flex: none; }
-      .post-score { margin-left: auto; text-align: right; font-size: 34px; letter-spacing: -0.05em; line-height: .9; font-weight: 760; color: var(--ink); flex: none; }
-      .post-score span { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; font-weight: 750; }
-      .post.win::before { background: #3dce86; }
-      .post.loss::before { background: #ff4d6d; }
-      .post.win .post-score span { color: #3dce86; }
-      .post.loss .post-score span { color: #ff8fa0; }
-      .post-mid { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
-      .post-stats { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; min-width: 0; }
-      .post-stats span { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); background: rgba(0,0,0,.28); }
+      /* Last-game card: an accent rail on the left, score and result pill on the
+         right, a round dismiss button in the corner and the flair row under the
+         header. Kept compact so Live never scrolls. */
+      .post { position: relative; overflow: hidden; margin: 0 0 10px; padding: 14px 14px 12px 18px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--line) 78%, transparent); background:
+        radial-gradient(130% 150% at 100% 0%, color-mix(in srgb, var(--you) 16%, transparent), transparent 58%),
+        linear-gradient(180deg, #1c1018, #130a10); box-shadow: 0 14px 34px rgba(0,0,0,.3); }
+      .post::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: linear-gradient(180deg, var(--you), transparent 88%); }
+      .post-top { display: flex; align-items: center; gap: 12px; }
+      .post-head { min-width: 0; flex: 1; }
+      .post-cat, #post-cat.mood-box { width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: #120910; flex: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--line) 80%, transparent); }
+      .post-score { margin-left: auto; text-align: right; font-size: 36px; letter-spacing: -0.05em; line-height: .9; font-weight: 760; color: var(--ink); flex: none; font-variant-numeric: tabular-nums; }
+      .post-score span { display: inline-flex; align-items: center; height: 18px; margin-top: 6px; padding: 0 9px; border-radius: 999px; background: rgba(255,255,255,.07); color: var(--muted); font-size: 10px; letter-spacing: .13em; text-transform: uppercase; font-weight: 760; }
+      .post.win::before { background: linear-gradient(180deg, #3dce86, transparent 88%); }
+      .post.loss::before { background: linear-gradient(180deg, #ff4d6d, transparent 88%); }
+      .post.win .post-score span { color: #9dffc3; background: color-mix(in srgb, #3dce86 22%, transparent); }
+      .post.loss .post-score span { color: #ffb3c0; background: color-mix(in srgb, #ff4d6d 22%, transparent); }
+      .post-tools { display: flex; flex-direction: column-reverse; align-items: flex-end; justify-content: space-between; gap: 6px; flex: none; align-self: stretch; }
+      .post-tools .tiny { height: 22px; padding: 0 9px; font-size: 11px; }
+      .post-tools .post-x { width: 28px; height: 28px; min-height: 28px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 600; line-height: 1; color: var(--ink); background: rgba(255,255,255,.07); border: 1px solid color-mix(in srgb, var(--line) 85%, transparent); }
+      .post-tools .post-x:hover { color: #fff; background: #ff4d6d; border-color: #ff4d6d; }
+      .post-mid { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+      .post-stats { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; min-width: 0; flex: 1; }
+      .post-stats span { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--line) 80%, transparent); background: rgba(0,0,0,.3); }
       .post-stats b { display: inline; font-size: 13px; letter-spacing: 0; color: var(--ink); font-weight: 750; }
       .post-stats i { font-style: normal; color: var(--muted); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
-      .post h2 { margin: 0; font-size: 26px; letter-spacing: -0.045em; text-transform: none; color: var(--ink); font-weight: 740; line-height: 1; }
+      .post h2 { margin: 2px 0 0; font-size: 24px; letter-spacing: -0.045em; text-transform: none; color: var(--ink); font-weight: 740; line-height: 1.05; }
       .post .eyebrow { color: var(--muted); }
-      .post .sub { margin: 4px 0 0; }
+      .post .sub { margin: 3px 0 0; font-size: 12px; }
       .boardteam { margin-top: 8px; color: var(--muted); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 760; }
       #tab-alerts.trace-ping { animation: traceblink 1s ease-in-out infinite; color: #1a0610; background: var(--accent); }
       .alert-row.fresh { animation: traceblink 1.1s ease-in-out infinite; }
@@ -320,7 +329,6 @@
       @keyframes tick { from { transform: translateY(-5px); opacity: .35; } to { transform: none; opacity: 1; } }
       #pane-live.match .agent { animation: none; }
       @keyframes idle { 50% { transform: translateY(-2px); } }
-      #pane-live > .wait.phase h1 { animation: waitglow .7s ease; }
       #pane-live.match #board .grid { gap: 12px; background: transparent; border: 0; box-shadow: none; padding: 0; }
       #pane-live.match .team { background: #140910; border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent); border-radius: 18px; box-shadow: none; transform: none; }
       .game { border-radius: 18px; border: 1px solid var(--line); background: #120910; box-shadow: 0 14px 32px rgba(0,0,0,.28); }

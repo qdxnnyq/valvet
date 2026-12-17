@@ -99,7 +99,8 @@
             <div id="today" class="today"></div>
             <section class="post" id="post" hidden>
               <div class="post-top">
-                <div>
+                <div id="post-cat" class="mood-box post-cat" hidden></div>
+                <div class="post-head">
                   <div class="eyebrow" id="post-kicker">Last game</div>
                   <h2 id="post-title">Match over</h2>
                   <p class="sub" id="post-line"></p>
@@ -107,11 +108,10 @@
                 <div class="post-score" id="post-score"></div>
                 <div class="post-tools">
                   <button type="button" class="tiny" id="post-more" aria-expanded="false">Details</button>
-                  <button type="button" class="tiny post-x" id="post-close" aria-label="Dismiss last game card">×</button>
+                  <button type="button" class="tiny post-x" id="post-close" aria-label="Dismiss last game card" title="Dismiss">×</button>
                 </div>
               </div>
               <div class="post-mid">
-                <div id="post-cat" class="mood-box post-cat" hidden></div>
                 <div class="post-stats" id="post-stats"></div>
                 <div class="post-actions">
                   <button type="button" class="tiny" id="post-copy">Copy</button>
@@ -718,6 +718,8 @@
                 <p class="sub">The other options are still there if you want them. Responsive checks about every 5 seconds during a match and every 2–3 seconds in agent select and menus, so a queue pop or a lock-in appears fastest, at the cost of more CPU and network. Balanced keeps the same 15-second match rhythm as Recommended but never backs off while Valvet is in the background. Low impact checks about every 30 seconds in a match and every 15 seconds elsewhere; it uses the least CPU and network and suits older laptops or remote play, though a queue pop or a lock-in can show up a little late.</p>
                 <label class="set-row"><span>Shaders</span><input id="set-fx" type="checkbox" /></label>
                 <p class="sub">Live effects drawn over the whole app: a slow aurora glow drifts behind the panels, a soft spotlight follows your cursor across cards, big headings pick up a moving prism sheen, and the selected gun, ranks, and charts get a lit rim. It all pauses in Still motion (and when your system asks for reduced motion). Turn it off for the plain flat look.</p>
+                <label class="set-row"><span>Mouse glow</span><input id="set-fx-glow" type="checkbox" /></label>
+                <p class="sub">The spotlight that follows your cursor over the app. Turn it off to keep the aurora, headings and rims without the moving glow.</p>
                 <label class="set-row"><span>Live only</span><input id="set-minimal" type="checkbox" /></label>
                 <p class="sub">Shows only Live and Settings, and pauses background lookups. You can also turn it off with the button on Live.</p>
                 <h2>Pages</h2>
