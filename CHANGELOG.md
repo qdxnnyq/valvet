@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.10.28
 
 Live board: the recommended agent now ignores agents you have only played once on that map; it needs at least two saved games before it suggests a pick, and if no agent has that it shows nothing.
 
