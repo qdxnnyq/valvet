@@ -36,6 +36,7 @@
     <div class="shell">
       <aside>
         <div class="logo" id="dev-unlock" role="button" tabindex="0" aria-label="Valvet"><img src="/pack/mark.svg" alt="" /><span class="word">VAL<span>VET</span></span></div>
+        <button id="search-open" class="side-search" type="button" aria-label="Search everything" title="Search everything (Ctrl+K)"><span>Search</span><kbd>Ctrl K</kbd></button>
         <div class="you" id="you"><b id="you-name">Waiting</b><span id="you-level"></span><div id="you-streak" class="streak"></div></div>
         <form class="find" id="find-player">
           <input id="find-q" aria-label="Find a player" placeholder="Name#Tag" maxlength="32" autocomplete="off" spellcheck="false" />
@@ -63,6 +64,7 @@
           <button id="tab-lineups" type="button" role="tab" aria-controls="pane-lineups" data-i18n="nav.lineups">Lineups</button>
           <button id="tab-deaths" type="button" role="tab" aria-controls="pane-deaths" data-i18n="nav.deaths">Spots</button>
           <button id="tab-clutches" type="button" role="tab" aria-controls="pane-clutches" data-i18n="nav.clutches">Clutches</button>
+          <button id="tab-highlights" type="button" role="tab" aria-controls="pane-highlights" data-i18n="nav.highlights">Highlights</button>
           <button id="tab-queues" type="button" role="tab" aria-controls="pane-queues" data-i18n="nav.queues">Queues</button>
           <button id="tab-coach" type="button" role="tab" aria-controls="pane-coach" data-i18n="nav.coach">Coach</button>
           <button id="tab-rivals" type="button" role="tab" aria-controls="pane-rivals" data-i18n="nav.rivals">Rivals</button>
@@ -417,6 +419,10 @@
         <section id="pane-clutches" role="tabpanel" hidden>
           <header class="page-hero"><div><div class="eyebrow">1vX</div><h1>Clutches</h1><p class="sub">Rounds you were the last one alive.</p></div></header>
           <div id="clutches" class="empty">Clutches show up after the next games.</div>
+        </section>
+        <section id="pane-highlights" role="tabpanel" hidden>
+          <header class="page-hero"><div><div class="eyebrow">Best of</div><h1>Highlights</h1><p class="sub">Your best games, aces, clutches, and streaks from the matches saved on this PC.</p></div></header>
+          <div id="highlights" class="empty"></div>
         </section>
         <section id="pane-queues" role="tabpanel" hidden>
           <header class="page-hero"><div><div class="eyebrow">Together</div><h1>Queues</h1><p class="sub">Friends you queued with, and how long you played.</p></div></header>

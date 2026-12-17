@@ -615,12 +615,38 @@ const VALVET_EXTRA = (() => {
       { title: "Copy system report", sub: "Version, platform, saved data counts", run: () => guard(() => moreCopyReport()) },
       { title: "Clear the history smart filter", sub: "Show every saved match", run: () => { const s = byId("hist-smart"); if (s) { s.value = ""; s.dispatchEvent(new Event("change")); } } },
       { title: "Export a backup file", sub: "Settings to valvet-backup.json", run: () => { const b = byId("set-export"); if (b) b.click(); } },
+      { title: "Save the current history view", sub: "Keeps smart filter, picks, and search", run: () => guard(() => gapsSaveCurrentView()) },
     ];
     for (const name of ["Valvet", "Ember", "VCT Red", "Sunset", "Ocean", "Forest", "Sakura", "Mono"]) {
       actions.push({ title: "Theme: " + name, sub: "Switch the colours", run: () => clickChip(name) });
     }
     for (const action of actions) items.push({ kind: "Action", title: action.title, sub: action.sub, run: action.run });
-    return items.slice(0, 320);
+    // Friends in the client, saved history views, and journal notes.
+    const live = (typeof latestState !== "undefined" && latestState) || null;
+    const friendRows = [...((live && live.friends) || []), ...((live && live.party) || [])];
+    const seenFriends = new Set();
+    for (const person of friendRows) {
+      if (!person || !person.name) continue;
+      const key = String(person.name + "#" + (person.tag || "")).toLowerCase();
+      if (seenFriends.has(key)) continue;
+      seenFriends.add(key);
+      items.push({ kind: "Friend", title: person.name + (person.tag ? "#" + person.tag : ""), sub: "Show on Friends", run: () => setTab("friends", true) });
+    }
+    try {
+      const journal = typeof studioJournalRead === "function" ? studioJournalRead() : {};
+      for (const entry of Object.entries(journal || {}).slice(0, 8)) {
+        if (!entry[1]) continue;
+        items.push({ kind: "Note", title: String(entry[1]).slice(0, 70), sub: "Journal note · open Coach", run: () => setTab("coach", true) });
+      }
+    } catch (error) {}
+    try {
+      const views = JSON.parse(localStorage.getItem("valvet-hist-views") || "[]");
+      for (const view of Array.isArray(views) ? views : []) {
+        if (!view || !view.name) continue;
+        items.push({ kind: "View", title: view.name, sub: "Apply saved history view", run: () => { setTab("history", true); guard(() => gapsApplyView(view)); } });
+      }
+    } catch (error) {}
+    return items.slice(0, 340);
   }
   function paletteSetting(tabName, text) {
     setTab("settings", true);
@@ -633,22 +659,76 @@ const VALVET_EXTRA = (() => {
       }
     });
   }
+  const PALETTE_KINDS = { Page: 8, Action: 7, View: 6, Friend: 5, Player: 4, Map: 3, Match: 2, Tag: 2, Note: 1, Setting: 1, Recent: 9 };
+  function paletteRecentRead() {
+    try { const list = JSON.parse(localStorage.getItem("valvet-search-recent") || "[]"); return Array.isArray(list) ? list.filter((row) => row && row.title).slice(0, 5) : []; } catch (error) { return []; }
+  }
+  function paletteRemember(item) {
+    if (!item || item.kind === "Recent") return;
+    try {
+      const list = paletteRecentRead().filter((row) => !(row.title === item.title && row.kind === item.kind));
+      list.unshift({ kind: item.kind, title: item.title, sub: item.sub || "" });
+      localStorage.setItem("valvet-search-recent", JSON.stringify(list.slice(0, 5)));
+    } catch (error) {}
+  }
+  function paletteScore(item, q, words) {
+    const title = String(item.title || "").toLowerCase();
+    const hay = (item.kind + " " + item.title + " " + (item.sub || "")).toLowerCase();
+    if (!words.every((w) => hay.includes(w))) return -1;
+    let score = (PALETTE_KINDS[item.kind] || 0) * 2;
+    if (!q) return score;
+    if (title === q) score += 120;
+    else if (title.startsWith(q)) score += 80;
+    else if (title.includes(q)) score += 45;
+    for (const w of words) {
+      const tokens = title.split(/[\s·#\/\-]+/);
+      if (tokens.some((t) => t.startsWith(w))) score += 22;
+      else if (title.includes(w)) score += 8;
+    }
+    score -= title.length * 0.15;
+    return score;
+  }
+  function paletteMark(text, q) {
+    const raw = String(text || "");
+    if (!q) return [document.createTextNode(raw)];
+    const at = raw.toLowerCase().indexOf(q);
+    if (at < 0) return [document.createTextNode(raw)];
+    const mark = document.createElement("mark");
+    mark.textContent = raw.slice(at, at + q.length);
+    return [document.createTextNode(raw.slice(0, at)), mark, document.createTextNode(raw.slice(at + q.length))];
+  }
   function paintPalette() {
     const list = byId("cmdk-list");
     if (!list) return;
     const q = ((byId("cmdk-input") || {}).value || "").trim().toLowerCase();
     const words = q.split(/\s+/).filter(Boolean);
-    const all = paletteItems.filter((item) => words.every((w) => (item.kind + " " + item.title + " " + item.sub).toLowerCase().includes(w)));
+    const rank = paletteItems
+      .map((item, index) => ({ item, index, score: paletteScore(item, q, words) }))
+      .filter((row) => row.score >= 0)
+      .sort((a, b) => b.score - a.score || a.index - b.index)
+      .map((row) => row.item);
+    let all = rank;
+    if (!q) {
+      const recent = paletteRecentRead().map((row) => ({
+        kind: "Recent",
+        title: row.title,
+        sub: "Recent · " + row.kind,
+        run: () => { const hit = paletteItems.find((item) => item.title === row.title && item.kind === row.kind); if (hit) guard(() => hit.run()); },
+      }));
+      all = recent.concat(rank);
+    }
     paletteIndex = Math.max(0, Math.min(paletteIndex, Math.max(0, all.length - 1)));
     list.replaceChildren();
-    if (!all.length) { list.append(el("div", "empty", tr("ui.noMatches"))); return; }
+    if (!all.length) { list.append(el("div", "empty", "No matches for \u201c" + q + "\u201d. Try a player, map, page, or action name.")); return; }
     all.slice(0, 60).forEach((item, index) => {
       const row = el("button", "cmdk-item" + (index === paletteIndex ? " on" : ""));
       row.type = "button";
       row.setAttribute("role", "option");
-      row.append(el("span", null, item.title), el("small", null, item.kind + " · " + item.sub));
+      const title = el("span");
+      title.append(...paletteMark(item.title, q));
+      row.append(title, el("small", null, item.kind + " · " + (item.sub || "")));
       row.onmouseenter = () => { paletteIndex = index; };
-      row.onclick = () => { closePalette(); guard(() => item.run()); };
+      row.onclick = () => { closePalette(); paletteRemember(item); guard(() => item.run()); };
       list.append(row);
       if (index === paletteIndex) palettePick = item;
     });
@@ -689,6 +769,7 @@ const VALVET_EXTRA = (() => {
       const item = paletteShown[paletteIndex] || palettePick;
       if (!item) return;
       closePalette();
+      paletteRemember(item);
       guard(() => item.run());
     }
   }
@@ -1088,8 +1169,9 @@ const VALVET_EXTRA = (() => {
     if (root.dataset.skel === "1") return;
     if (!/show up|Loading|starts when|records show up|^$/i.test(text) || root.querySelector("article, .card, .set-card, .sport-card")) return;
     if (root.querySelector(".skeleton")) return;
-    const holder = el("div", "empty skeleton", "Loading");
+    const holder = el("div", "empty skeleton");
     holder.setAttribute("aria-hidden", "true");
+    holder.append(el("i"), el("i"), el("i"));
     root.append(holder);
     root.dataset.skel = "1";
     setTimeout(() => { guard(() => { const node = root.querySelector(".skeleton"); if (node) node.remove(); root.dataset.skel = ""; }); }, 900);
@@ -1103,7 +1185,8 @@ const VALVET_EXTRA = (() => {
       guard(loadBackups);
       guard(() => { const q = byId("set-search"); if (q && q.value) settingsSearch(); });
     }
-    if (next === "session" || next === "profile" || next === "history" || next === "records") skeleton(next, next === "history" ? "recent" : next === "profile" ? "profile" : next === "session" ? "session" : "records");
+    const skelRoot = { history: "recent", profile: "profile", session: "session", records: "records", coach: "coach", rivals: "rivals", highlights: "highlights", queues: "queues", esports: "esports" };
+    if (skelRoot[next]) skeleton(next, skelRoot[next]);
     paintAdvice();
     paintVctRemind();
   }
@@ -1489,7 +1572,7 @@ const VALVET_EXTRA = (() => {
   })();
 
   return {
-    rankPlan, percentile, rankGroup, benchRows, bestAgent, passesSmart, searchBlob, metaBadges, tagBar, reviewButton, openReview,
+    rankPlan, percentile, rankGroup, benchRows, bestAgent, passesSmart, searchBlob, metaBadges, tagBar, reviewButton, openReview, skeleton,
     reviewSheetText, broadcastURL, syncSidebar, openPalette, closePalette, openNavEdit, resetTab,
     paintBench, paintAdvice, paintVctRemind, applyStreamer, applyDensity, hookEvent, afterTab, navOrder, RESET_KEYS,
   };

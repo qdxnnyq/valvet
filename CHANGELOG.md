@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.10.30
+
+Enemy read: during ranked agent select each enemy now shows a fuller scouting line: how many times you have met, your record against them, the agent and role they usually play, their K/D, and how your last meeting went. It replaces the shorter line on the live board without adding any height.
+
+New Highlights page: your best saved moments in one place. Tiles for most kills, best K/D, sharpest aim, most clutches in a game, ace rounds, and longest win streak, a ranked list of your five best games, and standout ace and clutch rounds that open straight into Match review on that round.
+
+History saved views: set the smart filter, map, agent, party, mode, and search you like, then press Save view. The whole filter comes back from the Saved views picker, and saved views are searchable from the command palette.
+
+Coach: four trend cards with lines that draw in: K/D per game, kills per game, headshot percentage, and running win rate over your last games. The rank graph line draws in too. Hover any dot for its value.
+
+Queues: a squad chemistry card with a score out of 100, games and win rate with friends, your best pair and best trio, how many friends you queue with, and when you started queuing together.
+
+Esports: a live and upcoming summary at the top, and each event card shows a countdown such as starts in 20 days or live, ends in 12 days.
+
+Search: a Search button sits at the top of the sidebar. Results are ranked so title matches come first, matched text is highlighted, recent searches show first when the box is empty, friends, journal notes, and saved views are searchable, and a search with no results says so.
+
+Loading: empty pages show shimmer bars instead of plain text, and the tour has steps for Highlights, saved views, and search.
+
 ## 1.10.29
 
 Live board: the top bar above the window buttons is gone. Minimise, maximise and close now float small in the top-right corner and brighten on hover, and you can drag the window from the Valvet logo.

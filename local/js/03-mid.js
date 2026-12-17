@@ -888,6 +888,7 @@
           search.oninput = () => { shown = 24; paint(); };
           root.append(search, grid);
           paint();
+          if (typeof gapsEsportsExtras === "function") gapsTry(() => gapsEsportsExtras(root, data));
           root.dataset.sig = esportKey(data);
       }
       const BIG_NOTES = new Set(["1.7.13", "1.7.22", "1.7.28", "1.7.42", "1.8.0"]);
@@ -904,6 +905,7 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.30", big: true, title: "Valvet", lines: ["Enemy read on the live board now shows meetings, your record, their usual agent and role, their K/D, and the last result.", "New Highlights page: best games, kills, K/D, aim, aces, clutches, and streaks; click a standout round to open it in Match review.", "History saved views keep the smart filter, picks, and search together and come back from one picker.", "Coach has four trend cards that draw in; Queues adds a squad chemistry card; esports adds live countdowns; search is ranked with highlights and recents, esports countdowns, ranked search with highlights and recents, and search across friends, notes, and views.", "Empty pages show loading bars while they fill in."] },
         { ver: "1.10.29", big: true, title: "Valvet", lines: ["The top bar is gone; window buttons float in the corner. The last-game card is compact with Details and a close button.", "New Coach and Rivals pages, a lock-in banner for your agent pick, an MVP mark on the live board, and an activity bell by your name.", "History has four new smart filters, Settings has a sidebar mini-rail and motion preview, and Alt+1-9 jumps between pages."] },
         { ver: "1.10.28", big: true, title: "Valvet", lines: ["The recommended agent now needs at least two games on that map before it suggests a pick.", "Today's games on the live page show your five newest with a +N more button instead of one long row."] },
         { ver: "1.10.27", big: true, title: "Valvet", lines: ["Lineups now has its own page: pick any map and agent to check lineups without being in a game.", "The recommended agent card on the live board shows the agent picture again, including Brimstone, Hush, Waylay, Veto and Miks."] },

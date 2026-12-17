@@ -222,6 +222,10 @@
           strip.append(card);
         });
         root.append(strip);
+        if (typeof gapsSquadChemistry === "function") {
+          const chem = gapsTry(gapsSquadChemistry, null);
+          if (chem) root.append(chem);
+        }
       }
       function loadTeam() {
         const saved = readJSON("valvet-team");
@@ -1174,7 +1178,8 @@
         if (tab === "session") paintSession();
         if (tab === "seen") paintSeen();
         if (tab === "team") paintTeam();
-        if (tab === "coach") paintCoach();
+        if (tab === "coach") { paintCoach(); if (typeof gapsCoachExtras === "function") gapsCoachExtras(); }
+        if (tab === "highlights" && typeof gapsPaintHighlights === "function") gapsPaintHighlights();
         if (tab === "rivals") paintRivals();
       }
       async function loadNews(live) {
@@ -1292,7 +1297,7 @@
         const shown = [...nav.querySelectorAll("button")].filter((button) => !button.hidden).length;
         nav.dataset.fill = shown <= 8 ? "few" : shown <= 16 ? "some" : "many";
       }
-      const TABS = ["live", "friends", "history", "session", "seen", "store", "bundle", "patches", "esports", "loadout", "agents", "profile", "pass", "records", "maps", "lineups", "deaths", "clutches", "queues", "coach", "rivals", "team", "news", "alerts", "crosshairs", "game", "settings"];
+      const TABS = ["live", "friends", "history", "session", "seen", "store", "bundle", "patches", "esports", "loadout", "agents", "profile", "pass", "records", "maps", "lineups", "deaths", "clutches", "highlights", "queues", "coach", "rivals", "team", "news", "alerts", "crosshairs", "game", "settings"];
       let quietNav = false;
       function setTab(next, user) {
         const tabStarted = performance.now();
@@ -1334,7 +1339,7 @@
           const book = readJSON("valvet-trace-hits") || {};
           if (Object.values(book).some((row) => row && row.at > seenAt)) traceBtn.classList.add("trace-ping");
         }
-        if (next === "history" || next === "deaths" || next === "clutches" || next === "queues" || next === "profile" || next === "records" || next === "session") loadAct(false);
+        if (next === "history" || next === "deaths" || next === "clutches" || next === "queues" || next === "coach" || next === "rivals" || next === "highlights" || next === "profile" || next === "records" || next === "session") loadAct(false);
         if (next === "history") drawRecent(modeQueue ? modeMatches || [] : history);
         if (next === "store" && lastShop) drawStore(lastShop);
         if (next === "live") {
@@ -1354,7 +1359,7 @@
           if (user) { tickMastery(); tickRR(); }
         }
         if (next === "pass") loadPass(!!user);
-        if (next === "records" || next === "maps" || next === "lineups" || next === "deaths" || next === "clutches" || next === "queues" || next === "coach" || next === "rivals" || next === "session" || next === "seen" || next === "team") paintDesk();
+        if (next === "records" || next === "maps" || next === "lineups" || next === "deaths" || next === "clutches" || next === "queues" || next === "coach" || next === "rivals" || next === "highlights" || next === "session" || next === "seen" || next === "team") paintDesk();
         if (next === "news") loadNews(!!user);
         if (next === "friends" || next === "alerts") loadSocial();
         if (next === "alerts") paintWallet();

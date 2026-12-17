@@ -2,6 +2,8 @@
         return latestState && latestState.phase === "Agent select" && /competitive/.test(String(mode || "").toLowerCase());
       }
       function enemyBrief(player) {
+        const rich = typeof gapsEnemyRead === "function" ? gapsEnemyRead(player) : "";
+        if (rich) return rich;
         const id = String((player && player.puuid) || "").toLowerCase();
         if (!id) return "";
         const rows = [];
@@ -20,8 +22,11 @@
           if (rows.length >= 5) break;
         }
         if (!rows.length) return "";
-        const main = Object.entries(agents).sort((a, b) => b[1] - a[1])[0];
-        return rows.length + " recent" + (main ? " · " + main[0] : "") + (beaten ? " · beaten" : "");
+        const top = Object.entries(agents).sort((a, b) => b[1] - a[1])[0];
+        const bits = [rows.length + " recent"];
+        if (top) bits.push(top[0] + (top[1] > 1 ? " ×" + top[1] : ""));
+        if (beaten) bits.push("beaten");
+        return bits.join(" · ");
       }
       function boardShape(players, mode) {
         const text = String(mode || "").toLowerCase();
@@ -74,6 +79,9 @@
       function roster(players, mode) {
         const shape = boardShape(players, mode);
         applyLiveLayout(shape);
+        const youRow = players.find((player) => player && player.you) || null;
+        const youTeam = youRow && youRow.team ? youRow.team : "";
+        const isOpponent = (player) => !!player && !player.you && (!!player.enemy || (!!youTeam && !!player.team && player.team !== youTeam));
         const grid = el("div", "grid");
         const grouped = groups(players);
         grouped.sort((a, b) => Number(b[1].some((player) => player.you)) - Number(a[1].some((player) => player.you)));
@@ -108,9 +116,13 @@
             const agent = player.agent && player.agent !== "Picking" ? player.agent : "";
             if (agent) top.append(el("span", "live-agent", agent));
             id.append(top);
-            if (isRankedSelect(mode) && player.enemy && !player.you) {
+            if (isRankedSelect(mode) && isOpponent(player)) {
               const brief = enemyBrief(player);
-              if (brief) id.append(el("div", "live-brief", brief));
+              if (brief) {
+                const briefEl = el("div", "live-brief", brief);
+                briefEl.title = brief;
+                id.append(briefEl);
+              }
             }
             const side = el("div", "live-side");
             const rank = rankMark(player);
