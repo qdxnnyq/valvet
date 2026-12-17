@@ -1373,6 +1373,9 @@
       let rrPoints = [];
       let weekRR = 0;
       const RANK_NAMES = ["", "", "", "Iron 1", "Iron 2", "Iron 3", "Bronze 1", "Bronze 2", "Bronze 3", "Silver 1", "Silver 2", "Silver 3", "Gold 1", "Gold 2", "Gold 3", "Platinum 1", "Platinum 2", "Platinum 3", "Diamond 1", "Diamond 2", "Diamond 3", "Ascendant 1", "Ascendant 2", "Ascendant 3", "Immortal 1", "Immortal 2", "Immortal 3", "Radiant"];
+      function isRankedMode(mode) {
+        return /competitive|premier|ranked/i.test(String(mode || ""));
+      }
       function tierOf(rank) {
         const index = RANK_NAMES.indexOf(rank || "");
         return index > 2 ? index : 0;
@@ -1449,11 +1452,13 @@
         const agents = {};
         let games = 0;
         let wins = 0;
+        let ranked = 0;
         for (const match of matches || []) {
           const when = matchStart(match);
           if (!when || when < start || (match.won !== true && match.won !== false)) continue;
           games += 1;
           if (match.won === true) wins += 1;
+          if (isRankedMode(match.mode || match.queue)) ranked += 1;
           const you = (match.players || []).find((player) => player.you);
           const take = (book, key) => {
             if (!key) return;
@@ -1466,7 +1471,7 @@
           take(agents, you && you.agent && you.agent !== "Picking" ? you.agent : "");
         }
         const best = (book) => Object.entries(book).sort((a, b) => (b[1].n - a[1].n) || ((b[1].w / b[1].n) - (a[1].w / a[1].n)))[0];
-        return { games, wins, map: best(maps), agent: best(agents), rr: Number(weekRR) || 0 };
+        return { games, wins, ranked, map: best(maps), agent: best(agents), rr: ranked ? (Number(weekRR) || 0) : 0 };
       }
       let todayOpen = "";
       let todaySource = null;
@@ -1491,7 +1496,10 @@
         const dayStartMs = dayStart(Date.now());
         const rrToday = (rrPoints || []).filter((point) => Number(point.when || 0) >= dayStartMs).reduce((sum, point) => sum + (Number(point.earned) || 0), 0);
         const rrTodayText = rrToday ? (rrToday > 0 ? "+" : "") + rrToday : "—";
-        const key = JSON.stringify([stats.wins, stats.losses, stats.games, stats.hs, stats.kills, stats.deaths, last && last.rank, last && last.rr, ids, week.games, week.wins, week.rr, week.map && week.map[0], week.agent && week.agent[0], streak, rrTodayText]);
+        // Ranked means Competitive or Premier. Unrated, Swiftplay, Deathmatch
+        // and the rest never move RR, so they must not bring the RR cells back.
+        const rankedToday = (stats.list || []).some((match) => isRankedMode(match.mode || match.queue));
+        const key = JSON.stringify([stats.wins, stats.losses, stats.games, stats.hs, stats.kills, stats.deaths, last && last.rank, last && last.rr, ids, week.games, week.wins, week.ranked, week.rr, week.map && week.map[0], week.agent && week.agent[0], streak, rrToday, rrTodayText, rankedToday]);
         if (root.dataset.key === key) return;
         root.dataset.key = key;
         root.replaceChildren();
@@ -1507,9 +1515,9 @@
           cell("K/D", kd),
           cell("Streak", streak)
         );
-        // RR only means something on a day you actually played. On rest days
-        // the bar stays short instead of showing two empty cells.
-        const playedToday = stats.games > 0 || rrToday !== 0;
+        // RR only means something on a day you actually played ranked. On rest
+        // days and after unranked games the bar stays short.
+        const playedToday = rankedToday || rrToday !== 0;
         if (playedToday) {
           bar.append(
             cell("RR today", rrTodayText),
@@ -1545,7 +1553,7 @@
         if (week.games || week.rr) {
           const mapBit = week.map && week.map[1].n ? week.map[0] + " " + Math.round((week.map[1].w / week.map[1].n) * 100) + "%" : "";
           const agentBit = week.agent ? week.agent[0] : "";
-          const rrBit = (week.rr > 0 ? "+" : "") + week.rr + " RR";
+          const rrBit = week.ranked ? (week.rr > 0 ? "+" : "") + week.rr + " RR" : "";
           const line = el("div", "week-bar");
           line.append(el("span", null, "This week"));
           line.append(el("b", null, [week.games ? week.wins + "–" + (week.games - week.wins) : "No games", rrBit, mapBit, agentBit].filter(Boolean).join(" · ")));
@@ -1566,8 +1574,10 @@
         slot.append(el("p", "sub", last.rank + " " + last.rr + " RR · " + (delta >= 0 ? "+" : "") + delta + " across " + rrPoints.length + " games"));
         slot.append(rrGraph(rrPoints));
         const goal = Number(localStorage.getItem("valvet-rr-goal") || 0);
-        if (goal > 0) {
-          const week = Number(weekRR) || 0;
+        const weekStart = Date.now() - 7 * 86400000;
+        const weekPoints = (rrPoints || []).filter((point) => Number(point.when || 0) >= weekStart);
+        if (goal > 0 && weekPoints.length) {
+          const week = weekPoints.reduce((sum, point) => sum + (Number(point.earned) || 0), 0);
           slot.append(el("p", "sub goal", "This week " + (week >= 0 ? "+" : "") + week + " RR · goal " + goal));
           const meter = el("div", "meter");
           const bar = document.createElement("span");
