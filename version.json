@@ -1,8 +1,8 @@
 {
-  "version": 252,
-  "label": "1.10.28",
-  "name": "1.10.28",
-  "notes": "Live board: the recommended agent now ignores agents you have only played once on that map; it needs at least two saved games before it suggests a pick, and if no agent has that it shows nothing.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v252/Valvet.exe",
-  "sha256": "36382d9d792010b7f366c5ab004b083d716c81dd4f5016e74a91996b385e12f8"
+  "version": 254,
+  "label": "1.10.30",
+  "name": "1.10.30",
+  "notes": "Enemy read: during ranked agent select each enemy now shows a fuller scouting line: how many times you have met, your record against them, the agent and role they usually play, their K/D, and how your last meeting went. It replaces the shorter line on the live board without adding any height.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v254/Valvet.exe",
+  "sha256": "a743dab97b6f126167e09b34a4460b2e985e7a9b7349390e46bf7bcfac3329d7"
 }
