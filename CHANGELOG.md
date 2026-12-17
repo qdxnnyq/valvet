@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.10.31
+
+Visual cleanup across the sidebar and Records, based on your screenshot.
+
+Sidebar: the VALVET wordmark is level again, VAL and VET on the same line. The big search box is now a small search icon next to the logo that still opens the Ctrl+K search. The bell moved to the same top row, so your name card is clean again and the notifications popover opens under the bell.
+
+Collapse button: the tiny arrow in the corner is replaced with a proper panel icon. Collapsed, the sidebar is a tidy mini-rail with two-letter tiles for every page (Set for Settings) and no cut-off text.
+
+Pages: the thin pink line that drew across the top of every page is gone.
+
+Records: saved match trends got a full redesign. Rows now show rank, name with games and W-L, win rate in green or red, K/D and HS, with a games bar underneath; the top three rows are highlighted. The sort buttons sit in a header next to the list title.
+
+Records cleanup: the Personal notes (patch journal), Weekly check-ins (practice goal), Your data (exports), Screenshot import, and Local import (scrims) cards are removed from Records. Settings backup already covers exports and imports, and the agent and map splits card remains.
+
+Queues: the top line now names the player you have played the most games with, not the best win rate.
+
 ## 1.10.30
 
 Enemy read: during ranked agent select each enemy now shows a fuller scouting line: how many times you have met, your record against them, the agent and role they usually play, their K/D, and how your last meeting went. It replaces the shorter line on the live board without adding any height.

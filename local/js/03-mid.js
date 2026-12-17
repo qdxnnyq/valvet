@@ -905,6 +905,7 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.31", big: true, title: "Valvet", lines: ["The sidebar is cleaned up: the logo is level, search is a small icon next to it, and the bell moved up beside it. The collapse button is a proper panel icon and the collapsed rail is tidier.", "The thin page-top line is gone. Records' saved match trends list is redesigned, and the notes, check-ins, exports, screenshot import, and scrim import cards are removed from Records.", "Queues now leads with the player you play the most games with."] },
         { ver: "1.10.30", big: true, title: "Valvet", lines: ["Enemy read on the live board now shows meetings, your record, their usual agent and role, their K/D, and the last result.", "New Highlights page: best games, kills, K/D, aim, aces, clutches, and streaks; click a standout round to open it in Match review.", "History saved views keep the smart filter, picks, and search together and come back from one picker.", "Coach has four trend cards that draw in; Queues adds a squad chemistry card; esports adds live countdowns; search is ranked with highlights and recents, esports countdowns, ranked search with highlights and recents, and search across friends, notes, and views.", "Empty pages show loading bars while they fill in."] },
         { ver: "1.10.29", big: true, title: "Valvet", lines: ["The top bar is gone; window buttons float in the corner. The last-game card is compact with Details and a close button.", "New Coach and Rivals pages, a lock-in banner for your agent pick, an MVP mark on the live board, and an activity bell by your name.", "History has four new smart filters, Settings has a sidebar mini-rail and motion preview, and Alt+1-9 jumps between pages."] },
         { ver: "1.10.28", big: true, title: "Valvet", lines: ["The recommended agent now needs at least two games on that map before it suggests a pick.", "Today's games on the live page show your five newest with a +N more button instead of one long row."] },
@@ -1277,26 +1278,38 @@
           button.onclick = () => { localStorage.setItem("valvet-rec-sort", id); paintRecords(); };
           sortBar.append(button);
         }
+        const listHead = el("div", "rec-list-head");
+        listHead.append(el("b", "rec-list-title", "Saved match trends"));
+        listHead.append(sortBar);
         const list = el("div", "rec-list");
         const maxGames = Math.max(1, ...ordered.map((row) => row.games || 0));
         ordered.forEach((row, index) => {
-          const card = el("article", "rec-row");
+          const rate = row.games ? Math.round((row.wins / row.games) * 100) : 0;
+          const ratio = row.deaths ? (row.kills / row.deaths).toFixed(2) : row.kills ? row.kills + ".00" : "—";
+          const card = el("article", "rec-row" + (index < 3 ? " top" : ""));
           card.append(el("div", "rankn", String(index + 1)));
-          const mid = el("div");
-          mid.append(el("b", null, row.name));
-          mid.append(el("div", "sub", row.games + " games · " + row.wins + "–" + row.losses));
+          const mid = el("div", "rec-main");
+          mid.append(el("b", "rec-name", row.name));
+          mid.append(el("div", "sub", row.games + (row.games === 1 ? " game" : " games") + " · " + row.wins + "W · " + row.losses + "L"));
+          const side = el("div", "side");
+          const winCell = el("div", "rec-side-cell rec-win" + (row.games ? (rate >= 50 ? " up" : " down") : ""));
+          winCell.append(el("span", null, "Win rate"), el("b", null, rate + "%"));
+          side.append(winCell);
+          const kdCell = el("div", "rec-side-cell");
+          kdCell.append(el("span", null, "K/D"), el("b", null, ratio));
+          side.append(kdCell);
+          if (row.hs) {
+            const hsCell = el("div", "rec-side-cell");
+            hsCell.append(el("span", null, "HS"), el("b", null, row.hs + "%"));
+            side.append(hsCell);
+          }
           const barwrap = el("div", "barwrap");
           const bar = el("div", "rec-bar");
           const fill = document.createElement("span");
-          fill.style.width = Math.round(((row.games || 0) / maxGames) * 100) + "%";
+          fill.style.width = Math.max(6, Math.round(((row.games || 0) / maxGames) * 100)) + "%";
           bar.append(fill);
           barwrap.append(bar);
-          const side = el("div", "side");
-          const rate = row.games ? Math.round((row.wins / row.games) * 100) : 0;
-          const ratio = row.deaths ? (row.kills / row.deaths).toFixed(2) : row.kills ? row.kills + ".00" : "—";
-          side.append(el("b", null, rate + "%"));
-          side.append(el("div", "sub", ratio + " K/D" + (row.hs ? " · " + row.hs + "% HS" : "")));
-          card.append(mid, barwrap, side);
+          card.append(mid, side, barwrap);
           list.append(card);
         });
         const duel = el("section", "duel");
@@ -1354,7 +1367,7 @@
         drawDuel();
         root.append(hero, podium);
         if (form) root.append(form);
-        root.append(sortBar, list, duel);
+        root.append(listHead, list, duel);
         paintReviewTools(root);
       }
       function openMapStage(stage) {

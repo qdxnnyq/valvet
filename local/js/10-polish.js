@@ -121,8 +121,8 @@ function polishBellClose() {
 
 function polishBellOpen() {
   const bell = document.getElementById("bell");
-  const you = document.getElementById("you");
-  if (!bell || !you) return;
+  const host = document.querySelector("aside .side-top") || document.getElementById("you");
+  if (!bell || !host) return;
   let pop = document.getElementById("bell-pop");
   const items = polishBellItems(polishBellSeen());
   localStorage.setItem(POLISH_BELL_SEEN, String(Date.now()));
@@ -154,16 +154,16 @@ function polishBellOpen() {
     }
     pop.append(list);
   }
-  const rect = you.getBoundingClientRect();
-  pop.style.top = Math.round(rect.bottom + 6) + "px";
+  const rect = (bell || host).getBoundingClientRect();
+  pop.style.top = Math.round(rect.bottom + 8) + "px";
   pop.hidden = false;
   polishBellPaint();
 }
 
 function polishBellInit() {
-  const you = document.getElementById("you");
-  if (!you || document.getElementById("bell")) return;
-  const bell = el("button", "bell");
+  const host = document.querySelector("aside .side-top") || document.getElementById("you");
+  if (!host || document.getElementById("bell")) return;
+  const bell = el("button", "side-icon bell");
   bell.id = "bell";
   bell.type = "button";
   bell.title = "Recent activity";
@@ -176,7 +176,7 @@ function polishBellInit() {
     if (pop && !pop.hidden) polishBellClose();
     else polishBellOpen();
   };
-  you.append(bell);
+  host.append(bell);
   document.addEventListener("click", (event) => {
     const pop = document.getElementById("bell-pop");
     if (pop && !pop.hidden && !pop.contains(event.target) && event.target !== bell) polishBellClose();
@@ -218,13 +218,15 @@ function polishTilt() {
 }
 
 // ---------- Sidebar mini-rail ----------
+const POLISH_RAIL_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3.4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9.4 4.5v15" stroke="currentColor" stroke-width="1.7"/><path class="rail-chev" d="M16 9.4 13.4 12 16 14.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
 function polishRailApply() {
   const on = localStorage.getItem("valvet-rail") === "on";
   document.body.classList.toggle("rail", on);
   const btn = document.getElementById("rail-toggle");
   if (btn) {
     const label = on ? "Expand sidebar" : "Collapse sidebar";
-    btn.textContent = on ? "»" : "«";
+    if (!btn.querySelector("svg")) btn.innerHTML = POLISH_RAIL_ICON;
     btn.title = label;
     btn.setAttribute("aria-label", label);
     btn.setAttribute("aria-expanded", on ? "false" : "true");
@@ -234,17 +236,21 @@ function polishRailApply() {
 function polishRailInit() {
   const meta = document.querySelector(".side-foot .side-meta");
   if (!meta || document.getElementById("rail-toggle")) return;
+  const MINI = { live: "Lv", friends: "Fr", history: "Hi", session: "Se", seen: "Sn", store: "St", bundle: "Bd", esports: "Es", loadout: "Co", agents: "Ag", profile: "Pr", pass: "Pa", records: "Re", maps: "Ma", lineups: "Li", deaths: "Sp", clutches: "Cl", highlights: "Hl", queues: "Qu", coach: "Ch", rivals: "Ri", team: "Pm", news: "Ne", alerts: "Wa", crosshairs: "Xh", game: "Ga", settings: "Set" };
   const nav = document.querySelector("aside nav.nav");
   if (nav) {
     for (const button of nav.querySelectorAll("button[id^='tab-']")) {
       const label = (button.textContent || "").trim();
       if (!button.title) button.title = label;
-      button.dataset.mini = label.slice(0, 2);
+      button.dataset.mini = MINI[button.id.replace("tab-", "")] || label.slice(0, 3);
     }
   }
-  const btn = el("button", "rail-toggle", "«");
+  const settingsTab = document.getElementById("tab-settings");
+  if (settingsTab) { if (!settingsTab.title) settingsTab.title = (settingsTab.textContent || "Settings").trim(); settingsTab.dataset.mini = "Set"; }
+  const btn = el("button", "rail-toggle");
   btn.id = "rail-toggle";
   btn.type = "button";
+  btn.innerHTML = POLISH_RAIL_ICON;
   btn.title = "Collapse sidebar";
   btn.setAttribute("aria-label", "Collapse sidebar");
   btn.onclick = () => {

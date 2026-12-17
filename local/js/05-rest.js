@@ -182,11 +182,11 @@
           return;
         }
         const extras = typeof studioDuoExtras === "function" ? studioDuoExtras() : new Map();
-        const rated = rows.filter((row) => (row.games || 0) >= 2).sort((a, b) => (b.wins / b.games) - (a.wins / a.games));
-        if (rated.length) {
-          const bestDuo = rated[0];
+        const most = rows.filter((row) => (row.games || 0) >= 1).slice().sort((a, b) => (b.games || 0) - (a.games || 0) || (b.wins || 0) - (a.wins || 0))[0];
+        if (most) {
           const line = el("p", "sub duo-lead");
-          line.textContent = "Best win rate together: " + (bestDuo.name || "Player") + (bestDuo.tag ? " #" + bestDuo.tag : "") + " · " + Math.round((bestDuo.wins / bestDuo.games) * 100) + "% across " + bestDuo.games + " games.";
+          line.dataset.kind = "most-games";
+          line.textContent = "Most games together: " + (most.name || "Player") + (most.tag ? " #" + most.tag : "") + " · " + most.games + (most.games === 1 ? " game" : " games") + " · " + Math.round((most.wins / most.games) * 100) + "% wins.";
           root.append(line);
         }
         const strip = el("div", "duo-list-modern");

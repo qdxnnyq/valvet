@@ -6777,6 +6777,7 @@ function announce(text) {
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.31", big: true, title: "Valvet", lines: ["The sidebar is cleaned up: the logo is level, search is a small icon next to it, and the bell moved up beside it. The collapse button is a proper panel icon and the collapsed rail is tidier.", "The thin page-top line is gone. Records' saved match trends list is redesigned, and the notes, check-ins, exports, screenshot import, and scrim import cards are removed from Records.", "Queues now leads with the player you play the most games with."] },
         { ver: "1.10.30", big: true, title: "Valvet", lines: ["Enemy read on the live board now shows meetings, your record, their usual agent and role, their K/D, and the last result.", "New Highlights page: best games, kills, K/D, aim, aces, clutches, and streaks; click a standout round to open it in Match review.", "History saved views keep the smart filter, picks, and search together and come back from one picker.", "Coach has four trend cards that draw in; Queues adds a squad chemistry card; esports adds live countdowns; search is ranked with highlights and recents, esports countdowns, ranked search with highlights and recents, and search across friends, notes, and views.", "Empty pages show loading bars while they fill in."] },
         { ver: "1.10.29", big: true, title: "Valvet", lines: ["The top bar is gone; window buttons float in the corner. The last-game card is compact with Details and a close button.", "New Coach and Rivals pages, a lock-in banner for your agent pick, an MVP mark on the live board, and an activity bell by your name.", "History has four new smart filters, Settings has a sidebar mini-rail and motion preview, and Alt+1-9 jumps between pages."] },
         { ver: "1.10.28", big: true, title: "Valvet", lines: ["The recommended agent now needs at least two games on that map before it suggests a pick.", "Today's games on the live page show your five newest with a +N more button instead of one long row."] },
@@ -7149,26 +7150,38 @@ function announce(text) {
           button.onclick = () => { localStorage.setItem("valvet-rec-sort", id); paintRecords(); };
           sortBar.append(button);
         }
+        const listHead = el("div", "rec-list-head");
+        listHead.append(el("b", "rec-list-title", "Saved match trends"));
+        listHead.append(sortBar);
         const list = el("div", "rec-list");
         const maxGames = Math.max(1, ...ordered.map((row) => row.games || 0));
         ordered.forEach((row, index) => {
-          const card = el("article", "rec-row");
+          const rate = row.games ? Math.round((row.wins / row.games) * 100) : 0;
+          const ratio = row.deaths ? (row.kills / row.deaths).toFixed(2) : row.kills ? row.kills + ".00" : "—";
+          const card = el("article", "rec-row" + (index < 3 ? " top" : ""));
           card.append(el("div", "rankn", String(index + 1)));
-          const mid = el("div");
-          mid.append(el("b", null, row.name));
-          mid.append(el("div", "sub", row.games + " games · " + row.wins + "–" + row.losses));
+          const mid = el("div", "rec-main");
+          mid.append(el("b", "rec-name", row.name));
+          mid.append(el("div", "sub", row.games + (row.games === 1 ? " game" : " games") + " · " + row.wins + "W · " + row.losses + "L"));
+          const side = el("div", "side");
+          const winCell = el("div", "rec-side-cell rec-win" + (row.games ? (rate >= 50 ? " up" : " down") : ""));
+          winCell.append(el("span", null, "Win rate"), el("b", null, rate + "%"));
+          side.append(winCell);
+          const kdCell = el("div", "rec-side-cell");
+          kdCell.append(el("span", null, "K/D"), el("b", null, ratio));
+          side.append(kdCell);
+          if (row.hs) {
+            const hsCell = el("div", "rec-side-cell");
+            hsCell.append(el("span", null, "HS"), el("b", null, row.hs + "%"));
+            side.append(hsCell);
+          }
           const barwrap = el("div", "barwrap");
           const bar = el("div", "rec-bar");
           const fill = document.createElement("span");
-          fill.style.width = Math.round(((row.games || 0) / maxGames) * 100) + "%";
+          fill.style.width = Math.max(6, Math.round(((row.games || 0) / maxGames) * 100)) + "%";
           bar.append(fill);
           barwrap.append(bar);
-          const side = el("div", "side");
-          const rate = row.games ? Math.round((row.wins / row.games) * 100) : 0;
-          const ratio = row.deaths ? (row.kills / row.deaths).toFixed(2) : row.kills ? row.kills + ".00" : "—";
-          side.append(el("b", null, rate + "%"));
-          side.append(el("div", "sub", ratio + " K/D" + (row.hs ? " · " + row.hs + "% HS" : "")));
-          card.append(mid, barwrap, side);
+          card.append(mid, side, barwrap);
           list.append(card);
         });
         const duel = el("section", "duel");
@@ -7226,7 +7239,7 @@ function announce(text) {
         drawDuel();
         root.append(hero, podium);
         if (form) root.append(form);
-        root.append(sortBar, list, duel);
+        root.append(listHead, list, duel);
         paintReviewTools(root);
       }
       function openMapStage(stage) {
@@ -7829,11 +7842,11 @@ function announce(text) {
           return;
         }
         const extras = typeof studioDuoExtras === "function" ? studioDuoExtras() : new Map();
-        const rated = rows.filter((row) => (row.games || 0) >= 2).sort((a, b) => (b.wins / b.games) - (a.wins / a.games));
-        if (rated.length) {
-          const bestDuo = rated[0];
+        const most = rows.filter((row) => (row.games || 0) >= 1).slice().sort((a, b) => (b.games || 0) - (a.games || 0) || (b.wins || 0) - (a.wins || 0))[0];
+        if (most) {
           const line = el("p", "sub duo-lead");
-          line.textContent = "Best win rate together: " + (bestDuo.name || "Player") + (bestDuo.tag ? " #" + bestDuo.tag : "") + " · " + Math.round((bestDuo.wins / bestDuo.games) * 100) + "% across " + bestDuo.games + " games.";
+          line.dataset.kind = "most-games";
+          line.textContent = "Most games together: " + (most.name || "Player") + (most.tag ? " #" + most.tag : "") + " · " + most.games + (most.games === 1 ? " game" : " games") + " · " + Math.round((most.wins / most.games) * 100) + "% wins.";
           root.append(line);
         }
         const strip = el("div", "duo-list-modern");
@@ -13387,63 +13400,8 @@ function reviewParseScrims(fileText, fileName) {
   const headers = rows[0].map((cell) => cell.toLowerCase().replace(/[^a-z0-9]/g, ""));
   return rows.slice(1).map((cells) => reviewScrimFields(cells, headers));
 }
-function reviewRenderScrims(host) {
-  const card = reviewCard("Team and scrim review", "Local import", "Import aggregate round counts from your team scrims. Data stays in this browser; names and player identifiers are ignored.");
-  const form = el("div", "review-form");
-  const input = document.createElement("input");
-  input.type = "file";
-  input.accept = ".csv,.json,text/csv,application/json";
-  input.setAttribute("aria-label", "Choose scrim CSV or JSON file");
-  const note = el("p", "sub", "CSV columns: date,map,attack_won,attack_total,defense_won,defense_total,pistol_won,pistol_total,postplant_won,postplant_total.");
-  const message = el("p", "sub", "");
-  const buttons = el("div", "set-actions");
-  buttons.append(
-    reviewButton("Import and replace", async () => {
-      const file = input.files && input.files[0];
-      if (!file) { message.textContent = "Choose a CSV or JSON file first."; return; }
-      if (file.size > 1 << 20) { message.textContent = "Files must be 1 MB or smaller."; return; }
-      try {
-        const parsed = reviewParseScrims(await file.text(), file.name);
-        if (!parsed.length || parsed.length > 1000 || parsed.some((row) => !row)) throw new Error("Every row must have valid aggregate round counts; at most 1,000 matches are allowed.");
-        if (!reviewWrite("valvet-scrim-rounds", parsed)) throw new Error("Could not save this dataset in local browser storage.");
-        message.textContent = "Imported " + parsed.length + " scrim matches on this PC.";
-        paintRecords();
-      } catch (error) {
-        message.textContent = error.message || "Could not import that file.";
-      }
-    }, "solid"),
-    reviewButton("Download CSV template", () => {
-      const csv = "date,map,attack_won,attack_total,defense_won,defense_total,pistol_won,pistol_total,postplant_won,postplant_total\r\n";
-      reviewDownload("valvet-scrim-template.csv", "text/csv;charset=utf-8", csv);
-    })
-  );
-  form.append(input, buttons);
-  card.append(form, note, message);
-  const rows = reviewReadArray("valvet-scrim-rounds").map(reviewScrimRow).filter(Boolean);
-  if (rows.length) {
-    const totals = rows.reduce((sum, row) => {
-      for (const [win, total] of [["attackWon", "attackTotal"], ["defenseWon", "defenseTotal"], ["pistolWon", "pistolTotal"], ["postplantWon", "postplantTotal"]]) {
-        sum[win] += row[win];
-        sum[total] += row[total];
-      }
-      return sum;
-    }, { attackWon: 0, attackTotal: 0, defenseWon: 0, defenseTotal: 0, pistolWon: 0, pistolTotal: 0, postplantWon: 0, postplantTotal: 0 });
-    const rate = (won, total) => total ? Math.round(won * 100 / total) + "%" : "—";
-    card.append(reviewTable(["Matches", "Attack rounds", "Defense rounds", "Pistols", "Post-plants"], [[
-      rows.length,
-      rate(totals.attackWon, totals.attackTotal),
-      rate(totals.defenseWon, totals.defenseTotal),
-      rate(totals.pistolWon, totals.pistolTotal),
-      rate(totals.postplantWon, totals.postplantTotal),
-    ]]));
-    const maps = new Map();
-    for (const row of rows) maps.set(row.map, (maps.get(row.map) || 0) + 1);
-    card.append(el("p", "sub", [...maps.entries()].sort((a, b) => b[1] - a[1]).map(([map, count]) => map + ": " + count).join(" · ")));
-  } else card.append(el("p", "empty", "No team/scrim dataset imported."));
-  host.append(card);
-}
 function reviewRenderSplits(host, matches) {
-  const card = reviewCard("Your agent and map splits", "Saved match trends", "Combines saved match history with any screenshot entries below. It does not change official history or Session totals.");
+  const card = reviewCard("Your agent and map splits", "Splits", "Combines your saved match history by agent and map. It does not change official history or Session totals.");
   const agents = reviewSplit(matches, "agent");
   const maps = reviewSplit(matches, "map");
   card.append(el("h3", null, "Agents"));
@@ -13458,264 +13416,10 @@ function reviewRenderSplits(host, matches) {
   else card.append(el("p", "empty", "Map splits appear when saved matches are available."));
   host.append(card);
 }
-function reviewRenderPatchJournal(host, matches) {
-  const card = reviewCard("Patch journal", "Personal notes", "Add a patch date to compare your saved results in the 14 days before and after it. This is a personal comparison, not a claim that the patch caused a change.");
-  const form = el("div", "review-form");
-  const title = document.createElement("input");
-  title.type = "text";
-  title.maxLength = 72;
-  title.placeholder = "Patch or personal milestone";
-  title.setAttribute("aria-label", "Patch or milestone name");
-  const date = document.createElement("input");
-  date.type = "date";
-  date.value = reviewDay(new Date());
-  date.setAttribute("aria-label", "Patch date");
-  const message = el("p", "sub", "");
-  const entries = reviewReadArray("valvet-patch-journal").filter((row) => row && reviewText(row.title, 72) && reviewDate(row.date));
-  form.append(title, date, reviewButton("Add marker", () => {
-    const cleanTitle = reviewText(title.value, 72);
-    const cleanDate = reviewDate(date.value);
-    if (!cleanTitle || !cleanDate) { message.textContent = "Enter a marker name and date."; return; }
-    const next = [{ title: cleanTitle, date: cleanDate }, ...entries].slice(0, 100);
-    if (!reviewWrite("valvet-patch-journal", next)) { message.textContent = "Could not save this journal entry locally."; return; }
-    paintRecords();
-  }, "solid"));
-  card.append(form, message);
-  if (!entries.length) card.append(el("p", "empty", "No patch or milestone markers yet."));
-  for (const [index, entry] of entries.entries()) {
-    const marker = el("div", "review-marker");
-    const markerDate = new Date(entry.date);
-    const before = new Date(markerDate.getTime() - 14 * 86400000);
-    const after = new Date(markerDate.getTime() + 14 * 86400000);
-    const pre = matches.filter((match) => new Date(match.date) >= before && new Date(match.date) < markerDate);
-    const post = matches.filter((match) => new Date(match.date) >= markerDate && new Date(match.date) < after);
-    const preMetric = reviewMetric(pre);
-    const postMetric = reviewMetric(post);
-    marker.append(el("b", null, entry.title), el("span", "sub", fmtDate(markerDate)));
-    marker.append(el("div", "sub", "14 days before: " + preMetric.games + " games · " + preMetric.record + " · " + preMetric.kd + " K/D"));
-    marker.append(el("div", "sub", "14 days after: " + postMetric.games + " games · " + postMetric.record + " · " + postMetric.kd + " K/D"));
-    marker.append(reviewButton("Remove", () => {
-      const next = entries.filter((_, n) => n !== index);
-      reviewWrite("valvet-patch-journal", next);
-      paintRecords();
-    }));
-    card.append(marker);
-  }
-  host.append(card);
-}
-function reviewRenderPracticeGoal(host) {
-  const card = reviewCard("Practice goal", "Weekly check-ins", "Keep a local focus and log practice sessions. The count resets when a new Monday-to-Sunday week begins.");
-  const currentWeek = reviewLocalWeek(new Date());
-  const saved = readJSON("valvet-practice-goal") || {};
-  const count = saved.week === currentWeek ? reviewInt(saved.count, 0, 1000) || 0 : 0;
-  const form = el("div", "review-form");
-  const focus = document.createElement("input");
-  focus.type = "text";
-  focus.maxLength = 72;
-  focus.placeholder = "Practice focus, e.g. crosshair placement";
-  focus.value = reviewText(saved.focus, 72);
-  focus.setAttribute("aria-label", "Weekly practice focus");
-  const target = document.createElement("input");
-  target.type = "number";
-  target.min = "1";
-  target.max = "30";
-  target.value = String(reviewInt(saved.target, 1, 30) || 3);
-  target.setAttribute("aria-label", "Weekly practice check-in target");
-  const message = el("p", "sub", "");
-  form.append(focus, target, reviewButton("Save goal", () => {
-    const targetCount = reviewInt(target.value, 1, 30);
-    if (!reviewText(focus.value, 72) || targetCount == null) { message.textContent = "Add a focus and a target from 1 to 30."; return; }
-    if (!reviewWrite("valvet-practice-goal", { focus: reviewText(focus.value, 72), target: targetCount, count, week: currentWeek })) {
-      message.textContent = "Could not save this goal locally.";
-      return;
-    }
-    paintRecords();
-  }));
-  const saveButton = form.querySelector("button");
-  if (saveButton) saveButton.classList.add("solid");
-  const progress = el("div", "review-marker");
-  const goalName = reviewText(saved.focus, 72) || "Set a weekly focus";
-  const goalTarget = reviewInt(saved.target, 1, 30) || 3;
-  progress.append(el("b", null, goalName), el("div", "sub", count + " of " + goalTarget + " sessions this week"));
-  progress.append(reviewButton("Log practice session", () => {
-    const next = { focus: goalName, target: goalTarget, count: count + 1, week: currentWeek };
-    if (reviewWrite("valvet-practice-goal", next)) paintRecords();
-    else message.textContent = "Could not save this check-in locally.";
-  }));
-  card.append(form, message, progress);
-  host.append(card);
-}
-function reviewRenderExports(host, matches) {
-  const card = reviewCard("Export matches and trends", "Your data", "Exports stay on this PC until you choose where to save or share them. Files omit Riot IDs, player IDs, names, and screenshot images.");
-  card.append(
-    reviewButton("Export CSV", () => {
-      const rows = reviewExportMatches(matches);
-      const headers = ["date", "map", "mode", "agent", "result", "kills", "deaths", "assists", "headshot_percent", "acs", "source"];
-      const csv = [headers, ...rows.map((row) => headers.map((header) => row[header]))].map((row) => row.map(reviewCSVCell).join(",")).join("\r\n");
-      reviewDownload("valvet-match-trends.csv", "text/csv;charset=utf-8", csv);
-    }, "solid"),
-    reviewButton("Export JSON", () => reviewDownload("valvet-match-trends.json", "application/json;charset=utf-8", reviewExportJSON(matches)))
-  );
-  host.append(card);
-}
-function reviewRenderScreenshots(host) {
-  const card = reviewCard("Import a match screenshot", "Screenshot import", "Choose a screenshot and let Windows built-in OCR prefill map, agent, result, and stats, or type them yourself. The image stays in this browser and is not saved or sent. Entries do not alter official history or Session totals.");
-  const form = el("div", "review-form");
-  const file = document.createElement("input");
-  file.type = "file";
-  file.accept = "image/*";
-  file.setAttribute("aria-label", "Choose a match screenshot");
-  const preview = el("div", "review-image-preview");
-  const date = document.createElement("input");
-  date.type = "date";
-  date.value = reviewDay(new Date());
-  date.setAttribute("aria-label", "Screenshot match date");
-  const map = document.createElement("input");
-  map.type = "text";
-  map.maxLength = 48;
-  map.placeholder = "Map";
-  map.setAttribute("aria-label", "Screenshot match map");
-  const agent = document.createElement("input");
-  agent.type = "text";
-  agent.maxLength = 32;
-  agent.placeholder = "Your agent";
-  agent.setAttribute("aria-label", "Your agent in screenshot match");
-  const result = document.createElement("select");
-  result.setAttribute("aria-label", "Screenshot match result");
-  for (const [value, label] of [["", "Result unknown"], ["win", "Win"], ["loss", "Loss"]]) {
-    const option = document.createElement("option");
-    option.value = value;
-    option.textContent = label;
-    result.append(option);
-  }
-  const numberInput = (label, max) => {
-    const input = document.createElement("input");
-    input.type = "number";
-    input.min = "0";
-    input.max = String(max);
-    input.placeholder = label;
-    input.setAttribute("aria-label", label);
-    return input;
-  };
-  const kills = numberInput("Kills", 100);
-  const deaths = numberInput("Deaths", 100);
-  const assists = numberInput("Assists", 100);
-  const hs = numberInput("Headshot percent", 100);
-  const acs = numberInput("ACS", 2000);
-  const message = el("p", "sub", "");
-  let imageURL = "";
-  file.onchange = () => {
-    if (imageURL) URL.revokeObjectURL(imageURL);
-    preview.replaceChildren();
-    const image = file.files && file.files[0];
-    if (!image) return;
-    if (!image.type.startsWith("image/") || image.size > 10 << 20) {
-      file.value = "";
-      message.textContent = "Choose an image smaller than 10 MB.";
-      return;
-    }
-    imageURL = URL.createObjectURL(image);
-    const img = document.createElement("img");
-    img.src = imageURL;
-    img.alt = "Selected match screenshot, shown locally for manual transcription";
-    preview.append(img);
-    message.textContent = "Screenshot preview is local only; it will not be saved with the match entry.";
-  };
-  const save = reviewButton("Save manual match entry", () => {
-    const image = file.files && file.files[0];
-    const cleanDate = reviewDate(date.value);
-    const cleanMap = reviewText(map.value, 48);
-    const cleanAgent = reviewText(agent.value, 32);
-    const k = reviewInt(kills.value, 0, 100);
-    const d = reviewInt(deaths.value, 0, 100);
-    const a = assists.value ? reviewInt(assists.value, 0, 100) : 0;
-    const h = hs.value ? reviewInt(hs.value, 0, 100) : 0;
-    const c = reviewInt(acs.value, 0, 2000);
-    if (!image || !cleanDate || !cleanMap || !cleanAgent || k == null || d == null || a == null || h == null || c == null) {
-      message.textContent = "Select an image and enter a date, map, agent, kills, deaths, and ACS. Other players are not imported.";
-      return;
-    }
-    const rows = reviewReadArray("valvet-review-screenshots");
-    const manual = { date: cleanDate, map: cleanMap, agent: cleanAgent, won: result.value === "win" ? true : result.value === "loss" ? false : null, kills: k, deaths: d, assists: a, hs: h, acs: c };
-    const key = reviewMatchKey({ ...manual, mode: "Screenshot entry" });
-    const duplicate = reviewOfficialMatches().some((match) => reviewMatchKey(match) === key);
-    if (duplicate) {
-      message.textContent = "This exact result already appears in saved match history.";
-      return;
-    }
-    if (!reviewWrite("valvet-review-screenshots", [manual, ...rows].slice(0, 900))) {
-      message.textContent = "Could not save this entry in local browser storage.";
-      return;
-    }
-    if (imageURL) URL.revokeObjectURL(imageURL);
-    paintRecords();
-  }, "solid");
-  const ocr = reviewButton("Read screenshot (OCR)", () => {
-    const image = file.files && file.files[0];
-    if (!image) {
-      message.textContent = "Choose a screenshot first.";
-      return;
-    }
-    message.textContent = "Reading screenshot with Windows OCR…";
-    const reader = new FileReader();
-    reader.onerror = () => { message.textContent = "Couldn't read that image. Fill the fields manually."; };
-    reader.onload = async () => {
-      try {
-        const res = await fetch("/api/ocr", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ data: reader.result }),
-        });
-        const data = await res.json();
-        if (!data || !data.ok) {
-          message.textContent = (data && data.error) || "OCR is unavailable. Fill the fields manually.";
-          return;
-        }
-        const fields = data.fields || {};
-        let found = 0;
-        if (fields.map) { map.value = fields.map; found += 1; }
-        if (fields.agent) { agent.value = fields.agent; found += 1; }
-        if (fields.result === "win" || fields.result === "loss") { result.value = fields.result; found += 1; }
-        for (const [key, node] of [["kills", kills], ["deaths", deaths], ["assists", assists], ["hs", hs], ["acs", acs]]) {
-          if (fields[key] != null) { node.value = String(fields[key]); found += 1; }
-        }
-        message.textContent = found
-          ? "Prefilled " + found + " field" + (found === 1 ? "" : "s") + " from the screenshot. Check them before saving."
-          : "OCR read the image but found no match fields. Fill them in manually.";
-      } catch {
-        message.textContent = "OCR is unavailable here. Fill the fields manually.";
-      }
-    };
-    reader.readAsDataURL(image);
-  });
-  form.append(file, preview, ocr, date, map, agent, result, kills, deaths, assists, hs, acs, save);
-  card.append(form, message);
-  const rows = reviewReadArray("valvet-review-screenshots");
-  if (rows.length) {
-    const list = el("div", "review-list");
-    rows.forEach((row, index) => {
-      const line = el("div", "review-marker");
-      line.append(el("b", null, reviewText(row.agent, 32) + " · " + reviewText(row.map, 48)));
-      line.append(el("span", "sub", reviewDay(row.date) + " · " + row.kills + "/" + row.deaths + "/" + (row.assists || 0) + " · ACS " + row.acs));
-      line.append(reviewButton("Remove", () => {
-        reviewWrite("valvet-review-screenshots", rows.filter((_, n) => n !== index));
-        paintRecords();
-      }));
-      list.append(line);
-    });
-    card.append(list);
-  }
-  host.append(card);
-}
 function paintReviewTools(root) {
   const matches = reviewMatches();
   const host = el("div", "review-tools");
   reviewRenderSplits(host, matches);
-  reviewRenderPatchJournal(host, matches);
-  reviewRenderPracticeGoal(host);
-  reviewRenderExports(host, matches);
-  reviewRenderScreenshots(host);
-  reviewRenderScrims(host);
   root.append(host);
 }
 
@@ -14361,8 +14065,8 @@ function polishBellClose() {
 
 function polishBellOpen() {
   const bell = document.getElementById("bell");
-  const you = document.getElementById("you");
-  if (!bell || !you) return;
+  const host = document.querySelector("aside .side-top") || document.getElementById("you");
+  if (!bell || !host) return;
   let pop = document.getElementById("bell-pop");
   const items = polishBellItems(polishBellSeen());
   localStorage.setItem(POLISH_BELL_SEEN, String(Date.now()));
@@ -14394,16 +14098,16 @@ function polishBellOpen() {
     }
     pop.append(list);
   }
-  const rect = you.getBoundingClientRect();
-  pop.style.top = Math.round(rect.bottom + 6) + "px";
+  const rect = (bell || host).getBoundingClientRect();
+  pop.style.top = Math.round(rect.bottom + 8) + "px";
   pop.hidden = false;
   polishBellPaint();
 }
 
 function polishBellInit() {
-  const you = document.getElementById("you");
-  if (!you || document.getElementById("bell")) return;
-  const bell = el("button", "bell");
+  const host = document.querySelector("aside .side-top") || document.getElementById("you");
+  if (!host || document.getElementById("bell")) return;
+  const bell = el("button", "side-icon bell");
   bell.id = "bell";
   bell.type = "button";
   bell.title = "Recent activity";
@@ -14416,7 +14120,7 @@ function polishBellInit() {
     if (pop && !pop.hidden) polishBellClose();
     else polishBellOpen();
   };
-  you.append(bell);
+  host.append(bell);
   document.addEventListener("click", (event) => {
     const pop = document.getElementById("bell-pop");
     if (pop && !pop.hidden && !pop.contains(event.target) && event.target !== bell) polishBellClose();
@@ -14458,13 +14162,15 @@ function polishTilt() {
 }
 
 // ---------- Sidebar mini-rail ----------
+const POLISH_RAIL_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3.4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9.4 4.5v15" stroke="currentColor" stroke-width="1.7"/><path class="rail-chev" d="M16 9.4 13.4 12 16 14.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
 function polishRailApply() {
   const on = localStorage.getItem("valvet-rail") === "on";
   document.body.classList.toggle("rail", on);
   const btn = document.getElementById("rail-toggle");
   if (btn) {
     const label = on ? "Expand sidebar" : "Collapse sidebar";
-    btn.textContent = on ? "»" : "«";
+    if (!btn.querySelector("svg")) btn.innerHTML = POLISH_RAIL_ICON;
     btn.title = label;
     btn.setAttribute("aria-label", label);
     btn.setAttribute("aria-expanded", on ? "false" : "true");
@@ -14474,17 +14180,21 @@ function polishRailApply() {
 function polishRailInit() {
   const meta = document.querySelector(".side-foot .side-meta");
   if (!meta || document.getElementById("rail-toggle")) return;
+  const MINI = { live: "Lv", friends: "Fr", history: "Hi", session: "Se", seen: "Sn", store: "St", bundle: "Bd", esports: "Es", loadout: "Co", agents: "Ag", profile: "Pr", pass: "Pa", records: "Re", maps: "Ma", lineups: "Li", deaths: "Sp", clutches: "Cl", highlights: "Hl", queues: "Qu", coach: "Ch", rivals: "Ri", team: "Pm", news: "Ne", alerts: "Wa", crosshairs: "Xh", game: "Ga", settings: "Set" };
   const nav = document.querySelector("aside nav.nav");
   if (nav) {
     for (const button of nav.querySelectorAll("button[id^='tab-']")) {
       const label = (button.textContent || "").trim();
       if (!button.title) button.title = label;
-      button.dataset.mini = label.slice(0, 2);
+      button.dataset.mini = MINI[button.id.replace("tab-", "")] || label.slice(0, 3);
     }
   }
-  const btn = el("button", "rail-toggle", "«");
+  const settingsTab = document.getElementById("tab-settings");
+  if (settingsTab) { if (!settingsTab.title) settingsTab.title = (settingsTab.textContent || "Settings").trim(); settingsTab.dataset.mini = "Set"; }
+  const btn = el("button", "rail-toggle");
   btn.id = "rail-toggle";
   btn.type = "button";
+  btn.innerHTML = POLISH_RAIL_ICON;
   btn.title = "Collapse sidebar";
   btn.setAttribute("aria-label", "Collapse sidebar");
   btn.onclick = () => {
