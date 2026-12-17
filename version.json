@@ -1,8 +1,8 @@
 {
-  "version": 256,
-  "label": "1.10.32",
-  "name": "1.10.32",
-  "notes": "A big window, Settings and Profile release.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v256/Valvet.exe",
-  "sha256": "2c70c5b2fdee77211672e9f5c93ce859cd8e585cb46a0722fa4a08235e947bd8"
+  "version": 257,
+  "label": "1.10.33",
+  "name": "1.10.33",
+  "notes": "Bug fixes and polish for the 1.10.32 release.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v257/Valvet.exe",
+  "sha256": "a4a4d7ed0001c8ba5ba7676795ac9fa368326543c0c595f042fd3d77e0e6c954"
 }
