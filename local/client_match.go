@@ -16,17 +16,35 @@ func liveScores(self map[string]any) (ally, enemy int) {
 }
 
 func (c *riotClient) selfPresence(ctx context.Context, port, auth, puuid string) map[string]any {
+	if puuid == "" {
+		return nil
+	}
 	body, err := c.localJSON(ctx, "GET", "https://127.0.0.1:"+port+"/chat/v4/presences", auth, nil)
 	if err != nil {
 		return nil
 	}
+	// A client can list more than one presence row for the same account; merge
+	// their blobs so a row without session data cannot hide the real one.
+	var merged map[string]any
 	for _, item := range asArr(pick(body, "presences")) {
 		row := asMap(item)
-		if strings.EqualFold(str(pick(row, "puuid", "Puuid", "PUUID", "subject", "Subject")), puuid) {
-			return presenceBlob(row)
+		if row == nil || !strings.EqualFold(str(pick(row, "puuid", "Puuid", "PUUID", "subject", "Subject")), puuid) {
+			continue
+		}
+		blob := presenceBlob(row)
+		if blob == nil {
+			continue
+		}
+		if merged == nil {
+			merged = map[string]any{}
+		}
+		for field, value := range blob {
+			if presenceValueEmpty(merged[field]) && !presenceValueEmpty(value) {
+				merged[field] = value
+			}
 		}
 	}
-	return nil
+	return merged
 }
 
 func (c *riotClient) matchDoc(ctx context.Context, port, auth string, sess riotSession, kind string) map[string]any {

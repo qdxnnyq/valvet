@@ -7,21 +7,74 @@ import (
 	"strings"
 )
 
-func presencePick(priv map[string]any, keys ...string) any {
-	if v := pick(priv, keys...); v != nil {
-		return v
-	}
-	if priv == nil {
+func normPresenceKey(k string) string {
+	k = strings.ToLower(strings.TrimSpace(k))
+	return strings.NewReplacer("_", "", "-", "", " ", "").Replace(k)
+}
+
+// pickFold finds a key in a map regardless of case, underscores or dashes.
+func pickFold(m map[string]any, keys ...string) any {
+	if m == nil {
 		return nil
 	}
-	for _, nest := range []string{"playerPresenceData", "PlayerPresenceData", "private", "data", "dat", "body"} {
-		if m := asMap(priv[nest]); m != nil {
-			if v := pick(m, keys...); v != nil {
+	for _, key := range keys {
+		if v, ok := m[key]; ok && v != nil {
+			return v
+		}
+	}
+	for k, v := range m {
+		if v == nil {
+			continue
+		}
+		nk := normPresenceKey(k)
+		for _, key := range keys {
+			if nk == normPresenceKey(key) {
 				return v
 			}
 		}
 	}
 	return nil
+}
+
+// presenceFind searches nested objects (playerPresenceData, partyPresenceData,
+// matchPresenceData, data, dat, body and any other nested object) for the
+// first matching key. Riot ships the same fields flat, split across the
+// player/party/match blocks, or wrapped in a token payload depending on client
+// version, so a single-level lookup misses in-game state on newer clients.
+func presenceFind(m map[string]any, depth int, keys ...string) any {
+	if m == nil || depth < 0 {
+		return nil
+	}
+	if v := pickFold(m, keys...); v != nil {
+		return v
+	}
+	for _, nest := range []string{
+		"playerPresenceData", "PlayerPresenceData",
+		"partyPresenceData", "PartyPresenceData",
+		"matchPresenceData", "MatchPresenceData",
+		"private", "Private", "data", "Data", "dat", "Dat", "body", "Body",
+	} {
+		if sub := asMap(m[nest]); sub != nil {
+			if v := presenceFind(sub, depth-1, keys...); v != nil {
+				return v
+			}
+		}
+	}
+	for _, value := range m {
+		if sub := asMap(value); sub != nil {
+			if v := presenceFind(sub, depth-1, keys...); v != nil {
+				return v
+			}
+		}
+	}
+	return nil
+}
+
+func presencePick(priv map[string]any, keys ...string) any {
+	if priv == nil {
+		return nil
+	}
+	return presenceFind(priv, 6, keys...)
 }
 
 func cardArt(id string) string {
@@ -35,6 +88,11 @@ func cardArt(id string) string {
 	return "https://media.valorant-api.com/playercards/" + id + "/wideart.png"
 }
 
+func loopStateLabel(v any) string {
+	s := strings.ToUpper(strings.TrimSpace(str(v)))
+	return strings.NewReplacer("_", "", "-", "", " ", "").Replace(s)
+}
+
 func activity(priv map[string]any, availability, product string) (state, mode, mapName, score string, idle, owner bool, size, max, tier, level int, card string) {
 	if priv == nil {
 		if availability == "away" || availability == "idle" {
@@ -42,22 +100,41 @@ func activity(priv map[string]any, availability, product string) (state, mode, m
 		}
 		return "Online", "", "", "", false, false, 0, 0, 0, 0, ""
 	}
-	loop := strings.ToUpper(str(presencePick(priv, "sessionLoopState", "SessionLoopState", "session_loop_state")))
+	loop := loopStateLabel(presencePick(priv, "sessionLoopState", "SessionLoopState", "session_loop_state"))
 	if loop == "" {
-		loop = strings.ToUpper(str(presencePick(priv, "partyOwnerSessionLoopState", "PartyOwnerSessionLoopState")))
+		loop = loopStateLabel(presencePick(priv, "partyOwnerSessionLoopState", "PartyOwnerSessionLoopState"))
 	}
-	partyState := strings.ToUpper(str(presencePick(priv, "partyState", "PartyState", "party_state")))
+	// Some client builds carry the session state under gameStatus instead.
+	if loop == "" {
+		loop = loopStateLabel(presencePick(priv, "gameStatus", "GameStatus"))
+	}
+	partyState := loopStateLabel(presencePick(priv, "partyState", "PartyState", "party_state"))
+	mapPath := str(presencePick(priv, "matchMap", "MatchMap"))
+	if mapPath == "" {
+		mapPath = str(presencePick(priv, "partyOwnerMatchMap", "PartyOwnerMatchMap"))
+	}
+	ally := num(presencePick(priv, "partyOwnerMatchScoreAllyTeam", "PartyOwnerMatchScoreAllyTeam"))
+	enemy := num(presencePick(priv, "partyOwnerMatchScoreEnemyTeam", "PartyOwnerMatchScoreEnemyTeam"))
 	switch {
-	case partyState == "MATCHMAKING" || loop == "MATCHMAKING":
+	case partyState == "MATCHMAKING" || loop == "MATCHMAKING" || loop == "INQUEUE" || loop == "QUEUE" || loop == "SEARCHING":
 		state = "In queue"
-	case loop == "PREGAME":
+	case loop == "PREGAME" || loop == "AGENTSELECT" || loop == "CHARACTERSELECT" || loop == "CHAMPIONSELECT":
 		state = "Agent select"
-	case loop == "INGAME":
+	case loop == "INGAME" || loop == "INMATCH" || loop == "PLAYING" || loop == "MATCHSTARTED":
 		state = "In game"
-	case loop == "MENUS":
+	case loop == "MENUS" || loop == "INLOBBY" || loop == "LOBBY" || loop == "PARTY" || loop == "HOME":
 		state = "In lobby"
 	default:
-		state = "Online"
+		state = ""
+	}
+	if state == "" {
+		// Unknown loop state: a live match still carries a map plus a running
+		// score or a matched party flag. Otherwise treat the row as online.
+		if mapPath != "" && partyState != "CUSTOM" && (ally > 0 || enemy > 0 || partyState == "MATCHED") {
+			state = "In game"
+		} else {
+			state = "Online"
+		}
 	}
 	idle, _ = presencePick(priv, "isIdle", "IsIdle").(bool)
 	if (availability == "away" || availability == "idle" || idle) && state != "In game" && state != "Agent select" && state != "In queue" {
@@ -73,17 +150,11 @@ func activity(priv map[string]any, availability, product string) (state, mode, m
 			mode = ""
 		}
 	}
-	mapPath := str(presencePick(priv, "matchMap", "MatchMap"))
-	if mapPath == "" {
-		mapPath = str(presencePick(priv, "partyOwnerMatchMap", "PartyOwnerMatchMap"))
-	}
 	mapName = prettyMap(mapPath)
-	if mapName == "" || mapName == "Unknown map" {
+	if mapName == "Unknown map" {
 		mapName = ""
 	}
 	if state == "In game" || state == "Agent select" {
-		ally := num(presencePick(priv, "partyOwnerMatchScoreAllyTeam", "PartyOwnerMatchScoreAllyTeam"))
-		enemy := num(presencePick(priv, "partyOwnerMatchScoreEnemyTeam", "PartyOwnerMatchScoreEnemyTeam"))
 		if ally > 0 || enemy > 0 {
 			score = fmt.Sprintf("%d–%d", ally, enemy)
 		}
@@ -166,14 +237,19 @@ func riotMobilePresence(p map[string]any) bool {
 	return strings.Contains(blob, "mobile")
 }
 
+func valorantProduct(product string) bool {
+	p := strings.ToLower(strings.TrimSpace(product))
+	return p != "" && (p == "valorant" || strings.Contains(p, "valorant"))
+}
+
 func presenceBucket(p map[string]any) (string, string) {
 	if riotMobilePresence(p) {
 		return "riot", "Mobile"
 	}
-	product := strings.ToLower(str(pick(p, "product", "productName", "Product")))
+	product := strings.ToLower(strings.TrimSpace(str(pick(p, "product", "productName", "Product"))))
 	chat := strings.ToLower(str(pick(p, "state", "show")))
 	switch {
-	case product == "valorant" || (valorantPresence(p) && !leagueClient(p)):
+	case valorantProduct(product) || (valorantPresence(p) && !leagueClient(p)):
 		return "valorant", ""
 	case leagueClient(p):
 		return "league", leagueStatus(p)
@@ -187,10 +263,32 @@ func presenceBucket(p map[string]any) (string, string) {
 	}
 }
 
+func presenceValueEmpty(v any) bool {
+	if v == nil {
+		return true
+	}
+	switch t := v.(type) {
+	case string:
+		return strings.TrimSpace(t) == ""
+	case map[string]any:
+		return len(t) == 0
+	case []any:
+		return len(t) == 0
+	}
+	return false
+}
+
 func flattenPresence(p map[string]any) []map[string]any {
 	games := asMap(pick(p, "games", "Games"))
 	if games == nil {
 		return []map[string]any{p}
+	}
+	parent := map[string]any{}
+	for key, value := range p {
+		if key == "games" || key == "Games" {
+			continue
+		}
+		parent[key] = value
 	}
 	out := []map[string]any{}
 	for name, raw := range games {
@@ -199,19 +297,25 @@ func flattenPresence(p map[string]any) []map[string]any {
 			continue
 		}
 		next := map[string]any{}
-		for key, value := range p {
-			if key == "games" || key == "Games" {
-				continue
-			}
+		for key, value := range parent {
 			next[key] = value
 		}
 		for key, value := range child {
+			if presenceValueEmpty(value) && !presenceValueEmpty(next[key]) {
+				continue
+			}
 			next[key] = value
 		}
 		if str(pick(next, "product", "productName", "Product")) == "" {
 			next["product"] = name
 		}
 		out = append(out, next)
+	}
+	// Keep the top-level presence too when it carries its own product or
+	// presence data: a multi-game payload can list other games while the
+	// top-level row is the Valorant session.
+	if (str(pick(parent, "product", "productName", "Product")) != "" || presenceBlob(parent) != nil) && !presenceValueEmpty(parent) {
+		out = append(out, parent)
 	}
 	if len(out) == 0 {
 		return []map[string]any{p}
@@ -277,17 +381,28 @@ func classifyPresences(rows []map[string]any) (string, string, map[string]any) {
 
 func presenceBlob(p map[string]any) map[string]any {
 	var merged map[string]any
-	for _, key := range []string{"private", "Private", "privateJwt", "private_jwt"} {
-		if blob := decodePrivate(str(pick(p, key))); blob != nil {
-			if merged == nil {
-				merged = map[string]any{}
-			}
-			for field, value := range blob {
-				current, exists := merged[field]
-				emptyString, isString := current.(string)
-				if !exists || current == nil || (isString && emptyString == "") {
-					merged[field] = value
-				}
+	for _, key := range []string{"private", "Private", "privateJwt", "private_jwt", "privateData"} {
+		raw, ok := p[key]
+		if !ok || raw == nil {
+			continue
+		}
+		var blob map[string]any
+		switch t := raw.(type) {
+		case string:
+			blob = decodePrivate(t)
+		case map[string]any:
+			blob = t
+		}
+		if blob == nil {
+			continue
+		}
+		if merged == nil {
+			merged = map[string]any{}
+		}
+		for field, value := range blob {
+			current, exists := merged[field]
+			if !exists || presenceValueEmpty(current) {
+				merged[field] = value
 			}
 		}
 	}
@@ -318,7 +433,8 @@ func presenceState(priv map[string]any) string {
 
 func friendFromPresence(p map[string]any, self string, icons map[int]string) (friend, string) {
 	priv := presenceBlob(p)
-	state, mode, mapName, score, idle, owner, size, max, tier, level, card := activity(priv, strings.ToLower(str(pick(p, "state"))), str(pick(p, "product")))
+	product := strings.ToLower(strings.TrimSpace(str(pick(p, "product", "productName", "Product"))))
+	state, mode, mapName, score, idle, owner, size, max, tier, level, card := activity(priv, strings.ToLower(str(pick(p, "state", "show"))), product)
 	puuid := str(pick(p, "puuid", "Puuid", "PUUID", "subject", "Subject"))
 	person := friend{
 		Name:      str(pick(p, "game_name", "gameName")),
@@ -335,7 +451,10 @@ func friendFromPresence(p map[string]any, self string, icons map[int]string) (fr
 		Card:      card,
 		PartySize: size,
 		MaxParty:  max,
-		Product:   strings.ToLower(str(pick(p, "product"))),
+		Product:   product,
+	}
+	if person.Product == "" && valorantPresence(p) {
+		person.Product = "valorant"
 	}
 	if tier > 0 {
 		person.Rank = rankName(tier)
@@ -349,14 +468,14 @@ func friendFromPresence(p map[string]any, self string, icons map[int]string) (fr
 }
 
 func presenceRank(p map[string]any) int {
-	state := strings.ToLower(str(pick(p, "state")))
-	product := strings.ToLower(str(pick(p, "product")))
+	state := strings.ToLower(str(pick(p, "state", "show")))
+	product := strings.ToLower(strings.TrimSpace(str(pick(p, "product", "productName", "Product"))))
 	score := 0
 	if state != "offline" && state != "" {
 		score = 20
 	}
 	switch {
-	case product == "valorant" || product == "":
+	case valorantProduct(product) || product == "":
 		score += 5
 	case leagueProduct(product):
 		if leagueClient(p) {
@@ -364,6 +483,16 @@ func presenceRank(p map[string]any) int {
 		}
 	default:
 		score++
+	}
+	// A row carrying real session state must beat a bare row for the same
+	// person; otherwise a friend in a match is shown as plain online when
+	// their client lists more than one presence row.
+	if priv := presenceBlob(p); priv != nil {
+		if str(presencePick(priv, "sessionLoopState", "SessionLoopState", "partyOwnerSessionLoopState", "PartyOwnerSessionLoopState", "queueId", "queueID", "QueueID", "gameStatus", "GameStatus")) != "" {
+			score += 12
+		} else if str(presencePick(priv, "matchMap", "MatchMap", "partyOwnerMatchMap", "PartyOwnerMatchMap")) != "" {
+			score += 4
+		}
 	}
 	return score
 }
@@ -626,9 +755,12 @@ func leagueParty(priv map[string]any) (int, int) {
 }
 
 func valorantPresence(p map[string]any) bool {
-	if strings.EqualFold(str(pick(p, "product")), "valorant") {
+	if valorantProduct(str(pick(p, "product", "productName", "Product"))) {
 		return true
 	}
 	priv := presenceBlob(p)
-	return str(presencePick(priv, "sessionLoopState", "SessionLoopState")) != "" || str(presencePick(priv, "queueId", "queueID", "QueueID")) != ""
+	if priv == nil {
+		return false
+	}
+	return str(presencePick(priv, "sessionLoopState", "SessionLoopState", "partyOwnerSessionLoopState", "PartyOwnerSessionLoopState", "queueId", "queueID", "QueueID")) != ""
 }

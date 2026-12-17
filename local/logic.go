@@ -324,10 +324,10 @@ func presenceScores(v any) (int, int, bool) {
 			return
 		}
 		if ally == nil {
-			ally = pick(m, "partyOwnerMatchScoreAllyTeam", "PartyOwnerMatchScoreAllyTeam", "matchScoreAllyTeam", "MatchScoreAllyTeam")
+			ally = pickFold(m, "partyOwnerMatchScoreAllyTeam", "PartyOwnerMatchScoreAllyTeam", "matchScoreAllyTeam", "MatchScoreAllyTeam")
 		}
 		if enemy == nil {
-			enemy = pick(m, "partyOwnerMatchScoreEnemyTeam", "PartyOwnerMatchScoreEnemyTeam", "matchScoreEnemyTeam", "MatchScoreEnemyTeam")
+			enemy = pickFold(m, "partyOwnerMatchScoreEnemyTeam", "PartyOwnerMatchScoreEnemyTeam", "matchScoreEnemyTeam", "MatchScoreEnemyTeam")
 		}
 		for _, child := range m {
 			if ally != nil && enemy != nil {

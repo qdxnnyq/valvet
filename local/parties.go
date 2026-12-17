@@ -578,6 +578,12 @@ func decodePrivate(raw string) map[string]any {
 	if raw == "" {
 		return nil
 	}
+	if strings.HasPrefix(raw, "\"") && strings.HasSuffix(raw, "\"") {
+		var unquoted string
+		if json.Unmarshal([]byte(raw), &unquoted) == nil && strings.TrimSpace(unquoted) != "" {
+			raw = strings.TrimSpace(unquoted)
+		}
+	}
 	if strings.HasPrefix(raw, "{") {
 		var out map[string]any
 		if json.Unmarshal([]byte(raw), &out) == nil {
@@ -605,8 +611,12 @@ func decodePrivate(raw string) map[string]any {
 }
 
 func decodeB64JSON(raw string) map[string]any {
+	return decodeB64JSONDepth(raw, 0)
+}
+
+func decodeB64JSONDepth(raw string, depth int) map[string]any {
 	raw = strings.TrimSpace(raw)
-	if raw == "" {
+	if raw == "" || depth > 2 {
 		return nil
 	}
 	var data []byte
@@ -625,7 +635,18 @@ func decodeB64JSON(raw string) map[string]any {
 			break
 		}
 	}
-	if err != nil || len(data) == 0 || data[0] != '{' {
+	if err != nil || len(data) == 0 {
+		return nil
+	}
+	if data[0] == '"' {
+		// Some clients double-encode the presence payload as a quoted string.
+		var inner string
+		if json.Unmarshal(data, &inner) == nil && strings.TrimSpace(inner) != "" && strings.TrimSpace(inner) != raw {
+			return decodeB64JSONDepth(strings.TrimSpace(inner), depth+1)
+		}
+		return nil
+	}
+	if data[0] != '{' {
 		return nil
 	}
 	var out map[string]any

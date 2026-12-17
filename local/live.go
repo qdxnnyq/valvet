@@ -580,22 +580,28 @@ type matchBoard struct {
 // build the decorated player list.
 func (c *riotClient) matchBoard(ctx context.Context, env pollEnv) matchBoard {
 	priv := c.selfPresence(ctx, env.port, env.auth, env.sess.puuid)
-	loop := strings.ToUpper(str(pick(priv, "sessionLoopState", "SessionLoopState")))
-	queue := str(pick(priv, "queueId", "queueID", "QueueID"))
-	mapPath := str(pick(priv, "matchMap", "MatchMap"))
+	loop := loopStateLabel(presencePick(priv, "sessionLoopState", "SessionLoopState"))
+	if loop == "" {
+		loop = loopStateLabel(presencePick(priv, "partyOwnerSessionLoopState", "PartyOwnerSessionLoopState"))
+	}
+	if loop == "" {
+		loop = loopStateLabel(presencePick(priv, "gameStatus", "GameStatus"))
+	}
+	queue := str(presencePick(priv, "queueId", "queueID", "QueueID"))
+	mapPath := str(presencePick(priv, "matchMap", "MatchMap"))
 	if mapPath == "" {
-		mapPath = str(pick(priv, "partyOwnerMatchMap", "PartyOwnerMatchMap"))
+		mapPath = str(presencePick(priv, "partyOwnerMatchMap", "PartyOwnerMatchMap"))
 	}
 	ally, enemy := liveScores(priv)
-	ourColor := str(pick(priv, "partyOwnerMatchCurrentTeam", "PartyOwnerMatchCurrentTeam"))
+	ourColor := str(presencePick(priv, "partyOwnerMatchCurrentTeam", "PartyOwnerMatchCurrentTeam"))
 
 	var match map[string]any
 	phase := "In menu"
 	switch loop {
-	case "PREGAME":
+	case "PREGAME", "AGENTSELECT", "CHARACTERSELECT", "CHAMPIONSELECT":
 		phase = "Agent select"
 		match = c.matchDoc(ctx, env.port, env.auth, env.sess, "pregame")
-	case "INGAME":
+	case "INGAME", "INMATCH", "PLAYING":
 		phase = "In game"
 		match = c.matchDoc(ctx, env.port, env.auth, env.sess, "core-game")
 	default:
