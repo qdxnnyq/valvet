@@ -1,8 +1,8 @@
 {
-  "version": 263,
-  "label": "1.10.39",
-  "name": "1.10.39",
-  "notes": "- Text written by the scripts after load (cards, tables, empty states, button labels, toasts) now translates with the language picker for es, fr, de, pt-BR, el and pl. - Lines built from numbers and names, such as game counts, win-loss splits, coach notes, queue stats and rival lines, are translated through pattern keys. - The Find button follows the language picker. - Translation build is self-contained: artifacts/i18n-build.py regenerates local/js/i18n.js from artifacts/i18n/ (keys.txt, runtime.json, patterns.json, logic.txt) with no external temp files.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v263/Valvet.exe",
-  "sha256": "5a581350e3f06f643601152df7c318e987b414edd416d2f542857ab8debfa94e"
+  "version": 264,
+  "label": "1.10.40",
+  "name": "1.10.40",
+  "notes": "- Live: the Streak cell (W1/L1) is gone from the today bar. - Watch: the first page now shows Unfriended you and Name changes beside the watch list; Activity keeps the wallet log and store wishlist. - After-game card: map artwork with the cat reaction and an agent chip, a large score with the Win/Loss pill, a Mode / Agent / RR line, a divided stat strip (KDA, HS, ADR, ACS), and MVP, ace, clutch and clean sweep badges on one row. - Developer simulators: Overtime win, MVP/ace/clutch card, Watch alerts and wallet, and Riot Client closed; Pause and Next step controls; exiting restores history, RR, the card, the social lists and the wallet. - Tutorial: the Discord, Backup and Report a bug steps now open the right Settings tabs and the copy matches the current pages; the highlight stays put while pages repaint. - README and the docs page describe the current app (no Bundle page, grouped sidebar, Watch pages, Settings tabs, languages).",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v264/Valvet.exe",
+  "sha256": "66753546f1861d8dc4b5fc4263b57e1b04543e024cd57df3e0c09e70d7f2c74d"
 }
