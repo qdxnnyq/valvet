@@ -26,9 +26,11 @@ You do not need to download the installer again. When a new version is ready, a 
 
 See both teams at a glance: agent, name, rank, rank progress (RR), peak rank, and who is queuing together in a party. During a match you also get KDA, headshot percentage, and damage, plus the average rank on each side.
 
-The top of the page tells you the server, how your party and the enemy team compare, how you have done on this map, and roughly how long the queue might take. In ranked agent select, Valvet also points out enemies you have faced before, the agent they play most, and whether you have beaten them.
+The strip at the top of Live is your day at a glance: today's wins and losses, headshot share, K/D, RR gained today, your rank, the games you played today, and a line for this week. In ranked agent select, Valvet also points out enemies you have faced before, the agent they play most, and whether you have beaten them.
 
-If you have turned on VCT reminders on the Esports page, a small note appears here when a VCT match is live or starting soon. This is off by default.
+When a match ends, a last-game card appears on Live with the map artwork, the score, your agent, KDA, headshot share, ADR, and ACS, plus badges such as MVP, SVP, aces, clutches, and a clean sweep. **Details** opens the round strip, and **Copy card** or **Save image** turns it into a picture you can share.
+
+If you have turned on VCT reminders on the Esports page, a small note appears here when a VCT event is live or about to begin. This is off by default.
 
 ### History — every finished match
 
@@ -40,7 +42,7 @@ Open a match to see the full scoreboard sorted by KDA, with MVP and SVP marked, 
 
 ### Profile — your record this act
 
-Your player card, level, and agent mastery come from your account. Below that is your record for the current act: win rate, KDA, best agents and maps, weapon finishes and headshot rates, your daily form chart, how you do when queuing with Riot friends, and your rivals (enemies you have faced more than once).
+Your player card, level, and agent mastery come from your account. Below that is your record for the current act: your rank climb, best agents and maps, and how your rounds tend to go, alongside a daily form chart, how you do when queuing with Riot friends, and your rivals (enemies you have faced more than once). You can also copy your act poster as an image.
 
 History, Profile, Session, Clutches, and Records all follow the same act. When a new act begins, they start fresh.
 
@@ -58,43 +60,50 @@ History, Profile, Session, Clutches, and Records all follow the same act. When a
 
 ### Store, Battle Pass, Collection, and Esports
 
-- **Store** shows today's four offers, the night market when it is open, and Kingdom Credits items. Pin anything you like to your wishlist and it moves to the top when it shows up in your store.
-- **Bundle** shows the featured bundle and what is inside it.
-- **Pass** shows the current battle pass with a countdown to the end of the act, your missions, and the rewards you have unlocked.
+- **Store** shows today's offers, the night market when it is open, and Kingdom Credits items. **Wish** pins a skin to the top of the store, and **Hide owned** tucks away what you already have. The featured bundle sits right on this page under today's offers: click the poster to open the items inside, and click again to close it.
+- **Pass** shows the current battle pass with a countdown to the end of the act and the rewards you have unlocked.
 - **Collection** is everything you own: weapons, skins, sprays, buddies, cards, and more.
 - **Agents** shows every agent and lets you study their abilities.
-- **Esports** shows live and upcoming VCT events and the bundles tied to them. Turn on **Show VCT reminders here** if you want a note on Live when a VCT match is live or starting within two days. It is off unless you tick it.
+- **Esports** shows live and upcoming VCT events with when each one starts or ends. Tick **Show VCT reminders** to get a note on Live when an event is live or about to begin. It is off unless you tick it.
 - **Game** shows the sensitivity and video settings Valvet can find for Valorant on your PC, so you can copy them to a friend or keep them handy.
 - **Crosshairs** is a place to save your crosshair codes, name them, and share the list.
 
 ![Battle pass with time left in the act and reward tiles](docs/shots/pass.png)
 
-### Records and the Book
+### Records, Maps, and more
 
-The **Book** pages help you spot patterns in your own play:
+The pages under Results and Maps help you spot patterns in your own play:
 
-- **Records** — your best agents and maps, records, and a personal patch journal that compares your results before and after each update. You can also export your stats or import team practice results from a spreadsheet.
-- **Maps** — win rates and your record on every map.
-- **Spots** — where you tend to die and get kills on the map, shown on the minimap.
-- **Clutches** — rounds you won or lost as the last player standing.
+- **Records** — agent records built from the games saved on this PC, with sorting.
+- **Highlights** — your best moments: most kills, best K/D, sharpest aim, aces, clutches, and streaks. Pick one to open it in Match review.
+- **Clutches** — rounds you won or lost as the last player standing, with 1v1, 1v2, and 1v3 kept separate.
 - **Queues** — which Riot friends you have queued with and how you did together.
-- **Premier** — keep a roster and notes for your team.
-- **News** — recent official Valorant news.
-- **Patches** — patch notes in the app.
+- **Coach** — weekly goals, a small journal kept on this PC, and tips built from your saved games.
+- **Rivals** — players you keep meeting in saved games, your record with or against them, and their usual agent.
+- **Maps** — the minimap for each map with your saved notes. **Bigger** opens the full map.
+- **Lineups** — saved lineups by map.
+- **Spots** — where your kills and deaths happened on the minimap.
+- **Premier** — your Premier team when the client has one, or a roster you type in yourself.
+- **News** and **Patches** — official Valorant news and patch notes in the app. **My agents** filters patch notes to the agents you play.
 
-### Watch list
+### Watch
 
-Add any Riot ID (friend or not) to your Watch list. Valvet tells you when they are in your lobby or match, or when they finish a match you were not in. Watch also lists friends who removed you, Riot ID changes, and changes to your VP, Kingdom Credits, and Radianite balance.
+**Watch** has two pages.
+
+- **Watch list** — add any Riot ID (friend or not). Valvet marks them when they are in your lobby or match, and Watch blinks with the map and time when they finish a game you were not in. Friends who removed you (**Unfriended you**) and Riot ID changes (**Name changes**) are listed on this same page.
+- **Activity** — every change to your VP, Kingdom Credits, and Radianite balance, plus your store wishlist.
 
 ## Settings
 
-- **Look** — choose the accent colour, corner style, background picture, motion and glass effects, text size, language and date format, and higher contrast. Shaders add a soft cursor light, a gentle glow on the selected gun, and a light sheen on cards and ranks.
-- **Sounds** — pick the sounds for alerts, match found, win and loss, a friend in your match, watched players, and the night market. You can use the built-in sounds, one of your own files, or turn each one off. Adjust volume, set quiet hours, and choose whether sounds play in game only or everywhere.
-- **Window** — window size, start with Windows or when the Riot Client opens, how often Valvet refreshes, and which pages appear in the sidebar. **Live only** hides every page except Live and Settings and pauses background lookups; a Turn off button sits at the top of Live.
-- **Share** — share Valvet with a friend, or show your queue, map, and score with one other Valvet user. Your status stays hidden until you choose to show it.
-- **Discord** — show your map and score on Discord with a webhook, and choose which events Valvet announces there.
-- **Backup and feedback** — back up or import settings, watch list, wishes, crosshairs, and sounds as one file. Valvet also keeps automatic restore points so you can undo changes, shows how much storage each part uses, lets you manage the replay archive, and checks for updates. This is also where you report a bug or send feedback.
-- **Extras** — streamer mode blurs names and notes on screen and in the broadcast overlay (press `Ctrl+Shift+S` to toggle), the broadcast overlay for OBS, optional webhooks, a session guard that nudges you after a long session or loss streak, compact density, and encrypted folder sync if you use Valvet on more than one PC.
+- **Look** — start from a preset or upload a picture and Valvet takes the colours from it. Corner shape, motion (Full, Calm, or Still), liquid glass, text size, language, and higher contrast are on this first card. The rest of the tab covers shaders, mouse light, a background picture, keyboard and room lights, and the broadcast overlay. Valvet speaks English (US and UK), Spanish, French, German, Portuguese (Brazil), Greek, and Polish.
+- **Sounds** — alert profiles, then a sound for each moment: match found, a friend in your match, the watch list, a win, a loss, and the night market. Use a built-in sound, one of your own files, or turn each one off. Win and loss have their own volume.
+- **Window** — window size, start with Windows or when the Riot Client opens, refresh rate, **Live only**, and which pages appear in the sidebar. **Live only** hides every page except Live and Settings and pauses background lookups; a Turn off button sits at the top of Live.
+- **Share** — your id stays hidden until you press Show. Copy the invite to share Valvet with a friend, or paste a friend's id to share your queue, map, and score.
+- **Alerts** — Discord alerts through a channel webhook (each switch picks what is sent, and Test Discord sends one message), plus outbound webhooks for your own URL.
+- **Storage** — how much space Valvet uses, the round videos folder, your local API token, and restore points: Valvet keeps the newest 12 copies of your matches and settings so you can undo changes.
+- **Shortcuts** — every keyboard shortcut in one list. Press Change, then the keys you want; Backspace clears one, Esc cancels, and Reset brings the defaults back.
+- **About** — Check for update, the event log, Uninstall Valvet, and **Replay tutorial**. **Show developer tools** adds a Developer tab with a 20-minute diagnostic log and simulators that play fake matches, friend changes, and post-game cards on the real pages.
+- **Backup & sync** — save your settings, watch list, wishes, crosshairs, and custom sounds to one file, or restore them on this PC. Streamer mode blurs Riot IDs and notes on screen and in the broadcast overlay, the broadcast overlay is ready for OBS, encrypted folder sync keeps two PCs in step, and the sidebar can be pinned, reordered, and folded.
 
 And a few handy shortcuts everywhere in the app:
 
@@ -112,6 +121,6 @@ Valvet is not affiliated with or endorsed by Riot Games.
 
 ## Feedback
 
-Found a bug or have an idea? Use **Settings → Backup and feedback → Report a bug or send feedback**, or reach out on [Twitter](https://x.com/qdxnnyq).
+Found a bug or have an idea? Use **Settings → About → Report a bug or send feedback**, or reach out on [Twitter](https://x.com/qdxnnyq).
 
 Developers looking for the local API and build notes can check [docs/api.md](docs/api.md).

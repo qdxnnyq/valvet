@@ -195,7 +195,6 @@ const I18N = (() => {
       "Squad chemistry": "Squad chemistry",
       "Standout rounds": "Standout rounds",
       "Store loads once Valorant is open.": "Store loads once Valorant is open.",
-      "Streak": "Streak",
       "Sun": "Sun",
       "Swing first": "Swing first",
       "Team name": "Team name",
@@ -611,7 +610,13 @@ const I18N = (() => {
       "Jump to a page, player, map, match, or setting": "Jump to a page, player, map, match, or setting",
       "Pin, reorder, and fold groups": "Pin, reorder, and fold groups",
       "Click a group name in the sidebar to fold its pages. The name stays put with a count, and clicking it again brings them back. Reset sidebar opens every group.": "Click a group name in the sidebar to fold its pages. The name stays put with a count, and clicking it again brings them back. Reset sidebar opens every group.",
-      "Reset sidebar": "Reset sidebar"
+      "Reset sidebar": "Reset sidebar",
+      "Pause": "Pause",
+      "Next step": "Next step",
+      "Overtime win (14–12)": "Overtime win (14–12)",
+      "Post-game card (MVP, ace, clutch)": "Post-game card (MVP, ace, clutch)",
+      "Watch alerts and wallet": "Watch alerts and wallet",
+      "Riot Client closed": "Riot Client closed"
     },
     "en-GB": {
       "group.play": "Play",
@@ -793,7 +798,6 @@ const I18N = (() => {
       "Squad chemistry": "Squad chemistry",
       "Standout rounds": "Standout rounds",
       "Store loads once Valorant is open.": "Store loads once Valorant is open.",
-      "Streak": "Streak",
       "Sun": "Sun",
       "Swing first": "Swing first",
       "Team name": "Team name",
@@ -1209,7 +1213,13 @@ const I18N = (() => {
       "Jump to a page, player, map, match, or setting": "Jump to a page, player, map, match, or setting",
       "Pin, reorder, and fold groups": "Pin, reorder, and fold groups",
       "Click a group name in the sidebar to fold its pages. The name stays put with a count, and clicking it again brings them back. Reset sidebar opens every group.": "Click a group name in the sidebar to fold its pages. The name stays put with a count, and clicking it again brings them back. Reset sidebar opens every group.",
-      "Reset sidebar": "Reset sidebar"
+      "Reset sidebar": "Reset sidebar",
+      "Pause": "Pause",
+      "Next step": "Next step",
+      "Overtime win (14–12)": "Overtime win (14–12)",
+      "Post-game card (MVP, ace, clutch)": "Post-game card (MVP, ace, clutch)",
+      "Watch alerts and wallet": "Watch alerts and wallet",
+      "Riot Client closed": "Riot Client closed"
     },
     "es": {
       "group.play": "Jugar",
@@ -1391,7 +1401,6 @@ const I18N = (() => {
       "Squad chemistry": "Química del equipo",
       "Standout rounds": "Rondas destacadas",
       "Store loads once Valorant is open.": "La tienda se carga cuando Valorant está abierto.",
-      "Streak": "Racha",
       "Sun": "Dom",
       "Swing first": "Disparar primero",
       "Team name": "Nombre del equipo",
@@ -1807,7 +1816,13 @@ const I18N = (() => {
       "Jump to a page, player, map, match, or setting": "Salta a una página, jugador, mapa, partida o ajuste",
       "Pin, reorder, and fold groups": "Fija, reordena y pliega grupos",
       "Click a group name in the sidebar to fold its pages. The name stays put with a count, and clicking it again brings them back. Reset sidebar opens every group.": "Haz clic en el nombre de un grupo de la barra lateral para plegar sus páginas. El nombre se queda con un contador, y al volver a hacer clic vuelven. Restablecer barra lateral abre todos los grupos.",
-      "Reset sidebar": "Restablecer barra lateral"
+      "Reset sidebar": "Restablecer barra lateral",
+      "Pause": "Pausa",
+      "Next step": "Siguiente paso",
+      "Overtime win (14–12)": "Victoria en prórroga (14–12)",
+      "Post-game card (MVP, ace, clutch)": "Tarjeta post-partida (MVP, ace, clutch)",
+      "Watch alerts and wallet": "Alertas de seguimiento y cartera",
+      "Riot Client closed": "Riot Client cerrado"
     },
     "fr": {
       "group.play": "Jouer",
@@ -1989,7 +2004,6 @@ const I18N = (() => {
       "Squad chemistry": "Alchimie de l'escouade",
       "Standout rounds": "Manches marquantes",
       "Store loads once Valorant is open.": "La boutique se charge une fois Valorant ouvert.",
-      "Streak": "Série",
       "Sun": "Dim",
       "Swing first": "Tirer le premier",
       "Team name": "Nom de l'équipe",
@@ -2405,7 +2419,13 @@ const I18N = (() => {
       "Jump to a page, player, map, match, or setting": "Aller à une page, un joueur, une carte, une partie ou un réglage",
       "Pin, reorder, and fold groups": "Épingler, réordonner et plier les groupes",
       "Click a group name in the sidebar to fold its pages. The name stays put with a count, and clicking it again brings them back. Reset sidebar opens every group.": "Cliquez sur le nom d'un groupe dans la barre latérale pour plier ses pages. Le nom reste avec un compteur, et un nouveau clic les ramène. Réinitialiser la barre latérale ouvre tous les groupes.",
-      "Reset sidebar": "Réinitialiser la barre latérale"
+      "Reset sidebar": "Réinitialiser la barre latérale",
+      "Pause": "Pause",
+      "Next step": "Étape suivante",
+      "Overtime win (14–12)": "Victoire en prolongation (14–12)",
+      "Post-game card (MVP, ace, clutch)": "Carte d'après-partie (MVP, ace, clutch)",
+      "Watch alerts and wallet": "Alertes de suivi et portefeuille",
+      "Riot Client closed": "Client Riot fermé"
     },
     "de": {
       "group.play": "Spielen",
@@ -2587,7 +2607,6 @@ const I18N = (() => {
       "Squad chemistry": "Team-Chemie",
       "Standout rounds": "Herausragende Runden",
       "Store loads once Valorant is open.": "Der Shop lädt, sobald Valorant geöffnet ist.",
-      "Streak": "Serie",
       "Sun": "So",
       "Swing first": "Zuerst schießen",
       "Team name": "Teamname",
@@ -3003,7 +3022,13 @@ const I18N = (() => {
       "Jump to a page, player, map, match, or setting": "Springe zu einer Seite, einem Spieler, einer Karte, einem Match oder einer Einstellung",
       "Pin, reorder, and fold groups": "Gruppen anheften, umordnen und einklappen",
       "Click a group name in the sidebar to fold its pages. The name stays put with a count, and clicking it again brings them back. Reset sidebar opens every group.": "Klicke in der Seitenleiste auf einen Gruppennamen, um seine Seiten einzuklappen. Der Name bleibt mit einem Zähler stehen, und ein erneuter Klick holt sie zurück. Seitenleiste zurücksetzen öffnet alle Gruppen.",
-      "Reset sidebar": "Seitenleiste zurücksetzen"
+      "Reset sidebar": "Seitenleiste zurücksetzen",
+      "Pause": "Pause",
+      "Next step": "Nächster Schritt",
+      "Overtime win (14–12)": "Sieg in der Verlängerung (14–12)",
+      "Post-game card (MVP, ace, clutch)": "Karte nach dem Spiel (MVP, Ace, Clutch)",
+      "Watch alerts and wallet": "Beobachtungs-Hinweise und Guthaben",
+      "Riot Client closed": "Riot Client geschlossen"
     },
     "pt-BR": {
       "group.play": "Jogar",
@@ -3185,7 +3210,6 @@ const I18N = (() => {
       "Squad chemistry": "Química do esquadrão",
       "Standout rounds": "Rodadas de destaque",
       "Store loads once Valorant is open.": "A loja carrega quando o Valorant está aberto.",
-      "Streak": "Sequência",
       "Sun": "Dom",
       "Swing first": "Atirar primeiro",
       "Team name": "Nome da equipe",
@@ -3601,7 +3625,13 @@ const I18N = (() => {
       "Jump to a page, player, map, match, or setting": "Vá para uma página, jogador, mapa, partida ou configuração",
       "Pin, reorder, and fold groups": "Fixe, reordene e recolha grupos",
       "Click a group name in the sidebar to fold its pages. The name stays put with a count, and clicking it again brings them back. Reset sidebar opens every group.": "Clique no nome de um grupo na barra lateral para recolher suas páginas. O nome fica no lugar com uma contagem, e clicar de novo traz as páginas de volta. Redefinir barra lateral abre todos os grupos.",
-      "Reset sidebar": "Redefinir barra lateral"
+      "Reset sidebar": "Redefinir barra lateral",
+      "Pause": "Pausar",
+      "Next step": "Próximo passo",
+      "Overtime win (14–12)": "Vitória na prorrogação (14–12)",
+      "Post-game card (MVP, ace, clutch)": "Cartão pós-partida (MVP, ace, clutch)",
+      "Watch alerts and wallet": "Alertas do monitoramento e carteira",
+      "Riot Client closed": "Riot Client fechado"
     },
     "el": {
       "group.play": "Παιχνίδι",
@@ -3783,7 +3813,6 @@ const I18N = (() => {
       "Squad chemistry": "Χημεία της ομάδας",
       "Standout rounds": "Ξεχωριστοί γύροι",
       "Store loads once Valorant is open.": "Το κατάστημα φορτώνει όταν το Valorant είναι ανοιχτό.",
-      "Streak": "Σερί",
       "Sun": "Κυρ",
       "Swing first": "Πυροβόλησε πρώτος",
       "Team name": "Όνομα ομάδας",
@@ -4199,7 +4228,13 @@ const I18N = (() => {
       "Jump to a page, player, map, match, or setting": "Πήγαινε σε σελίδα, παίκτη, χάρτη, ματς ή ρύθμιση",
       "Pin, reorder, and fold groups": "Καρφίτσωσε, αναδιάταξε και δίπλωσε ομάδες",
       "Click a group name in the sidebar to fold its pages. The name stays put with a count, and clicking it again brings them back. Reset sidebar opens every group.": "Κάνε κλικ στο όνομα μιας ομάδας στην πλαϊνή στήλη για να διπλώσεις τις σελίδες της. Το όνομα μένει με έναν αριθμό, και ένα ακόμη κλικ τις φέρνει πίσω. Η Επαναφορά πλαϊνής στήλης ανοίγει όλες τις ομάδες.",
-      "Reset sidebar": "Επαναφορά πλαϊνής στήλης"
+      "Reset sidebar": "Επαναφορά πλαϊνής στήλης",
+      "Pause": "Παύση",
+      "Next step": "Επόμενο βήμα",
+      "Overtime win (14–12)": "Νίκη στην παράταση (14–12)",
+      "Post-game card (MVP, ace, clutch)": "Κάρτα μετά το παιχνίδι (MVP, ace, clutch)",
+      "Watch alerts and wallet": "Ειδοποιήσεις παρακολούθησης και πορτοφόλι",
+      "Riot Client closed": "Το Riot Client είναι κλειστό"
     },
     "pl": {
       "group.play": "Graj",
@@ -4381,7 +4416,6 @@ const I18N = (() => {
       "Squad chemistry": "Chemia składu",
       "Standout rounds": "Wyróżniające się rundy",
       "Store loads once Valorant is open.": "Sklep wczyta się, gdy Valorant będzie otwarty.",
-      "Streak": "Passa",
       "Sun": "Ndz",
       "Swing first": "Strzelaj pierwszy",
       "Team name": "Nazwa drużyny",
@@ -4797,7 +4831,13 @@ const I18N = (() => {
       "Jump to a page, player, map, match, or setting": "Przejdź do strony, gracza, mapy, meczu lub ustawienia",
       "Pin, reorder, and fold groups": "Przypnij, uporządkuj i złóż grupy",
       "Click a group name in the sidebar to fold its pages. The name stays put with a count, and clicking it again brings them back. Reset sidebar opens every group.": "Kliknij nazwę grupy na pasku bocznym, aby złożyć jej strony. Nazwa zostaje z licznikiem, a ponowne kliknięcie je przywraca. Resetuj pasek boczny otwiera wszystkie grupy.",
-      "Reset sidebar": "Resetuj pasek boczny"
+      "Reset sidebar": "Resetuj pasek boczny",
+      "Pause": "Pauza",
+      "Next step": "Następny krok",
+      "Overtime win (14–12)": "Zwycięstwo po dogrywce (14–12)",
+      "Post-game card (MVP, ace, clutch)": "Karta po meczu (MVP, ace, clutch)",
+      "Watch alerts and wallet": "Alerty obserwowanych i portfel",
+      "Riot Client closed": "Riot Client zamknięty"
     },
   };
   const RUNTIME_PATTERNS = [
@@ -5833,9 +5873,17 @@ function announce(text) {
         const hs = hsLabel(you);
         const kda = you && (you.kills || you.deaths || you.assists) ? (you.kills || "0") + " / " + (you.deaths || "0") + " / " + (you.assists || "0") : "";
         const score = match && match.score1 != null && match.score2 != null ? match.score1 + "–" + match.score2 : "";
+        const title = (match && match.map) || (held && held.map) || "Match over";
+        const heldYou = (held && held.you) || null;
+        const agentName = (you && you.agent) || (heldYou && heldYou.agent) || "";
+        const icon = (you && (you.agentIcon || you.agentArt)) || (heldYou && (heldYou.agentIcon || heldYou.agentArt)) || "";
         return {
-          title: (match && match.map) || (held && held.map) || "Match over",
+          title,
           mode: (match && match.mode) || (held && held.mode) || "",
+          agent: agentName,
+          agentIcon: icon || (agentName ? agentArt(agentName) : ""),
+          mapArt: MAP_ART[title] || "",
+          rr: "",
           kda,
           hs,
           acs: you && (you.acs || you.score) ? String(you.acs || you.score) : "",
@@ -5858,12 +5906,53 @@ function announce(text) {
         box.append(img);
         return box;
       }
+      function postSubLine(card) {
+        if (!card) return "";
+        return [card.mode, card.agent, card.rr].filter(Boolean).join(" · ");
+      }
+      function paintPostArt(card) {
+        const art = document.getElementById("post-art");
+        const img = document.getElementById("post-art-img");
+        const mapArt = (card && (card.mapArt || MAP_ART[card.title || ""])) || "";
+        if (art) art.classList.toggle("has-map", !!mapArt);
+        if (img) {
+          if (mapArt) {
+            if (img.getAttribute("src") !== mapArt) img.src = mapArt;
+            img.hidden = false;
+          } else {
+            img.removeAttribute("src");
+            img.hidden = true;
+          }
+        }
+        const chip = document.getElementById("post-agent");
+        if (!chip) return;
+        const icon = card && card.agentIcon ? cachedArt(card.agentIcon) : "";
+        const agentName = (card && card.agent) || "";
+        const chipImg = document.getElementById("post-agent-img");
+        const chipName = document.getElementById("post-agent-name");
+        chip.hidden = !icon && !agentName;
+        if (chipImg) {
+          if (icon) {
+            if (chipImg.getAttribute("src") !== icon) chipImg.src = icon;
+            chipImg.hidden = false;
+          } else {
+            chipImg.removeAttribute("src");
+            chipImg.hidden = true;
+          }
+        }
+        if (chipName) chipName.textContent = agentName;
+      }
       function paintPostStats(card) {
         const host = document.getElementById("post-stats");
         const score = document.getElementById("post-score");
         const node = document.getElementById("post");
         if (node) node.classList.toggle("win", card && card.won === true);
         if (node) node.classList.toggle("loss", card && card.won === false);
+        const title = document.getElementById("post-title");
+        if (title) title.textContent = (card && card.title) || "Match over";
+        const line = document.getElementById("post-line");
+        if (line) line.textContent = postSubLine(card);
+        paintPostArt(card);
         if (score) {
           const next = (card && card.score) || "";
           if (score.dataset.score !== next) {
@@ -5925,13 +6014,16 @@ function announce(text) {
           cell.append(strong, name);
           host.append(cell);
         }
+        if (typeof morePostFlair === "function") { try { morePostFlair(); } catch (error) {} }
       }
       async function fillPostRR() {
         try {
           const data = await (await fetch("/api/rr", { cache: "no-store" })).json();
           const last = (data.points || []).slice(-1)[0];
           if (!postCard || !last || last.delta == null || String(postCard.line).includes("RR")) return;
-          postCard.line = [postCard.line, (Number(last.delta) >= 0 ? "+" : "") + last.delta + " RR"].filter(Boolean).join(" · ");
+          const rr = (Number(last.delta) >= 0 ? "+" : "") + last.delta + " RR";
+          postCard.rr = rr;
+          postCard.line = [postCard.line, rr].filter(Boolean).join(" · ");
           paintPost();
         } catch {}
       }
@@ -5963,8 +6055,6 @@ function announce(text) {
         if (show) samplePost = false;
         node.hidden = !show;
         if (!show) return;
-        document.getElementById("post-title").textContent = postCard.title;
-        document.getElementById("post-line").textContent = postCard.mode || "";
         paintPostStats(postCard);
         const paintRounds = () => {
           const host = document.getElementById("post-rounds");
@@ -5979,8 +6069,6 @@ function announce(text) {
           const next = buildPost(heldLive, arrived);
           if (postCard.won === true || postCard.won === false) next.won = postCard.won;
           postCard = next;
-          document.getElementById("post-title").textContent = postCard.title;
-          document.getElementById("post-line").textContent = postCard.mode || "";
           paintPostStats(postCard);
           paintRounds();
           attachDeathBeat(arrived);
@@ -5997,10 +6085,9 @@ function announce(text) {
         const next = buildPost(heldLive, ended);
         next.line = [next.line, ended.won ? "Win" : "Loss"].filter(Boolean).join(" · ");
         postCard = next;
-        document.getElementById("post-title").textContent = postCard.title;
-        document.getElementById("post-line").textContent = postCard.mode || "";
         paintPostStats(postCard);
         paintRounds();
+        if (typeof morePostFlair === "function") { try { morePostFlair(); } catch (error) {} }
         playResult(ended.won ? "win" : "loss");
       }
       let nightReady = false;
@@ -6657,21 +6744,13 @@ function announce(text) {
         const last = rrPoints.length ? rrPoints[rrPoints.length - 1] : null;
         const kd = !stats.games ? "—" : stats.deaths ? (stats.kills / stats.deaths).toFixed(2) : stats.kills.toFixed(2);
         const ids = [String((stats.list || []).length), todayOpen].concat((stats.list || []).slice(0, 8).map((match) => (match.id || "") + ":" + match.score1 + "-" + match.score2 + ":" + match.won));
-        const decided = (matches || []).filter((match) => studioYou(match) && (match.won === true || match.won === false)).sort((a, b) => matchStart(b) - matchStart(a));
-        let streak = "—";
-        if (decided.length) {
-          const first = decided[0].won === true;
-          let run = 0;
-          for (const match of decided) { if ((match.won === true) === first) run += 1; else break; }
-          streak = (first ? "W" : "L") + run;
-        }
         const dayStartMs = dayStart(Date.now());
         const rrToday = (rrPoints || []).filter((point) => Number(point.when || 0) >= dayStartMs).reduce((sum, point) => sum + (Number(point.earned) || 0), 0);
         const rrTodayText = rrToday ? (rrToday > 0 ? "+" : "") + rrToday : "—";
         // Ranked means Competitive or Premier. Unrated, Swiftplay, Deathmatch
         // and the rest never move RR, so they must not bring the RR cells back.
         const rankedToday = (stats.list || []).some((match) => isRankedMode(match.mode || match.queue));
-        const key = JSON.stringify([stats.wins, stats.losses, stats.games, stats.hs, stats.kills, stats.deaths, last && last.rank, last && last.rr, ids, week.games, week.wins, week.ranked, week.rr, week.agent && week.agent[0], streak, rrToday, rrTodayText, rankedToday]);
+        const key = JSON.stringify([stats.wins, stats.losses, stats.games, stats.hs, stats.kills, stats.deaths, last && last.rank, last && last.rr, ids, week.games, week.wins, week.ranked, week.rr, week.agent && week.agent[0], rrToday, rrTodayText, rankedToday]);
         if (root.dataset.key === key) return;
         root.dataset.key = key;
         root.replaceChildren();
@@ -6684,8 +6763,7 @@ function announce(text) {
         bar.append(
           cell("Today", stats.games ? stats.wins + "–" + stats.losses : "No games"),
           cell("HS", stats.hs == null ? "—" : stats.hs + "%"),
-          cell("K/D", kd),
-          cell("Streak", streak)
+          cell("K/D", kd)
         );
         // RR only means something on a day you actually played ranked. On rest
         // days and after unranked games the bar stays short.
@@ -8413,6 +8491,10 @@ function announce(text) {
       let walletFilter = "all";
       const walletOpen = {};
       function paintWallet(now) {
+        // The Watch simulator supplies its own balance; otherwise reuse the last
+        // store balance so opening the page never blanks the wallet to "waiting".
+        if (typeof devSim !== "undefined" && devSim && devSim.wallet) now = devSim.wallet;
+        if (!now && lastShop && (lastShop.vp || lastShop.kc || lastShop.radianite)) now = { vp: Number(lastShop.vp) || 0, kc: Number(lastShop.kc) || 0, rad: Number(lastShop.radianite) || 0 };
         const slot = document.getElementById("wallet-now");
         const log = document.getElementById("wallet-log");
         if (!slot || !log) return;
@@ -8463,6 +8545,7 @@ function announce(text) {
       }
       function trackWallet(store) {
         if (!store) return;
+        if (typeof devSim !== "undefined" && devSim && devSim.wallet) return;
         const now = { vp: Number(store.vp) || 0, kc: Number(store.kc) || 0, rad: Number(store.radianite) || 0, t: Date.now() };
         if (!(now.vp || now.kc || now.rad)) return;
         let prev = null;
@@ -9125,9 +9208,7 @@ function announce(text) {
         const post = document.getElementById("post");
         if (!post) return;
         post.hidden = false;
-        document.getElementById("post-title").textContent = "Ascent";
-        document.getElementById("post-line").textContent = "Competitive";
-        paintPostStats({ score: "13–8", won: true, mode: "Win", kda: "24 / 14 / 5", hs: "28%", adr: "164", acs: "248" });
+        paintPostStats({ title: "Ascent", mode: "Competitive", agent: "Jett", score: "13–8", won: true, kda: "24 / 14 / 5", hs: "28%", adr: "164", acs: "248" });
       }
       function hideSampleCard() {
         if (!samplePost) return;
@@ -11768,6 +11849,11 @@ function announce(text) {
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.40", big: true, title: "Valvet", lines: [
+          "The last-game card on Live has a new look: map art, your agent, a big score, a clean stat strip and badges like MVP, ace and clutch.",
+          "Watch opens on your watch list together with Unfriended you and Name changes; Activity keeps the wallet and wishlist. The Streak cell is gone from the top of Live.",
+          "Developer simulators gained overtime, MVP, Watch and Riot Client closed scenarios, plus Pause and Next step. The tutorial and the README got the same pass.",
+        ] },
         { ver: "1.10.39", big: true, title: "Valvet", lines: [
           "Text that pages write while you use the app (cards, tables, empty states, buttons and toasts) now follows the language picker, including in Greek and Polish.",
           "Lines built around numbers and names, such as game counts, win-loss splits, coach notes and queue stats, are translated as well.",
@@ -14405,7 +14491,8 @@ function announce(text) {
       function paintSocialBook(data) {
         watch = data.watch || [];
         const nextGone = data.unfriends || [];
-        if (unfriendReady && localStorage.getItem("valvet-discord-unfriend") !== "off") {
+        const simulated = typeof devSim !== "undefined" && devSim && devSim.social;
+        if (unfriendReady && !simulated && localStorage.getItem("valvet-discord-unfriend") !== "off") {
           const prev = new Set(unfriends.map((item) => (item.puuid || trackKey(item.name, item.tag)).toLowerCase()));
           for (const item of nextGone) {
             const id = (item.puuid || trackKey(item.name, item.tag)).toLowerCase();
@@ -14446,7 +14533,7 @@ function announce(text) {
         gone.className = "";
         gone.replaceChildren();
         const rows = data.unfriends || [];
-        if (!rows.length) gone.append(el("div", "empty", "No unfriends yet. Leave Valvet open with the Riot Client."));
+        if (!rows.length) gone.append(el("div", "empty", "No unfriends yet."));
         for (const item of rows) {
           const row = el("div", "alert-row");
           const copy = el("div");
@@ -14467,7 +14554,7 @@ function announce(text) {
         names.className = "";
         names.replaceChildren();
         const changed = data.renames || [];
-        if (!changed.length) names.append(el("div", "empty", "No name changes yet. Leave Valvet open with the Riot Client."));
+        if (!changed.length) names.append(el("div", "empty", "No name changes yet."));
         for (const item of changed) {
           const row = el("div", "alert-row");
           const copy = el("div");
@@ -14481,6 +14568,9 @@ function announce(text) {
         }
       }
       async function loadSocial() {
+        // While the Watch simulator runs, the fake lists stay put instead of
+        // being replaced by whatever the real /api/social returns.
+        if (typeof devSim !== "undefined" && devSim && devSim.social) { paintSocialBook(devSim.social); return; }
         try { paintSocialBook(await (await fetch("/api/social", { cache: "no-store" })).json()); } catch {}
       }
       async function changeWatch(method, q) {
@@ -16477,16 +16567,16 @@ function announce(text) {
         { tab: "live", mark: "search-open", kicker: "Search", title: "Search everything", body: "Ctrl+K or the Search button finds pages, players, maps, matches, tags, settings, and actions. Type a few letters, arrow to the result, and press Enter." },
         { tab: "live", mark: "wait", kicker: "Live", title: "The match", body: "This is a live game. Your side is on the left and the other side is on the right. Each row shows the agent, name, the rank when Valvet knows it, and the party. Peak rank shows on the match sheet. This example stays up until you are in a real match." },
         { tab: "live", mark: "board", kicker: "Live", title: "Party, peak, and stars", body: "The rank bubble is the current rank. The pink bubble is the peak. The letter bubble is the party. Star or tag a player to keep a note about them for next time." },
-        { tab: "live", mark: "post", kicker: "After the match", title: "The result", body: "When the match ends, this card shows the score, round history, and who did what. Copy card saves a picture. The review workspace keeps your notes on each round." },
+        { tab: "live", mark: "post", kicker: "After the match", title: "The result", body: "When the match ends, this card shows the map, the score, your agent, KDA, headshot share, ADR, and ACS, with badges like MVP, aces, and clutches. Details opens the round strip. Copy card saves a picture, and the history page keeps your notes on each round." },
         { tab: "friends", mark: "friend-switch", kicker: "Friends", title: "Friends", body: "Valorant, League, and the Riot Client, from the friends on this PC. Online and offline are the switch. Streamer mode (Ctrl+Shift+S) blurs names anywhere in the app." },
         { tab: "history", mark: "hist-picks", kicker: "History", title: "Matches", body: "This act's games with a smart filter for agent, map, result, and mode. Last act is the previous act when it is saved on this PC. Turn on Live only in Settings to show just the Live page." },
         { tab: "history", mark: "hist-smart", kicker: "History", title: "Smart filters and saved views", body: "The smart filter picks out wins, close games, stomps, carries, overtime, and more. Set the picks you like and press Save view: the whole filter, search text included, comes back from Saved views." },
         { tab: "history", mark: "recent", kicker: "History", title: "A game", body: "Click a game to open it. The two teams are sorted, and the performance card compares you with players at your rank. Play the round draws the kill lines on the map, and Valvet can save a clip when your PC supports recording." },
         { tab: "session", mark: "session", kicker: "Session", title: "Time played", body: "The chart is the last 30 days. Click a day for the matches from that day. The clock is the length of today's games from local midnight. Restore points and the session guard are here too." },
         { tab: "seen", mark: "seen", kicker: "Seen", title: "Who is around", body: "Each card says where a friend was last seen: in a game, on the client, or AFK, and the map or app when Valvet knows it. Riot Mobile is left out on purpose, since the app would keep showing people as seen." },
-        { tab: "store", mark: "store", kicker: "Store", title: "Today's store", body: "Daily offers, the night market, and Kingdom Credits. Wish sits under the price. Owned stays on the card." },
+        { tab: "store", mark: "store", kicker: "Store", title: "Today's store", body: "Today's offers, the night market, and Kingdom Credits. Wish pins a skin to the top of the store, and Hide owned tucks away what you already have." },
         { tab: "store", mark: "bundle", kicker: "Bundle", title: "Featured bundle", body: "The featured bundle sits under today's store. The poster is the bundle: click it to open the items, and click again to close it." },
-        { tab: "esports", mark: "esports", kicker: "Esports", title: "Esports", body: "Live and upcoming events, then what you can buy, then team bundles. VCT reminders are off until you tick the box." },
+        { tab: "esports", mark: "esports", kicker: "Esports", title: "Esports", body: "Live and upcoming events, with when each one starts or ends. Tick Show VCT reminders to get a reminder before an event begins." },
         { tab: "loadout", mark: "loadout", kicker: "Collection", title: "Your collection", body: "The skins, title, and card equipped in Valorant. It is saved here, so opening the page does not load it again." },
         { tab: "agents", mark: "agents", kicker: "Agents", title: "Agents", body: "Click an agent for the role, abilities, and bio. The roster is saved and does not reload every time you open the page." },
         { tab: "profile", mark: "profile", kicker: "Profile", title: "Your numbers", body: "Rank and the agent picture show from what is already saved. Win rate with friends needs two games together. The rank planner, rival, friends, maps and round tendencies sit under the card." },
@@ -16502,16 +16592,16 @@ function announce(text) {
         { tab: "team", mark: "team", kicker: "Team", title: "Premier", body: "Your Premier team, when the client has one. The roster is the people on that team." },
         { tab: "news", mark: "news", kicker: "News", title: "News", body: "Official posts and upcoming bundles. Open a card to read it on playvalorant.com. The list is saved until it is old." },
         { tab: "patches", mark: "patches", kicker: "Patches", title: "Patch notes", body: "Official notes. My agents filters them to the agents you play. Notes stay saved on this PC." },
-        { tab: "alerts", mark: "watch-block", kicker: "Watch", title: "Watch list", body: "Add a Name#Tag. If they are in your lobby or match, the row is marked. If they finish a game you were not in, Watch blinks with the map and the time." },
+        { tab: "alerts", mark: "watch-block", kicker: "Watch", title: "Watch list", body: "Add a Name#Tag. If they are in your lobby or match, the row is marked. If they finish a game you were not in, Watch blinks with the map and the time. Friends who removed you and Riot ID changes sit on this same page; Activity keeps your wallet changes and store wishlist." },
         { tab: "crosshairs", mark: "pane-crosshairs", kicker: "Crosshairs", title: "Crosshairs", body: "Paste a code, name it, and keep a set on this PC. Pro codes are a button on this page. Export all saves them to a file. Valvet does not read the crosshair out of Valorant." },
         { tab: "game", mark: "game", kicker: "Game", title: "Your settings", body: "Sensitivity and Valorant's own video settings with Valorant's names: Material, Texture, Detail, and UI quality, resolution, display mode, frame limits, VSync, Reflex, and Multithreaded rendering. Your eDPI is on the left; type a friend's eDPI on the right to compare." },
         { tab: "settings", mark: "sample-swatches", set: "look", kicker: "Look", title: "Colour", body: "Pick a preset, or upload a picture and Valvet takes the colours from it. Corners, motion, text size, high contrast, and glass are on this same card." },
         { tab: "settings", mark: "sound-card", set: "sound", kicker: "Sounds", title: "Sounds", body: "Sounds are a tab in Settings, not a page of their own. Friend in your match, watch list, win, and loss each have their own sound. Win and loss have their own volume." },
         { tab: "settings", mark: "window-card", set: "window", kicker: "Window", title: "Window", body: "Size, start with Windows, Live only, and which pages show. Live only hides every page except Live and Settings and pauses background lookups; turn it off with the button at the top of Live. Pause lookups waits on headshot, damage, and combat score while keeping parties, names, and the live board." },
         { tab: "settings", mark: "share-card", set: "share", kicker: "Share", title: "Share", body: "Your id is hidden until you press Show. Copy it, or paste a friend's id to share queue, map, and score." },
-        { tab: "settings", mark: "discord-card", set: "discord", kicker: "Discord", title: "Discord", body: "A webhook for alerts. Discord has to be open. Test Discord sends one message." },
-        { tab: "settings", mark: "backup-card", set: "backup", kicker: "Backup", title: "Backup and update", body: "One file for settings, the watch list, wishes, and crosshairs. Check for update is on this card. The pink bar at the top is the same update." },
-        { tab: "settings", mark: "feedback-card", set: "backup", kicker: "Contact", title: "Feedback", body: "Write what happened and press Send. The same card opens Twitter." },
+        { tab: "settings", mark: "discord-card", set: "alerts", kicker: "Alerts", title: "Discord alerts", body: "Paste a Discord channel webhook, then press Test Discord to send one message. Each switch on this tab picks what is sent: map and phase, profile status, round won or lost, when a game is found, and the score when it ends." },
+        { tab: "settings", mark: "backup-card", set: "extras", kicker: "Backup & sync", title: "Backup and sync", body: "One file for settings, the watch list, wishes, crosshairs, and custom sounds. Import restores them on this PC. Check for update is on the About tab; the pink bar at the top is the same update." },
+        { tab: "settings", mark: "feedback-card", set: "about", kicker: "Contact", title: "Report a bug", body: "Tell me what went wrong or what you would like to see different, then press Send. The same card opens Twitter." },
       ];
       let tourAt = 0;
       let tourSteps = [];
@@ -16649,13 +16739,41 @@ function announce(text) {
         const tabBtn = document.getElementById("tab-" + step.tab);
         if (tabBtn) tabBtn.classList.add("tour-mark");
         let mark = document.getElementById(markId);
+        let markSel = "#" + markId;
         if (markId === "recent") {
+          markSel = "#recent article.game";
           const game = document.querySelector("#recent article.game");
           if (game) mark = game;
         }
         if (mark && mark !== tabBtn) mark.classList.add("tour-mark");
+        // Pages repaint while their data loads (and reset class names as they
+        // go), which would wipe the highlight off the target. Remember it so
+        // the guard below can put it straight back on the same element.
+        tourMarkEl = mark && mark !== tabBtn ? mark : null;
+        tourMarkSel = mark && mark !== tabBtn ? markSel : "";
+        tourTabId = tabBtn ? "tab-" + step.tab : "";
         requestAnimationFrame(() => scrollTour(mark || tabBtn));
       }
+      let tourMarkEl = null;
+      let tourMarkSel = "";
+      let tourTabId = "";
+      let tourGuardQueued = false;
+      function keepTourMark() {
+        tourGuardQueued = false;
+        if (!document.body.classList.contains("touring")) return;
+        const box = document.getElementById("tour");
+        if (!box || box.hidden) return;
+        if ((!tourMarkEl || !tourMarkEl.isConnected) && tourMarkSel) tourMarkEl = document.querySelector(tourMarkSel);
+        if (tourMarkEl && !tourMarkEl.classList.contains("tour-mark")) tourMarkEl.classList.add("tour-mark");
+        const tabBtn = tourTabId ? document.getElementById(tourTabId) : null;
+        if (tabBtn && !tabBtn.classList.contains("tour-mark")) tabBtn.classList.add("tour-mark");
+      }
+      const tourGuard = new MutationObserver(() => {
+        if (tourGuardQueued || !document.body.classList.contains("touring")) return;
+        tourGuardQueued = true;
+        requestAnimationFrame(keepTourMark);
+      });
+      tourGuard.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
       function scrollTour(mark) {
         if (!mark) return;
         let node = mark.parentElement;
@@ -16715,6 +16833,9 @@ function announce(text) {
         hideSampleCard();
         try { tourSampleLive(false); } catch (err) {}
         document.querySelectorAll(".tour-mark").forEach((node) => node.classList.remove("tour-mark"));
+        tourMarkEl = null;
+        tourMarkSel = "";
+        tourTabId = "";
         quietNav = true;
         setTab(replay ? "settings" : "live");
         quietNav = false;
@@ -22320,21 +22441,43 @@ function devSimInit() {
       return row;
     });
   }
-  // A finished match shaped like the ones /api/history returns.
-  function finished(won) {
+  // A finished match shaped like the ones /api/history returns. `opts` can set
+  // the map, the score, the stat line, and mark ace / clutch rounds, so the
+  // post-game card and its badges can be checked in every flavour.
+  function finished(won, opts) {
+    const o = opts || {};
     const now = Date.now();
-    const rounds = [];
-    for (let n = 1; n <= 22; n += 1) {
-      const side = n <= 12 ? "Attackers" : "Defenders";
-      const youWon = n % 2 === 0 ? won : !won;
-      rounds.push({ n, side, won: youWon, you: youWon, team: side });
+    const map = o.map || (won ? "Ascent" : "Lotus");
+    const score1 = o.score1 != null ? o.score1 : (won ? 13 : 11);
+    const score2 = o.score2 != null ? o.score2 : (won ? 11 : 13);
+    // Build a believable round order: alternate as far as the score allows and
+    // let the winner take the last round (overtime games simply run longer).
+    const order = [];
+    let a = score1;
+    let b = score2;
+    const youWon = score1 > score2;
+    if (youWon) a -= 1; else b -= 1;
+    let pickYou = !youWon;
+    while (a > 0 || b > 0) {
+      if (pickYou && a > 0) { order.push(true); a -= 1; } else if (!pickYou && b > 0) { order.push(false); b -= 1; } else if (a > 0) { order.push(true); a -= 1; } else { order.push(false); b -= 1; }
+      pickYou = !pickYou;
     }
-    const players = roster(AGENTS, { stats: true, round: 22 });
-    Object.assign(players[0], { kills: won ? "24" : "16", deaths: won ? "15" : "19", assists: "6", hs: won ? "27" : "18", acs: won ? "245" : "164", adr: won ? "160" : "118", rr: "64", rank: "Diamond 2" });
+    order.push(youWon);
+    const rounds = order.map((youWonRound, index) => {
+      const n = index + 1;
+      const side = Math.floor((n - 1) / 12) % 2 === 0 ? "Attackers" : "Defenders";
+      const round = { n, side, won: youWonRound, you: youWonRound, team: side };
+      if ((o.aces || []).includes(n)) round.ace = true;
+      if ((o.clutches || []).includes(n)) round.vs = 1;
+      return round;
+    });
+    const players = roster(AGENTS, { stats: true, round: rounds.length });
+    Object.assign(players[0], { kills: won ? "24" : "16", deaths: won ? "15" : "19", assists: "6", hs: won ? "27" : "18", acs: won ? "245" : "164", adr: won ? "160" : "118", rr: "64", rank: "Diamond 2", agent: o.agent || "Jett" });
+    if (o.you) Object.assign(players[0], o.you);
     const match = {
       id: "sim-match-" + now + "-0000000000000000000000",
-      started: now, when: new Date(now).toISOString(), map: won ? "Ascent" : "Lotus", mode: "Competitive", agent: "Jett",
-      score1: won ? 13 : 11, score2: won ? 11 : 13, team1: "Attackers", team2: "Defenders", won, players, rounds,
+      started: now, when: new Date(now).toISOString(), map, mode: o.mode || "Competitive", agent: o.agent || "Jett",
+      score1, score2, team1: "Attackers", team2: "Defenders", won, players, rounds,
       edges: [{ round: 3, kid: "sim-you", vid: "sim-e0", killer: "SimTester", victim: "Nova", first: true, head: true }],
     };
     // Same award pass the History list runs: the top KDA on each side gets
@@ -22345,14 +22488,39 @@ function devSimInit() {
 
   function keepHistory() {
     if (devSimSaved) return;
-    devSimSaved = { history, rrPoints: rrPoints.slice(), weekRR: Number(weekRR) || 0, postCard, postUntil };
+    devSimSaved = {
+      history, rrPoints: rrPoints.slice(), weekRR: Number(weekRR) || 0, postCard, postUntil,
+      social: window.__valvetSocial || null,
+      wallet: localStorage.getItem("valvet-wallet"),
+      walletLast: localStorage.getItem("valvet-wallet-last"),
+    };
   }
+  const pauseBtn = document.getElementById("sim-pause");
+  const stepBtn = document.getElementById("sim-step");
+  function syncSimControls() {
+    const on = !!devSim;
+    if (exit) exit.hidden = !on;
+    if (pauseBtn) {
+      pauseBtn.hidden = !on;
+      const label = pauseBtn.querySelector("span") || pauseBtn;
+      const text = on && devSim.paused ? "Resume" : "Pause";
+      if (label.textContent !== text) label.textContent = text;
+      pauseBtn.setAttribute("aria-pressed", String(!!(on && devSim.paused)));
+    }
+    if (stepBtn) {
+      stepBtn.hidden = !on;
+      stepBtn.disabled = !on || devSim.i >= devSim.steps.length;
+    }
+  }
+  // Runs one scripted step and, unless paused or finished, queues the next.
   function advance() {
     const s = devSim;
     if (!s) return;
     clearTimeout(s.timer);
+    s.timer = 0;
     if (s.i >= s.steps.length) {
       say(s.label + " finished. The last frame stays until you exit the simulator.");
+      syncSimControls();
       return;
     }
     const step = s.steps[s.i];
@@ -22360,41 +22528,89 @@ function devSimInit() {
     try { step.apply(s); } catch (error) { say("Simulator error: " + error.message); }
     try { draw(s.state); } catch (error) { say("Simulator error: " + error.message); }
     if (s.i < s.steps.length) {
-      say((s.note || s.label) + " — step " + s.i + " of " + s.steps.length + ".");
-      s.timer = setTimeout(advance, s.steps[s.i].wait == null ? 800 : s.steps[s.i].wait);
+      say((s.note || s.label) + " — step " + s.i + " of " + s.steps.length + (s.paused ? ". Paused. Next step moves one frame." : "."));
+      if (!s.paused) s.timer = setTimeout(advance, s.steps[s.i].wait == null ? 800 : s.steps[s.i].wait);
     } else {
       say(s.label + " finished. The last frame stays until you exit the simulator.");
     }
+    syncSimControls();
+  }
+  function pauseClick() {
+    const s = devSim;
+    if (!s) return;
+    if (s.paused) {
+      s.paused = false;
+      if (s.i < s.steps.length) {
+        clearTimeout(s.timer);
+        s.timer = setTimeout(advance, 700);
+        say((s.note || s.label) + " — resumed at step " + s.i + " of " + s.steps.length + ".");
+      } else {
+        say(s.label + " finished. The last frame stays until you exit the simulator.");
+      }
+    } else {
+      s.paused = true;
+      clearTimeout(s.timer);
+      s.timer = 0;
+      say((s.note || s.label) + " — paused at step " + s.i + " of " + s.steps.length + ". Use Next step to move one frame.");
+    }
+    syncSimControls();
+  }
+  function stepClick() {
+    const s = devSim;
+    if (!s) return;
+    if (s.i >= s.steps.length) {
+      say(s.label + " finished. The last frame stays until you exit the simulator.");
+      syncSimControls();
+      return;
+    }
+    s.paused = true;
+    advance();
   }
   function stop(silent) {
     if (devSim) clearTimeout(devSim.timer);
     devSim = null;
-    if (exit) exit.hidden = true;
     deck.querySelectorAll("[data-sim]").forEach((btn) => btn.classList.remove("on"));
     if (devSimSaved) {
-      history = devSimSaved.history;
-      rrPoints = devSimSaved.rrPoints;
-      weekRR = devSimSaved.weekRR;
-      // A simulated post-game card must not linger after leaving the simulator.
-      postCard = devSimSaved.postCard;
-      postUntil = devSimSaved.postUntil;
+      const saved = devSimSaved;
       devSimSaved = null;
+      history = saved.history;
+      rrPoints = saved.rrPoints;
+      weekRR = saved.weekRR;
+      // A simulated post-game card must not linger after leaving the simulator.
+      postCard = saved.postCard;
+      postUntil = saved.postUntil;
+      try {
+        if (saved.wallet == null) localStorage.removeItem("valvet-wallet"); else localStorage.setItem("valvet-wallet", saved.wallet);
+        if (saved.walletLast == null) localStorage.removeItem("valvet-wallet-last"); else localStorage.setItem("valvet-wallet-last", saved.walletLast);
+        if (saved.social && typeof paintSocialBook === "function") {
+          window.__valvetSocial = saved.social;
+          // Paint quietly: restoring the real list must not fire unfriend alerts.
+          if (typeof unfriendReady !== "undefined") unfriendReady = false;
+          paintSocialBook(saved.social);
+        } else if (typeof loadSocial === "function") {
+          loadSocial();
+        }
+        let walletNow = null;
+        try { walletNow = JSON.parse(saved.walletLast || "null"); } catch (error) {}
+        if (typeof paintWallet === "function") paintWallet(walletNow);
+      } catch (error) {}
       try { paintPost(); } catch (error) {}
     }
+    syncSimControls();
     if (silent) return;
     say("");
     try { tick(); } catch (error) {}
   }
-  function run(key, label, steps) {
+  function run(key, label, steps, keepTab) {
     if (devSim) { clearTimeout(devSim.timer); devSim = null; }
     keepHistory();
-    const s = { key, label, steps, i: 0, state: null, timer: 0, note: "" };
+    const s = { key, label, steps, i: 0, state: null, timer: 0, note: "", paused: false };
     devSim = s;
-    if (exit) exit.hidden = false;
     deck.querySelectorAll("[data-sim]").forEach((btn) => btn.classList.toggle("on", btn.dataset.sim === key));
     // Jump to the Live page so the scenario is visible straight away; Settings
     // remembers the Developer tab, so one click on Settings brings the deck back.
-    try { if (typeof setTab === "function") setTab("live"); } catch (error) {}
+    // Scenarios that play out on another page (Watch, for example) stay put.
+    try { if (!keepTab && typeof setTab === "function") setTab("live"); } catch (error) {}
     advance();
   }
 
@@ -22480,6 +22696,84 @@ function devSimInit() {
         { wait: 1400, apply(s) { s.state = base("Menu", { party: partyRows("In lobby"), recent: [finished(false)] }); s.note = "Post-game card"; } },
       ];
     },
+    // Overtime: 12–12 at the end of regulation, then two rounds won for 14–12.
+    overtime() {
+      const inGame = (a, b, round) => base("In game", { party: partyRows("In game"), map: "Haven", mode: "Competitive", score1: a, score2: b, players: roster(AGENTS, { stats: true, round, youKills: Math.round((a + b) * 1.25), youDeaths: Math.round((a + b) * 0.8) }) });
+      return [
+        { wait: 0, apply(s) { s.state = inGame(12, 12, 24); s.note = "Overtime, 12–12"; } },
+        { wait: 1300, apply(s) { s.state = inGame(13, 12, 25); s.note = "Round 25 won, 13–12"; } },
+        { wait: 1300, apply(s) { s.state = inGame(14, 12, 26); s.note = "Round 26 won, 14–12"; } },
+        { wait: 1400, apply(s) {
+          s.state = base("Menu", { party: partyRows("In lobby"), recent: [finished(true, { map: "Haven", score1: 14, score2: 12, you: { kills: "31", deaths: "21", assists: "8", hs: "29", acs: "268", adr: "171" } })] });
+          s.note = "Post-game card, overtime win";
+        } },
+      ];
+    },
+    // A lopsided MVP game: 13–0 with two aces and two clutches on the card.
+    ace() {
+      return [
+        { wait: 0, apply(s) { s.state = base("In game", { party: partyRows("In game"), map: "Sunset", mode: "Competitive", score1: 12, score2: 0, players: roster(AGENTS, { stats: true, round: 12, youKills: 31, youDeaths: 4 }) }); s.note = "In game 12–0"; } },
+        { wait: 1300, apply(s) {
+          s.state = base("Menu", { party: partyRows("In lobby"), recent: [finished(true, { map: "Sunset", score1: 13, score2: 0, aces: [4, 11], clutches: [7, 12], you: { kills: "34", deaths: "6", assists: "7", hs: "41", acs: "392", adr: "206" } })] });
+          s.note = "Clean sweep with aces and clutches";
+        } },
+      ];
+    },
+    // The Watch page: unfriended players, name changes and wallet activity.
+    watch() {
+      const now = Date.now();
+      const fake = {
+        watch: [{ name: "Mika", tag: "mika" }, { name: "Nova", tag: "nova" }],
+        unfriends: [
+          { name: "Vex", tag: "gone", when: new Date(now - 3600 * 1000).toISOString() },
+          { name: "Rook", tag: "404", when: new Date(now - 26 * 3600 * 1000).toISOString() },
+        ],
+        renames: [
+          { from: "Mika", fromTag: "old", to: "Mika", toTag: "mika", when: new Date(now - 1800 * 1000).toISOString() },
+          { from: "Sol", fromTag: "sol", to: "Solstice", toTag: "sol", when: new Date(now - 50 * 3600 * 1000).toISOString() },
+        ],
+      };
+      const wallet = [
+        { t: now - 5 * 60 * 1000, kind: "VP", delta: -875 },
+        { t: now - 9 * 60 * 1000, kind: "VP", delta: 1000 },
+        { t: now - 12 * 60 * 1000, kind: "KC", delta: 2000 },
+        { t: now - 30 * 60 * 1000, kind: "Radianite", delta: 10 },
+      ];
+      const balance = { vp: 2125, kc: 4200, rad: 30, t: now };
+      return [
+        { wait: 0, apply(s) {
+          s.state = base("Menu");
+          // While these are set on the running simulator, loads and polls keep
+          // painting the fake lists and balance instead of the real ones.
+          s.social = fake;
+          s.wallet = balance;
+          try { localStorage.setItem("valvet-wallet", JSON.stringify(wallet)); } catch (error) {}
+          try {
+            if (typeof unfriendReady !== "undefined") unfriendReady = false;
+            if (typeof paintSocialBook === "function") paintSocialBook(fake);
+            if (typeof paintWallet === "function") paintWallet(balance);
+          } catch (error) {}
+          s.note = "Watch alerts loaded: unfriends and name changes sit on the first page, the wallet on Activity";
+        } },
+        { wait: 1700, apply(s) {
+          try { if (typeof setTab === "function") setTab("alerts"); } catch (error) {}
+          const first = document.querySelector('#watch-switch button[data-watch="list"]');
+          if (first) first.click();
+          s.note = "Watch list page with unfriended players and name changes";
+        } },
+        { wait: 2400, apply(s) {
+          const act = document.querySelector('#watch-switch button[data-watch="activity"]');
+          if (act) act.click();
+          s.note = "Activity page with the wallet log";
+        } },
+      ];
+    },
+    // Riot Client not running: the sign-in prompt on Live.
+    closed() {
+      return [
+        { wait: 0, apply(s) { s.state = { ok: false, phase: "", error: "Riot Client not running (simulated). Start the Riot Client, then leave this window open." }; s.note = "Riot Client closed"; } },
+      ];
+    },
     // Friends moving through the states Riot reports for them.
     friends() {
       const timeline = [
@@ -22527,16 +22821,20 @@ function devSimInit() {
       return steps;
     },
   };
-  const labels = { queue: "Match found flow", select: "Agent select and lock-ins", live: "Live game found", play: "Full game", win: "Post-game card (win)", loss: "Post-game card (loss)", friends: "Friend status changes", rr: "Rank and RR change" };
+  const labels = { queue: "Match found flow", select: "Agent select and lock-ins", live: "Live game found", play: "Full game", win: "Post-game card (win)", loss: "Post-game card (loss)", friends: "Friend status changes", rr: "Rank and RR change", overtime: "Overtime win", ace: "Post-game card (MVP, ace, clutch)", watch: "Watch alerts and wallet", closed: "Riot Client closed" };
+  // Scenarios that play out away from Live should not yank the page away.
+  scenarios.watch.keepTab = true;
 
   deck.addEventListener("click", (event) => {
     const btn = event.target.closest("button[data-sim]");
     if (!btn) return;
     const key = btn.dataset.sim;
     if (!scenarios[key]) return;
-    run(key, labels[key] || key, scenarios[key]());
+    run(key, labels[key] || key, scenarios[key](), !!scenarios[key].keepTab);
   });
   if (exit) exit.onclick = () => stop(false);
+  if (pauseBtn) pauseBtn.onclick = pauseClick;
+  if (stepBtn) stepBtn.onclick = stepClick;
   window.devSimStop = () => stop(false);
   // Leaving Settings (switching tabs) should not leave a half-played scenario
   // running forever; the simulator keeps going but the status follows the deck.

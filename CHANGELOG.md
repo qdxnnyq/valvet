@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.10.40
+
+- Live: the Streak cell (W1/L1) is gone from the today bar.
+- Watch: the first page now shows Unfriended you and Name changes beside the watch list; Activity keeps the wallet log and store wishlist.
+- After-game card: map artwork with the cat reaction and an agent chip, a large score with the Win/Loss pill, a Mode / Agent / RR line, a divided stat strip (KDA, HS, ADR, ACS), and MVP, ace, clutch and clean sweep badges on one row.
+- Developer simulators: Overtime win, MVP/ace/clutch card, Watch alerts and wallet, and Riot Client closed; Pause and Next step controls; exiting restores history, RR, the card, the social lists and the wallet.
+- Tutorial: the Discord, Backup and Report a bug steps now open the right Settings tabs and the copy matches the current pages; the highlight stays put while pages repaint.
+- README and the docs page describe the current app (no Bundle page, grouped sidebar, Watch pages, Settings tabs, languages).
+
 ## 1.10.39
 
 - Text written by the scripts after load (cards, tables, empty states, button labels, toasts) now translates with the language picker for es, fr, de, pt-BR, el and pl.

@@ -195,7 +195,6 @@ const I18N = (() => {
       "Squad chemistry": "Squad chemistry",
       "Standout rounds": "Standout rounds",
       "Store loads once Valorant is open.": "Store loads once Valorant is open.",
-      "Streak": "Streak",
       "Sun": "Sun",
       "Swing first": "Swing first",
       "Team name": "Team name",
@@ -611,7 +610,13 @@ const I18N = (() => {
       "Jump to a page, player, map, match, or setting": "Jump to a page, player, map, match, or setting",
       "Pin, reorder, and fold groups": "Pin, reorder, and fold groups",
       "Click a group name in the sidebar to fold its pages. The name stays put with a count, and clicking it again brings them back. Reset sidebar opens every group.": "Click a group name in the sidebar to fold its pages. The name stays put with a count, and clicking it again brings them back. Reset sidebar opens every group.",
-      "Reset sidebar": "Reset sidebar"
+      "Reset sidebar": "Reset sidebar",
+      "Pause": "Pause",
+      "Next step": "Next step",
+      "Overtime win (14–12)": "Overtime win (14–12)",
+      "Post-game card (MVP, ace, clutch)": "Post-game card (MVP, ace, clutch)",
+      "Watch alerts and wallet": "Watch alerts and wallet",
+      "Riot Client closed": "Riot Client closed"
     },
     "en-GB": {
       "group.play": "Play",
@@ -793,7 +798,6 @@ const I18N = (() => {
       "Squad chemistry": "Squad chemistry",
       "Standout rounds": "Standout rounds",
       "Store loads once Valorant is open.": "Store loads once Valorant is open.",
-      "Streak": "Streak",
       "Sun": "Sun",
       "Swing first": "Swing first",
       "Team name": "Team name",
@@ -1209,7 +1213,13 @@ const I18N = (() => {
       "Jump to a page, player, map, match, or setting": "Jump to a page, player, map, match, or setting",
       "Pin, reorder, and fold groups": "Pin, reorder, and fold groups",
       "Click a group name in the sidebar to fold its pages. The name stays put with a count, and clicking it again brings them back. Reset sidebar opens every group.": "Click a group name in the sidebar to fold its pages. The name stays put with a count, and clicking it again brings them back. Reset sidebar opens every group.",
-      "Reset sidebar": "Reset sidebar"
+      "Reset sidebar": "Reset sidebar",
+      "Pause": "Pause",
+      "Next step": "Next step",
+      "Overtime win (14–12)": "Overtime win (14–12)",
+      "Post-game card (MVP, ace, clutch)": "Post-game card (MVP, ace, clutch)",
+      "Watch alerts and wallet": "Watch alerts and wallet",
+      "Riot Client closed": "Riot Client closed"
     },
     "es": {
       "group.play": "Jugar",
@@ -1391,7 +1401,6 @@ const I18N = (() => {
       "Squad chemistry": "Química del equipo",
       "Standout rounds": "Rondas destacadas",
       "Store loads once Valorant is open.": "La tienda se carga cuando Valorant está abierto.",
-      "Streak": "Racha",
       "Sun": "Dom",
       "Swing first": "Disparar primero",
       "Team name": "Nombre del equipo",
@@ -1807,7 +1816,13 @@ const I18N = (() => {
       "Jump to a page, player, map, match, or setting": "Salta a una página, jugador, mapa, partida o ajuste",
       "Pin, reorder, and fold groups": "Fija, reordena y pliega grupos",
       "Click a group name in the sidebar to fold its pages. The name stays put with a count, and clicking it again brings them back. Reset sidebar opens every group.": "Haz clic en el nombre de un grupo de la barra lateral para plegar sus páginas. El nombre se queda con un contador, y al volver a hacer clic vuelven. Restablecer barra lateral abre todos los grupos.",
-      "Reset sidebar": "Restablecer barra lateral"
+      "Reset sidebar": "Restablecer barra lateral",
+      "Pause": "Pausa",
+      "Next step": "Siguiente paso",
+      "Overtime win (14–12)": "Victoria en prórroga (14–12)",
+      "Post-game card (MVP, ace, clutch)": "Tarjeta post-partida (MVP, ace, clutch)",
+      "Watch alerts and wallet": "Alertas de seguimiento y cartera",
+      "Riot Client closed": "Riot Client cerrado"
     },
     "fr": {
       "group.play": "Jouer",
@@ -1989,7 +2004,6 @@ const I18N = (() => {
       "Squad chemistry": "Alchimie de l'escouade",
       "Standout rounds": "Manches marquantes",
       "Store loads once Valorant is open.": "La boutique se charge une fois Valorant ouvert.",
-      "Streak": "Série",
       "Sun": "Dim",
       "Swing first": "Tirer le premier",
       "Team name": "Nom de l'équipe",
@@ -2405,7 +2419,13 @@ const I18N = (() => {
       "Jump to a page, player, map, match, or setting": "Aller à une page, un joueur, une carte, une partie ou un réglage",
       "Pin, reorder, and fold groups": "Épingler, réordonner et plier les groupes",
       "Click a group name in the sidebar to fold its pages. The name stays put with a count, and clicking it again brings them back. Reset sidebar opens every group.": "Cliquez sur le nom d'un groupe dans la barre latérale pour plier ses pages. Le nom reste avec un compteur, et un nouveau clic les ramène. Réinitialiser la barre latérale ouvre tous les groupes.",
-      "Reset sidebar": "Réinitialiser la barre latérale"
+      "Reset sidebar": "Réinitialiser la barre latérale",
+      "Pause": "Pause",
+      "Next step": "Étape suivante",
+      "Overtime win (14–12)": "Victoire en prolongation (14–12)",
+      "Post-game card (MVP, ace, clutch)": "Carte d'après-partie (MVP, ace, clutch)",
+      "Watch alerts and wallet": "Alertes de suivi et portefeuille",
+      "Riot Client closed": "Client Riot fermé"
     },
     "de": {
       "group.play": "Spielen",
@@ -2587,7 +2607,6 @@ const I18N = (() => {
       "Squad chemistry": "Team-Chemie",
       "Standout rounds": "Herausragende Runden",
       "Store loads once Valorant is open.": "Der Shop lädt, sobald Valorant geöffnet ist.",
-      "Streak": "Serie",
       "Sun": "So",
       "Swing first": "Zuerst schießen",
       "Team name": "Teamname",
@@ -3003,7 +3022,13 @@ const I18N = (() => {
       "Jump to a page, player, map, match, or setting": "Springe zu einer Seite, einem Spieler, einer Karte, einem Match oder einer Einstellung",
       "Pin, reorder, and fold groups": "Gruppen anheften, umordnen und einklappen",
       "Click a group name in the sidebar to fold its pages. The name stays put with a count, and clicking it again brings them back. Reset sidebar opens every group.": "Klicke in der Seitenleiste auf einen Gruppennamen, um seine Seiten einzuklappen. Der Name bleibt mit einem Zähler stehen, und ein erneuter Klick holt sie zurück. Seitenleiste zurücksetzen öffnet alle Gruppen.",
-      "Reset sidebar": "Seitenleiste zurücksetzen"
+      "Reset sidebar": "Seitenleiste zurücksetzen",
+      "Pause": "Pause",
+      "Next step": "Nächster Schritt",
+      "Overtime win (14–12)": "Sieg in der Verlängerung (14–12)",
+      "Post-game card (MVP, ace, clutch)": "Karte nach dem Spiel (MVP, Ace, Clutch)",
+      "Watch alerts and wallet": "Beobachtungs-Hinweise und Guthaben",
+      "Riot Client closed": "Riot Client geschlossen"
     },
     "pt-BR": {
       "group.play": "Jogar",
@@ -3185,7 +3210,6 @@ const I18N = (() => {
       "Squad chemistry": "Química do esquadrão",
       "Standout rounds": "Rodadas de destaque",
       "Store loads once Valorant is open.": "A loja carrega quando o Valorant está aberto.",
-      "Streak": "Sequência",
       "Sun": "Dom",
       "Swing first": "Atirar primeiro",
       "Team name": "Nome da equipe",
@@ -3601,7 +3625,13 @@ const I18N = (() => {
       "Jump to a page, player, map, match, or setting": "Vá para uma página, jogador, mapa, partida ou configuração",
       "Pin, reorder, and fold groups": "Fixe, reordene e recolha grupos",
       "Click a group name in the sidebar to fold its pages. The name stays put with a count, and clicking it again brings them back. Reset sidebar opens every group.": "Clique no nome de um grupo na barra lateral para recolher suas páginas. O nome fica no lugar com uma contagem, e clicar de novo traz as páginas de volta. Redefinir barra lateral abre todos os grupos.",
-      "Reset sidebar": "Redefinir barra lateral"
+      "Reset sidebar": "Redefinir barra lateral",
+      "Pause": "Pausar",
+      "Next step": "Próximo passo",
+      "Overtime win (14–12)": "Vitória na prorrogação (14–12)",
+      "Post-game card (MVP, ace, clutch)": "Cartão pós-partida (MVP, ace, clutch)",
+      "Watch alerts and wallet": "Alertas do monitoramento e carteira",
+      "Riot Client closed": "Riot Client fechado"
     },
     "el": {
       "group.play": "Παιχνίδι",
@@ -3783,7 +3813,6 @@ const I18N = (() => {
       "Squad chemistry": "Χημεία της ομάδας",
       "Standout rounds": "Ξεχωριστοί γύροι",
       "Store loads once Valorant is open.": "Το κατάστημα φορτώνει όταν το Valorant είναι ανοιχτό.",
-      "Streak": "Σερί",
       "Sun": "Κυρ",
       "Swing first": "Πυροβόλησε πρώτος",
       "Team name": "Όνομα ομάδας",
@@ -4199,7 +4228,13 @@ const I18N = (() => {
       "Jump to a page, player, map, match, or setting": "Πήγαινε σε σελίδα, παίκτη, χάρτη, ματς ή ρύθμιση",
       "Pin, reorder, and fold groups": "Καρφίτσωσε, αναδιάταξε και δίπλωσε ομάδες",
       "Click a group name in the sidebar to fold its pages. The name stays put with a count, and clicking it again brings them back. Reset sidebar opens every group.": "Κάνε κλικ στο όνομα μιας ομάδας στην πλαϊνή στήλη για να διπλώσεις τις σελίδες της. Το όνομα μένει με έναν αριθμό, και ένα ακόμη κλικ τις φέρνει πίσω. Η Επαναφορά πλαϊνής στήλης ανοίγει όλες τις ομάδες.",
-      "Reset sidebar": "Επαναφορά πλαϊνής στήλης"
+      "Reset sidebar": "Επαναφορά πλαϊνής στήλης",
+      "Pause": "Παύση",
+      "Next step": "Επόμενο βήμα",
+      "Overtime win (14–12)": "Νίκη στην παράταση (14–12)",
+      "Post-game card (MVP, ace, clutch)": "Κάρτα μετά το παιχνίδι (MVP, ace, clutch)",
+      "Watch alerts and wallet": "Ειδοποιήσεις παρακολούθησης και πορτοφόλι",
+      "Riot Client closed": "Το Riot Client είναι κλειστό"
     },
     "pl": {
       "group.play": "Graj",
@@ -4381,7 +4416,6 @@ const I18N = (() => {
       "Squad chemistry": "Chemia składu",
       "Standout rounds": "Wyróżniające się rundy",
       "Store loads once Valorant is open.": "Sklep wczyta się, gdy Valorant będzie otwarty.",
-      "Streak": "Passa",
       "Sun": "Ndz",
       "Swing first": "Strzelaj pierwszy",
       "Team name": "Nazwa drużyny",
@@ -4797,7 +4831,13 @@ const I18N = (() => {
       "Jump to a page, player, map, match, or setting": "Przejdź do strony, gracza, mapy, meczu lub ustawienia",
       "Pin, reorder, and fold groups": "Przypnij, uporządkuj i złóż grupy",
       "Click a group name in the sidebar to fold its pages. The name stays put with a count, and clicking it again brings them back. Reset sidebar opens every group.": "Kliknij nazwę grupy na pasku bocznym, aby złożyć jej strony. Nazwa zostaje z licznikiem, a ponowne kliknięcie je przywraca. Resetuj pasek boczny otwiera wszystkie grupy.",
-      "Reset sidebar": "Resetuj pasek boczny"
+      "Reset sidebar": "Resetuj pasek boczny",
+      "Pause": "Pauza",
+      "Next step": "Następny krok",
+      "Overtime win (14–12)": "Zwycięstwo po dogrywce (14–12)",
+      "Post-game card (MVP, ace, clutch)": "Karta po meczu (MVP, ace, clutch)",
+      "Watch alerts and wallet": "Alerty obserwowanych i portfel",
+      "Riot Client closed": "Riot Client zamknięty"
     },
   };
   const RUNTIME_PATTERNS = [

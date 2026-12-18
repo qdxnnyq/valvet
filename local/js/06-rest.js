@@ -256,16 +256,16 @@
         { tab: "live", mark: "search-open", kicker: "Search", title: "Search everything", body: "Ctrl+K or the Search button finds pages, players, maps, matches, tags, settings, and actions. Type a few letters, arrow to the result, and press Enter." },
         { tab: "live", mark: "wait", kicker: "Live", title: "The match", body: "This is a live game. Your side is on the left and the other side is on the right. Each row shows the agent, name, the rank when Valvet knows it, and the party. Peak rank shows on the match sheet. This example stays up until you are in a real match." },
         { tab: "live", mark: "board", kicker: "Live", title: "Party, peak, and stars", body: "The rank bubble is the current rank. The pink bubble is the peak. The letter bubble is the party. Star or tag a player to keep a note about them for next time." },
-        { tab: "live", mark: "post", kicker: "After the match", title: "The result", body: "When the match ends, this card shows the score, round history, and who did what. Copy card saves a picture. The review workspace keeps your notes on each round." },
+        { tab: "live", mark: "post", kicker: "After the match", title: "The result", body: "When the match ends, this card shows the map, the score, your agent, KDA, headshot share, ADR, and ACS, with badges like MVP, aces, and clutches. Details opens the round strip. Copy card saves a picture, and the history page keeps your notes on each round." },
         { tab: "friends", mark: "friend-switch", kicker: "Friends", title: "Friends", body: "Valorant, League, and the Riot Client, from the friends on this PC. Online and offline are the switch. Streamer mode (Ctrl+Shift+S) blurs names anywhere in the app." },
         { tab: "history", mark: "hist-picks", kicker: "History", title: "Matches", body: "This act's games with a smart filter for agent, map, result, and mode. Last act is the previous act when it is saved on this PC. Turn on Live only in Settings to show just the Live page." },
         { tab: "history", mark: "hist-smart", kicker: "History", title: "Smart filters and saved views", body: "The smart filter picks out wins, close games, stomps, carries, overtime, and more. Set the picks you like and press Save view: the whole filter, search text included, comes back from Saved views." },
         { tab: "history", mark: "recent", kicker: "History", title: "A game", body: "Click a game to open it. The two teams are sorted, and the performance card compares you with players at your rank. Play the round draws the kill lines on the map, and Valvet can save a clip when your PC supports recording." },
         { tab: "session", mark: "session", kicker: "Session", title: "Time played", body: "The chart is the last 30 days. Click a day for the matches from that day. The clock is the length of today's games from local midnight. Restore points and the session guard are here too." },
         { tab: "seen", mark: "seen", kicker: "Seen", title: "Who is around", body: "Each card says where a friend was last seen: in a game, on the client, or AFK, and the map or app when Valvet knows it. Riot Mobile is left out on purpose, since the app would keep showing people as seen." },
-        { tab: "store", mark: "store", kicker: "Store", title: "Today's store", body: "Daily offers, the night market, and Kingdom Credits. Wish sits under the price. Owned stays on the card." },
+        { tab: "store", mark: "store", kicker: "Store", title: "Today's store", body: "Today's offers, the night market, and Kingdom Credits. Wish pins a skin to the top of the store, and Hide owned tucks away what you already have." },
         { tab: "store", mark: "bundle", kicker: "Bundle", title: "Featured bundle", body: "The featured bundle sits under today's store. The poster is the bundle: click it to open the items, and click again to close it." },
-        { tab: "esports", mark: "esports", kicker: "Esports", title: "Esports", body: "Live and upcoming events, then what you can buy, then team bundles. VCT reminders are off until you tick the box." },
+        { tab: "esports", mark: "esports", kicker: "Esports", title: "Esports", body: "Live and upcoming events, with when each one starts or ends. Tick Show VCT reminders to get a reminder before an event begins." },
         { tab: "loadout", mark: "loadout", kicker: "Collection", title: "Your collection", body: "The skins, title, and card equipped in Valorant. It is saved here, so opening the page does not load it again." },
         { tab: "agents", mark: "agents", kicker: "Agents", title: "Agents", body: "Click an agent for the role, abilities, and bio. The roster is saved and does not reload every time you open the page." },
         { tab: "profile", mark: "profile", kicker: "Profile", title: "Your numbers", body: "Rank and the agent picture show from what is already saved. Win rate with friends needs two games together. The rank planner, rival, friends, maps and round tendencies sit under the card." },
@@ -281,16 +281,16 @@
         { tab: "team", mark: "team", kicker: "Team", title: "Premier", body: "Your Premier team, when the client has one. The roster is the people on that team." },
         { tab: "news", mark: "news", kicker: "News", title: "News", body: "Official posts and upcoming bundles. Open a card to read it on playvalorant.com. The list is saved until it is old." },
         { tab: "patches", mark: "patches", kicker: "Patches", title: "Patch notes", body: "Official notes. My agents filters them to the agents you play. Notes stay saved on this PC." },
-        { tab: "alerts", mark: "watch-block", kicker: "Watch", title: "Watch list", body: "Add a Name#Tag. If they are in your lobby or match, the row is marked. If they finish a game you were not in, Watch blinks with the map and the time." },
+        { tab: "alerts", mark: "watch-block", kicker: "Watch", title: "Watch list", body: "Add a Name#Tag. If they are in your lobby or match, the row is marked. If they finish a game you were not in, Watch blinks with the map and the time. Friends who removed you and Riot ID changes sit on this same page; Activity keeps your wallet changes and store wishlist." },
         { tab: "crosshairs", mark: "pane-crosshairs", kicker: "Crosshairs", title: "Crosshairs", body: "Paste a code, name it, and keep a set on this PC. Pro codes are a button on this page. Export all saves them to a file. Valvet does not read the crosshair out of Valorant." },
         { tab: "game", mark: "game", kicker: "Game", title: "Your settings", body: "Sensitivity and Valorant's own video settings with Valorant's names: Material, Texture, Detail, and UI quality, resolution, display mode, frame limits, VSync, Reflex, and Multithreaded rendering. Your eDPI is on the left; type a friend's eDPI on the right to compare." },
         { tab: "settings", mark: "sample-swatches", set: "look", kicker: "Look", title: "Colour", body: "Pick a preset, or upload a picture and Valvet takes the colours from it. Corners, motion, text size, high contrast, and glass are on this same card." },
         { tab: "settings", mark: "sound-card", set: "sound", kicker: "Sounds", title: "Sounds", body: "Sounds are a tab in Settings, not a page of their own. Friend in your match, watch list, win, and loss each have their own sound. Win and loss have their own volume." },
         { tab: "settings", mark: "window-card", set: "window", kicker: "Window", title: "Window", body: "Size, start with Windows, Live only, and which pages show. Live only hides every page except Live and Settings and pauses background lookups; turn it off with the button at the top of Live. Pause lookups waits on headshot, damage, and combat score while keeping parties, names, and the live board." },
         { tab: "settings", mark: "share-card", set: "share", kicker: "Share", title: "Share", body: "Your id is hidden until you press Show. Copy it, or paste a friend's id to share queue, map, and score." },
-        { tab: "settings", mark: "discord-card", set: "discord", kicker: "Discord", title: "Discord", body: "A webhook for alerts. Discord has to be open. Test Discord sends one message." },
-        { tab: "settings", mark: "backup-card", set: "backup", kicker: "Backup", title: "Backup and update", body: "One file for settings, the watch list, wishes, and crosshairs. Check for update is on this card. The pink bar at the top is the same update." },
-        { tab: "settings", mark: "feedback-card", set: "backup", kicker: "Contact", title: "Feedback", body: "Write what happened and press Send. The same card opens Twitter." },
+        { tab: "settings", mark: "discord-card", set: "alerts", kicker: "Alerts", title: "Discord alerts", body: "Paste a Discord channel webhook, then press Test Discord to send one message. Each switch on this tab picks what is sent: map and phase, profile status, round won or lost, when a game is found, and the score when it ends." },
+        { tab: "settings", mark: "backup-card", set: "extras", kicker: "Backup & sync", title: "Backup and sync", body: "One file for settings, the watch list, wishes, crosshairs, and custom sounds. Import restores them on this PC. Check for update is on the About tab; the pink bar at the top is the same update." },
+        { tab: "settings", mark: "feedback-card", set: "about", kicker: "Contact", title: "Report a bug", body: "Tell me what went wrong or what you would like to see different, then press Send. The same card opens Twitter." },
       ];
       let tourAt = 0;
       let tourSteps = [];
@@ -428,13 +428,41 @@
         const tabBtn = document.getElementById("tab-" + step.tab);
         if (tabBtn) tabBtn.classList.add("tour-mark");
         let mark = document.getElementById(markId);
+        let markSel = "#" + markId;
         if (markId === "recent") {
+          markSel = "#recent article.game";
           const game = document.querySelector("#recent article.game");
           if (game) mark = game;
         }
         if (mark && mark !== tabBtn) mark.classList.add("tour-mark");
+        // Pages repaint while their data loads (and reset class names as they
+        // go), which would wipe the highlight off the target. Remember it so
+        // the guard below can put it straight back on the same element.
+        tourMarkEl = mark && mark !== tabBtn ? mark : null;
+        tourMarkSel = mark && mark !== tabBtn ? markSel : "";
+        tourTabId = tabBtn ? "tab-" + step.tab : "";
         requestAnimationFrame(() => scrollTour(mark || tabBtn));
       }
+      let tourMarkEl = null;
+      let tourMarkSel = "";
+      let tourTabId = "";
+      let tourGuardQueued = false;
+      function keepTourMark() {
+        tourGuardQueued = false;
+        if (!document.body.classList.contains("touring")) return;
+        const box = document.getElementById("tour");
+        if (!box || box.hidden) return;
+        if ((!tourMarkEl || !tourMarkEl.isConnected) && tourMarkSel) tourMarkEl = document.querySelector(tourMarkSel);
+        if (tourMarkEl && !tourMarkEl.classList.contains("tour-mark")) tourMarkEl.classList.add("tour-mark");
+        const tabBtn = tourTabId ? document.getElementById(tourTabId) : null;
+        if (tabBtn && !tabBtn.classList.contains("tour-mark")) tabBtn.classList.add("tour-mark");
+      }
+      const tourGuard = new MutationObserver(() => {
+        if (tourGuardQueued || !document.body.classList.contains("touring")) return;
+        tourGuardQueued = true;
+        requestAnimationFrame(keepTourMark);
+      });
+      tourGuard.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
       function scrollTour(mark) {
         if (!mark) return;
         let node = mark.parentElement;
@@ -494,6 +522,9 @@
         hideSampleCard();
         try { tourSampleLive(false); } catch (err) {}
         document.querySelectorAll(".tour-mark").forEach((node) => node.classList.remove("tour-mark"));
+        tourMarkEl = null;
+        tourMarkSel = "";
+        tourTabId = "";
         quietNav = true;
         setTab(replay ? "settings" : "live");
         quietNav = false;

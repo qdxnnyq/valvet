@@ -97,28 +97,36 @@
           <div class="live-top" id="live-top">
             <div id="today" class="today"></div>
             <section class="post" id="post" hidden>
-              <div class="post-top">
+              <div class="post-art" id="post-art" aria-hidden="true">
+                <img id="post-art-img" alt="" decoding="async" hidden />
+                <span class="post-art-fade"></span>
                 <div id="post-cat" class="mood-box post-cat" hidden></div>
-                <div class="post-head">
+                <span class="post-agent" id="post-agent" hidden><img id="post-agent-img" alt="" hidden /><i id="post-agent-name"></i></span>
+              </div>
+              <div class="post-body">
+                <div class="post-top">
                   <div class="eyebrow" id="post-kicker"><span data-i18n="Last game">Last game</span></div>
+                  <div class="post-tools">
+                    <button type="button" class="tiny" id="post-more" aria-expanded="false"><span data-i18n="Details">Details</span></button>
+                    <button type="button" class="tiny post-x" id="post-close" aria-label="Dismiss last game card" data-i18n-aria="Dismiss last game card" title="Dismiss" data-i18n-title="Dismiss">×</button>
+                  </div>
+                </div>
+                <div class="post-head">
                   <h2 id="post-title"><span data-i18n="Match over">Match over</span></h2>
-                  <p class="sub" id="post-line"></p>
+                  <div class="post-score" id="post-score"></div>
                 </div>
-                <div class="post-score" id="post-score"></div>
-                <div class="post-tools">
-                  <button type="button" class="tiny" id="post-more" aria-expanded="false"><span data-i18n="Details">Details</span></button>
-                  <button type="button" class="tiny post-x" id="post-close" aria-label="Dismiss last game card" data-i18n-aria="Dismiss last game card" title="Dismiss" data-i18n-title="Dismiss">×</button>
+                <p class="sub" id="post-line"></p>
+                <div class="post-mid">
+                  <div class="post-stats" id="post-stats"></div>
+                  <div class="post-flair" id="post-flair"></div>
+                  <div class="post-actions">
+                    <button type="button" class="tiny" id="post-copy"><span data-i18n="Copy card">Copy card</span></button>
+                    <button type="button" class="tiny" id="post-save"><span data-i18n="Save image">Save image</span></button>
+                  </div>
                 </div>
+                <div id="post-rounds"></div>
+                <div id="post-death" hidden></div>
               </div>
-              <div class="post-mid">
-                <div class="post-stats" id="post-stats"></div>
-                <div class="post-actions">
-                  <button type="button" class="tiny" id="post-copy"><span data-i18n="Copy card">Copy card</span></button>
-                  <button type="button" class="tiny" id="post-save"><span data-i18n="Save image">Save image</span></button>
-                </div>
-              </div>
-              <div id="post-rounds"></div>
-              <div id="post-death" hidden></div>
             </section>
             <div id="stage" class="stage" hidden></div>
             <div class="lobby-band">
@@ -341,14 +349,6 @@
               </form>
               <div id="watch-list"></div>
             </div>
-          </div>
-          <div id="watch-tab-activity" hidden>
-            <div class="desk-card" id="wallet-block">
-              <h2 data-i18n="Wallet">Wallet</h2>
-              <p class="sub" data-i18n="VP, Kingdom Credits, and Radianite.">VP, Kingdom Credits, and Radianite.</p>
-              <div id="wallet-now" class="sub"><span data-i18n="Waiting for the store balance.">Waiting for the store balance.</span></div>
-              <div id="wallet-log"></div>
-            </div>
             <div class="desk-card">
               <h2 data-i18n="Unfriended you">Unfriended you</h2>
               <p class="sub" data-i18n="Friends who are no longer on the client.">Friends who are no longer on the client.</p>
@@ -358,6 +358,14 @@
               <h2 data-i18n="Name changes">Name changes</h2>
               <p class="sub" data-i18n="Riot IDs a friend used before the current one.">Riot IDs a friend used before the current one.</p>
               <div id="renames" class="empty"><span data-i18n="No name changes yet.">No name changes yet.</span></div>
+            </div>
+          </div>
+          <div id="watch-tab-activity" hidden>
+            <div class="desk-card" id="wallet-block">
+              <h2 data-i18n="Wallet">Wallet</h2>
+              <p class="sub" data-i18n="VP, Kingdom Credits, and Radianite.">VP, Kingdom Credits, and Radianite.</p>
+              <div id="wallet-now" class="sub"><span data-i18n="Waiting for the store balance.">Waiting for the store balance.</span></div>
+              <div id="wallet-log"></div>
             </div>
             <div class="desk-card">
               <h2 data-i18n="Store wishlist">Store wishlist</h2>
@@ -826,9 +834,15 @@
                     <button class="tiny" type="button" data-sim="loss" data-i18n="Post-game card (loss)">Post-game card (loss)</button>
                     <button class="tiny" type="button" data-sim="friends" data-i18n="Friend status changes">Friend status changes</button>
                     <button class="tiny" type="button" data-sim="rr" data-i18n="Rank and RR change">Rank and RR change</button>
+                    <button class="tiny" type="button" data-sim="overtime" data-i18n="Overtime win (14–12)">Overtime win (14–12)</button>
+                    <button class="tiny" type="button" data-sim="ace" data-i18n="Post-game card (MVP, ace, clutch)">Post-game card (MVP, ace, clutch)</button>
+                    <button class="tiny" type="button" data-sim="watch" data-i18n="Watch alerts and wallet">Watch alerts and wallet</button>
+                    <button class="tiny" type="button" data-sim="closed" data-i18n="Riot Client closed">Riot Client closed</button>
                   </div>
                   <div class="set-actions">
                     <button class="tiny solid" type="button" id="sim-exit" hidden><span data-i18n="Exit simulator">Exit simulator</span></button>
+                    <button class="tiny" type="button" id="sim-pause" aria-pressed="false" hidden><span data-i18n="Pause">Pause</span></button>
+                    <button class="tiny" type="button" id="sim-step" hidden><span data-i18n="Next step">Next step</span></button>
                   </div>
                   <p class="sub" id="sim-status" role="status"></p>
                 </div>

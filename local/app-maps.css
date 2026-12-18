@@ -546,16 +546,17 @@
       .sound-menu.select-menu button { flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
       /* ---------- Studio: compact post card, map tint ---------- */
-      #pane-live .post { padding: 11px 11px 10px 15px; border-radius: 16px; margin: 0 0 8px; }
-      #pane-live .post h2 { font-size: 19px; letter-spacing: -0.03em; }
+      #pane-live .post { padding: 9px 11px 9px 9px; border-radius: 16px; margin: 0 0 8px; grid-template-columns: 140px minmax(0, 1fr); gap: 12px; }
+      #pane-live .post-art { min-height: 90px; }
+      #pane-live .post h2 { font-size: 20px; letter-spacing: -0.03em; }
       #pane-live .post-score { font-size: 27px; }
-      #pane-live .post-cat, #pane-live #post-cat.mood-box { width: 36px; height: 36px; }
-      #pane-live .post-top { gap: 10px; }
-      #pane-live .post-mid { margin-top: 8px; gap: 8px; }
-      #pane-live .post-stats span { height: 24px; padding: 0 8px; }
+      #pane-live .post-cat, #pane-live #post-cat.mood-box { width: 42px; height: 42px; }
+      #pane-live .post-mid { margin-top: 4px; gap: 5px 10px; }
+      #pane-live .post-stats > span { padding: 0 10px; }
+      #pane-live .post-stats b { font-size: 14px; }
       #pane-live .post .sub { font-size: 11px; }
       .post-tools .tiny { height: 22px; padding: 0 8px; font-size: 11px; }
-      .post-tools .post-x { width: 28px; height: 28px; min-height: 28px; padding: 0; }
+      .post-tools .post-x { width: 24px; height: 24px; min-height: 24px; padding: 0; }
       #pane-live .post #post-rounds, #pane-live .post #post-death { display: none; }
       #pane-live .post.open #post-rounds { display: block; }
       #pane-live .post.open #post-death:not([hidden]) { display: block; }
@@ -769,6 +770,7 @@
       .rr-graph .rr-dot:hover { r: 5; }
 
       .post-flair { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+      .post-flair:empty { display: none; }
       .flair-pill { display: inline-flex; align-items: center; height: 19px; padding: 0 8px; border-radius: 999px; font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; background: rgba(255,255,255,.08); color: var(--ink); }
       .flair-pill.ace { background: linear-gradient(90deg, #ffd45e, #ffb347); color: #2a1800; }
       .flair-pill.clutch { background: color-mix(in srgb, var(--you) 30%, transparent); color: var(--you); }

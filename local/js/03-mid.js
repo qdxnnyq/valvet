@@ -905,6 +905,11 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.40", big: true, title: "Valvet", lines: [
+          "The last-game card on Live has a new look: map art, your agent, a big score, a clean stat strip and badges like MVP, ace and clutch.",
+          "Watch opens on your watch list together with Unfriended you and Name changes; Activity keeps the wallet and wishlist. The Streak cell is gone from the top of Live.",
+          "Developer simulators gained overtime, MVP, Watch and Riot Client closed scenarios, plus Pause and Next step. The tutorial and the README got the same pass.",
+        ] },
         { ver: "1.10.39", big: true, title: "Valvet", lines: [
           "Text that pages write while you use the app (cards, tables, empty states, buttons and toasts) now follows the language picker, including in Greek and Polish.",
           "Lines built around numbers and names, such as game counts, win-loss splits, coach notes and queue stats, are translated as well.",

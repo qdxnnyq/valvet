@@ -655,6 +655,10 @@
       let walletFilter = "all";
       const walletOpen = {};
       function paintWallet(now) {
+        // The Watch simulator supplies its own balance; otherwise reuse the last
+        // store balance so opening the page never blanks the wallet to "waiting".
+        if (typeof devSim !== "undefined" && devSim && devSim.wallet) now = devSim.wallet;
+        if (!now && lastShop && (lastShop.vp || lastShop.kc || lastShop.radianite)) now = { vp: Number(lastShop.vp) || 0, kc: Number(lastShop.kc) || 0, rad: Number(lastShop.radianite) || 0 };
         const slot = document.getElementById("wallet-now");
         const log = document.getElementById("wallet-log");
         if (!slot || !log) return;
@@ -705,6 +709,7 @@
       }
       function trackWallet(store) {
         if (!store) return;
+        if (typeof devSim !== "undefined" && devSim && devSim.wallet) return;
         const now = { vp: Number(store.vp) || 0, kc: Number(store.kc) || 0, rad: Number(store.radianite) || 0, t: Date.now() };
         if (!(now.vp || now.kc || now.rad)) return;
         let prev = null;
@@ -1367,9 +1372,7 @@
         const post = document.getElementById("post");
         if (!post) return;
         post.hidden = false;
-        document.getElementById("post-title").textContent = "Ascent";
-        document.getElementById("post-line").textContent = "Competitive";
-        paintPostStats({ score: "13–8", won: true, mode: "Win", kda: "24 / 14 / 5", hs: "28%", adr: "164", acs: "248" });
+        paintPostStats({ title: "Ascent", mode: "Competitive", agent: "Jett", score: "13–8", won: true, kda: "24 / 14 / 5", hs: "28%", adr: "164", acs: "248" });
       }
       function hideSampleCard() {
         if (!samplePost) return;

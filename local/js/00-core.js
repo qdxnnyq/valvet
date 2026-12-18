@@ -690,9 +690,17 @@
         const hs = hsLabel(you);
         const kda = you && (you.kills || you.deaths || you.assists) ? (you.kills || "0") + " / " + (you.deaths || "0") + " / " + (you.assists || "0") : "";
         const score = match && match.score1 != null && match.score2 != null ? match.score1 + "–" + match.score2 : "";
+        const title = (match && match.map) || (held && held.map) || "Match over";
+        const heldYou = (held && held.you) || null;
+        const agentName = (you && you.agent) || (heldYou && heldYou.agent) || "";
+        const icon = (you && (you.agentIcon || you.agentArt)) || (heldYou && (heldYou.agentIcon || heldYou.agentArt)) || "";
         return {
-          title: (match && match.map) || (held && held.map) || "Match over",
+          title,
           mode: (match && match.mode) || (held && held.mode) || "",
+          agent: agentName,
+          agentIcon: icon || (agentName ? agentArt(agentName) : ""),
+          mapArt: MAP_ART[title] || "",
+          rr: "",
           kda,
           hs,
           acs: you && (you.acs || you.score) ? String(you.acs || you.score) : "",
@@ -715,12 +723,53 @@
         box.append(img);
         return box;
       }
+      function postSubLine(card) {
+        if (!card) return "";
+        return [card.mode, card.agent, card.rr].filter(Boolean).join(" · ");
+      }
+      function paintPostArt(card) {
+        const art = document.getElementById("post-art");
+        const img = document.getElementById("post-art-img");
+        const mapArt = (card && (card.mapArt || MAP_ART[card.title || ""])) || "";
+        if (art) art.classList.toggle("has-map", !!mapArt);
+        if (img) {
+          if (mapArt) {
+            if (img.getAttribute("src") !== mapArt) img.src = mapArt;
+            img.hidden = false;
+          } else {
+            img.removeAttribute("src");
+            img.hidden = true;
+          }
+        }
+        const chip = document.getElementById("post-agent");
+        if (!chip) return;
+        const icon = card && card.agentIcon ? cachedArt(card.agentIcon) : "";
+        const agentName = (card && card.agent) || "";
+        const chipImg = document.getElementById("post-agent-img");
+        const chipName = document.getElementById("post-agent-name");
+        chip.hidden = !icon && !agentName;
+        if (chipImg) {
+          if (icon) {
+            if (chipImg.getAttribute("src") !== icon) chipImg.src = icon;
+            chipImg.hidden = false;
+          } else {
+            chipImg.removeAttribute("src");
+            chipImg.hidden = true;
+          }
+        }
+        if (chipName) chipName.textContent = agentName;
+      }
       function paintPostStats(card) {
         const host = document.getElementById("post-stats");
         const score = document.getElementById("post-score");
         const node = document.getElementById("post");
         if (node) node.classList.toggle("win", card && card.won === true);
         if (node) node.classList.toggle("loss", card && card.won === false);
+        const title = document.getElementById("post-title");
+        if (title) title.textContent = (card && card.title) || "Match over";
+        const line = document.getElementById("post-line");
+        if (line) line.textContent = postSubLine(card);
+        paintPostArt(card);
         if (score) {
           const next = (card && card.score) || "";
           if (score.dataset.score !== next) {
@@ -782,13 +831,16 @@
           cell.append(strong, name);
           host.append(cell);
         }
+        if (typeof morePostFlair === "function") { try { morePostFlair(); } catch (error) {} }
       }
       async function fillPostRR() {
         try {
           const data = await (await fetch("/api/rr", { cache: "no-store" })).json();
           const last = (data.points || []).slice(-1)[0];
           if (!postCard || !last || last.delta == null || String(postCard.line).includes("RR")) return;
-          postCard.line = [postCard.line, (Number(last.delta) >= 0 ? "+" : "") + last.delta + " RR"].filter(Boolean).join(" · ");
+          const rr = (Number(last.delta) >= 0 ? "+" : "") + last.delta + " RR";
+          postCard.rr = rr;
+          postCard.line = [postCard.line, rr].filter(Boolean).join(" · ");
           paintPost();
         } catch {}
       }
@@ -820,8 +872,6 @@
         if (show) samplePost = false;
         node.hidden = !show;
         if (!show) return;
-        document.getElementById("post-title").textContent = postCard.title;
-        document.getElementById("post-line").textContent = postCard.mode || "";
         paintPostStats(postCard);
         const paintRounds = () => {
           const host = document.getElementById("post-rounds");
@@ -836,8 +886,6 @@
           const next = buildPost(heldLive, arrived);
           if (postCard.won === true || postCard.won === false) next.won = postCard.won;
           postCard = next;
-          document.getElementById("post-title").textContent = postCard.title;
-          document.getElementById("post-line").textContent = postCard.mode || "";
           paintPostStats(postCard);
           paintRounds();
           attachDeathBeat(arrived);
@@ -854,10 +902,9 @@
         const next = buildPost(heldLive, ended);
         next.line = [next.line, ended.won ? "Win" : "Loss"].filter(Boolean).join(" · ");
         postCard = next;
-        document.getElementById("post-title").textContent = postCard.title;
-        document.getElementById("post-line").textContent = postCard.mode || "";
         paintPostStats(postCard);
         paintRounds();
+        if (typeof morePostFlair === "function") { try { morePostFlair(); } catch (error) {} }
         playResult(ended.won ? "win" : "loss");
       }
       let nightReady = false;
@@ -1514,21 +1561,13 @@
         const last = rrPoints.length ? rrPoints[rrPoints.length - 1] : null;
         const kd = !stats.games ? "—" : stats.deaths ? (stats.kills / stats.deaths).toFixed(2) : stats.kills.toFixed(2);
         const ids = [String((stats.list || []).length), todayOpen].concat((stats.list || []).slice(0, 8).map((match) => (match.id || "") + ":" + match.score1 + "-" + match.score2 + ":" + match.won));
-        const decided = (matches || []).filter((match) => studioYou(match) && (match.won === true || match.won === false)).sort((a, b) => matchStart(b) - matchStart(a));
-        let streak = "—";
-        if (decided.length) {
-          const first = decided[0].won === true;
-          let run = 0;
-          for (const match of decided) { if ((match.won === true) === first) run += 1; else break; }
-          streak = (first ? "W" : "L") + run;
-        }
         const dayStartMs = dayStart(Date.now());
         const rrToday = (rrPoints || []).filter((point) => Number(point.when || 0) >= dayStartMs).reduce((sum, point) => sum + (Number(point.earned) || 0), 0);
         const rrTodayText = rrToday ? (rrToday > 0 ? "+" : "") + rrToday : "—";
         // Ranked means Competitive or Premier. Unrated, Swiftplay, Deathmatch
         // and the rest never move RR, so they must not bring the RR cells back.
         const rankedToday = (stats.list || []).some((match) => isRankedMode(match.mode || match.queue));
-        const key = JSON.stringify([stats.wins, stats.losses, stats.games, stats.hs, stats.kills, stats.deaths, last && last.rank, last && last.rr, ids, week.games, week.wins, week.ranked, week.rr, week.agent && week.agent[0], streak, rrToday, rrTodayText, rankedToday]);
+        const key = JSON.stringify([stats.wins, stats.losses, stats.games, stats.hs, stats.kills, stats.deaths, last && last.rank, last && last.rr, ids, week.games, week.wins, week.ranked, week.rr, week.agent && week.agent[0], rrToday, rrTodayText, rankedToday]);
         if (root.dataset.key === key) return;
         root.dataset.key = key;
         root.replaceChildren();
@@ -1541,8 +1580,7 @@
         bar.append(
           cell("Today", stats.games ? stats.wins + "–" + stats.losses : "No games"),
           cell("HS", stats.hs == null ? "—" : stats.hs + "%"),
-          cell("K/D", kd),
-          cell("Streak", streak)
+          cell("K/D", kd)
         );
         // RR only means something on a day you actually played ranked. On rest
         // days and after unranked games the bar stays short.

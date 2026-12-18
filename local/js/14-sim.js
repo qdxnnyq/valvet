@@ -81,21 +81,43 @@ function devSimInit() {
       return row;
     });
   }
-  // A finished match shaped like the ones /api/history returns.
-  function finished(won) {
+  // A finished match shaped like the ones /api/history returns. `opts` can set
+  // the map, the score, the stat line, and mark ace / clutch rounds, so the
+  // post-game card and its badges can be checked in every flavour.
+  function finished(won, opts) {
+    const o = opts || {};
     const now = Date.now();
-    const rounds = [];
-    for (let n = 1; n <= 22; n += 1) {
-      const side = n <= 12 ? "Attackers" : "Defenders";
-      const youWon = n % 2 === 0 ? won : !won;
-      rounds.push({ n, side, won: youWon, you: youWon, team: side });
+    const map = o.map || (won ? "Ascent" : "Lotus");
+    const score1 = o.score1 != null ? o.score1 : (won ? 13 : 11);
+    const score2 = o.score2 != null ? o.score2 : (won ? 11 : 13);
+    // Build a believable round order: alternate as far as the score allows and
+    // let the winner take the last round (overtime games simply run longer).
+    const order = [];
+    let a = score1;
+    let b = score2;
+    const youWon = score1 > score2;
+    if (youWon) a -= 1; else b -= 1;
+    let pickYou = !youWon;
+    while (a > 0 || b > 0) {
+      if (pickYou && a > 0) { order.push(true); a -= 1; } else if (!pickYou && b > 0) { order.push(false); b -= 1; } else if (a > 0) { order.push(true); a -= 1; } else { order.push(false); b -= 1; }
+      pickYou = !pickYou;
     }
-    const players = roster(AGENTS, { stats: true, round: 22 });
-    Object.assign(players[0], { kills: won ? "24" : "16", deaths: won ? "15" : "19", assists: "6", hs: won ? "27" : "18", acs: won ? "245" : "164", adr: won ? "160" : "118", rr: "64", rank: "Diamond 2" });
+    order.push(youWon);
+    const rounds = order.map((youWonRound, index) => {
+      const n = index + 1;
+      const side = Math.floor((n - 1) / 12) % 2 === 0 ? "Attackers" : "Defenders";
+      const round = { n, side, won: youWonRound, you: youWonRound, team: side };
+      if ((o.aces || []).includes(n)) round.ace = true;
+      if ((o.clutches || []).includes(n)) round.vs = 1;
+      return round;
+    });
+    const players = roster(AGENTS, { stats: true, round: rounds.length });
+    Object.assign(players[0], { kills: won ? "24" : "16", deaths: won ? "15" : "19", assists: "6", hs: won ? "27" : "18", acs: won ? "245" : "164", adr: won ? "160" : "118", rr: "64", rank: "Diamond 2", agent: o.agent || "Jett" });
+    if (o.you) Object.assign(players[0], o.you);
     const match = {
       id: "sim-match-" + now + "-0000000000000000000000",
-      started: now, when: new Date(now).toISOString(), map: won ? "Ascent" : "Lotus", mode: "Competitive", agent: "Jett",
-      score1: won ? 13 : 11, score2: won ? 11 : 13, team1: "Attackers", team2: "Defenders", won, players, rounds,
+      started: now, when: new Date(now).toISOString(), map, mode: o.mode || "Competitive", agent: o.agent || "Jett",
+      score1, score2, team1: "Attackers", team2: "Defenders", won, players, rounds,
       edges: [{ round: 3, kid: "sim-you", vid: "sim-e0", killer: "SimTester", victim: "Nova", first: true, head: true }],
     };
     // Same award pass the History list runs: the top KDA on each side gets
@@ -106,14 +128,39 @@ function devSimInit() {
 
   function keepHistory() {
     if (devSimSaved) return;
-    devSimSaved = { history, rrPoints: rrPoints.slice(), weekRR: Number(weekRR) || 0, postCard, postUntil };
+    devSimSaved = {
+      history, rrPoints: rrPoints.slice(), weekRR: Number(weekRR) || 0, postCard, postUntil,
+      social: window.__valvetSocial || null,
+      wallet: localStorage.getItem("valvet-wallet"),
+      walletLast: localStorage.getItem("valvet-wallet-last"),
+    };
   }
+  const pauseBtn = document.getElementById("sim-pause");
+  const stepBtn = document.getElementById("sim-step");
+  function syncSimControls() {
+    const on = !!devSim;
+    if (exit) exit.hidden = !on;
+    if (pauseBtn) {
+      pauseBtn.hidden = !on;
+      const label = pauseBtn.querySelector("span") || pauseBtn;
+      const text = on && devSim.paused ? "Resume" : "Pause";
+      if (label.textContent !== text) label.textContent = text;
+      pauseBtn.setAttribute("aria-pressed", String(!!(on && devSim.paused)));
+    }
+    if (stepBtn) {
+      stepBtn.hidden = !on;
+      stepBtn.disabled = !on || devSim.i >= devSim.steps.length;
+    }
+  }
+  // Runs one scripted step and, unless paused or finished, queues the next.
   function advance() {
     const s = devSim;
     if (!s) return;
     clearTimeout(s.timer);
+    s.timer = 0;
     if (s.i >= s.steps.length) {
       say(s.label + " finished. The last frame stays until you exit the simulator.");
+      syncSimControls();
       return;
     }
     const step = s.steps[s.i];
@@ -121,41 +168,89 @@ function devSimInit() {
     try { step.apply(s); } catch (error) { say("Simulator error: " + error.message); }
     try { draw(s.state); } catch (error) { say("Simulator error: " + error.message); }
     if (s.i < s.steps.length) {
-      say((s.note || s.label) + " — step " + s.i + " of " + s.steps.length + ".");
-      s.timer = setTimeout(advance, s.steps[s.i].wait == null ? 800 : s.steps[s.i].wait);
+      say((s.note || s.label) + " — step " + s.i + " of " + s.steps.length + (s.paused ? ". Paused. Next step moves one frame." : "."));
+      if (!s.paused) s.timer = setTimeout(advance, s.steps[s.i].wait == null ? 800 : s.steps[s.i].wait);
     } else {
       say(s.label + " finished. The last frame stays until you exit the simulator.");
     }
+    syncSimControls();
+  }
+  function pauseClick() {
+    const s = devSim;
+    if (!s) return;
+    if (s.paused) {
+      s.paused = false;
+      if (s.i < s.steps.length) {
+        clearTimeout(s.timer);
+        s.timer = setTimeout(advance, 700);
+        say((s.note || s.label) + " — resumed at step " + s.i + " of " + s.steps.length + ".");
+      } else {
+        say(s.label + " finished. The last frame stays until you exit the simulator.");
+      }
+    } else {
+      s.paused = true;
+      clearTimeout(s.timer);
+      s.timer = 0;
+      say((s.note || s.label) + " — paused at step " + s.i + " of " + s.steps.length + ". Use Next step to move one frame.");
+    }
+    syncSimControls();
+  }
+  function stepClick() {
+    const s = devSim;
+    if (!s) return;
+    if (s.i >= s.steps.length) {
+      say(s.label + " finished. The last frame stays until you exit the simulator.");
+      syncSimControls();
+      return;
+    }
+    s.paused = true;
+    advance();
   }
   function stop(silent) {
     if (devSim) clearTimeout(devSim.timer);
     devSim = null;
-    if (exit) exit.hidden = true;
     deck.querySelectorAll("[data-sim]").forEach((btn) => btn.classList.remove("on"));
     if (devSimSaved) {
-      history = devSimSaved.history;
-      rrPoints = devSimSaved.rrPoints;
-      weekRR = devSimSaved.weekRR;
-      // A simulated post-game card must not linger after leaving the simulator.
-      postCard = devSimSaved.postCard;
-      postUntil = devSimSaved.postUntil;
+      const saved = devSimSaved;
       devSimSaved = null;
+      history = saved.history;
+      rrPoints = saved.rrPoints;
+      weekRR = saved.weekRR;
+      // A simulated post-game card must not linger after leaving the simulator.
+      postCard = saved.postCard;
+      postUntil = saved.postUntil;
+      try {
+        if (saved.wallet == null) localStorage.removeItem("valvet-wallet"); else localStorage.setItem("valvet-wallet", saved.wallet);
+        if (saved.walletLast == null) localStorage.removeItem("valvet-wallet-last"); else localStorage.setItem("valvet-wallet-last", saved.walletLast);
+        if (saved.social && typeof paintSocialBook === "function") {
+          window.__valvetSocial = saved.social;
+          // Paint quietly: restoring the real list must not fire unfriend alerts.
+          if (typeof unfriendReady !== "undefined") unfriendReady = false;
+          paintSocialBook(saved.social);
+        } else if (typeof loadSocial === "function") {
+          loadSocial();
+        }
+        let walletNow = null;
+        try { walletNow = JSON.parse(saved.walletLast || "null"); } catch (error) {}
+        if (typeof paintWallet === "function") paintWallet(walletNow);
+      } catch (error) {}
       try { paintPost(); } catch (error) {}
     }
+    syncSimControls();
     if (silent) return;
     say("");
     try { tick(); } catch (error) {}
   }
-  function run(key, label, steps) {
+  function run(key, label, steps, keepTab) {
     if (devSim) { clearTimeout(devSim.timer); devSim = null; }
     keepHistory();
-    const s = { key, label, steps, i: 0, state: null, timer: 0, note: "" };
+    const s = { key, label, steps, i: 0, state: null, timer: 0, note: "", paused: false };
     devSim = s;
-    if (exit) exit.hidden = false;
     deck.querySelectorAll("[data-sim]").forEach((btn) => btn.classList.toggle("on", btn.dataset.sim === key));
     // Jump to the Live page so the scenario is visible straight away; Settings
     // remembers the Developer tab, so one click on Settings brings the deck back.
-    try { if (typeof setTab === "function") setTab("live"); } catch (error) {}
+    // Scenarios that play out on another page (Watch, for example) stay put.
+    try { if (!keepTab && typeof setTab === "function") setTab("live"); } catch (error) {}
     advance();
   }
 
@@ -241,6 +336,84 @@ function devSimInit() {
         { wait: 1400, apply(s) { s.state = base("Menu", { party: partyRows("In lobby"), recent: [finished(false)] }); s.note = "Post-game card"; } },
       ];
     },
+    // Overtime: 12–12 at the end of regulation, then two rounds won for 14–12.
+    overtime() {
+      const inGame = (a, b, round) => base("In game", { party: partyRows("In game"), map: "Haven", mode: "Competitive", score1: a, score2: b, players: roster(AGENTS, { stats: true, round, youKills: Math.round((a + b) * 1.25), youDeaths: Math.round((a + b) * 0.8) }) });
+      return [
+        { wait: 0, apply(s) { s.state = inGame(12, 12, 24); s.note = "Overtime, 12–12"; } },
+        { wait: 1300, apply(s) { s.state = inGame(13, 12, 25); s.note = "Round 25 won, 13–12"; } },
+        { wait: 1300, apply(s) { s.state = inGame(14, 12, 26); s.note = "Round 26 won, 14–12"; } },
+        { wait: 1400, apply(s) {
+          s.state = base("Menu", { party: partyRows("In lobby"), recent: [finished(true, { map: "Haven", score1: 14, score2: 12, you: { kills: "31", deaths: "21", assists: "8", hs: "29", acs: "268", adr: "171" } })] });
+          s.note = "Post-game card, overtime win";
+        } },
+      ];
+    },
+    // A lopsided MVP game: 13–0 with two aces and two clutches on the card.
+    ace() {
+      return [
+        { wait: 0, apply(s) { s.state = base("In game", { party: partyRows("In game"), map: "Sunset", mode: "Competitive", score1: 12, score2: 0, players: roster(AGENTS, { stats: true, round: 12, youKills: 31, youDeaths: 4 }) }); s.note = "In game 12–0"; } },
+        { wait: 1300, apply(s) {
+          s.state = base("Menu", { party: partyRows("In lobby"), recent: [finished(true, { map: "Sunset", score1: 13, score2: 0, aces: [4, 11], clutches: [7, 12], you: { kills: "34", deaths: "6", assists: "7", hs: "41", acs: "392", adr: "206" } })] });
+          s.note = "Clean sweep with aces and clutches";
+        } },
+      ];
+    },
+    // The Watch page: unfriended players, name changes and wallet activity.
+    watch() {
+      const now = Date.now();
+      const fake = {
+        watch: [{ name: "Mika", tag: "mika" }, { name: "Nova", tag: "nova" }],
+        unfriends: [
+          { name: "Vex", tag: "gone", when: new Date(now - 3600 * 1000).toISOString() },
+          { name: "Rook", tag: "404", when: new Date(now - 26 * 3600 * 1000).toISOString() },
+        ],
+        renames: [
+          { from: "Mika", fromTag: "old", to: "Mika", toTag: "mika", when: new Date(now - 1800 * 1000).toISOString() },
+          { from: "Sol", fromTag: "sol", to: "Solstice", toTag: "sol", when: new Date(now - 50 * 3600 * 1000).toISOString() },
+        ],
+      };
+      const wallet = [
+        { t: now - 5 * 60 * 1000, kind: "VP", delta: -875 },
+        { t: now - 9 * 60 * 1000, kind: "VP", delta: 1000 },
+        { t: now - 12 * 60 * 1000, kind: "KC", delta: 2000 },
+        { t: now - 30 * 60 * 1000, kind: "Radianite", delta: 10 },
+      ];
+      const balance = { vp: 2125, kc: 4200, rad: 30, t: now };
+      return [
+        { wait: 0, apply(s) {
+          s.state = base("Menu");
+          // While these are set on the running simulator, loads and polls keep
+          // painting the fake lists and balance instead of the real ones.
+          s.social = fake;
+          s.wallet = balance;
+          try { localStorage.setItem("valvet-wallet", JSON.stringify(wallet)); } catch (error) {}
+          try {
+            if (typeof unfriendReady !== "undefined") unfriendReady = false;
+            if (typeof paintSocialBook === "function") paintSocialBook(fake);
+            if (typeof paintWallet === "function") paintWallet(balance);
+          } catch (error) {}
+          s.note = "Watch alerts loaded: unfriends and name changes sit on the first page, the wallet on Activity";
+        } },
+        { wait: 1700, apply(s) {
+          try { if (typeof setTab === "function") setTab("alerts"); } catch (error) {}
+          const first = document.querySelector('#watch-switch button[data-watch="list"]');
+          if (first) first.click();
+          s.note = "Watch list page with unfriended players and name changes";
+        } },
+        { wait: 2400, apply(s) {
+          const act = document.querySelector('#watch-switch button[data-watch="activity"]');
+          if (act) act.click();
+          s.note = "Activity page with the wallet log";
+        } },
+      ];
+    },
+    // Riot Client not running: the sign-in prompt on Live.
+    closed() {
+      return [
+        { wait: 0, apply(s) { s.state = { ok: false, phase: "", error: "Riot Client not running (simulated). Start the Riot Client, then leave this window open." }; s.note = "Riot Client closed"; } },
+      ];
+    },
     // Friends moving through the states Riot reports for them.
     friends() {
       const timeline = [
@@ -288,16 +461,20 @@ function devSimInit() {
       return steps;
     },
   };
-  const labels = { queue: "Match found flow", select: "Agent select and lock-ins", live: "Live game found", play: "Full game", win: "Post-game card (win)", loss: "Post-game card (loss)", friends: "Friend status changes", rr: "Rank and RR change" };
+  const labels = { queue: "Match found flow", select: "Agent select and lock-ins", live: "Live game found", play: "Full game", win: "Post-game card (win)", loss: "Post-game card (loss)", friends: "Friend status changes", rr: "Rank and RR change", overtime: "Overtime win", ace: "Post-game card (MVP, ace, clutch)", watch: "Watch alerts and wallet", closed: "Riot Client closed" };
+  // Scenarios that play out away from Live should not yank the page away.
+  scenarios.watch.keepTab = true;
 
   deck.addEventListener("click", (event) => {
     const btn = event.target.closest("button[data-sim]");
     if (!btn) return;
     const key = btn.dataset.sim;
     if (!scenarios[key]) return;
-    run(key, labels[key] || key, scenarios[key]());
+    run(key, labels[key] || key, scenarios[key](), !!scenarios[key].keepTab);
   });
   if (exit) exit.onclick = () => stop(false);
+  if (pauseBtn) pauseBtn.onclick = pauseClick;
+  if (stepBtn) stepBtn.onclick = stepClick;
   window.devSimStop = () => stop(false);
   // Leaving Settings (switching tabs) should not leave a half-played scenario
   // running forever; the simulator keeps going but the status follows the deck.

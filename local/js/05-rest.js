@@ -1656,7 +1656,8 @@
       function paintSocialBook(data) {
         watch = data.watch || [];
         const nextGone = data.unfriends || [];
-        if (unfriendReady && localStorage.getItem("valvet-discord-unfriend") !== "off") {
+        const simulated = typeof devSim !== "undefined" && devSim && devSim.social;
+        if (unfriendReady && !simulated && localStorage.getItem("valvet-discord-unfriend") !== "off") {
           const prev = new Set(unfriends.map((item) => (item.puuid || trackKey(item.name, item.tag)).toLowerCase()));
           for (const item of nextGone) {
             const id = (item.puuid || trackKey(item.name, item.tag)).toLowerCase();
@@ -1697,7 +1698,7 @@
         gone.className = "";
         gone.replaceChildren();
         const rows = data.unfriends || [];
-        if (!rows.length) gone.append(el("div", "empty", "No unfriends yet. Leave Valvet open with the Riot Client."));
+        if (!rows.length) gone.append(el("div", "empty", "No unfriends yet."));
         for (const item of rows) {
           const row = el("div", "alert-row");
           const copy = el("div");
@@ -1718,7 +1719,7 @@
         names.className = "";
         names.replaceChildren();
         const changed = data.renames || [];
-        if (!changed.length) names.append(el("div", "empty", "No name changes yet. Leave Valvet open with the Riot Client."));
+        if (!changed.length) names.append(el("div", "empty", "No name changes yet."));
         for (const item of changed) {
           const row = el("div", "alert-row");
           const copy = el("div");
@@ -1732,6 +1733,9 @@
         }
       }
       async function loadSocial() {
+        // While the Watch simulator runs, the fake lists stay put instead of
+        // being replaced by whatever the real /api/social returns.
+        if (typeof devSim !== "undefined" && devSim && devSim.social) { paintSocialBook(devSim.social); return; }
         try { paintSocialBook(await (await fetch("/api/social", { cache: "no-store" })).json()); } catch {}
       }
       async function changeWatch(method, q) {
