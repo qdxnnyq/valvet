@@ -531,12 +531,16 @@ func (c *riotClient) profile(ctx context.Context, id string) profileView {
 	}
 	shared := append([]profileMatch(nil), view.Matches...)
 	view.Matches = nil
-	if view.Name == "" {
+	// Always ask the live name service, even when a cached match row already
+	// named the player: those rows keep the name from when the match was
+	// played, so after a rename they would show the old name on the card.
+	{
 		type named struct{ name, tag string }
 		namesCh := make(chan named, 1)
 		go func() {
 			got := named{}
 			if book := c.names(ctx, sess, []string{id}); book != nil {
+				c.rememberNames(book)
 				if pair, ok := book[strings.ToLower(id)]; ok {
 					got.name, got.tag = pair[0], pair[1]
 				}
@@ -545,11 +549,11 @@ func (c *riotClient) profile(ctx context.Context, id string) profileView {
 		}()
 		select {
 		case got := <-namesCh:
-			if got.name != "" {
+			if !blankName(got.name) {
 				view.Name, view.Tag = got.name, got.tag
 			}
 		case <-ctx.Done():
-		case <-time.After(400 * time.Millisecond):
+		case <-time.After(900 * time.Millisecond):
 		}
 	}
 	if view.Rank == "" {

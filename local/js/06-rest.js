@@ -730,6 +730,8 @@
       }
       function showDevlogStatus(status) {
         if (!devlogStatus || !status) return;
+        // Stop only exists while a capture is actually running.
+        if (devlogStop) devlogStop.hidden = !status.active;
         if (status.active) {
           const remaining = Math.max(0, Math.ceil((new Date(status.expires_at).getTime() - Date.now()) / 60000));
           devlogStatus.textContent = "Recording · auto-stops in about " + remaining + " min · " + fmtNumber(status.size_bytes || 0) + " bytes.";

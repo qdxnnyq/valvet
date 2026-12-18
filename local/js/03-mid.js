@@ -905,6 +905,13 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.35", big: true, title: "Valvet", lines: [
+          "Shaders start on and Mouse glow starts off. Reset look brings both back to that.",
+          "Look: Soft, Round, Sharp, Full, Calm and Still now change the corners and motion of the whole app, not just the preview card.",
+          "Store pictures no longer flash, and the wave through the Waiting for a live game card is back.",
+          "Act poster now puts your most-played agent in the background.",
+          "Opening a player profile shows their current name instead of an old one.",
+        ] },
         { ver: "1.10.34", big: true, title: "Valvet", lines: [
           "Shaders no longer sweep or fade headings. Titles stay steady on every page, including Waiting for a live game.",
           "Agent mastery is gone from the agent sheet and Profile. Clicking an agent shows their role, abilities and bio only.",

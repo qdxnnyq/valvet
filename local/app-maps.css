@@ -51,9 +51,21 @@
       body[data-size="compact"] .rec-podium { grid-template-columns: 1fr; }
       body[data-size="compact"] .rec-row { grid-template-columns: 22px minmax(0, 1fr) auto; }
       body[data-size="compact"] .rec-row .barwrap { display: none; }
-      body[data-corners="sharp"] .game, body[data-corners="sharp"] .block, body[data-corners="sharp"] .set-card, body[data-corners="sharp"] .duo-card, body[data-corners="sharp"] .session-row, body[data-corners="sharp"] .month, body[data-corners="sharp"] .rec-stat, body[data-corners="sharp"] .rec-pick, body[data-corners="sharp"] .rec-row, body[data-corners="sharp"] .clutch-card, body[data-corners="sharp"] .duel, body[data-corners="sharp"] #pane-live > .wait { border-radius: 8px; }
-      body[data-corners="round"] .game, body[data-corners="round"] .block, body[data-corners="round"] .set-card, body[data-corners="round"] .duo-card, body[data-corners="round"] .session-row, body[data-corners="round"] .month, body[data-corners="round"] .rec-stat, body[data-corners="round"] .rec-pick, body[data-corners="round"] .rec-row, body[data-corners="round"] .clutch-card, body[data-corners="round"] .duel, body[data-corners="round"] #pane-live > .wait { border-radius: 28px; }
-      body[data-motion="calm"] .wait-scan, body[data-motion="calm"] .wait-cat, body[data-motion="calm"] .wait-cat::before, body[data-motion="calm"] .wait-cat::after, body[data-motion="calm"] .wait-pips i, body[data-motion="calm"] .seen-orb.ingame .halo, body[data-motion="calm"] .credit::after, body[data-motion="calm"] .today-bar, body[data-motion="calm"] .sample-agent { animation: none; }
+      /* Corner shape: every card-like surface, not just the handful it used to hit. */
+      body[data-corners="sharp"] :is(.game, .block, .set-card, .duo-card, .session-row, .month, .rec-stat, .rec-pick, .rec-row, .clutch-card, .duel, .wait, .skin, .reward, .pcard, .post, .agent-pick, .bundle-poster, .shop-hero, .bundle-hero, .xh-card, .hero-card, .calling, .event-card, .shortcut-card, .tour-card, .ladder, .scout, .veto, .patch-read, .act-cell, .compare-col, .death-beat, .sample-row, .note-sheet, .today-bar, .clutch-rate, .clutch-split article, .clutch-split button, .profile-board, .profile-habits, .pass) { border-radius: 6px !important; }
+      body[data-corners="round"] :is(.game, .block, .set-card, .duo-card, .session-row, .month, .rec-stat, .rec-pick, .rec-row, .clutch-card, .duel, .wait, .skin, .reward, .pcard, .post, .agent-pick, .bundle-poster, .shop-hero, .bundle-hero, .xh-card, .hero-card, .calling, .event-card, .shortcut-card, .tour-card, .ladder, .scout, .veto, .patch-read, .act-cell, .compare-col, .death-beat, .sample-row, .note-sheet, .today-bar, .clutch-rate, .clutch-split article, .clutch-split button, .profile-board, .profile-habits, .pass) { border-radius: 28px !important; }
+      /* Calm motion: no looping ambient animations; quick one-shot transitions stay. */
+      body[data-motion="calm"] .wait-scan::before,
+      body[data-motion="calm"] .wait-cat::before,
+      body[data-motion="calm"] .wait-cat::after,
+      body[data-motion="calm"] .credit::after,
+      body[data-motion="calm"] .fresh-skin::after,
+      body[data-motion="calm"].fx button.rank::after,
+      body[data-motion="calm"].fx button.rank.coin .coin-inner::after,
+      body[data-motion="calm"] :is(.wait-scan, .wait-cat, .wait-pips i, .seen-orb.ingame .halo, .today-bar, .sample-agent, .credit i, .queue-live i, .nav button.fresh, .ring, .row.tracked, .map-wash) { animation: none; }
+      body[data-motion="calm"].fx:not(.custom-bg) { animation: none; }
+      body[data-motion="still"].fx:not(.custom-bg) { animation: none !important; }
+      body[data-motion="calm"].fx .weapon.on .turntable .gun, body[data-motion="calm"].fx .editor .turntable .gun { animation: none; }
       body[data-motion="still"] *, body[data-motion="still"] *::before, body[data-motion="still"] *::after { animation: none !important; transition: none !important; }
       body.no-cats .post-cat { display: none; }
       .record-card b, .clutch-card b { display: block; font-size: 16px; letter-spacing: -0.03em; }

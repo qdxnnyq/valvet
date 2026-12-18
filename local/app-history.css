@@ -157,6 +157,7 @@
       .review-image-preview { max-width: 100%; }
       .review-image-preview img { display: block; max-width: min(100%, 360px); max-height: 240px; border: 1px solid var(--line); border-radius: 12px; object-fit: contain; }
       #developer-card .set-actions { flex-wrap: wrap; }
+      #devlog-stop[hidden] { display: none !important; }
       #developer-card a.tiny { display: inline-flex; align-items: center; text-decoration: none; }
       #dev-unlock:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
       .post .round-wrap { margin: 10px 0 4px; }

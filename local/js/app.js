@@ -5146,7 +5146,7 @@ function announce(text) {
         card.append(line);
         return card;
       }
-      function copyActPoster(button) {
+      async function copyActPoster(button) {
         const canvas = document.createElement("canvas");
         const W = 1080;
         const H = 1520;
@@ -5182,6 +5182,39 @@ function announce(text) {
         const best = (book) => Object.entries(book).sort((a, b) => b[1] - a[1])[0];
         const agent = best(agents);
         const map = best(maps);
+        // Most played agent portrait for the poster background.
+        const findAgent = (list) => (agent ? list.find((row) => row && row.icon && String(row.name || "").toLowerCase() === String(agent[0]).toLowerCase()) : null);
+        let agentList = Array.isArray(agentCache) && agentCache.length ? agentCache : (readJSON("valvet-cache-agents") || []);
+        let agentMeta = findAgent(agentList);
+        if (agent && !agentMeta) {
+          // The Agents page may never have been opened this session; ask for the icons now.
+          try {
+            const res = await fetch("/api/agents", { cache: "no-store" });
+            if (res.ok) {
+              const data = await res.json();
+              if (Array.isArray(data.agents) && data.agents.length) {
+                agentList = data.agents;
+                agentCache = agentList;
+                writeJSON("valvet-cache-agents", agentList);
+                stampCache("valvet-cache-agents");
+                agentMeta = findAgent(agentList);
+              }
+            }
+          } catch {}
+        }
+        const portraitSrc = (agentMeta && agentMeta.icon) || "";
+        let portrait = null;
+        if (portraitSrc) {
+          portrait = await new Promise((resolve) => {
+            const img = new Image();
+            img.crossOrigin = "anonymous";
+            const finish = (value) => { clearTimeout(timer); resolve(value); };
+            const timer = setTimeout(() => finish(null), 2500);
+            img.onload = () => finish(img.naturalWidth && img.naturalHeight ? img : null);
+            img.onerror = () => finish(null);
+            img.src = portraitSrc;
+          });
+        }
         const losses = Math.max(0, games - wins);
         const rate = games ? Math.round((wins / games) * 100) : 0;
         const kd = deaths ? (kills / deaths).toFixed(2) : (kills ? kills.toFixed(2) : "—");
@@ -5213,10 +5246,44 @@ function announce(text) {
         glow.addColorStop(1, "rgba(255,95,162,0)");
         ctx.fillStyle = glow;
         ctx.fillRect(0, 0, W, H);
+        if (portrait) {
+          // Big portrait on the right, bled to the edge and faded into the card.
+          const layer = document.createElement("canvas");
+          layer.width = W;
+          layer.height = H;
+          const lx = layer.getContext("2d");
+          if (lx) {
+            const ph = 980;
+            const pw = Math.max(520, ph * (portrait.naturalWidth / portrait.naturalHeight));
+            const px = W - pw + Math.min(110, pw * 0.14);
+            const py = 54;
+            lx.drawImage(portrait, px, py, pw, ph);
+            lx.globalCompositeOperation = "destination-in";
+            const side = lx.createLinearGradient(Math.min(px, W - 700), 0, W - 260, 0);
+            side.addColorStop(0, "rgba(0,0,0,0)");
+            side.addColorStop(0.6, "rgba(0,0,0,.82)");
+            side.addColorStop(1, "rgba(0,0,0,1)");
+            lx.fillStyle = side;
+            lx.fillRect(0, 0, W, H);
+            const band = lx.createLinearGradient(0, py - 20, 0, py + ph);
+            band.addColorStop(0, "rgba(0,0,0,0)");
+            band.addColorStop(0.16, "rgba(0,0,0,1)");
+            band.addColorStop(0.6, "rgba(0,0,0,1)");
+            band.addColorStop(1, "rgba(0,0,0,0)");
+            lx.fillStyle = band;
+            lx.fillRect(0, 0, W, H);
+            ctx.save();
+            ctx.globalAlpha = 0.7;
+            ctx.drawImage(layer, 0, 0);
+            ctx.restore();
+          }
+        }
         ctx.strokeStyle = "rgba(255,95,162,.35)";
         ctx.lineWidth = 2;
         box(36, 36, W - 72, H - 72, 36);
         ctx.stroke();
+        ctx.shadowColor = "rgba(6,2,5,.9)";
+        ctx.shadowBlur = 16;
         ctx.fillStyle = "#fff7fa";
         ctx.font = "760 28px Segoe UI, sans-serif";
         ctx.fillText("VAL", 78, 118);
@@ -5248,8 +5315,12 @@ function announce(text) {
           ctx.fillText("Started " + startRank, W - 82, who ? 348 : 318);
           ctx.textAlign = "left";
         }
+        ctx.shadowColor = "transparent";
+        ctx.shadowBlur = 0;
         const cardY = who ? 400 : 370;
         box(78, cardY, W - 156, 250, 28);
+        ctx.fillStyle = "rgba(13,7,11,.78)";
+        ctx.fill();
         ctx.fillStyle = "rgba(255,255,255,.04)";
         ctx.fill();
         ctx.fillStyle = "#fff7fa";
@@ -5767,11 +5838,43 @@ function announce(text) {
         }
         return board;
       }
+      // A few known players get a fixed dossier picture instead of their
+      // last-played agent. Listed by Riot ID (normalised, lowercased); the old
+      // and current names are both kept so a rename does not lose the picture.
+      // Once a dossier matches a name, its PUUID is remembered locally so the
+      // picture stays even if the player renames again.
+      const DOSSIER_PORTRAITS = [
+        { name: "ankerias", tag: "1111", art: "/pack/portraits/ankerias.jpg" },
+        { name: "pyhä paskannus", tag: "lehmä", art: "/pack/portraits/ankerias.jpg" },
+      ];
+      function dossierPortrait(...people) {
+        const clean = (value) => String(value == null ? "" : value).normalize("NFC").trim().toLowerCase();
+        const saved = readJSON("valvet-dossier-puuids") || {};
+        for (const who of people) {
+          const puuid = clean(who && who.puuid);
+          if (puuid && saved[puuid]) return saved[puuid];
+        }
+        for (const who of people) {
+          const name = clean(who && who.name);
+          const tag = clean(who && who.tag);
+          if (!name || !tag) continue;
+          const hit = DOSSIER_PORTRAITS.find((row) => row.name.normalize("NFC") === name && row.tag.normalize("NFC") === tag);
+          if (!hit) continue;
+          const puuid = clean(who && who.puuid);
+          if (puuid && saved[puuid] !== hit.art) {
+            saved[puuid] = hit.art;
+            writeJSON("valvet-dossier-puuids", saved);
+          }
+          return hit.art;
+        }
+        return "";
+      }
       function renderProfile(seed, data) {
         const slot = document.getElementById("dossier");
         slot.replaceChildren();
         const hero = el("div", "hero");
-        const img = face(seed && seed.agentIcon ? seed : (data && data.agentIcon ? data : seed));
+        const portrait = dossierPortrait(seed, data);
+        const img = portrait ? face({ agentIcon: portrait }) : face(seed && seed.agentIcon ? seed : (data && data.agentIcon ? data : seed));
         const id = el("div", "who");
         const mine = !!(seed && seed.you);
         const name = mine ? (seed.name || (data && data.name) || "You") : ((data && data.name) || seed.name || "Player");
@@ -6803,6 +6906,13 @@ function announce(text) {
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.35", big: true, title: "Valvet", lines: [
+          "Shaders start on and Mouse glow starts off. Reset look brings both back to that.",
+          "Look: Soft, Round, Sharp, Full, Calm and Still now change the corners and motion of the whole app, not just the preview card.",
+          "Store pictures no longer flash, and the wave through the Waiting for a live game card is back.",
+          "Act poster now puts your most-played agent in the background.",
+          "Opening a player profile shows their current name instead of an old one.",
+        ] },
         { ver: "1.10.34", big: true, title: "Valvet", lines: [
           "Shaders no longer sweep or fade headings. Titles stay steady on every page, including Waiting for a live game.",
           "Agent mastery is gone from the agent sheet and Profile. Clicking an agent shows their role, abilities and bio only.",
@@ -10639,14 +10749,14 @@ function announce(text) {
           };
         }
         if (fx) {
-          fx.checked = localStorage.getItem("valvet-fx") === "on";
+          fx.checked = localStorage.getItem("valvet-fx") !== "off";
           fx.onchange = () => {
             localStorage.setItem("valvet-fx", fx.checked ? "on" : "off");
             syncLook();
           };
         }
         if (glow) {
-          glow.checked = localStorage.getItem("valvet-fx-glow") !== "off";
+          glow.checked = localStorage.getItem("valvet-fx-glow") === "on";
           glow.onchange = () => {
             localStorage.setItem("valvet-fx-glow", glow.checked ? "on" : "off");
             syncLook();
@@ -11305,6 +11415,8 @@ function announce(text) {
           if (highContrast) highContrast.checked = false;
           if (corners) corners.value = "soft";
           if (motion) motion.value = "full";
+          if (fx) { fx.checked = true; fx.dispatchEvent(new Event("change")); }
+          if (glow) { glow.checked = false; glow.dispatchEvent(new Event("change")); }
           const box = document.getElementById("set-glass");
           if (box) {
             box.checked = false;
@@ -12048,6 +12160,8 @@ function announce(text) {
       }
       function showDevlogStatus(status) {
         if (!devlogStatus || !status) return;
+        // Stop only exists while a capture is actually running.
+        if (devlogStop) devlogStop.hidden = !status.active;
         if (status.active) {
           const remaining = Math.max(0, Math.ceil((new Date(status.expires_at).getTime() - Date.now()) / 60000));
           devlogStatus.textContent = "Recording · auto-stops in about " + remaining + " min · " + fmtNumber(status.size_bytes || 0) + " bytes.";

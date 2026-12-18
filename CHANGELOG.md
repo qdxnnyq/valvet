@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.10.35
+
+- Shaders are on and Mouse glow is off by default; Reset look returns to that.
+- Look: Soft, Round, Sharp, Full, Calm and Still now visibly change the corners and motion of the whole app, not just the preview card.
+- Developer settings: the Stop button only appears while a diagnostic log is actually running.
+- Store: removed the white flash sweeping across skin pictures.
+- Waiting for a live game: the wave sweeping through the card is back.
+- Act poster: the most-played agent is drawn as a portrait in the background.
+- Sidebar: fixed the gap above the sidebar and the strip above the top bar when the sidebar was collapsed.
+- Player profiles: the picture is still the last-played agent, except for one pinned player who gets a fixed portrait. The card now shows the live name instead of an old name kept in match history.
+
 ## 1.10.34
 
 - Shaders: removed the heading sweep and fade everywhere, including the Waiting for a live game heading, and the wait card light sweep. Headings stay fully visible.

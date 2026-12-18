@@ -348,9 +348,6 @@
       .rate-row button.on { background: var(--accent); color: #1a0610; }
       #pane-together .set-hero h1 { margin: 0; font-size: 42px; letter-spacing: -0.04em; }
       #pane-together .set-card h2 { margin: 2px 0 12px; font-size: 22px; letter-spacing: -0.04em; text-transform: none; color: var(--ink); }
-      .skin::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 36%, rgba(255,255,255,.2), transparent 64%); transform: translateX(-130%); animation: sweep 1.15s ease 1; pointer-events: none; }
-      @keyframes sweep { to { transform: translateX(130%); } }
-      body[data-motion="calm"] .skin::after { animation: none; }
       body[data-motion="still"] *, body[data-motion="still"] *::before, body[data-motion="still"] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
       body[data-motion="still"] #engine, body[data-motion="still"] #shade, body[data-motion="still"] #depth { display: none !important; }
       @media (prefers-reduced-motion: reduce) {

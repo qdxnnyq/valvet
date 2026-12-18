@@ -2833,14 +2833,14 @@
           };
         }
         if (fx) {
-          fx.checked = localStorage.getItem("valvet-fx") === "on";
+          fx.checked = localStorage.getItem("valvet-fx") !== "off";
           fx.onchange = () => {
             localStorage.setItem("valvet-fx", fx.checked ? "on" : "off");
             syncLook();
           };
         }
         if (glow) {
-          glow.checked = localStorage.getItem("valvet-fx-glow") !== "off";
+          glow.checked = localStorage.getItem("valvet-fx-glow") === "on";
           glow.onchange = () => {
             localStorage.setItem("valvet-fx-glow", glow.checked ? "on" : "off");
             syncLook();
@@ -3499,6 +3499,8 @@
           if (highContrast) highContrast.checked = false;
           if (corners) corners.value = "soft";
           if (motion) motion.value = "full";
+          if (fx) { fx.checked = true; fx.dispatchEvent(new Event("change")); }
+          if (glow) { glow.checked = false; glow.dispatchEvent(new Event("change")); }
           const box = document.getElementById("set-glass");
           if (box) {
             box.checked = false;

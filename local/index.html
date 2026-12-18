@@ -717,9 +717,9 @@
                 <p class="sub" id="polling-note">Recommended suits most PCs: about every 15 seconds during a live match, and about every 6 seconds in agent select and menus. It backs off when Valvet is hidden or minimised, so it stays quick while you are looking without keeping your CPU busy.</p>
                 <p class="sub">The other options are still there if you want them. Responsive checks about every 5 seconds during a match and every 2–3 seconds in agent select and menus, so a queue pop or a lock-in appears fastest, at the cost of more CPU and network. Balanced keeps the same 15-second match rhythm as Recommended but never backs off while Valvet is in the background. Low impact checks about every 30 seconds in a match and every 15 seconds elsewhere; it uses the least CPU and network and suits older laptops or remote play, though a queue pop or a lock-in can show up a little late.</p>
                 <label class="set-row"><span>Shaders</span><input id="set-fx" type="checkbox" /></label>
-                <p class="sub">Live effects drawn over the whole app: a slow aurora glow behind the panels, a soft spotlight that follows your cursor across cards, a moving prism sheen on big headings, and a lit rim on the selected gun, ranks, and charts. Everything pauses in Still motion and when Windows asks for reduced motion. Turn it off for the plain flat look.</p>
+                <p class="sub">Live effects drawn over the whole app: a slow aurora glow behind the panels and a lit rim on the selected gun, ranks, and charts. On by default. Everything pauses in Still motion and when Windows asks for reduced motion. Turn it off for the plain flat look.</p>
                 <label class="set-row"><span>Mouse glow</span><input id="set-fx-glow" type="checkbox" /></label>
-                <p class="sub">The spotlight that follows your cursor over the app. Turn it off to keep the aurora, headings, and rims without the moving glow.</p>
+                <p class="sub">The spotlight that follows your cursor over the app and the soft sheen it leaves on cards. Off by default; turn it on to have it back.</p>
                 <label class="set-row"><span>Live only</span><input id="set-minimal" type="checkbox" /></label>
                 <p class="sub">Shows only Live and Settings and pauses background lookups, for the lightest possible Valvet. You can also switch it off with the button on Live.</p>
                 <h2>Pages</h2>
@@ -798,7 +798,7 @@
                 <p class="sub">Starts a diagnostic log for up to 20 minutes and saves it as a local file. It records which pages and buttons you use, app and browser details, request names and timings, status codes, which outside services were called, and error types. It never records URLs, headers, request or response bodies, tokens, player names, ids, or match content.</p>
                 <div class="set-actions">
                   <button class="tiny solid" id="devlog-start" type="button">Start 20-minute log</button>
-                  <button class="tiny" id="devlog-stop" type="button">Stop</button>
+                  <button class="tiny" id="devlog-stop" type="button" hidden>Stop</button>
                   <a class="tiny" id="devlog-download" href="/api/devtools/download" download="valvet-diagnostics.jsonl">Download log</a>
                   <button class="tiny" id="devmode-lock" type="button">Lock developer settings</button>
                 </div>
