@@ -1,0 +1,238 @@
+  const state = { locale: DEFAULT_LOCALE };
+
+  function normalize(value) {
+    const tag = String(value || "").replace("_", "-");
+    if (SUPPORTED.includes(tag)) return tag;
+    if (/^en(-|$)/i.test(tag)) return tag.toLowerCase() === "en-gb" ? "en-GB" : DEFAULT_LOCALE;
+    return "";
+  }
+
+  function pickLocale() {
+    try {
+      const saved = normalize(localStorage.getItem("valvet-locale"));
+      if (saved) return saved;
+    } catch (error) {}
+    const nav = typeof navigator !== "undefined" ? navigator : {};
+    const langs = Array.isArray(nav.languages) && nav.languages.length ? nav.languages : [nav.language];
+    for (const lang of langs) {
+      const exact = normalize(lang);
+      if (exact) return exact;
+    }
+    return DEFAULT_LOCALE;
+  }
+
+  function setLocale(value) {
+    const next = normalize(value);
+    if (!next) return state.locale;
+    state.locale = next;
+    try { localStorage.setItem("valvet-locale", next); } catch (error) {}
+    if (typeof document !== "undefined") {
+      if (document.documentElement) document.documentElement.lang = next;
+      apply();
+    }
+    return next;
+  }
+
+  function t(key, vars) {
+    const table = STRINGS[state.locale] || STRINGS[DEFAULT_LOCALE];
+    let text = Object.prototype.hasOwnProperty.call(table, key) ? table[key] : key;
+    if (vars) {
+      for (const name of Object.keys(vars)) text = text.split("{" + name + "}").join(String(vars[name]));
+    }
+    return text;
+  }
+
+  function has(key) {
+    const table = STRINGS[state.locale] || STRINGS[DEFAULT_LOCALE];
+    return Object.prototype.hasOwnProperty.call(table, key);
+  }
+
+  function apply(root) {
+    const scope = root || (typeof document !== "undefined" ? document : null);
+    if (!scope || !scope.querySelectorAll) return;
+    for (const node of scope.querySelectorAll("[data-i18n]")) {
+      const key = node.getAttribute("data-i18n");
+      if (key) node.textContent = t(key);
+    }
+    for (const node of scope.querySelectorAll("[data-i18n-placeholder]")) {
+      const key = node.getAttribute("data-i18n-placeholder");
+      if (key) node.setAttribute("placeholder", t(key));
+    }
+    for (const node of scope.querySelectorAll("[data-i18n-aria]")) {
+      const key = node.getAttribute("data-i18n-aria");
+      if (key) node.setAttribute("aria-label", t(key));
+    }
+    for (const node of scope.querySelectorAll("[data-i18n-title]")) {
+      const key = node.getAttribute("data-i18n-title");
+      if (key) node.setAttribute("title", t(key));
+    }
+    // Page hero titles follow the sidebar labels so switching language changes
+    // the whole shell, not just the nav.
+    for (const pane of scope.querySelectorAll('section[id^="pane-"]')) {
+      const name = String(pane.id || "").replace(/^pane-/, "");
+      const key = "nav." + name;
+      if (!has(key)) continue;
+      const title = pane.querySelector(".page-hero h1");
+      if (title) title.textContent = t(key);
+    }
+    const localeSelect = scope.querySelector ? scope.querySelector("#set-locale") : null;
+    if (localeSelect) localeSelect.value = state.locale;
+    if (scope === document) {
+      runtimePass(document.body);
+      watchRuntime();
+    } else {
+      runtimePass(scope);
+    }
+  }
+
+  // Runtime text. Cards, tables, empty states and toasts are written by scripts
+  // after load and carry no data-i18n attribute. Their whole English text is
+  // looked up in the same table on its way to the screen; placeholder, title and
+  // aria-label get the same treatment. Keys are the exact English sentence, so
+  // any text the table does not list is left as it is.
+  const RUNTIME_ATTRS = ["placeholder", "title", "aria-label"];
+  const RUNTIME_SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, CODE: 1, PRE: 1, NOSCRIPT: 1, SVG: 1 };
+  const RUNTIME_SCOPE = "script,style,textarea,code,pre,noscript,svg,[data-no-i18n]";
+  let runtimeObserver = null;
+
+  function runtimeTable() {
+    if (!state.locale || state.locale === "en-US" || state.locale === "en-GB") return null;
+    const table = STRINGS[state.locale];
+    return table && table !== STRINGS[DEFAULT_LOCALE] ? table : null;
+  }
+
+  function runtimeLookup(value) {
+    const table = runtimeTable();
+    if (!table || typeof value !== "string" || !value) return null;
+    const lead = value.match(/^\s*/)[0];
+    const rest = value.slice(lead.length);
+    const core = rest.replace(/\s+$/, "");
+    if (core.length < 3 || !Object.prototype.hasOwnProperty.call(table, core)) return null;
+    const next = table[core];
+    if (typeof next !== "string" || next === core) return null;
+    return lead + next + rest.slice(core.length);
+  }
+
+  function runtimeAttrs(node) {
+    if (!node || node.nodeType !== 1 || RUNTIME_SKIP[node.tagName]) return;
+    if (node.closest && node.closest("svg,[data-no-i18n]")) return;
+    for (const attr of RUNTIME_ATTRS) {
+      if (!node.hasAttribute(attr)) continue;
+      const raw = node.getAttribute(attr);
+      const next = runtimeLookup(raw);
+      if (next != null && next !== raw) node.setAttribute(attr, next);
+    }
+  }
+
+  function runtimeText(node) {
+    if (!node || !runtimeTable()) return;
+    const parent = node.parentElement;
+    if (!parent || (parent.closest && parent.closest(RUNTIME_SCOPE))) return;
+    const next = runtimeLookup(node.nodeValue);
+    if (next != null && next !== node.nodeValue) node.nodeValue = next;
+  }
+
+  function runtimeNode(node) {
+    if (!node || !runtimeTable()) return;
+    if (node.nodeType === 3) { runtimeText(node); return; }
+    if (node.nodeType !== 1 || RUNTIME_SKIP[node.tagName]) return;
+    if (node.closest && node.closest(RUNTIME_SCOPE)) return;
+    runtimeAttrs(node);
+    if (node.querySelectorAll) {
+      for (const el of node.querySelectorAll("[placeholder],[title],[aria-label]")) runtimeAttrs(el);
+    }
+    if (!node.querySelectorAll) return;
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT, null);
+    const hits = [];
+    let found;
+    while ((found = walker.nextNode())) hits.push(found);
+    for (const text of hits) runtimeText(text);
+  }
+
+  function runtimePass(root) {
+    if (!root || !runtimeTable()) return;
+    runtimeNode(root);
+  }
+
+  function watchRuntime() {
+    if (runtimeObserver || typeof MutationObserver === "undefined" || typeof document === "undefined" || !document.body) return;
+    runtimeObserver = new MutationObserver((records) => {
+      if (!runtimeTable()) return;
+      for (const record of records) {
+        if (record.type === "characterData") runtimeText(record.target);
+        else if (record.type === "attributes") runtimeAttrs(record.target);
+        else for (const added of record.addedNodes) runtimeNode(added);
+      }
+    });
+    runtimeObserver.observe(document.body, {
+      childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: RUNTIME_ATTRS,
+    });
+  }
+
+  function fmtDate(value, options) {
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    const opts = Object.assign({ year: "numeric", month: "short", day: "numeric" }, options || {});
+    return new Intl.DateTimeFormat(state.locale, opts).format(date);
+  }
+
+  function fmtTime(value, options) {
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    return new Intl.DateTimeFormat(state.locale, options || { hour: "numeric", minute: "2-digit" }).format(date);
+  }
+
+  function fmtDateTime(value, options) {
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    const opts = options || { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" };
+    return new Intl.DateTimeFormat(state.locale, opts).format(date);
+  }
+
+  function fmtStamp(value) {
+    return fmtDateTime(value, { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  }
+
+  function fmtNumber(value, options) {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return "";
+    return new Intl.NumberFormat(state.locale, options || {}).format(n);
+  }
+
+  function fmtPercent(value, digits) {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return "";
+    return new Intl.NumberFormat(state.locale, {
+      style: "percent", minimumFractionDigits: digits || 0, maximumFractionDigits: digits || 0,
+    }).format(n);
+  }
+
+  state.locale = pickLocale();
+  if (typeof document !== "undefined") {
+    if (document.documentElement) document.documentElement.lang = state.locale;
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => apply());
+    else apply();
+  }
+
+  return {
+    t, apply, runtime: runtimePass, has, setLocale, locale: () => state.locale, fmtDate, fmtTime, fmtDateTime, fmtStamp,
+    fmtNumber, fmtPercent, supported: SUPPORTED.slice(), languageName: (code) => LANGUAGE_NAMES[code] || code,
+  };
+})();
+
+function tr(key, vars) { return I18N.t(key, vars); }
+function fmtDate(value, options) { return I18N.fmtDate(value, options); }
+function fmtNumber(value, options) { return I18N.fmtNumber(value, options); }
+function fmtPercent(value, digits) { return I18N.fmtPercent(value, digits); }
+function fmtTime(value, options) { return I18N.fmtTime(value, options); }
+function fmtDateTime(value, options) { return I18N.fmtDateTime(value, options); }
+function fmtStamp(value) { return I18N.fmtStamp(value); }
+
+// announce() writes to the shared polite live region so screen readers hear
+// tab switches and async status changes without moving focus.
+function announce(text) {
+  const node = typeof document !== "undefined" && document.getElementById ? document.getElementById("sr-status") : null;
+  if (!node || !text) return;
+  node.textContent = "";
+  node.textContent = String(text);
+}

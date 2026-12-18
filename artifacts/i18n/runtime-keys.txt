@@ -1,0 +1,162 @@
+/ 100 with friends
+1vX rounds show up after the next games. Valvet marks a clutch when you were the last one alive.
+Ace rounds
+Aces and clutches from your saved round history show up here.
+Act poster
+Acts
+Add Name#Tag
+Add to the roster
+Agents load from the web. Check your connection and try again.
+All
+Avg HS
+Battle pass
+Best ACS
+Best K/D (8+ kills)
+Best game
+Best games
+Best map
+Best pair
+Best trio
+Best weapon
+Best win streak
+Bigger
+Bonus
+Chemistry
+Clutches in one game
+Combines your saved match history by agent and map. It does not change official history or Session totals.
+Copy CSV
+Copy JSON
+Copy this session
+Daily store
+Death spots show up after the next games Valvet reads. Older history does not have the coordinates.
+Deaths
+Die first
+Done
+Duels
+Events load from the web. Check your connection and try again.
+Find
+First blood
+First bullet
+Friend
+Friends queued with
+From saved round details
+From your games
+Games
+Goals
+Gun rounds
+Head / body / legs
+Headshot %
+Hide for now
+Hide owned
+Highlights events on this page when they are live now or start within two days. Off until you tick the box.
+How your rounds open and close, read from the kill-by-kill timeline of your recent saved games.
+Journal
+K/D of 1.0 or better
+K/D per game
+Keep headshots at 25% or more
+Kills per game
+Kills, deaths, and assists in that game.
+Kingdom credits
+Last act is not on this PC yet.
+Level unavailable
+Live presence is paused right now, so these are the last saved times.
+Loadout
+Loss
+Lost
+Lost rounds you were still alive
+Mon
+Most kills in a game
+Most-played map
+Night market
+No Kingdom Credit offers right now.
+No announcements yet.
+No featured bundle right now. Open Valorant once to load it.
+No flex items owned yet.
+No patch notes yet.
+No saved games on this map yet.
+No sprays or flex slots saved yet. Open Valorant once to load them.
+No sprays owned yet.
+No title
+No weapon data yet
+No weapons on the loadout.
+Nobody on the roster yet.
+Nobody on the watch list yet.
+Not in a Premier team
+Not yet
+Note
+Nothing saved yet. Paste a code and import it.
+One line about what worked or what tilted you. Saved on this PC, only for today's date.
+Open Valorant once to load this.
+Open the Riot Client to sign in. Your lobby shows up here even if Valorant is closed.
+Opening duels won
+Pick a slot, then a spray or flex.
+Pin duo
+Pistol
+Pistol rounds
+Pistol rounds are slipping
+Queue pops will land here after a few games.
+Queued since
+Queued together
+RR today
+Rank
+Rank this act
+Rank-up planner
+Recap
+Record
+Rival
+Rounds you took the first kill
+Rounds you were last alive
+Rounds you were the first death
+Sat
+Save view
+Saved live sessions and match history are combined; overlapping time counts once.
+Saved match trends
+Saves
+Sharpest aim
+Show VCT reminders
+Show callouts
+Show those games
+Shows when a friend is online or AFK in the Riot Client or League. Riot Mobile is ignored.
+Sides
+Solid duo
+Splits
+Sprays and flex
+Squad chemistry
+Standout rounds
+Store loads once Valorant is open.
+Streak
+Sun
+Swing first
+Team name
+Tendencies
+The form below is only used when no Premier team is found.
+The night market isn't open yet.
+This act
+This week vs last week
+Three losses in a row today. Stand up, stretch, grab some water — queue again when you are ready.
+Thu
+Today's note
+Top agent
+Trends
+Tue
+Uses saved match history on this PC. Weeks start on Monday.
+VCT reminders
+Weapons
+Wed
+Weekly digest
+What to work on
+Win
+Win 5 games
+Win rate
+Win rate so far
+Win rate together
+With friends
+Won
+You win the opening duel
+Your agent and map splits
+Your best games this act
+Your duo
+Your flex
+Your sprays
+saved just now
+yesterday
