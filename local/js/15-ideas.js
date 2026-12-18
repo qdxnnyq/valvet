@@ -280,22 +280,32 @@ var ideasStoreSig = "";
 function ideasStoreLog() {
   const shop = typeof lastShop !== "undefined" ? lastShop : null;
   if (!shop) return;
-  const offers = (shop.offers || []).map((item) => String(item && item.name || "").trim()).filter(Boolean);
-  const night = (shop.night || []).map((item) => String(item && item.name || "").trim()).filter(Boolean);
+  const clean = (list) => (list || []).map((item) => ({
+    name: String(item && item.name || "").trim(),
+    icon: String(item && item.icon || "").trim(),
+  })).filter((item) => item.name);
+  const offers = clean(shop.offers);
+  const night = clean(shop.night);
   if (!offers.length && !night.length) return;
   const day = ideasDayKey();
-  const sig = day + "|" + offers.join(",") + "|" + night.join(",");
+  const sig = day + "|" + offers.map((item) => item.name + "@" + item.icon).join(",") + "|" + night.map((item) => item.name + "@" + item.icon).join(",");
   if (sig === ideasStoreSig) return;
   ideasStoreSig = sig;
   const log = ideasRead(IDEAS_STORE_KEY, { days: {} });
   const days = log && typeof log.days === "object" && log.days ? log.days : {};
+  const art = log && typeof log.art === "object" && log.art ? log.art : {};
   const row = days[day] || { offers: [], night: [] };
-  if (offers.length) row.offers = offers;
-  if (night.length) row.night = night;
+  if (offers.length) row.offers = offers.map((item) => item.name);
+  if (night.length) row.night = night.map((item) => item.name);
+  // Skin artwork is kept by name so the history tab can show the skins that
+  // were in the shop, not only their names.
+  for (const item of offers.concat(night)) if (item.icon) art[item.name] = item.icon;
+  const artKeys = Object.keys(art);
+  for (const old of artKeys.slice(0, Math.max(0, artKeys.length - 400))) delete art[old];
   days[day] = row;
   const keys = Object.keys(days).sort();
   for (const old of keys.slice(0, Math.max(0, keys.length - 180))) delete days[old];
-  ideasWrite(IDEAS_STORE_KEY, { days });
+  ideasWrite(IDEAS_STORE_KEY, { days, art });
 }
 
 var ideasStoreTab = "shop";
@@ -315,6 +325,52 @@ function ideasStoreTabs() {
     bar.append(button);
   }
   return bar;
+}
+
+function ideasStoreArtUrl(log, name) {
+  const art = log && log.art && typeof log.art === "object" ? log.art : {};
+  const url = art[name] || "";
+  if (!url) return "";
+  return typeof cachedArt === "function" ? cachedArt(url) : url;
+}
+
+function ideasStoreInitials(name) {
+  const words = String(name || "").replace(/[^A-Za-z0-9 ]+/g, " ").split(/\s+/).filter(Boolean);
+  return words.slice(0, 2).map((word) => word[0].toUpperCase()).join("") || "?";
+}
+
+// Small square artwork for a skin, with a monogram fallback when no picture
+// was saved for it.
+function ideasStoreArtBox(log, name, cls) {
+  const box = el("span", cls);
+  const url = ideasStoreArtUrl(log, name);
+  if (url) {
+    const img = document.createElement("img");
+    img.alt = "";
+    img.loading = "lazy";
+    img.src = url;
+    img.onerror = () => {
+      img.remove();
+      if (!box.querySelector(".sh-mono")) box.append(el("span", "sh-mono", ideasStoreInitials(name)));
+    };
+    box.append(img);
+  } else {
+    box.append(el("span", "sh-mono", ideasStoreInitials(name)));
+  }
+  return box;
+}
+
+function ideasStoreChip(log, name, kind, wished) {
+  const chip = el("span", "sh-chip" + (kind === "night" ? " sh-chip-night" : "") + (wished ? " sh-chip-wish" : ""));
+  chip.title = name;
+  chip.append(ideasStoreArtBox(log, name, "sh-chip-art"));
+  chip.append(el("i", "sh-chip-name", name));
+  if (wished) {
+    const star = el("em", "sh-star", "★");
+    star.title = "Wishlist";
+    chip.append(star);
+  }
+  return chip;
 }
 
 function ideasStoreHistoryPaint() {
@@ -350,7 +406,8 @@ function ideasStoreHistoryPaint() {
   const keys = Object.keys(days).sort();
   const wish = ideasRead("valvet-wish", []);
   const wishList = Array.isArray(wish) ? wish.map((name) => String(name || "").trim()).filter(Boolean) : [];
-  const sig = keys.map((k) => k + ":" + (days[k].offers || []).join(",") + "/" + (days[k].night || []).join(",")).join("|") + "||" + wishList.join(",");
+  const artSig = log && log.art ? Object.keys(log.art).length + ":" + Object.keys(log.art).map((k) => log.art[k]).join("").length : "0";
+  const sig = keys.map((k) => k + ":" + (days[k].offers || []).join(",") + "/" + (days[k].night || []).join(",")).join("|") + "||" + wishList.join(",") + "||" + artSig + "||" + ideasDayKey();
   if (host.dataset.sig === sig) return;
   host.dataset.sig = sig;
   host.replaceChildren();
@@ -361,6 +418,34 @@ function ideasStoreHistoryPaint() {
     host.append(el("div", "empty", "Nothing saved yet. Open the Store once and today's offers are kept here."));
     return;
   }
+  const wishSet = new Set(wishList.map((name) => name.toLowerCase()));
+  const isWished = (name) => wishSet.has(String(name || "").toLowerCase());
+
+  // Shared counts for the summary tiles and the two boxes below.
+  const nightCount = new Map();
+  let wishHits = 0;
+  for (const name of wishList) {
+    const low = name.toLowerCase();
+    if (keys.some((key) => {
+      const row = days[key] || {};
+      return (row.offers || []).some((item) => String(item).toLowerCase() === low) || (row.night || []).some((item) => String(item).toLowerCase() === low);
+    })) wishHits += 1;
+  }
+  for (const key of keys) for (const name of (days[key].night || [])) nightCount.set(name, (nightCount.get(name) || 0) + 1);
+  const allRepeats = [...nightCount.values()].filter((n) => n > 1).length;
+  const stats = el("div", "sh-stats");
+  for (const [value, label, tone] of [
+    [String(keys.length), "Days saved", ""],
+    [wishList.length ? wishHits + "/" + wishList.length : "0", "Wishlist hits", "accent"],
+    [String(nightCount.size), "Night market skins", ""],
+    [String(allRepeats), "Repeats", allRepeats ? "accent" : ""],
+  ]) {
+    const cell = el("div", "sh-stat" + (tone ? " " + tone : ""));
+    cell.append(el("b", null, value), el("span", null, String(label)));
+    stats.append(cell);
+  }
+  host.append(stats);
+
   const grid = el("div", "store-hist-grid");
   if (wishList.length) {
     const wishBox = el("div", "store-hist-box");
@@ -377,9 +462,19 @@ function ideasStoreHistoryPaint() {
         if (inOffers) { count += 1; last = key; }
         if (inNightRow) { inNight += 1; last = key; }
       }
-      const line = el("div", "store-hist-row");
-      line.append(el("b", null, name));
-      const facts = el("span");
+      const line = el("div", "store-hist-row sh-wish-row" + (count || inNight ? "" : " sh-muted"));
+      line.append(ideasStoreArtBox(log, name, "sh-thumb"));
+      const who = el("span", "sh-wish-name");
+      who.append(el("b", null, name));
+      if (count || inNight) {
+        // One pip per sighting: filled for the daily shop, hollow for the night market.
+        const pips = el("span", "sh-pips");
+        for (let i = 0; i < Math.min(count, 8); i++) pips.append(el("i", "sh-pip"));
+        for (let i = 0; i < Math.min(inNight, 8); i++) pips.append(el("i", "sh-pip night"));
+        who.append(pips);
+      }
+      line.append(who);
+      const facts = el("span", "sh-facts");
       if (!count) {
         facts.append(document.createTextNode("Not seen yet"));
       } else {
@@ -397,38 +492,55 @@ function ideasStoreHistoryPaint() {
     wishBox.append(rows);
     grid.append(wishBox);
   }
-  const repeat = new Map();
-  for (const key of keys) for (const name of (days[key].night || [])) repeat.set(name, (repeat.get(name) || 0) + 1);
-  const repeats = [...repeat.entries()].filter((pair) => pair[1] > 1).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const repeats = [...nightCount.entries()].filter((pair) => pair[1] > 1).sort((a, b) => b[1] - a[1]).slice(0, 6);
   const nightBox = el("div", "store-hist-box");
   nightBox.append(el("div", "eyebrow", "Night market repeats"));
   if (repeats.length) {
+    const rows = el("div", "store-hist-rows");
     for (const [name, n] of repeats) {
-      const line = el("div", "store-hist-row");
+      const line = el("div", "store-hist-row sh-repeat-row" + (isWished(name) ? " sh-wished" : ""));
+      line.append(ideasStoreArtBox(log, name, "sh-thumb"));
       line.append(el("b", null, name));
-      line.append(el("span", null, "Seen " + n + " times"));
-      nightBox.append(line);
+      const times = el("span", "sh-facts", "Seen " + n + " times");
+      line.append(times);
+      rows.append(line);
     }
+    nightBox.append(rows);
   } else {
     nightBox.append(el("p", "sub", keys.length > 1 ? "No night-market skin has come back twice yet." : "Night-market repeats show up once more days are saved."));
   }
   grid.append(nightBox);
   host.append(grid);
+
   const daysBox = el("div", "store-hist-days");
   daysBox.append(el("div", "eyebrow", "Recent days"));
+  const today = ideasDayKey();
+  const cards = el("div", "sh-days");
   for (const key of keys.slice(-7).reverse()) {
     const row = days[key] || {};
-    const line = el("div", "store-hist-row");
-    line.append(el("b", null, key));
-    const facts = el("span");
-    facts.append(el("span", null, (row.offers || []).join(", ") || "No offers saved"));
-    if ((row.night || []).length) {
-      facts.append(document.createTextNode(" · "));
-      facts.append(el("span", null, "Night market: " + (row.night || []).join(", ")));
+    const offers = Array.isArray(row.offers) ? row.offers : [];
+    const night = Array.isArray(row.night) ? row.night : [];
+    const card = el("div", "sh-day" + (key === today ? " today" : ""));
+    const head = el("div", "sh-day-head");
+    const when = new Date(key + "T12:00:00");
+    let label = key;
+    try { label = typeof fmtDate === "function" ? fmtDate(when, { weekday: "short", month: "short", day: "numeric" }) : when.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }); } catch (error) { label = key; }
+    head.append(el("b", "sh-day-date", label));
+    if (key === today) head.append(el("span", "sh-today", "Today"));
+    card.append(head);
+    const offerChips = el("div", "sh-chips");
+    if (offers.length) for (const name of offers) offerChips.append(ideasStoreChip(log, name, "shop", isWished(name)));
+    else offerChips.append(el("span", "sh-none", "No offers saved"));
+    card.append(offerChips);
+    if (night.length) {
+      const nightChips = el("div", "sh-chips sh-chips-night");
+      for (const name of night) nightChips.append(ideasStoreChip(log, name, "night", isWished(name)));
+      card.append(nightChips);
+      card.append(el("div", "sh-night-text", "Night market: " + night.join(", ")));
     }
-    line.append(facts);
-    daysBox.append(line);
+    cards.append(card);
   }
+  daysBox.append(cards);
   host.append(daysBox);
 }
 

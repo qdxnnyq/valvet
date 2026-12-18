@@ -277,6 +277,22 @@ const I18N = (() => {
       "Your week at a glance": "Your week at a glance",
       "saved just now": "saved just now",
       "yesterday": "yesterday",
+      "Change": "Change",
+      "Reset": "Reset",
+      "Turn off": "Turn off",
+      "Listening…": "Listening…",
+      "Listening for keys…": "Listening for keys…",
+      "Press the keys you want": "Press the keys you want",
+      "cancel": "cancel",
+      "turn off": "turn off",
+      "Built-in keys": "Built-in keys",
+      "Cancelled.": "Cancelled.",
+      "Shortcut turned off.": "Shortcut turned off.",
+      "Shortcuts are back to their defaults.": "Shortcuts are back to their defaults.",
+      "Days saved": "Days saved",
+      "Wishlist hits": "Wishlist hits",
+      "Night market skins": "Night market skins",
+      "Repeats": "Repeats",
       "Window controls": "Window controls",
       "Minimize": "Minimize",
       "Maximize": "Maximize",
@@ -927,6 +943,22 @@ const I18N = (() => {
       "Your week at a glance": "Your week at a glance",
       "saved just now": "saved just now",
       "yesterday": "yesterday",
+      "Change": "Change",
+      "Reset": "Reset",
+      "Turn off": "Turn off",
+      "Listening…": "Listening…",
+      "Listening for keys…": "Listening for keys…",
+      "Press the keys you want": "Press the keys you want",
+      "cancel": "cancel",
+      "turn off": "turn off",
+      "Built-in keys": "Built-in keys",
+      "Cancelled.": "Cancelled.",
+      "Shortcut turned off.": "Shortcut turned off.",
+      "Shortcuts are back to their defaults.": "Shortcuts are back to their defaults.",
+      "Days saved": "Days saved",
+      "Wishlist hits": "Wishlist hits",
+      "Night market skins": "Night market skins",
+      "Repeats": "Repeats",
       "Window controls": "Window controls",
       "Minimize": "Minimize",
       "Maximize": "Maximize",
@@ -1577,6 +1609,22 @@ const I18N = (() => {
       "Your week at a glance": "Tu semana de un vistazo",
       "saved just now": "guardado ahora mismo",
       "yesterday": "ayer",
+      "Change": "Cambiar",
+      "Reset": "Restablecer",
+      "Turn off": "Desactivar",
+      "Listening…": "Escuchando…",
+      "Listening for keys…": "Escuchando teclas…",
+      "Press the keys you want": "Pulsa las teclas que quieras",
+      "cancel": "cancelar",
+      "turn off": "desactivar",
+      "Built-in keys": "Teclas integradas",
+      "Cancelled.": "Cancelado.",
+      "Shortcut turned off.": "Atajo desactivado.",
+      "Shortcuts are back to their defaults.": "Los atajos vuelven a sus valores predeterminados.",
+      "Days saved": "Días guardados",
+      "Wishlist hits": "Aciertos de la lista de deseos",
+      "Night market skins": "Skins del mercado nocturno",
+      "Repeats": "Repeticiones",
       "Window controls": "Controles de ventana",
       "Minimize": "Minimizar",
       "Maximize": "Maximizar",
@@ -2227,6 +2275,22 @@ const I18N = (() => {
       "Your week at a glance": "Ta semaine en un coup d'œil",
       "saved just now": "enregistré à l'instant",
       "yesterday": "hier",
+      "Change": "Modifier",
+      "Reset": "Réinitialiser",
+      "Turn off": "Désactiver",
+      "Listening…": "Écoute…",
+      "Listening for keys…": "En attente de touches…",
+      "Press the keys you want": "Appuie sur les touches souhaitées",
+      "cancel": "annuler",
+      "turn off": "désactiver",
+      "Built-in keys": "Touches intégrées",
+      "Cancelled.": "Annulé.",
+      "Shortcut turned off.": "Raccourci désactivé.",
+      "Shortcuts are back to their defaults.": "Les raccourcis sont revenus à leurs valeurs par défaut.",
+      "Days saved": "Jours enregistrés",
+      "Wishlist hits": "Trouvailles de la liste de souhaits",
+      "Night market skins": "Skins du marché nocturne",
+      "Repeats": "Répétitions",
       "Window controls": "Contrôles de la fenêtre",
       "Minimize": "Réduire",
       "Maximize": "Agrandir",
@@ -2877,6 +2941,22 @@ const I18N = (() => {
       "Your week at a glance": "Deine Woche auf einen Blick",
       "saved just now": "gerade gespeichert",
       "yesterday": "gestern",
+      "Change": "Ändern",
+      "Reset": "Zurücksetzen",
+      "Turn off": "Ausschalten",
+      "Listening…": "Warte auf Taste…",
+      "Listening for keys…": "Warte auf Tasten…",
+      "Press the keys you want": "Drücke die gewünschten Tasten",
+      "cancel": "abbrechen",
+      "turn off": "ausschalten",
+      "Built-in keys": "Feste Tasten",
+      "Cancelled.": "Abgebrochen.",
+      "Shortcut turned off.": "Tastenkürzel ausgeschaltet.",
+      "Shortcuts are back to their defaults.": "Tastenkürzel sind wieder auf den Standardwerten.",
+      "Days saved": "Gespeicherte Tage",
+      "Wishlist hits": "Wunschlisten-Treffer",
+      "Night market skins": "Nachtmarkt-Skins",
+      "Repeats": "Wiederholungen",
       "Window controls": "Fenstersteuerung",
       "Minimize": "Minimieren",
       "Maximize": "Maximieren",
@@ -3527,6 +3607,22 @@ const I18N = (() => {
       "Your week at a glance": "Sua semana em resumo",
       "saved just now": "salvo agora mesmo",
       "yesterday": "ontem",
+      "Change": "Alterar",
+      "Reset": "Redefinir",
+      "Turn off": "Desativar",
+      "Listening…": "Ouvindo…",
+      "Listening for keys…": "Aguardando teclas…",
+      "Press the keys you want": "Pressione as teclas que quiser",
+      "cancel": "cancelar",
+      "turn off": "desativar",
+      "Built-in keys": "Teclas integradas",
+      "Cancelled.": "Cancelado.",
+      "Shortcut turned off.": "Atalho desativado.",
+      "Shortcuts are back to their defaults.": "Os atalhos voltaram ao padrão.",
+      "Days saved": "Dias salvos",
+      "Wishlist hits": "Acertos da lista de desejos",
+      "Night market skins": "Skins do mercado noturno",
+      "Repeats": "Repetições",
       "Window controls": "Controles da janela",
       "Minimize": "Minimizar",
       "Maximize": "Maximizar",
@@ -4177,6 +4273,22 @@ const I18N = (() => {
       "Your week at a glance": "Η εβδομάδα σου με μια ματιά",
       "saved just now": "αποθηκεύτηκε μόλις τώρα",
       "yesterday": "χθες",
+      "Change": "Αλλαγή",
+      "Reset": "Επαναφορά",
+      "Turn off": "Απενεργοποίηση",
+      "Listening…": "Ακούει…",
+      "Listening for keys…": "Αναμονή πλήκτρων…",
+      "Press the keys you want": "Πάτησε τα πλήκτρα που θέλεις",
+      "cancel": "ακύρωση",
+      "turn off": "απενεργοποίηση",
+      "Built-in keys": "Ενσωματωμένα πλήκτρα",
+      "Cancelled.": "Ακυρώθηκε.",
+      "Shortcut turned off.": "Η συντόμευση απενεργοποιήθηκε.",
+      "Shortcuts are back to their defaults.": "Οι συντομεύσεις επέστρεψαν στις προεπιλογές.",
+      "Days saved": "Αποθηκευμένες ημέρες",
+      "Wishlist hits": "Επιτυχίες λίστας επιθυμιών",
+      "Night market skins": "Σκινς νυχτερινής αγοράς",
+      "Repeats": "Επαναλήψεις",
       "Window controls": "Χειριστήρια παραθύρου",
       "Minimize": "Ελαχιστοποίηση",
       "Maximize": "Μεγιστοποίηση",
@@ -4827,6 +4939,22 @@ const I18N = (() => {
       "Your week at a glance": "Twój tydzień w skrócie",
       "saved just now": "zapisano przed chwilą",
       "yesterday": "wczoraj",
+      "Change": "Zmień",
+      "Reset": "Resetuj",
+      "Turn off": "Wyłącz",
+      "Listening…": "Nasłuchuje…",
+      "Listening for keys…": "Czekam na klawisze…",
+      "Press the keys you want": "Naciśnij wybrane klawisze",
+      "cancel": "anuluj",
+      "turn off": "wyłącz",
+      "Built-in keys": "Klawisze wbudowane",
+      "Cancelled.": "Anulowano.",
+      "Shortcut turned off.": "Skrót wyłączony.",
+      "Shortcuts are back to their defaults.": "Skróty wróciły do ustawień domyślnych.",
+      "Days saved": "Zapisane dni",
+      "Wishlist hits": "Trafienia z listy życzeń",
+      "Night market skins": "Skiny z nocnego rynku",
+      "Repeats": "Powtórki",
       "Window controls": "Sterowanie oknem",
       "Minimize": "Minimalizuj",
       "Maximize": "Maksymalizuj",
@@ -5295,6 +5423,15 @@ const I18N = (() => {
     { re: "^Best game: (\\d+) kills on (.+?) as (.+)$", tr: { "es": "Mejor partida: {1} bajas en {2} como {3}", "fr": "Meilleure partie : {1} éliminations sur {2} en {3}", "de": "Bestes Spiel: {1} Kills auf {2} als {3}", "pt-BR": "Melhor partida: {1} abates em {2} como {3}", "el": "Καλύτερο παιχνίδι: {1} σκοτώσεις στο {2} ως {3}", "pl": "Najlepsza gra: {1} zabójstw na {2} jako {3}" } },
     { re: "^Best game: (\\d+) kills on (.+)$", tr: { "es": "Mejor partida: {1} bajas en {2}", "fr": "Meilleure partie : {1} éliminations sur {2}", "de": "Bestes Spiel: {1} Kills auf {2}", "pt-BR": "Melhor partida: {1} abates em {2}", "el": "Καλύτερο παιχνίδι: {1} σκοτώσεις στο {2}", "pl": "Najlepsza gra: {1} zabójstw na {2}" } },
     { re: "^(\\d+) kills and (\\d+) deaths in all$", tr: { "es": "{1} bajas y {2} muertes en total", "fr": "{1} éliminations et {2} morts au total", "de": "{1} Kills und {2} Tode insgesamt", "pt-BR": "{1} abates e {2} mortes no total", "el": "{1} σκοτώσεις και {2} θάνατοι συνολικά", "pl": "{1} zabójstw i {2} zgonów łącznie" } },
+    { re: "^Press the keys for (.+)\\. Esc cancels\\.$", tr: { "es": "Pulsa las teclas para {1}. Esc cancela.", "fr": "Appuie sur les touches pour {1}. Échap annule.", "de": "Drücke die Tasten für {1}. Esc bricht ab.", "pt-BR": "Pressione as teclas para {1}. Esc cancela.", "el": "Πάτησε τα πλήκτρα για {1}. Το Esc ακυρώνει.", "pl": "Naciśnij klawisze dla {1}. Esc anuluje." } },
+    { re: "^Already used by (.+)\\. Try another key, or press Esc to cancel\\.$", tr: { "es": "Ya lo usa {1}. Prueba con otra tecla o pulsa Esc para cancelar.", "fr": "Déjà utilisé par {1}. Essaie une autre touche ou appuie sur Échap pour annuler.", "de": "Wird bereits für {1} verwendet. Versuche eine andere Taste oder drücke Esc zum Abbrechen.", "pt-BR": "Já é usado por {1}. Tente outra tecla ou pressione Esc para cancelar.", "el": "Χρησιμοποιείται ήδη από {1}. Δοκίμασε άλλο πλήκτρο ή πάτησε Esc για ακύρωση.", "pl": "Już używane przez {1}. Wybierz inny klawisz lub naciśnij Esc, aby anulować." } },
+    { re: "^(.+) is now (.+)\\.$", tr: { "es": "{1} ahora es {2}.", "fr": "{1} est maintenant {2}.", "de": "{1} ist jetzt {2}.", "pt-BR": "{1} agora é {2}.", "el": "Το {1} είναι πλέον {2}.", "pl": "{1} to teraz {2}." } },
+    { re: "^(.+) is back to (.+)\\.$", tr: { "es": "{1} vuelve a {2}.", "fr": "{1} revient à {2}.", "de": "{1} ist wieder {2}.", "pt-BR": "{1} voltou para {2}.", "el": "Το {1} επέστρεψε στο {2}.", "pl": "{1} wraca do {2}." } },
+    { re: "^(\\d+) in game$", tr: { "es": "{1} en partida", "fr": "{1} en partie", "de": "{1} im Spiel", "pt-BR": "{1} em partida", "el": "{1} σε παιχνίδι", "pl": "{1} w grze" } },
+    { re: "^(\\d+) in queue$", tr: { "es": "{1} en cola", "fr": "{1} en file", "de": "{1} in der Warteschlange", "pt-BR": "{1} na fila", "el": "{1} σε ουρά", "pl": "{1} w kolejce" } },
+    { re: "^(\\d+) online$", tr: { "es": "{1} en línea", "fr": "{1} en ligne", "de": "{1} online", "pt-BR": "{1} online", "el": "{1} συνδεδεμένοι", "pl": "{1} online" } },
+    { re: "^(\\d+) · (\\d+) in game$", tr: { "es": "{1} · {2} en partida", "fr": "{1} · {2} en partie", "de": "{1} · {2} im Spiel", "pt-BR": "{1} · {2} em partida", "el": "{1} · {2} σε παιχνίδι", "pl": "{1} · {2} w grze" } },
+    { re: "^(\\d+) · (\\d+) in game, (\\d+) online$", tr: { "es": "{1} · {2} en partida, {3} en línea", "fr": "{1} · {2} en partie, {3} en ligne", "de": "{1} · {2} im Spiel, {3} online", "pt-BR": "{1} · {2} em partida, {3} online", "el": "{1} · {2} σε παιχνίδι, {3} συνδεδεμένοι", "pl": "{1} · {2} w grze, {3} online" } },
   ];
   const state = { locale: DEFAULT_LOCALE };
 
@@ -7761,6 +7898,16 @@ function announce(text) {
       function paintLeague(list) {
         paintGroup("league", "league-title", "League", list);
       }
+      // League rank for the Live band: Riot puts friends who are in a match or
+      // in queue on League first, before people who are only sitting online.
+      function leagueStatusRank(person) {
+        const cls = statusClass(person && person.state);
+        if (cls === "ingame") return 0;
+        if (cls === "select") return 1;
+        if (cls === "queue") return 2;
+        if (cls === "inlobby") return 3;
+        return 4;
+      }
       function paintLiveLeague(list) {
         const root = document.getElementById("live-league");
         const title = document.getElementById("live-league-title");
@@ -7772,9 +7919,30 @@ function announce(text) {
           return;
         }
         if (band) band.hidden = false;
-        if (title) title.textContent = "League · " + list.length;
+        const rows = list.slice().sort((a, b) => leagueStatusRank(a) - leagueStatusRank(b));
+        if (title) {
+          title.replaceChildren(document.createTextNode("League · " + rows.length));
+          const inGame = rows.filter((person) => statusClass(person && person.state) === "ingame").length;
+          const waiting = rows.filter((person) => {
+            const cls = statusClass(person && person.state);
+            return cls === "select" || cls === "queue";
+          }).length;
+          const online = rows.length - inGame - waiting;
+          const parts = [];
+          if (inGame) parts.push(inGame === 1 ? "1 in game" : inGame + " in game");
+          if (waiting) parts.push(waiting === 1 ? "1 in queue" : waiting + " in queue");
+          if (online) parts.push(online === 1 ? "1 online" : online + " online");
+          if (parts.length) {
+            const sub = el("span", "band-sub");
+            parts.forEach((part, index) => {
+              if (index) sub.append(document.createTextNode(" · "));
+              sub.append(el("span", index === 0 && (inGame || waiting) ? "hot" : null, part));
+            });
+            title.append(document.createTextNode(" "), sub);
+          }
+        }
         const grid = el("div", "friends");
-        for (const person of list) grid.append(personCard(person));
+        for (const person of rows) grid.append(personCard(person));
         root.append(grid);
       }
       function drawPeople(data) {
@@ -12249,6 +12417,11 @@ function announce(text) {
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.43", big: true, title: "Valvet", lines: [
+          "Settings > Shortcuts is easier to use: a clear listening state with Cancel and Turn off buttons, per-row Reset, warnings that keep listening when a key is taken, and colour-coded notes.",
+          "Store history now counts days, wishlist hits, night-market skins and repeats, and shows each day as a card of skin artwork chips with wishlist highlights.",
+          "Live puts League friends who are in game or in queue first and shows the split in the band header. Premier's team card and manual roster card are cleanly separated.",
+        ] },
         { ver: "1.10.42", big: true, title: "Valvet", lines: [
           "Agent select in Competitive and Unrated now has a card above the board: it checks your team comp, names the missing role and suggests which of your agents fills it. In ranked it also shows your record on that map, agent by agent.",
           "Store has a second tab, Store history, that remembers each day's offers and night market on your PC, counts wishlisted appearances and spots night-market repeats.",
@@ -13558,7 +13731,7 @@ function announce(text) {
         root.dataset.ready = "1";
         root.className = "";
         root.replaceChildren();
-        const card = el("section", "set-card");
+        const card = el("section", "set-card roster-manual");
         card.append(el("div", "eyebrow", "Custom"));
         card.append(el("h2", null, "Roster"));
         const grid = el("div", "field-grid");
@@ -13610,10 +13783,11 @@ function announce(text) {
         catch { data = { error: "No Premier team on this client" }; }
         let card = document.getElementById("premier-card");
         if (!card) {
-          card = el("section", "set-card");
+          card = el("section", "set-card premier-live");
           card.id = "premier-card";
           root.prepend(card);
         }
+        card.className = "set-card premier-live";
         card.replaceChildren();
         card.append(el("div", "eyebrow", "Premier"));
         const roster = (data && data.roster) || [];
@@ -15048,6 +15222,7 @@ function announce(text) {
           // The shortcut list and its help panel are built by script, so the
           // runtime translator can't restore them when switching back to
           // English. Repaint them in the new language instead.
+          if (typeof keysCancel === "function") keysCancel(false);
           if (typeof keysPaint === "function") keysPaint();
           if (typeof keysSay === "function") keysSay("");
         };
@@ -22600,53 +22775,121 @@ function keysPrint(binding) {
 }
 
 var keysCapture = null;
+var keysSayTimer = null;
+
+function keysKbd(token) {
+  const kbd = document.createElement("kbd");
+  kbd.textContent = token;
+  return kbd;
+}
 
 function keysPaint() {
   const list = document.getElementById("keys-list");
   if (!list) return;
   const map = keysMap();
+  const defaults = keysDefaults();
   const defs = keysDefs();
   list.replaceChildren();
   for (const def of defs) {
+    const recording = keysCapture === def.id;
+    const changed = map[def.id] !== defaults[def.id];
     const row = document.createElement("div");
-    row.className = "key-row" + (keysCapture === def.id ? " recording" : "");
+    row.className = "key-row" + (recording ? " recording" : "") + (changed ? " changed" : "");
     row.dataset.keyId = def.id;
+    row.setAttribute("role", "group");
+    row.setAttribute("aria-label", def.label);
     const text = document.createElement("div");
     text.className = "key-text";
     const name = document.createElement("b");
     name.textContent = def.label;
     const hint = document.createElement("small");
-    hint.textContent = keysCapture === def.id ? "Press the keys you want now. Esc cancels, Backspace turns it off." : def.hint;
+    hint.textContent = recording ? "Listening for keys…" : def.hint;
     text.append(name, hint);
     const combo = document.createElement("span");
-    combo.className = "key-combo";
+    combo.className = "key-combo" + (recording ? " dim" : "");
     for (const token of keysTokens(map[def.id])) {
-      const kbd = document.createElement("kbd");
-      kbd.textContent = token;
-      combo.append(kbd);
+      combo.append(keysKbd(token));
     }
     if (!keysTokens(map[def.id]).length) {
       const off = document.createElement("em");
       off.textContent = "Off";
       combo.append(off);
     }
-    const change = document.createElement("button");
-    change.type = "button";
-    change.className = "tiny key-change";
-    change.textContent = keysCapture === def.id ? "Listening…" : "Change";
-    change.setAttribute("aria-label", "Change the shortcut for " + def.label);
-    change.onclick = (event) => {
-      event.stopPropagation();
-      keysCapture = keysCapture === def.id ? null : def.id;
-      keysSay(keysCapture ? "Press the keys for " + def.label + ". Esc cancels." : "");
-      keysPaint();
-    };
+    const actions = document.createElement("span");
+    actions.className = "key-actions";
+    if (recording) {
+      const waiting = document.createElement("button");
+      waiting.type = "button";
+      waiting.className = "tiny key-change listening";
+      waiting.textContent = "Listening…";
+      waiting.disabled = true;
+      const cancel = document.createElement("button");
+      cancel.type = "button";
+      cancel.className = "tiny key-cancel";
+      cancel.textContent = "Cancel";
+      cancel.setAttribute("aria-label", "Cancel changing " + def.label);
+      cancel.onclick = (event) => {
+        event.stopPropagation();
+        keysCancel(true);
+      };
+      actions.append(waiting, cancel);
+    } else {
+      if (changed) {
+        const reset = document.createElement("button");
+        reset.type = "button";
+        reset.className = "tiny key-reset";
+        reset.textContent = "Reset";
+        reset.title = def.fixed;
+        reset.setAttribute("aria-label", "Reset the shortcut for " + def.label);
+        reset.onclick = (event) => {
+          event.stopPropagation();
+          keysResetOne(def.id);
+        };
+        actions.append(reset);
+      }
+      const change = document.createElement("button");
+      change.type = "button";
+      change.className = "tiny key-change";
+      change.textContent = "Change";
+      change.setAttribute("aria-label", "Change the shortcut for " + def.label);
+      change.onclick = (event) => {
+        event.stopPropagation();
+        if (keysCapture === def.id) keysCancel(true);
+        else keysStart(def.id);
+      };
+      actions.append(change);
+    }
     row.onclick = () => {
-      keysCapture = def.id;
-      keysSay("Press the keys for " + def.label + ". Esc cancels.");
-      keysPaint();
+      // Clicking anywhere on the row starts listening; clicking it again cancels.
+      if (keysCapture === def.id) keysCancel(true);
+      else keysStart(def.id);
     };
-    row.append(text, combo, change);
+    row.append(text, combo, actions);
+    if (recording) {
+      const live = document.createElement("div");
+      live.className = "key-live";
+      const prompts = document.createElement("span");
+      prompts.className = "key-live-prompts";
+      prompts.append(document.createTextNode("Press the keys you want"));
+      const esc = document.createElement("span");
+      esc.className = "key-live-hint";
+      esc.append(keysKbd("Esc"), document.createTextNode(" cancel"));
+      const back = document.createElement("span");
+      back.className = "key-live-hint";
+      back.append(keysKbd("Backspace"), document.createTextNode(" turn off"));
+      prompts.append(esc, back);
+      const off = document.createElement("button");
+      off.type = "button";
+      off.className = "tiny key-off";
+      off.textContent = "Turn off";
+      off.setAttribute("aria-label", "Turn off the shortcut for " + def.label);
+      off.onclick = (event) => {
+        event.stopPropagation();
+        keysTurnOff(def.id);
+      };
+      live.append(prompts, off);
+      row.append(live);
+    }
     list.append(row);
   }
   const fixedHead = document.createElement("div");
@@ -22676,9 +22919,67 @@ function keysPaint() {
   keysPaintHelp(map);
 }
 
-function keysSay(text) {
+// keysSay writes the status line under the list. tone adds a colour class
+// (ok / warn / calm); plain success notes fade out on their own.
+function keysSay(text, tone) {
   const note = document.getElementById("keys-note");
-  if (note) note.textContent = text || "";
+  if (!note) return;
+  note.textContent = text || "";
+  note.className = "sub keys-note" + (tone ? " " + tone : "");
+  if (keysSayTimer) { clearTimeout(keysSayTimer); keysSayTimer = null; }
+  if (text && tone === "ok") {
+    keysSayTimer = setTimeout(() => {
+      if (note.textContent === text) {
+        note.textContent = "";
+        note.className = "sub keys-note";
+      }
+    }, 6000);
+  }
+}
+
+function keysDef(id) {
+  return keysDefs().find((item) => item.id === id) || null;
+}
+
+function keysStart(id) {
+  const def = keysDef(id);
+  if (!def) return;
+  keysCapture = id;
+  keysSay("Press the keys for " + def.label + ". Esc cancels.");
+  keysPaint();
+  const row = document.querySelector('#keys-list .key-row[data-key-id="' + id + '"]');
+  if (row && row.scrollIntoView) {
+    try { row.scrollIntoView({ block: "nearest" }); } catch (error) {}
+  }
+}
+
+function keysCancel(announce) {
+  if (!keysCapture) return;
+  keysCapture = null;
+  if (announce) keysSay("Cancelled.", "calm");
+  keysPaint();
+}
+
+function keysTurnOff(id) {
+  const def = keysDef(id);
+  if (!def) return;
+  const map = keysMap();
+  map[id] = "";
+  keysSave(map);
+  keysCapture = null;
+  keysSay("Shortcut turned off.", "ok");
+  keysPaint();
+}
+
+function keysResetOne(id) {
+  const def = keysDef(id);
+  if (!def) return;
+  const map = keysMap();
+  map[id] = def.fixed;
+  keysSave(map);
+  keysCapture = null;
+  keysSay(def.label + " is back to " + keysPrint(def.fixed) + ".", "ok");
+  keysPaint();
 }
 
 // The help overlay opened with ? shows the current keys, not the defaults.
@@ -22707,26 +23008,19 @@ function keysOnCapture(event) {
   if (event.key === "Escape") {
     event.preventDefault();
     event.stopImmediatePropagation();
-    keysCapture = null;
-    keysSay("Cancelled.");
-    keysPaint();
+    keysCancel(true);
     return;
   }
   if (event.key === "Backspace" || event.key === "Delete") {
     event.preventDefault();
     event.stopImmediatePropagation();
-    const map = keysMap();
-    map[keysCapture] = "";
-    keysSave(map);
-    keysSay("Shortcut turned off.");
-    keysCapture = null;
-    keysPaint();
+    keysTurnOff(keysCapture);
     return;
   }
   if (event.key === "Tab") return;
   const combo = keysCombo(event);
   if (!combo) {
-    // Modifier on its own: let the browser keep waiting for the main key.
+    // Modifier on its own: keep listening for the main key.
     if (event.key && event.key.length > 1 && /^(Shift|Control|Alt|Meta)/.test(event.key)) event.preventDefault();
     return;
   }
@@ -22736,16 +23030,21 @@ function keysOnCapture(event) {
   const map = keysMap();
   const clash = keysDefs().find((def) => def.id !== id && map[def.id] && keysSameBinding(map[def.id], combo));
   if (clash) {
-    keysCapture = null;
-    keysSay("Already used by " + clash.label + ". Pick another key, or change that one first.");
+    // Stay in listening mode so the next combo can be tried straight away.
+    keysSay("Already used by " + clash.label + ". Try another key, or press Esc to cancel.", "warn");
     keysPaint();
+    const row = document.querySelector('#keys-list .key-row[data-key-id="' + id + '"]');
+    if (row) {
+      row.classList.add("clash");
+      setTimeout(() => row.classList.remove("clash"), 700);
+    }
     return;
   }
   map[id] = combo;
   keysSave(map);
-  const def = keysDefs().find((d) => d.id === id);
-  keysSay((def ? def.label : "Shortcut") + " is now " + keysPrint(combo) + ".");
+  const def = keysDef(id);
   keysCapture = null;
+  keysSay((def ? def.label : "Shortcut") + " is now " + keysPrint(combo) + ".", "ok");
   keysPaint();
 }
 
@@ -22763,7 +23062,7 @@ function keysInit() {
   if (reset) reset.onclick = () => {
     try { localStorage.removeItem("valvet-keys"); } catch (error) {}
     keysCapture = null;
-    keysSay("Shortcuts are back to their defaults.");
+    keysSay("Shortcuts are back to their defaults.", "ok");
     keysPaint();
   };
 }
@@ -23552,22 +23851,32 @@ var ideasStoreSig = "";
 function ideasStoreLog() {
   const shop = typeof lastShop !== "undefined" ? lastShop : null;
   if (!shop) return;
-  const offers = (shop.offers || []).map((item) => String(item && item.name || "").trim()).filter(Boolean);
-  const night = (shop.night || []).map((item) => String(item && item.name || "").trim()).filter(Boolean);
+  const clean = (list) => (list || []).map((item) => ({
+    name: String(item && item.name || "").trim(),
+    icon: String(item && item.icon || "").trim(),
+  })).filter((item) => item.name);
+  const offers = clean(shop.offers);
+  const night = clean(shop.night);
   if (!offers.length && !night.length) return;
   const day = ideasDayKey();
-  const sig = day + "|" + offers.join(",") + "|" + night.join(",");
+  const sig = day + "|" + offers.map((item) => item.name + "@" + item.icon).join(",") + "|" + night.map((item) => item.name + "@" + item.icon).join(",");
   if (sig === ideasStoreSig) return;
   ideasStoreSig = sig;
   const log = ideasRead(IDEAS_STORE_KEY, { days: {} });
   const days = log && typeof log.days === "object" && log.days ? log.days : {};
+  const art = log && typeof log.art === "object" && log.art ? log.art : {};
   const row = days[day] || { offers: [], night: [] };
-  if (offers.length) row.offers = offers;
-  if (night.length) row.night = night;
+  if (offers.length) row.offers = offers.map((item) => item.name);
+  if (night.length) row.night = night.map((item) => item.name);
+  // Skin artwork is kept by name so the history tab can show the skins that
+  // were in the shop, not only their names.
+  for (const item of offers.concat(night)) if (item.icon) art[item.name] = item.icon;
+  const artKeys = Object.keys(art);
+  for (const old of artKeys.slice(0, Math.max(0, artKeys.length - 400))) delete art[old];
   days[day] = row;
   const keys = Object.keys(days).sort();
   for (const old of keys.slice(0, Math.max(0, keys.length - 180))) delete days[old];
-  ideasWrite(IDEAS_STORE_KEY, { days });
+  ideasWrite(IDEAS_STORE_KEY, { days, art });
 }
 
 var ideasStoreTab = "shop";
@@ -23587,6 +23896,52 @@ function ideasStoreTabs() {
     bar.append(button);
   }
   return bar;
+}
+
+function ideasStoreArtUrl(log, name) {
+  const art = log && log.art && typeof log.art === "object" ? log.art : {};
+  const url = art[name] || "";
+  if (!url) return "";
+  return typeof cachedArt === "function" ? cachedArt(url) : url;
+}
+
+function ideasStoreInitials(name) {
+  const words = String(name || "").replace(/[^A-Za-z0-9 ]+/g, " ").split(/\s+/).filter(Boolean);
+  return words.slice(0, 2).map((word) => word[0].toUpperCase()).join("") || "?";
+}
+
+// Small square artwork for a skin, with a monogram fallback when no picture
+// was saved for it.
+function ideasStoreArtBox(log, name, cls) {
+  const box = el("span", cls);
+  const url = ideasStoreArtUrl(log, name);
+  if (url) {
+    const img = document.createElement("img");
+    img.alt = "";
+    img.loading = "lazy";
+    img.src = url;
+    img.onerror = () => {
+      img.remove();
+      if (!box.querySelector(".sh-mono")) box.append(el("span", "sh-mono", ideasStoreInitials(name)));
+    };
+    box.append(img);
+  } else {
+    box.append(el("span", "sh-mono", ideasStoreInitials(name)));
+  }
+  return box;
+}
+
+function ideasStoreChip(log, name, kind, wished) {
+  const chip = el("span", "sh-chip" + (kind === "night" ? " sh-chip-night" : "") + (wished ? " sh-chip-wish" : ""));
+  chip.title = name;
+  chip.append(ideasStoreArtBox(log, name, "sh-chip-art"));
+  chip.append(el("i", "sh-chip-name", name));
+  if (wished) {
+    const star = el("em", "sh-star", "★");
+    star.title = "Wishlist";
+    chip.append(star);
+  }
+  return chip;
 }
 
 function ideasStoreHistoryPaint() {
@@ -23622,7 +23977,8 @@ function ideasStoreHistoryPaint() {
   const keys = Object.keys(days).sort();
   const wish = ideasRead("valvet-wish", []);
   const wishList = Array.isArray(wish) ? wish.map((name) => String(name || "").trim()).filter(Boolean) : [];
-  const sig = keys.map((k) => k + ":" + (days[k].offers || []).join(",") + "/" + (days[k].night || []).join(",")).join("|") + "||" + wishList.join(",");
+  const artSig = log && log.art ? Object.keys(log.art).length + ":" + Object.keys(log.art).map((k) => log.art[k]).join("").length : "0";
+  const sig = keys.map((k) => k + ":" + (days[k].offers || []).join(",") + "/" + (days[k].night || []).join(",")).join("|") + "||" + wishList.join(",") + "||" + artSig + "||" + ideasDayKey();
   if (host.dataset.sig === sig) return;
   host.dataset.sig = sig;
   host.replaceChildren();
@@ -23633,6 +23989,34 @@ function ideasStoreHistoryPaint() {
     host.append(el("div", "empty", "Nothing saved yet. Open the Store once and today's offers are kept here."));
     return;
   }
+  const wishSet = new Set(wishList.map((name) => name.toLowerCase()));
+  const isWished = (name) => wishSet.has(String(name || "").toLowerCase());
+
+  // Shared counts for the summary tiles and the two boxes below.
+  const nightCount = new Map();
+  let wishHits = 0;
+  for (const name of wishList) {
+    const low = name.toLowerCase();
+    if (keys.some((key) => {
+      const row = days[key] || {};
+      return (row.offers || []).some((item) => String(item).toLowerCase() === low) || (row.night || []).some((item) => String(item).toLowerCase() === low);
+    })) wishHits += 1;
+  }
+  for (const key of keys) for (const name of (days[key].night || [])) nightCount.set(name, (nightCount.get(name) || 0) + 1);
+  const allRepeats = [...nightCount.values()].filter((n) => n > 1).length;
+  const stats = el("div", "sh-stats");
+  for (const [value, label, tone] of [
+    [String(keys.length), "Days saved", ""],
+    [wishList.length ? wishHits + "/" + wishList.length : "0", "Wishlist hits", "accent"],
+    [String(nightCount.size), "Night market skins", ""],
+    [String(allRepeats), "Repeats", allRepeats ? "accent" : ""],
+  ]) {
+    const cell = el("div", "sh-stat" + (tone ? " " + tone : ""));
+    cell.append(el("b", null, value), el("span", null, String(label)));
+    stats.append(cell);
+  }
+  host.append(stats);
+
   const grid = el("div", "store-hist-grid");
   if (wishList.length) {
     const wishBox = el("div", "store-hist-box");
@@ -23649,9 +24033,19 @@ function ideasStoreHistoryPaint() {
         if (inOffers) { count += 1; last = key; }
         if (inNightRow) { inNight += 1; last = key; }
       }
-      const line = el("div", "store-hist-row");
-      line.append(el("b", null, name));
-      const facts = el("span");
+      const line = el("div", "store-hist-row sh-wish-row" + (count || inNight ? "" : " sh-muted"));
+      line.append(ideasStoreArtBox(log, name, "sh-thumb"));
+      const who = el("span", "sh-wish-name");
+      who.append(el("b", null, name));
+      if (count || inNight) {
+        // One pip per sighting: filled for the daily shop, hollow for the night market.
+        const pips = el("span", "sh-pips");
+        for (let i = 0; i < Math.min(count, 8); i++) pips.append(el("i", "sh-pip"));
+        for (let i = 0; i < Math.min(inNight, 8); i++) pips.append(el("i", "sh-pip night"));
+        who.append(pips);
+      }
+      line.append(who);
+      const facts = el("span", "sh-facts");
       if (!count) {
         facts.append(document.createTextNode("Not seen yet"));
       } else {
@@ -23669,38 +24063,55 @@ function ideasStoreHistoryPaint() {
     wishBox.append(rows);
     grid.append(wishBox);
   }
-  const repeat = new Map();
-  for (const key of keys) for (const name of (days[key].night || [])) repeat.set(name, (repeat.get(name) || 0) + 1);
-  const repeats = [...repeat.entries()].filter((pair) => pair[1] > 1).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const repeats = [...nightCount.entries()].filter((pair) => pair[1] > 1).sort((a, b) => b[1] - a[1]).slice(0, 6);
   const nightBox = el("div", "store-hist-box");
   nightBox.append(el("div", "eyebrow", "Night market repeats"));
   if (repeats.length) {
+    const rows = el("div", "store-hist-rows");
     for (const [name, n] of repeats) {
-      const line = el("div", "store-hist-row");
+      const line = el("div", "store-hist-row sh-repeat-row" + (isWished(name) ? " sh-wished" : ""));
+      line.append(ideasStoreArtBox(log, name, "sh-thumb"));
       line.append(el("b", null, name));
-      line.append(el("span", null, "Seen " + n + " times"));
-      nightBox.append(line);
+      const times = el("span", "sh-facts", "Seen " + n + " times");
+      line.append(times);
+      rows.append(line);
     }
+    nightBox.append(rows);
   } else {
     nightBox.append(el("p", "sub", keys.length > 1 ? "No night-market skin has come back twice yet." : "Night-market repeats show up once more days are saved."));
   }
   grid.append(nightBox);
   host.append(grid);
+
   const daysBox = el("div", "store-hist-days");
   daysBox.append(el("div", "eyebrow", "Recent days"));
+  const today = ideasDayKey();
+  const cards = el("div", "sh-days");
   for (const key of keys.slice(-7).reverse()) {
     const row = days[key] || {};
-    const line = el("div", "store-hist-row");
-    line.append(el("b", null, key));
-    const facts = el("span");
-    facts.append(el("span", null, (row.offers || []).join(", ") || "No offers saved"));
-    if ((row.night || []).length) {
-      facts.append(document.createTextNode(" · "));
-      facts.append(el("span", null, "Night market: " + (row.night || []).join(", ")));
+    const offers = Array.isArray(row.offers) ? row.offers : [];
+    const night = Array.isArray(row.night) ? row.night : [];
+    const card = el("div", "sh-day" + (key === today ? " today" : ""));
+    const head = el("div", "sh-day-head");
+    const when = new Date(key + "T12:00:00");
+    let label = key;
+    try { label = typeof fmtDate === "function" ? fmtDate(when, { weekday: "short", month: "short", day: "numeric" }) : when.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }); } catch (error) { label = key; }
+    head.append(el("b", "sh-day-date", label));
+    if (key === today) head.append(el("span", "sh-today", "Today"));
+    card.append(head);
+    const offerChips = el("div", "sh-chips");
+    if (offers.length) for (const name of offers) offerChips.append(ideasStoreChip(log, name, "shop", isWished(name)));
+    else offerChips.append(el("span", "sh-none", "No offers saved"));
+    card.append(offerChips);
+    if (night.length) {
+      const nightChips = el("div", "sh-chips sh-chips-night");
+      for (const name of night) nightChips.append(ideasStoreChip(log, name, "night", isWished(name)));
+      card.append(nightChips);
+      card.append(el("div", "sh-night-text", "Night market: " + night.join(", ")));
     }
-    line.append(facts);
-    daysBox.append(line);
+    cards.append(card);
   }
+  daysBox.append(cards);
   host.append(daysBox);
 }
 

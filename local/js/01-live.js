@@ -521,6 +521,16 @@
       function paintLeague(list) {
         paintGroup("league", "league-title", "League", list);
       }
+      // League rank for the Live band: Riot puts friends who are in a match or
+      // in queue on League first, before people who are only sitting online.
+      function leagueStatusRank(person) {
+        const cls = statusClass(person && person.state);
+        if (cls === "ingame") return 0;
+        if (cls === "select") return 1;
+        if (cls === "queue") return 2;
+        if (cls === "inlobby") return 3;
+        return 4;
+      }
       function paintLiveLeague(list) {
         const root = document.getElementById("live-league");
         const title = document.getElementById("live-league-title");
@@ -532,9 +542,30 @@
           return;
         }
         if (band) band.hidden = false;
-        if (title) title.textContent = "League · " + list.length;
+        const rows = list.slice().sort((a, b) => leagueStatusRank(a) - leagueStatusRank(b));
+        if (title) {
+          title.replaceChildren(document.createTextNode("League · " + rows.length));
+          const inGame = rows.filter((person) => statusClass(person && person.state) === "ingame").length;
+          const waiting = rows.filter((person) => {
+            const cls = statusClass(person && person.state);
+            return cls === "select" || cls === "queue";
+          }).length;
+          const online = rows.length - inGame - waiting;
+          const parts = [];
+          if (inGame) parts.push(inGame === 1 ? "1 in game" : inGame + " in game");
+          if (waiting) parts.push(waiting === 1 ? "1 in queue" : waiting + " in queue");
+          if (online) parts.push(online === 1 ? "1 online" : online + " online");
+          if (parts.length) {
+            const sub = el("span", "band-sub");
+            parts.forEach((part, index) => {
+              if (index) sub.append(document.createTextNode(" · "));
+              sub.append(el("span", index === 0 && (inGame || waiting) ? "hot" : null, part));
+            });
+            title.append(document.createTextNode(" "), sub);
+          }
+        }
         const grid = el("div", "friends");
-        for (const person of list) grid.append(personCard(person));
+        for (const person of rows) grid.append(personCard(person));
         root.append(grid);
       }
       function drawPeople(data) {

@@ -1,1666 +1,1794 @@
 {
-"Ace rounds": {
-"es": "Rondas con ace",
-"fr": "Manches ace",
-"de": "Ace-Runden",
-"pt-BR": "Rodadas com ace",
-"el": "Γύροι με ace",
-"pl": "Rundy z asem"
-},
-"Aces and clutches from your saved round history show up here.": {
-"es": "Aquí aparecen los ases y clutches de tu historial de rondas guardado.",
-"fr": "Les aces et clutches de votre historique de manches enregistré apparaissent ici.",
-"de": "Aces und Clutches aus deinem gespeicherten Rundenverlauf erscheinen hier.",
-"pt-BR": "Aces e clutches do seu histórico de rodadas salvo aparecem aqui.",
-"el": "Τα ace και τα clutch από το αποθηκευμένο ιστορικό γύρων σου εμφανίζονται εδώ.",
-"pl": "Asy i clutche z zapisanej historii rund pojawią się tutaj."
-},
-"Act poster": {
-"es": "Póster del acto",
-"fr": "Affiche de l'acte",
-"de": "Akt-Poster",
-"pt-BR": "Pôster do ato",
-"el": "Αφίσα πράξης",
-"pl": "Plakat aktu"
-},
-"Acts": {
-"es": "Actos",
-"fr": "Actes",
-"de": "Akten",
-"pt-BR": "Atos",
-"el": "Πράξεις",
-"pl": "Akty"
-},
-"Add to the roster": {
-"es": "Añadir a la plantilla",
-"fr": "Ajouter à l'effectif",
-"de": "Zum Kader hinzufügen",
-"pt-BR": "Adicionar ao elenco",
-"el": "Προσθήκη στο ρόστερ",
-"pl": "Dodaj do składu"
-},
-"Agents load from the web. Check your connection and try again.": {
-"es": "Los agentes se cargan de la web. Comprueba tu conexión e inténtalo de nuevo.",
-"fr": "Les agents se chargent depuis le web. Vérifiez votre connexion et réessayez.",
-"de": "Agenten werden aus dem Web geladen. Prüfe deine Verbindung und versuche es erneut.",
-"pt-BR": "Os agentes carregam da web. Verifique sua conexão e tente de novo.",
-"el": "Οι πράκτορες φορτώνονται από τον ιστό. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.",
-"pl": "Agenci wczytują się z sieci. Sprawdź połączenie i spróbuj ponownie."
-},
-"All": {
-"es": "Todos",
-"fr": "Tous",
-"de": "Alle",
-"pt-BR": "Todos",
-"el": "Όλα",
-"pl": "Wszystkie"
-},
-"Avg HS": {
-"es": "HS med.",
-"fr": "HS moy.",
-"de": "Ø HS",
-"pt-BR": "HS méd.",
-"el": "Μ.ό. HS",
-"pl": "Śr. HS"
-},
-"Battle pass": {
-"es": "Pase de batalla",
-"fr": "Passe de combat",
-"de": "Battle Pass",
-"pt-BR": "Passe de batalha",
-"el": "Battle pass",
-"pl": "Przepustka bojowa"
-},
-"Best ACS": {
-"es": "Mejor ACS",
-"fr": "Meilleur ACS",
-"de": "Bestes ACS",
-"pt-BR": "Melhor ACS",
-"el": "Καλύτερο ACS",
-"pl": "Najlepsze ACS"
-},
-"Best game": {
-"es": "Mejor partida",
-"fr": "Meilleure partie",
-"de": "Bestes Spiel",
-"pt-BR": "Melhor partida",
-"el": "Καλύτερο παιχνίδι",
-"pl": "Najlepsza gra"
-},
-"Best games": {
-"es": "Mejores partidas",
-"fr": "Meilleures parties",
-"de": "Beste Spiele",
-"pt-BR": "Melhores partidas",
-"el": "Καλύτερα παιχνίδια",
-"pl": "Najlepsze gry"
-},
-"Best map": {
-"es": "Mejor mapa",
-"fr": "Meilleure carte",
-"de": "Beste Karte",
-"pt-BR": "Melhor mapa",
-"el": "Καλύτερος χάρτης",
-"pl": "Najlepsza mapa"
-},
-"Best pair": {
-"es": "Mejor pareja",
-"fr": "Meilleur duo",
-"de": "Bestes Paar",
-"pt-BR": "Melhor dupla",
-"el": "Καλύτερο δίδυμο",
-"pl": "Najlepsza para"
-},
-"Best trio": {
-"es": "Mejor trío",
-"fr": "Meilleur trio",
-"de": "Bestes Trio",
-"pt-BR": "Melhor trio",
-"el": "Καλύτερη τριάδα",
-"pl": "Najlepsze trio"
-},
-"Best weapon": {
-"es": "Mejor arma",
-"fr": "Meilleure arme",
-"de": "Beste Waffe",
-"pt-BR": "Melhor arma",
-"el": "Καλύτερο όπλο",
-"pl": "Najlepsza broń"
-},
-"Best win streak": {
-"es": "Mejor racha de victorias",
-"fr": "Meilleure série de victoires",
-"de": "Beste Siegesserie",
-"pt-BR": "Melhor sequência de vitórias",
-"el": "Καλύτερο σερί νικών",
-"pl": "Najlepsza passa zwycięstw"
-},
-"Bigger": {
-"es": "Más grande",
-"fr": "Plus grand",
-"de": "Größer",
-"pt-BR": "Maior",
-"el": "Μεγαλύτερος",
-"pl": "Większa"
-},
-"Bonus": {
-"es": "Bonus",
-"fr": "Bonus",
-"de": "Bonus",
-"pt-BR": "Bônus",
-"el": "Bonus",
-"pl": "Bonus"
-},
-"Chemistry": {
-"es": "Química",
-"fr": "Alchimie",
-"de": "Chemie",
-"pt-BR": "Química",
-"el": "Χημεία",
-"pl": "Chemia"
-},
-"Clutches in one game": {
-"es": "Clutches en una partida",
-"fr": "Clutches en une partie",
-"de": "Clutches in einem Spiel",
-"pt-BR": "Clutches em uma partida",
-"el": "Clutch σε ένα παιχνίδι",
-"pl": "Clutche w jednej grze"
-},
-"Combines your saved match history by agent and map. It does not change official history or Session totals.": {
-"es": "Combina tu historial de partidas guardado por agente y mapa. No cambia el historial oficial ni los totales de Sesión.",
-"fr": "Combine votre historique de parties enregistré par agent et par carte. Il ne modifie ni l'historique officiel ni les totaux de Session.",
-"de": "Führt deinen gespeicherten Matchverlauf nach Agent und Karte zusammen. Er ändert weder den offiziellen Verlauf noch die Sitzungssummen.",
-"pt-BR": "Combina seu histórico de partidas salvo por agente e mapa. Não altera o histórico oficial nem os totais da Sessão.",
-"el": "Συνδυάζει το αποθηκευμένο ιστορικό παιχνιδιών σου ανά πράκτορα και χάρτη. Δεν αλλάζει το επίσημο ιστορικό ούτε τα σύνολα της Συνεδρίας.",
-"pl": "Łączy zapisaną historię meczów według agenta i mapy. Nie zmienia oficjalnej historii ani sum Sesji."
-},
-"Copy CSV": {
-"es": "Copiar CSV",
-"fr": "Copier CSV",
-"de": "CSV kopieren",
-"pt-BR": "Copiar CSV",
-"el": "Αντιγραφή CSV",
-"pl": "Kopiuj CSV"
-},
-"Copy JSON": {
-"es": "Copiar JSON",
-"fr": "Copier JSON",
-"de": "JSON kopieren",
-"pt-BR": "Copiar JSON",
-"el": "Αντιγραφή JSON",
-"pl": "Kopiuj JSON"
-},
-"Copy this session": {
-"es": "Copiar esta sesión",
-"fr": "Copier cette session",
-"de": "Diese Sitzung kopieren",
-"pt-BR": "Copiar esta sessão",
-"el": "Αντιγραφή αυτής της συνεδρίας",
-"pl": "Kopiuj tę sesję"
-},
-"Daily store": {
-"es": "Tienda diaria",
-"fr": "Boutique du jour",
-"de": "Täglicher Shop",
-"pt-BR": "Loja diária",
-"el": "Ημερήσιο κατάστημα",
-"pl": "Sklep dzienny"
-},
-"Death spots show up after the next games Valvet reads. Older history does not have the coordinates.": {
-"es": "Las zonas de muerte aparecen tras las próximas partidas que lea Valvet. El historial antiguo no tiene las coordenadas.",
-"fr": "Les lieux de mort apparaissent après les prochaines parties lues par Valvet. L'historique plus ancien n'a pas les coordonnées.",
-"de": "Todesorte erscheinen nach den nächsten Spielen, die Valvet liest. Älterer Verlauf hat die Koordinaten nicht.",
-"pt-BR": "Os locais de morte aparecem depois das próximas partidas que o Valvet ler. O histórico mais antigo não tem as coordenadas.",
-"el": "Οι θέσεις θανάτου εμφανίζονται μετά τα επόμενα παιχνίδια που διαβάζει το Valvet. Το παλαιότερο ιστορικό δεν έχει τις συντεταγμένες.",
-"pl": "Miejsca śmierci pojawią się po następnych grach odczytanych przez Valvet. Starsza historia nie ma współrzędnych."
-},
-"Deaths": {
-"es": "Muertes",
-"fr": "Morts",
-"de": "Tode",
-"pt-BR": "Mortes",
-"el": "Θάνατοι",
-"pl": "Zgony"
-},
-"Die first": {
-"es": "Morir primero",
-"fr": "Mourir en premier",
-"de": "Zuerst sterben",
-"pt-BR": "Morrer primeiro",
-"el": "Πέθανε πρώτος",
-"pl": "Giń pierwszy"
-},
-"Done": {
-"es": "Listo",
-"fr": "Terminé",
-"de": "Fertig",
-"pt-BR": "Concluído",
-"el": "Έγινε",
-"pl": "Gotowe"
-},
-"Duels": {
-"es": "Duelos",
-"fr": "Duels",
-"de": "Duelle",
-"pt-BR": "Duelos",
-"el": "Μονομαχίες",
-"pl": "Pojedynki"
-},
-"Events load from the web. Check your connection and try again.": {
-"es": "Los eventos se cargan de la web. Comprueba tu conexión e inténtalo de nuevo.",
-"fr": "Les événements se chargent depuis le web. Vérifiez votre connexion et réessayez.",
-"de": "Events werden aus dem Web geladen. Prüfe deine Verbindung und versuche es erneut.",
-"pt-BR": "Os eventos carregam da web. Verifique sua conexão e tente de novo.",
-"el": "Οι εκδηλώσεις φορτώνονται από τον ιστό. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.",
-"pl": "Wydarzenia wczytują się z sieci. Sprawdź połączenie i spróbuj ponownie."
-},
-"Find": {
-"es": "Buscar",
-"fr": "Trouver",
-"de": "Finden",
-"pt-BR": "Encontrar",
-"el": "Εύρεση",
-"pl": "Znajdź"
-},
-"First blood": {
-"es": "Primera sangre",
-"fr": "Premier sang",
-"de": "Erster Kill",
-"pt-BR": "Primeira morte",
-"el": "Πρώτο αίμα",
-"pl": "Pierwsza krew"
-},
-"First bullet": {
-"es": "Primera bala",
-"fr": "Première balle",
-"de": "Erste Kugel",
-"pt-BR": "Primeira bala",
-"el": "Πρώτη σφαίρα",
-"pl": "Pierwsza kula"
-},
-"Friend": {
-"es": "Amigo",
-"fr": "Ami",
-"de": "Freund",
-"pt-BR": "Amigo",
-"el": "Φίλος",
-"pl": "Znajomy"
-},
-"Friends queued with": {
-"es": "Amigos en cola",
-"fr": "Amis en file",
-"de": "Freunde in der Queue",
-"pt-BR": "Amigos na fila",
-"el": "Φίλοι σε ουρά",
-"pl": "Znajomi w kolejce"
-},
-"From saved round details": {
-"es": "De los detalles de ronda guardados",
-"fr": "D'après les manches enregistrées",
-"de": "Aus gespeicherten Rundendetails",
-"pt-BR": "Dos detalhes de rodada salvos",
-"el": "Από αποθηκευμένες λεπτομέρειες γύρων",
-"pl": "Z zapisanych szczegółów rund"
-},
-"From your games": {
-"es": "De tus partidas",
-"fr": "D'après vos parties",
-"de": "Aus deinen Spielen",
-"pt-BR": "Das suas partidas",
-"el": "Από τα παιχνίδια σου",
-"pl": "Z Twoich gier"
-},
-"Games": {
-"es": "Partidas",
-"fr": "Parties",
-"de": "Spiele",
-"pt-BR": "Jogos",
-"el": "Παιχνίδια",
-"pl": "Gry"
-},
-"Goals": {
-"es": "Objetivos",
-"fr": "Objectifs",
-"de": "Ziele",
-"pt-BR": "Metas",
-"el": "Στόχοι",
-"pl": "Cele"
-},
-"Gun rounds": {
-"es": "Rondas de armas",
-"fr": "Manches avec arme",
-"de": "Waffenrunden",
-"pt-BR": "Rodadas de arma",
-"el": "Γύροι όπλων",
-"pl": "Rundy z bronią"
-},
-"Head / body / legs": {
-"es": "Cabeza / cuerpo / piernas",
-"fr": "Tête / corps / jambes",
-"de": "Kopf / Körper / Beine",
-"pt-BR": "Cabeça / corpo / pernas",
-"el": "Κεφάλι / σώμα / πόδια",
-"pl": "Głowa / tułów / nogi"
-},
-"Headshot %": {
-"es": "% de headshots",
-"fr": "% de headshots",
-"de": "Headshot %",
-"pt-BR": "% de headshots",
-"el": "Headshot %",
-"pl": "% headshotów"
-},
-"Hide for now": {
-"es": "Ocultar por ahora",
-"fr": "Masquer pour l'instant",
-"de": "Vorerst ausblenden",
-"pt-BR": "Ocultar por enquanto",
-"el": "Απόκρυψη για τώρα",
-"pl": "Ukryj na razie"
-},
-"Hide owned": {
-"es": "Ocultar obtenidos",
-"fr": "Masquer les acquis",
-"de": "Eigene ausblenden",
-"pt-BR": "Ocultar obtidos",
-"el": "Απόκρυψη όσων έχεις",
-"pl": "Ukryj posiadane"
-},
-"Highlights events on this page when they are live now or start within two days. Off until you tick the box.": {
-"es": "Destaca en esta página los eventos que están en directo o empiezan en menos de dos días. Desactivado hasta que marques la casilla.",
-"fr": "Met en avant sur cette page les événements en direct ou qui commencent dans moins de deux jours. Désactivé tant que vous ne cochez pas la case.",
-"de": "Hebt Events auf dieser Seite hervor, die gerade laufen oder innerhalb von zwei Tagen beginnen. Aus, bis du das Kästchen ankreuzt.",
-"pt-BR": "Destaca nesta página os eventos ao vivo agora ou que começam em até dois dias. Desativado até você marcar a caixa.",
-"el": "Αναδεικνύει σε αυτή τη σελίδα εκδηλώσεις που γίνονται τώρα ή ξεκινούν μέσα σε δύο μέρες. Ανενεργό μέχρι να τσεκάρεις το κουτί.",
-"pl": "Wyróżnia na tej stronie wydarzenia, które trwają teraz lub zaczynają się w ciągu dwóch dni. Wyłączone, dopóki nie zaznaczysz pola."
-},
-"How your rounds open and close, read from the kill-by-kill timeline of your recent saved games.": {
-"es": "Cómo se abren y cierran tus rondas, según la línea de tiempo kill a kill de tus partidas guardadas recientes.",
-"fr": "Comment vos manches s'ouvrent et se ferment, d'après la chronologie élimination par élimination de vos parties enregistrées récentes.",
-"de": "Wie deine Runden beginnen und enden, gelesen aus der Kill-für-Kill-Zeitleiste deiner letzten gespeicherten Spiele.",
-"pt-BR": "Como suas rodadas abrem e fecham, lido da linha do tempo kill a kill das suas partidas salvas recentes.",
-"el": "Πώς ανοίγουν και κλείνουν οι γύροι σου, από το χρονολόγιο σκοτωμού προς σκοτωμό των πρόσφατων αποθηκευμένων παιχνιδιών σου.",
-"pl": "Jak otwierają się i kończą Twoje rundy, odczytane z osi czasu zabójstw Twoich ostatnich zapisanych gier."
-},
-"Journal": {
-"es": "Diario",
-"fr": "Journal",
-"de": "Journal",
-"pt-BR": "Diário",
-"el": "Ημερολόγιο",
-"pl": "Dziennik"
-},
-"K/D per game": {
-"es": "K/D por partida",
-"fr": "K/D par partie",
-"de": "K/D pro Spiel",
-"pt-BR": "K/D por jogo",
-"el": "K/D ανά παιχνίδι",
-"pl": "K/D na grę"
-},
-"Kills per game": {
-"es": "Bajas por partida",
-"fr": "Élims par partie",
-"de": "Kills pro Spiel",
-"pt-BR": "Abates por jogo",
-"el": "Σκοτώσεις ανά παιχνίδι",
-"pl": "Zabójstwa na grę"
-},
-"Kills, deaths, and assists in that game.": {
-"es": "Bajas, muertes y asistencias en esa partida.",
-"fr": "Élims, morts et assists dans cette partie.",
-"de": "Kills, Tode und Assists in diesem Spiel.",
-"pt-BR": "Abates, mortes e assistências nessa partida.",
-"el": "Σκοτώσεις, θάνατοι και assists σε εκείνο το παιχνίδι.",
-"pl": "Zabójstwa, zgony i asysty w tej grze."
-},
-"Kingdom credits": {
-"es": "Créditos del Reino",
-"fr": "Crédits du Royaume",
-"de": "Königreich-Credits",
-"pt-BR": "Créditos do Reino",
-"el": "Kingdom Credits",
-"pl": "Kredyty Królestwa"
-},
-"Last act is not on this PC yet.": {
-"es": "El último acto aún no está en este PC.",
-"fr": "Le dernier acte n'est pas encore sur ce PC.",
-"de": "Der letzte Akt ist noch nicht auf diesem PC.",
-"pt-BR": "O último ato ainda não está neste PC.",
-"el": "Η τελευταία πράξη δεν είναι ακόμη σε αυτόν τον υπολογιστή.",
-"pl": "Ostatniego aktu nie ma jeszcze na tym komputerze."
-},
-"Level unavailable": {
-"es": "Nivel no disponible",
-"fr": "Niveau indisponible",
-"de": "Level nicht verfügbar",
-"pt-BR": "Nível indisponível",
-"el": "Επίπεδο μη διαθέσιμο",
-"pl": "Poziom niedostępny"
-},
-"Live presence is paused right now, so these are the last saved times.": {
-"es": "La presencia en vivo está en pausa ahora mismo, así que estas son las últimas horas guardadas.",
-"fr": "La présence en direct est en pause pour l'instant, ce sont donc les derniers horaires enregistrés.",
-"de": "Die Live-Präsenz ist gerade pausiert, daher sind das die zuletzt gespeicherten Zeiten.",
-"pt-BR": "A presença ao vivo está pausada agora, então estes são os últimos horários salvos.",
-"el": "Η ζωντανή παρουσία είναι σε παύση αυτή τη στιγμή, οπότε αυτές είναι οι τελευταίες αποθηκευμένες ώρες.",
-"pl": "Obecność na żywo jest teraz wstrzymana, więc to są ostatnio zapisane godziny."
-},
-"Loadout": {
-"es": "Equipamiento",
-"fr": "Équipement",
-"de": "Loadout",
-"pt-BR": "Loadout",
-"el": "Loadout",
-"pl": "Loadout"
-},
-"Loss": {
-"es": "Derrota",
-"fr": "Défaite",
-"de": "Niederlage",
-"pt-BR": "Derrota",
-"el": "Ήττα",
-"pl": "Porażka"
-},
-"Lost": {
-"es": "Perdida",
-"fr": "Perdue",
-"de": "Verloren",
-"pt-BR": "Perdida",
-"el": "Χαμένος",
-"pl": "Przegrana"
-},
-"Lost rounds you were still alive": {
-"es": "Rondas perdidas en las que seguías vivo",
-"fr": "Manches perdues où vous étiez encore en vie",
-"de": "Verlorene Runden, in denen du noch am Leben warst",
-"pt-BR": "Rodadas perdidas em que você ainda estava vivo",
-"el": "Χαμένοι γύροι όπου ήσουν ακόμη ζωντανός",
-"pl": "Przegrane rundy, w których jeszcze żyłeś"
-},
-"Mon": {
-"es": "Lun",
-"fr": "Lun",
-"de": "Mo",
-"pt-BR": "Seg",
-"el": "Δευ",
-"pl": "Pon"
-},
-"Most kills in a game": {
-"es": "Más bajas en una partida",
-"fr": "Plus d'élims en une partie",
-"de": "Meiste Kills in einem Spiel",
-"pt-BR": "Mais abates em um jogo",
-"el": "Περισσότερες σκοτώσεις σε ένα παιχνίδι",
-"pl": "Najwięcej zabójstw w grze"
-},
-"Most-played map": {
-"es": "Mapa más jugado",
-"fr": "Carte la plus jouée",
-"de": "Meistgespielte Karte",
-"pt-BR": "Mapa mais jogado",
-"el": "Ο χάρτης με τα περισσότερα παιχνίδια",
-"pl": "Najczęściej grana mapa"
-},
-"Night market": {
-"es": "Mercado nocturno",
-"fr": "Marché nocturne",
-"de": "Nachtmarkt",
-"pt-BR": "Mercado noturno",
-"el": "Νυχτερινή αγορά",
-"pl": "Nocny targ"
-},
-"No Kingdom Credit offers right now.": {
-"es": "No hay ofertas con créditos del Reino ahora mismo.",
-"fr": "Aucune offre en crédits du Royaume pour l'instant.",
-"de": "Gerade keine Angebote für Königreich-Credits.",
-"pt-BR": "Nenhuma oferta de Créditos do Reino agora.",
-"el": "Καμία προσφορά Kingdom Credits αυτή τη στιγμή.",
-"pl": "Brak ofert za Kredyty Królestwa."
-},
-"No announcements yet.": {
-"es": "Aún no hay anuncios.",
-"fr": "Aucune annonce pour l'instant.",
-"de": "Noch keine Ankündigungen.",
-"pt-BR": "Nenhum anúncio por enquanto.",
-"el": "Καμία ανακοίνωση ακόμη.",
-"pl": "Jeszcze brak ogłoszeń."
-},
-"No featured bundle right now. Open Valorant once to load it.": {
-"es": "No hay paquete destacado ahora mismo. Abre Valorant una vez para cargarlo.",
-"fr": "Aucun pack à la une pour l'instant. Ouvrez Valorant une fois pour le charger.",
-"de": "Gerade kein empfohlenes Bundle. Öffne Valorant einmal, um es zu laden.",
-"pt-BR": "Nenhum pacote em destaque agora. Abra o Valorant uma vez para carregá-lo.",
-"el": "Κανένα προτεινόμενο πακέτο αυτή τη στιγμή. Άνοιξε το Valorant μία φορά για να φορτωθεί.",
-"pl": "Brak polecanego pakietu. Otwórz Valorant raz, aby go wczytać."
-},
-"No flex items owned yet.": {
-"es": "Aún no tienes objetos flex.",
-"fr": "Aucun élément flex possédé pour l'instant.",
-"de": "Noch keine Flex-Items im Besitz.",
-"pt-BR": "Nenhum item flex adquirido ainda.",
-"el": "Δεν έχεις ακόμη αντικείμενα flex.",
-"pl": "Nie masz jeszcze żadnych przedmiotów flex."
-},
-"No patch notes yet.": {
-"es": "Aún no hay notas del parche.",
-"fr": "Aucune note de version pour l'instant.",
-"de": "Noch keine Patch Notes.",
-"pt-BR": "Nenhuma nota de patch por enquanto.",
-"el": "Κανένα patch note ακόμη.",
-"pl": "Jeszcze brak notatek do patcha."
-},
-"No saved games on this map yet.": {
-"es": "Aún no hay partidas guardadas en este mapa.",
-"fr": "Aucune partie enregistrée sur cette carte pour l'instant.",
-"de": "Noch keine gespeicherten Spiele auf dieser Karte.",
-"pt-BR": "Nenhuma partida salva neste mapa ainda.",
-"el": "Δεν υπάρχουν ακόμη αποθηκευμένα παιχνίδια σε αυτόν τον χάρτη.",
-"pl": "Brak zapisanych gier na tej mapie."
-},
-"No sprays or flex slots saved yet. Open Valorant once to load them.": {
-"es": "Aún no hay sprays ni huecos flex guardados. Abre Valorant una vez para cargarlos.",
-"fr": "Aucun spray ni emplacement flex enregistré. Ouvrez Valorant une fois pour les charger.",
-"de": "Noch keine Sprays oder Flex-Plätze gespeichert. Öffne Valorant einmal, um sie zu laden.",
-"pt-BR": "Nenhum spray ou espaço flex salvo ainda. Abra o Valorant uma vez para carregá-los.",
-"el": "Δεν έχουν αποθηκευτεί ακόμη sprays ή θέσεις flex. Άνοιξε το Valorant μία φορά για να φορτωθούν.",
-"pl": "Nie zapisano jeszcze sprayów ani slotów flex. Otwórz Valorant raz, aby je wczytać."
-},
-"No sprays owned yet.": {
-"es": "Aún no tienes sprays.",
-"fr": "Aucun spray possédé pour l'instant.",
-"de": "Noch keine Sprays im Besitz.",
-"pt-BR": "Nenhum spray adquirido ainda.",
-"el": "Δεν έχεις ακόμη sprays.",
-"pl": "Nie masz jeszcze sprayów."
-},
-"No title": {
-"es": "Sin título",
-"fr": "Sans titre",
-"de": "Kein Titel",
-"pt-BR": "Sem título",
-"el": "Χωρίς τίτλο",
-"pl": "Brak tytułu"
-},
-"No weapon data yet": {
-"es": "Aún no hay datos de armas",
-"fr": "Aucune donnée d'arme pour l'instant",
-"de": "Noch keine Waffendaten",
-"pt-BR": "Ainda sem dados de armas",
-"el": "Δεν υπάρχουν ακόμη δεδομένα όπλων",
-"pl": "Brak jeszcze danych o broni"
-},
-"No weapons on the loadout.": {
-"es": "No hay armas en el equipamiento.",
-"fr": "Aucune arme dans l'équipement.",
-"de": "Keine Waffen im Loadout.",
-"pt-BR": "Nenhuma arma no loadout.",
-"el": "Δεν υπάρχουν όπλα στο loadout.",
-"pl": "Brak broni w loadoucie."
-},
-"Nobody on the roster yet.": {
-"es": "Aún no hay nadie en la plantilla.",
-"fr": "Personne dans l'effectif pour l'instant.",
-"de": "Noch niemand im Kader.",
-"pt-BR": "Ninguém no elenco ainda.",
-"el": "Κανείς στο ρόστερ ακόμη.",
-"pl": "Nikogo jeszcze w składzie."
-},
-"Nobody on the watch list yet.": {
-"es": "Aún no hay nadie en la lista de seguimiento.",
-"fr": "Personne dans la liste de suivi pour l'instant.",
-"de": "Noch niemand auf der Beobachtungsliste.",
-"pt-BR": "Ninguém na lista de acompanhamento ainda.",
-"el": "Κανείς στη λίστα παρακολούθησης ακόμη.",
-"pl": "Nikogo jeszcze na liście obserwowanych."
-},
-"Not in a Premier team": {
-"es": "No estás en un equipo Premier",
-"fr": "Pas dans une équipe Premier",
-"de": "In keinem Premier-Team",
-"pt-BR": "Não está em uma equipe Premier",
-"el": "Δεν είσαι σε ομάδα Premier",
-"pl": "Poza drużyną Premier"
-},
-"Not yet": {
-"es": "Aún no",
-"fr": "Pas encore",
-"de": "Noch nicht",
-"pt-BR": "Ainda não",
-"el": "Όχι ακόμη",
-"pl": "Jeszcze nie"
-},
-"Nothing saved yet. Paste a code and import it.": {
-"es": "Aún no hay nada guardado. Pega un código e impórtalo.",
-"fr": "Rien d'enregistré pour l'instant. Collez un code et importez-le.",
-"de": "Noch nichts gespeichert. Füge einen Code ein und importiere ihn.",
-"pt-BR": "Nada salvo ainda. Cole um código e importe.",
-"el": "Δεν έχει αποθηκευτεί τίποτε ακόμη. Κάνε επικόλληση κωδικού και εισήγαγέ τον.",
-"pl": "Jeszcze nic nie zapisano. Wklej kod i zaimportuj go."
-},
-"One line about what worked or what tilted you. Saved on this PC, only for today's date.": {
-"es": "Una línea sobre lo que funcionó o lo que te descolocó. Se guarda en este PC, solo para la fecha de hoy.",
-"fr": "Une ligne sur ce qui a marché ou ce qui vous a fait dérailler. Enregistré sur ce PC, uniquement pour la date du jour.",
-"de": "Eine Zeile dazu, was lief oder was dich getiltet hat. Wird auf diesem PC gespeichert, nur für das heutige Datum.",
-"pt-BR": "Uma linha sobre o que funcionou ou o que te tirou do sério. Salvo neste PC, só para a data de hoje.",
-"el": "Μία γραμμή για το τι δούλεψε ή τι σε έβγαλε εκτός. Αποθηκεύεται σε αυτόν τον υπολογιστή, μόνο για τη σημερινή ημερομηνία.",
-"pl": "Jedna linijka o tym, co działało albo co Cię wybiło z rytmu. Zapisywane na tym komputerze, tylko na dzisiejszą datę."
-},
-"Open Valorant once to load this.": {
-"es": "Abre Valorant una vez para cargar esto.",
-"fr": "Ouvrez Valorant une fois pour charger ceci.",
-"de": "Öffne Valorant einmal, um das zu laden.",
-"pt-BR": "Abra o Valorant uma vez para carregar isto.",
-"el": "Άνοιξε το Valorant μία φορά για να φορτωθεί αυτό.",
-"pl": "Otwórz Valorant raz, aby to wczytać."
-},
-"Open the Riot Client to sign in. Your lobby shows up here even if Valorant is closed.": {
-"es": "Abre el cliente de Riot para iniciar sesión. Tu lobby aparece aquí aunque Valorant esté cerrado.",
-"fr": "Ouvrez le client Riot pour vous connecter. Votre lobby apparaît ici même si Valorant est fermé.",
-"de": "Öffne den Riot Client, um dich anzumelden. Deine Lobby erscheint hier auch dann, wenn Valorant geschlossen ist.",
-"pt-BR": "Abra o cliente da Riot para entrar. Seu lobby aparece aqui mesmo com o Valorant fechado.",
-"el": "Άνοιξε το Riot Client για να συνδεθείς. Το lobby σου εμφανίζεται εδώ ακόμη και αν το Valorant είναι κλειστό.",
-"pl": "Otwórz Riot Client, aby się zalogować. Twoje lobby pojawi się tutaj, nawet gdy Valorant jest zamknięty."
-},
-"Opening duels won": {
-"es": "Duelos de apertura ganados",
-"fr": "Duels d'ouverture gagnés",
-"de": "Eröffnungsduelle gewonnen",
-"pt-BR": "Duelos de abertura vencidos",
-"el": "Κερδισμένες μονομαχίες ανοίγματος",
-"pl": "Wygrane pojedynki otwierające"
-},
-"Pick a slot, then a spray or flex.": {
-"es": "Elige un hueco y luego un spray o flex.",
-"fr": "Choisissez un emplacement, puis un spray ou un flex.",
-"de": "Wähle einen Platz und dann ein Spray oder Flex.",
-"pt-BR": "Escolha um espaço e depois um spray ou flex.",
-"el": "Διάλεξε θέση και μετά spray ή flex.",
-"pl": "Wybierz slot, a potem spray lub flex."
-},
-"Pin duo": {
-"es": "Fijar dúo",
-"fr": "Épingler le duo",
-"de": "Duo anheften",
-"pt-BR": "Fixar dupla",
-"el": "Καρφίτσωσε το δίδυμο",
-"pl": "Przypnij duet"
-},
-"Pistol": {
-"es": "Pistola",
-"fr": "Pistolet",
-"de": "Pistole",
-"pt-BR": "Pistola",
-"el": "Πιστόλι",
-"pl": "Pistolet"
-},
-"Pistol rounds": {
-"es": "Rondas de pistola",
-"fr": "Manches pistolet",
-"de": "Pistolenrunden",
-"pt-BR": "Rodadas de pistola",
-"el": "Γύροι πιστολιού",
-"pl": "Rundy pistoletowe"
-},
-"Pistol rounds are slipping": {
-"es": "Las rondas de pistola flojean",
-"fr": "Les manches pistolet baissent",
-"de": "Pistolenrunden lassen nach",
-"pt-BR": "As rodadas de pistola estão caindo",
-"el": "Οι γύροι πιστολιού πέφτουν",
-"pl": "Rundy pistoletowe się psują"
-},
-"Queue pops will land here after a few games.": {
-"es": "Las colas que entren aparecerán aquí tras unas cuantas partidas.",
-"fr": "Les files trouvées apparaîtront ici après quelques parties.",
-"de": "Gefundene Queues landen hier nach ein paar Spielen.",
-"pt-BR": "As filas encontradas aparecerão aqui depois de algumas partidas.",
-"el": "Οι ουρές που βρίσκονται θα εμφανιστούν εδώ μετά από μερικά παιχνίδια.",
-"pl": "Znalezione kolejki pojawią się tutaj po kilku grach."
-},
-"Queued since": {
-"es": "En cola desde",
-"fr": "En file depuis",
-"de": "In Queue seit",
-"pt-BR": "Na fila desde",
-"el": "Σε ουρά από",
-"pl": "W kolejce od"
-},
-"Queued together": {
-"es": "En cola juntos",
-"fr": "En file ensemble",
-"de": "Zusammen in der Queue",
-"pt-BR": "Na fila juntos",
-"el": "Μαζί σε ουρά",
-"pl": "Razem w kolejce"
-},
-"RR today": {
-"es": "RR hoy",
-"fr": "RR aujourd'hui",
-"de": "RR heute",
-"pt-BR": "RR hoje",
-"el": "RR σήμερα",
-"pl": "RR dzisiaj"
-},
-"Rank": {
-"es": "Rango",
-"fr": "Rang",
-"de": "Rang",
-"pt-BR": "Rank",
-"el": "Κατάταξη",
-"pl": "Ranga"
-},
-"Rank this act": {
-"es": "Rango este acto",
-"fr": "Rang cet acte",
-"de": "Rang diesen Akt",
-"pt-BR": "Rank neste ato",
-"el": "Κατάταξη αυτής της πράξης",
-"pl": "Ranga w tym akcie"
-},
-"Rank-up planner": {
-"es": "Planificador de ascenso",
-"fr": "Planificateur de montée",
-"de": "Aufstiegsplaner",
-"pt-BR": "Planejador de subida de rank",
-"el": "Σχεδιαστής ανόδου",
-"pl": "Planer awansu"
-},
-"Recap": {
-"es": "Resumen",
-"fr": "Récap",
-"de": "Rückblick",
-"pt-BR": "Resumo",
-"el": "Σύνοψη",
-"pl": "Podsumowanie"
-},
-"Record": {
-"es": "Récord",
-"fr": "Record",
-"de": "Rekord",
-"pt-BR": "Recorde",
-"el": "Ρεκόρ",
-"pl": "Rekord"
-},
-"Rival": {
-"es": "Rival",
-"fr": "Rival",
-"de": "Rivale",
-"pt-BR": "Rival",
-"el": "Αντίπαλος",
-"pl": "Rywal"
-},
-"Rounds you took the first kill": {
-"es": "Rondas en las que diste la primera baja",
-"fr": "Manches où vous avez fait la première élim",
-"de": "Runden, in denen du den ersten Kill geholt hast",
-"pt-BR": "Rodadas em que você fez o primeiro abate",
-"el": "Γύροι όπου πήρες την πρώτη σκότωση",
-"pl": "Rundy, w których zdobyłeś pierwsze zabójstwo"
-},
-"Rounds you were last alive": {
-"es": "Rondas en las que fuiste el último vivo",
-"fr": "Manches où vous étiez le dernier en vie",
-"de": "Runden, in denen du zuletzt am Leben warst",
-"pt-BR": "Rodadas em que você foi o último vivo",
-"el": "Γύροι όπου ήσουν ο τελευταίος ζωντανός",
-"pl": "Rundy, w których byłeś ostatni żywy"
-},
-"Rounds you were the first death": {
-"es": "Rondas en las que fuiste la primera muerte",
-"fr": "Manches où vous êtes mort en premier",
-"de": "Runden, in denen du zuerst gestorben bist",
-"pt-BR": "Rodadas em que você foi a primeira morte",
-"el": "Γύροι όπου πέθανες πρώτος",
-"pl": "Rundy, w których zginąłeś pierwszy"
-},
-"Sat": {
-"es": "Sáb",
-"fr": "Sam",
-"de": "Sa",
-"pt-BR": "Sáb",
-"el": "Σάβ",
-"pl": "Sob"
-},
-"Save view": {
-"es": "Guardar vista",
-"fr": "Enregistrer la vue",
-"de": "Ansicht speichern",
-"pt-BR": "Salvar visualização",
-"el": "Αποθήκευση προβολής",
-"pl": "Zapisz widok"
-},
-"Saved live sessions and match history are combined; overlapping time counts once.": {
-"es": "Las sesiones en vivo guardadas y el historial de partidas se combinan; el tiempo solapado cuenta una vez.",
-"fr": "Les sessions en direct enregistrées et l'historique des parties sont combinés ; le temps commun n'est compté qu'une fois.",
-"de": "Gespeicherte Live-Sitzungen und Matchverlauf werden zusammengeführt; überlappende Zeit zählt einmal.",
-"pt-BR": "Sessões ao vivo salvas e histórico de partidas são combinados; o tempo sobreposto conta uma vez.",
-"el": "Οι αποθηκευμένες ζωντανές συνεδρίες και το ιστορικό παιχνιδιών συνδυάζονται· ο χρόνος που επικαλύπτεται μετρά μία φορά.",
-"pl": "Zapisane sesje na żywo i historia meczów są łączone; nakładający się czas liczy się raz."
-},
-"Saved match trends": {
-"es": "Tendencias de partidas guardadas",
-"fr": "Tendances des parties enregistrées",
-"de": "Trends gespeicherter Matches",
-"pt-BR": "Tendências das partidas salvas",
-"el": "Τάσεις αποθηκευμένων παιχνιδιών",
-"pl": "Trendy zapisanych meczów"
-},
-"Saves": {
-"es": "Salvadas",
-"fr": "Sauvegardes",
-"de": "Gerettet",
-"pt-BR": "Salvas",
-"el": "Διασώσεις",
-"pl": "Uratowane"
-},
-"Sharpest aim": {
-"es": "Mejor puntería",
-"fr": "Meilleure visée",
-"de": "Bestes Zielen",
-"pt-BR": "Melhor mira",
-"el": "Καλύτερη σκόπευση",
-"pl": "Najlepsza celność"
-},
-"Show VCT reminders": {
-"es": "Mostrar recordatorios de VCT",
-"fr": "Afficher les rappels VCT",
-"de": "VCT-Erinnerungen anzeigen",
-"pt-BR": "Mostrar lembretes do VCT",
-"el": "Εμφάνιση υπενθυμίσεων VCT",
-"pl": "Pokaż przypomnienia VCT"
-},
-"Show callouts": {
-"es": "Mostrar callouts",
-"fr": "Afficher les callouts",
-"de": "Callouts anzeigen",
-"pt-BR": "Mostrar callouts",
-"el": "Εμφάνιση callouts",
-"pl": "Pokaż callouty"
-},
-"Show those games": {
-"es": "Ver esas partidas",
-"fr": "Voir ces parties",
-"de": "Diese Spiele anzeigen",
-"pt-BR": "Ver essas partidas",
-"el": "Δες αυτά τα παιχνίδια",
-"pl": "Pokaż te gry"
-},
-"Shows when a friend is online or AFK in the Riot Client or League. Riot Mobile is ignored.": {
-"es": "Muestra cuándo un amigo está conectado o AFK en el cliente de Riot o en League. Riot Mobile se ignora.",
-"fr": "Indique quand un ami est en ligne ou AFK dans le client Riot ou League. Riot Mobile est ignoré.",
-"de": "Zeigt, wann ein Freund im Riot Client oder in League online oder AFK ist. Riot Mobile wird ignoriert.",
-"pt-BR": "Mostra quando um amigo está online ou AFK no cliente da Riot ou no League. O Riot Mobile é ignorado.",
-"el": "Δείχνει πότε ένας φίλος είναι online ή AFK στο Riot Client ή στο League. Το Riot Mobile αγνοείται.",
-"pl": "Pokazuje, kiedy znajomy jest online lub AFK w Riot Client albo League. Riot Mobile jest pomijany."
-},
-"Sides": {
-"es": "Lados",
-"fr": "Côtés",
-"de": "Seiten",
-"pt-BR": "Lados",
-"el": "Πλευρές",
-"pl": "Strony"
-},
-"Solid duo": {
-"es": "Buen dúo",
-"fr": "Bon duo",
-"de": "Starkes Duo",
-"pt-BR": "Boa dupla",
-"el": "Δυνατό δίδυμο",
-"pl": "Solidny duet"
-},
-"Splits": {
-"es": "Desgloses",
-"fr": "Répartitions",
-"de": "Aufschlüsselung",
-"pt-BR": "Divisões",
-"el": "Κατανομές",
-"pl": "Podziały"
-},
-"Sprays and flex": {
-"es": "Sprays y flex",
-"fr": "Sprays et flex",
-"de": "Sprays und Flex",
-"pt-BR": "Sprays e flex",
-"el": "Sprays και flex",
-"pl": "Spraye i flex"
-},
-"Squad chemistry": {
-"es": "Química del equipo",
-"fr": "Alchimie de l'escouade",
-"de": "Team-Chemie",
-"pt-BR": "Química do esquadrão",
-"el": "Χημεία της ομάδας",
-"pl": "Chemia składu"
-},
-"Standout rounds": {
-"es": "Rondas destacadas",
-"fr": "Manches marquantes",
-"de": "Herausragende Runden",
-"pt-BR": "Rodadas de destaque",
-"el": "Ξεχωριστοί γύροι",
-"pl": "Wyróżniające się rundy"
-},
-"Store loads once Valorant is open.": {
-"es": "La tienda se carga cuando Valorant está abierto.",
-"fr": "La boutique se charge une fois Valorant ouvert.",
-"de": "Der Shop lädt, sobald Valorant geöffnet ist.",
-"pt-BR": "A loja carrega quando o Valorant está aberto.",
-"el": "Το κατάστημα φορτώνει όταν το Valorant είναι ανοιχτό.",
-"pl": "Sklep wczyta się, gdy Valorant będzie otwarty."
-},
-"Sun": {
-"es": "Dom",
-"fr": "Dim",
-"de": "So",
-"pt-BR": "Dom",
-"el": "Κυρ",
-"pl": "Ndz"
-},
-"Swing first": {
-"es": "Disparar primero",
-"fr": "Tirer le premier",
-"de": "Zuerst schießen",
-"pt-BR": "Atirar primeiro",
-"el": "Πυροβόλησε πρώτος",
-"pl": "Strzelaj pierwszy"
-},
-"Team name": {
-"es": "Nombre del equipo",
-"fr": "Nom de l'équipe",
-"de": "Teamname",
-"pt-BR": "Nome da equipe",
-"el": "Όνομα ομάδας",
-"pl": "Nazwa drużyny"
-},
-"Tendencies": {
-"es": "Tendencias",
-"fr": "Tendances",
-"de": "Tendenzen",
-"pt-BR": "Tendências",
-"el": "Τάσεις",
-"pl": "Skłonności"
-},
-"The form below is only used when no Premier team is found.": {
-"es": "El formulario de abajo solo se usa cuando no se encuentra ningún equipo Premier.",
-"fr": "Le formulaire ci-dessous ne sert que si aucune équipe Premier n'est trouvée.",
-"de": "Das Formular unten wird nur verwendet, wenn kein Premier-Team gefunden wird.",
-"pt-BR": "O formulário abaixo só é usado quando nenhuma equipe Premier é encontrada.",
-"el": "Η φόρμα παρακάτω χρησιμοποιείται μόνο όταν δεν βρεθεί ομάδα Premier.",
-"pl": "Formularz poniżej jest używany tylko wtedy, gdy nie znaleziono drużyny Premier."
-},
-"The night market isn't open yet.": {
-"es": "El mercado nocturno aún no está abierto.",
-"fr": "Le marché nocturne n'est pas encore ouvert.",
-"de": "Der Nachtmarkt ist noch nicht geöffnet.",
-"pt-BR": "O mercado noturno ainda não abriu.",
-"el": "Η νυχτερινή αγορά δεν έχει ανοίξει ακόμη.",
-"pl": "Nocny targ nie jest jeszcze otwarty."
-},
-"This act": {
-"es": "Este acto",
-"fr": "Cet acte",
-"de": "Dieser Akt",
-"pt-BR": "Neste ato",
-"el": "Αυτή η πράξη",
-"pl": "Ten akt"
-},
-"This week vs last week": {
-"es": "Esta semana frente a la anterior",
-"fr": "Cette semaine vs la semaine dernière",
-"de": "Diese Woche vs. letzte Woche",
-"pt-BR": "Esta semana vs. semana passada",
-"el": "Αυτή η εβδομάδα με την προηγούμενη",
-"pl": "Ten tydzień kontra poprzedni"
-},
-"Three losses in a row today. Stand up, stretch, grab some water — queue again when you are ready.": {
-"es": "Tres derrotas seguidas hoy. Levántate, estírate, coge agua y vuelve a la cola cuando quieras.",
-"fr": "Trois défaites d'affilée aujourd'hui. Levez-vous, étirez-vous, prenez de l'eau — relancez une file quand vous êtes prêt.",
-"de": "Heute drei Niederlagen in Folge. Steh auf, streck dich, hol dir Wasser — stell dich wieder in die Queue, wenn du bereit bist.",
-"pt-BR": "Três derrotas seguidas hoje. Levante, alongue, beba água — entre na fila de novo quando estiver pronto.",
-"el": "Τρεις ήττες στη σειρά σήμερα. Σηκώσου, τεντώσου, πιες νερό — μπες ξανά σε ουρά όταν είσαι έτοιμος.",
-"pl": "Dziś trzy porażki z rzędu. Wstań, przeciągnij się, napij się wody — wróć do kolejki, gdy będziesz gotowy."
-},
-"Thu": {
-"es": "Jue",
-"fr": "Jeu",
-"de": "Do",
-"pt-BR": "Qui",
-"el": "Πέμ",
-"pl": "Czw"
-},
-"Today's note": {
-"es": "Nota de hoy",
-"fr": "Note du jour",
-"de": "Notiz von heute",
-"pt-BR": "Nota de hoje",
-"el": "Σημερινή σημείωση",
-"pl": "Dzisiejsza notatka"
-},
-"Top agent": {
-"es": "Mejor agente",
-"fr": "Meilleur agent",
-"de": "Top-Agent",
-"pt-BR": "Melhor agente",
-"el": "Κορυφαίος πράκτορας",
-"pl": "Najlepszy agent"
-},
-"Trends": {
-"es": "Tendencias",
-"fr": "Tendances",
-"de": "Trends",
-"pt-BR": "Tendências",
-"el": "Τάσεις",
-"pl": "Trendy"
-},
-"Tue": {
-"es": "Mar",
-"fr": "Mar",
-"de": "Di",
-"pt-BR": "Ter",
-"el": "Τρί",
-"pl": "Wt"
-},
-"Uses saved match history on this PC. Weeks start on Monday.": {
-"es": "Usa el historial de partidas guardado en este PC. Las semanas empiezan en lunes.",
-"fr": "Utilise l'historique des parties enregistré sur ce PC. Les semaines commencent le lundi.",
-"de": "Nutzt den gespeicherten Matchverlauf auf diesem PC. Wochen beginnen am Montag.",
-"pt-BR": "Usa o histórico de partidas salvo neste PC. As semanas começam na segunda-feira.",
-"el": "Χρησιμοποιεί το αποθηκευμένο ιστορικό παιχνιδιών σε αυτόν τον υπολογιστή. Οι εβδομάδες ξεκινούν Δευτέρα.",
-"pl": "Korzysta z zapisanej historii meczów na tym komputerze. Tygodnie zaczynają się w poniedziałek."
-},
-"VCT reminders": {
-"es": "Recordatorios de VCT",
-"fr": "Rappels VCT",
-"de": "VCT-Erinnerungen",
-"pt-BR": "Lembretes do VCT",
-"el": "Υπενθυμίσεις VCT",
-"pl": "Przypomnienia VCT"
-},
-"Weapons": {
-"es": "Armas",
-"fr": "Armes",
-"de": "Waffen",
-"pt-BR": "Armas",
-"el": "Όπλα",
-"pl": "Broń"
-},
-"Wed": {
-"es": "Mié",
-"fr": "Mer",
-"de": "Mi",
-"pt-BR": "Qua",
-"el": "Τετ",
-"pl": "Śr"
-},
-"Weekly digest": {
-"es": "Resumen semanal",
-"fr": "Récap hebdo",
-"de": "Wochenrückblick",
-"pt-BR": "Resumo semanal",
-"el": "Εβδομαδιαία σύνοψη",
-"pl": "Tygodniowe podsumowanie"
-},
-"What to work on": {
-"es": "En qué trabajar",
-"fr": "Ce sur quoi travailler",
-"de": "Woran du arbeiten solltest",
-"pt-BR": "No que trabalhar",
-"el": "Τι να δουλέψεις",
-"pl": "Nad czym pracować"
-},
-"Win": {
-"es": "Victoria",
-"fr": "Victoire",
-"de": "Sieg",
-"pt-BR": "Vitória",
-"el": "Νίκη",
-"pl": "Wygrana"
-},
-"Win rate so far": {
-"es": "Tasa de victorias hasta ahora",
-"fr": "Taux de victoire jusqu'ici",
-"de": "Siegquote bisher",
-"pt-BR": "Taxa de vitórias até agora",
-"el": "Ποσοστό νικών μέχρι τώρα",
-"pl": "Skuteczność do tej pory"
-},
-"Win rate together": {
-"es": "Tasa de victorias juntos",
-"fr": "Taux de victoire ensemble",
-"de": "Siegquote zusammen",
-"pt-BR": "Taxa de vitórias juntos",
-"el": "Ποσοστό νικών μαζί",
-"pl": "Skuteczność razem"
-},
-"With friends": {
-"es": "Con amigos",
-"fr": "Avec des amis",
-"de": "Mit Freunden",
-"pt-BR": "Com amigos",
-"el": "Με φίλους",
-"pl": "Ze znajomymi"
-},
-"Won": {
-"es": "Ganada",
-"fr": "Gagnée",
-"de": "Gewonnen",
-"pt-BR": "Vencida",
-"el": "Κερδισμένος",
-"pl": "Wygrana"
-},
-"You win the opening duel": {
-"es": "Ganas el duelo de apertura",
-"fr": "Vous gagnez le duel d'ouverture",
-"de": "Du gewinnst das Eröffnungsduell",
-"pt-BR": "Você vence o duelo de abertura",
-"el": "Κερδίζεις τη μονομαχία ανοίγματος",
-"pl": "Wygrywasz pojedynek otwierający"
-},
-"Your agent and map splits": {
-"es": "Tus desgloses por agente y mapa",
-"fr": "Vos répartitions par agent et carte",
-"de": "Deine Aufschlüsselung nach Agent und Karte",
-"pt-BR": "Suas divisões por agente e mapa",
-"el": "Οι κατανομές σου ανά πράκτορα και χάρτη",
-"pl": "Twoje podziały według agenta i mapy"
-},
-"Your best games this act": {
-"es": "Tus mejores partidas este acto",
-"fr": "Vos meilleures parties cet acte",
-"de": "Deine besten Spiele diesen Akt",
-"pt-BR": "Suas melhores partidas neste ato",
-"el": "Τα καλύτερα παιχνίδια σου αυτή την πράξη",
-"pl": "Twoje najlepsze gry w tym akcie"
-},
-"Your duo": {
-"es": "Tu dúo",
-"fr": "Votre duo",
-"de": "Dein Duo",
-"pt-BR": "Sua dupla",
-"el": "Το δίδυμό σου",
-"pl": "Twój duet"
-},
-"Your flex": {
-"es": "Tus flex",
-"fr": "Vos flex",
-"de": "Deine Flex",
-"pt-BR": "Seus flex",
-"el": "Τα flex σου",
-"pl": "Twoje flex"
-},
-"Your sprays": {
-"es": "Tus sprays",
-"fr": "Vos sprays",
-"de": "Deine Sprays",
-"pt-BR": "Seus sprays",
-"el": "Τα sprays σου",
-"pl": "Twoje spraye"
-},
-"saved just now": {
-"es": "guardado ahora mismo",
-"fr": "enregistré à l'instant",
-"de": "gerade gespeichert",
-"pt-BR": "salvo agora mesmo",
-"el": "αποθηκεύτηκε μόλις τώρα",
-"pl": "zapisano przed chwilą"
-},
-"yesterday": {
-"es": "ayer",
-"fr": "hier",
-"de": "gestern",
-"pt-BR": "ontem",
-"el": "χθες",
-"pl": "wczoraj"
-},
-"Note": {
-"es": "Nota",
-"fr": "Note",
-"de": "Notiz",
-"pt-BR": "Nota",
-"el": "Σημείωση",
-"pl": "Notatka"
-},
-"Win rate": {
-"es": "Tasa de victorias",
-"fr": "Taux de victoire",
-"de": "Siegquote",
-"pt-BR": "Taxa de vitórias",
-"el": "Ποσοστό νικών",
-"pl": "Skuteczność"
-},
-"Best K/D (8+ kills)": {
-"es": "Mejor K/D (8+ bajas)",
-"fr": "Meilleur K/D (8+ élims)",
-"de": "Bestes K/D (8+ Kills)",
-"pt-BR": "Melhor K/D (8+ abates)",
-"el": "Καλύτερο K/D (8+ σκοτώσεις)",
-"pl": "Najlepsze K/D (8+ zabójstw)"
-},
-"Win 5 games": {
-"es": "Gana 5 partidas",
-"fr": "Gagnez 5 parties",
-"de": "Gewinne 5 Spiele",
-"pt-BR": "Vença 5 partidas",
-"el": "Κέρδισε 5 παιχνίδια",
-"pl": "Wygraj 5 gier"
-},
-"Keep headshots at 25% or more": {
-"es": "Mantén los headshots en el 25 % o más",
-"fr": "Maintenez les headshots à 25 % ou plus",
-"de": "Halte Headshots bei 25 % oder mehr",
-"pt-BR": "Mantenha os headshots em 25% ou mais",
-"el": "Κράτα τα headshot στο 25% ή παραπάνω",
-"pl": "Utrzymuj headshoty na poziomie 25% lub więcej"
-},
-"K/D of 1.0 or better": {
-"es": "K/D de 1.0 o mejor",
-"fr": "K/D de 1.0 ou mieux",
-"de": "K/D von 1,0 oder besser",
-"pt-BR": "K/D de 1,0 ou melhor",
-"el": "K/D 1.0 ή καλύτερο",
-"pl": "K/D 1,0 lub lepsze"
-},
-"Add Name#Tag": {
-"es": "Añadir Nombre#Etiqueta",
-"fr": "Ajouter Nom#Tag",
-"de": "Name#Tag hinzufügen",
-"pt-BR": "Adicionar Nome#Tag",
-"el": "Προσθήκη Όνομα#Tag",
-"pl": "Dodaj Nazwa#Tag"
-},
-"1vX rounds show up after the next games. Valvet marks a clutch when you were the last one alive.": {
-"es": "Las rondas 1vX aparecen tras las próximas partidas. Valvet marca un clutch cuando fuiste el último con vida.",
-"fr": "Les manches 1vX apparaissent après les prochaines parties. Valvet marque un clutch quand vous étiez le dernier en vie.",
-"de": "1vX-Runden erscheinen nach den nächsten Spielen. Valvet markiert einen Clutch, wenn du als Letzter am Leben warst.",
-"pt-BR": "As rodadas 1vX aparecem depois das próximas partidas. O Valvet marca um clutch quando você foi o último vivo.",
-"el": "Οι γύροι 1vX εμφανίζονται μετά τα επόμενα παιχνίδια. Το Valvet σημειώνει clutch όταν ήσουν ο τελευταίος ζωντανός.",
-"pl": "Rundy 1vX pojawią się po następnych grach. Valvet oznacza clutch, gdy byłeś ostatnim żywym."
-},
-"/ 100 with friends": {
-"es": "/ 100 con amigos",
-"fr": "/ 100 avec des amis",
-"de": "/ 100 mit Freunden",
-"pt-BR": "/ 100 com amigos",
-"el": "/ 100 με φίλους",
-"pl": "/ 100 ze znajomymi"
-},
-"Agent select": {
-"es": "Selección de agente",
-"fr": "Sélection d'agent",
-"de": "Agentenauswahl",
-"pt-BR": "Seleção de agente",
-"el": "Επιλογή πράκτορα",
-"pl": "Wybór agenta"
-},
-"Ranked": {
-"es": "Clasificatoria",
-"fr": "Classé",
-"de": "Ranked",
-"pt-BR": "Ranqueada",
-"el": "Κατατακτικό",
-"pl": "Rankingowy"
-},
-"Normal": {
-"es": "Normal",
-"fr": "Normal",
-"de": "Normal",
-"pt-BR": "Normal",
-"el": "Κανονικό",
-"pl": "Zwykły"
-},
-"Competitive": {
-"es": "Competitivo",
-"fr": "Compétitif",
-"de": "Competitive",
-"pt-BR": "Competitivo",
-"el": "Ανταγωνιστικό",
-"pl": "Rywalizacja"
-},
-"Unrated": {
-"es": "Sin clasificar",
-"fr": "Non classé",
-"de": "Ungewertet",
-"pt-BR": "Sem classificação",
-"el": "Μη κατατακτικό",
-"pl": "Nierankingowy"
-},
-"Team comp": {
-"es": "Composición",
-"fr": "Composition",
-"de": "Team-Aufstellung",
-"pt-BR": "Composição",
-"el": "Σύνθεση ομάδας",
-"pl": "Skład drużyny"
-},
-"Duelist": {
-"es": "Duelista",
-"fr": "Duelliste",
-"de": "Duellant",
-"pt-BR": "Duelista",
-"el": "Μονομάχος",
-"pl": "Duelista"
-},
-"Initiator": {
-"es": "Iniciador",
-"fr": "Initiateur",
-"de": "Initiator",
-"pt-BR": "Iniciador",
-"el": "Εκκινητής",
-"pl": "Inicjator"
-},
-"Controller": {
-"es": "Controlador",
-"fr": "Contrôleur",
-"de": "Controller",
-"pt-BR": "Controlador",
-"el": "Ελεγκτής",
-"pl": "Kontroler"
-},
-"Sentinel": {
-"es": "Centinela",
-"fr": "Sentinelle",
-"de": "Wächter",
-"pt-BR": "Sentinela",
-"el": "Φρουρός",
-"pl": "Strażnik"
-},
-"Every role is covered.": {
-"es": "Todos los roles están cubiertos.",
-"fr": "Tous les rôles sont couverts.",
-"de": "Alle Rollen sind abgedeckt.",
-"pt-BR": "Todas as funções estão cobertas.",
-"el": "Όλοι οι ρόλοι καλύπτονται.",
-"pl": "Wszystkie role są obsadzone."
-},
-"Waiting for agents to lock in.": {
-"es": "Esperando a que los agentes se confirmen.",
-"fr": "En attente des agents.",
-"de": "Warte auf die Agentenwahl.",
-"pt-BR": "Aguardando os agentes.",
-"el": "Αναμονή για επιλογή πρακτόρων.",
-"pl": "Czekanie na wybór agentów."
-},
-"Your record here · ranked": {
-"es": "Tu historial aquí · clasificatoria",
-"fr": "Ton bilan ici · classé",
-"de": "Deine Bilanz hier · Ranked",
-"pt-BR": "Seu histórico aqui · ranqueada",
-"el": "Το ιστορικό σου εδώ · κατατακτικό",
-"pl": "Twoje wyniki tutaj · rankingowy"
-},
-"The map shows up once the match is ready.": {
-"es": "El mapa aparece cuando la partida está lista.",
-"fr": "La carte s'affiche dès que la partie est prête.",
-"de": "Die Karte erscheint, sobald das Match bereit ist.",
-"pt-BR": "O mapa aparece quando a partida está pronta.",
-"el": "Ο χάρτης εμφανίζεται μόλις είναι έτοιμο το παιχνίδι.",
-"pl": "Mapa pojawi się, gdy mecz będzie gotowy."
-},
-"Saved on this PC": {
-"es": "Guardado en este PC",
-"fr": "Enregistré sur ce PC",
-"de": "Auf diesem PC gespeichert",
-"pt-BR": "Salvo neste PC",
-"el": "Αποθηκευμένο σε αυτόν τον υπολογιστή",
-"pl": "Zapisane na tym PC"
-},
-"Store history": {
-"es": "Historial de la tienda",
-"fr": "Historique de la boutique",
-"de": "Shop-Verlauf",
-"pt-BR": "Histórico da loja",
-"el": "Ιστορικό καταστήματος",
-"pl": "Historia sklepu"
-},
-"Valvet keeps a note of each day's shop offers and night market while it is open. Wishlisted skins show how often they have shown up.": {
-"es": "Valvet anota las ofertas diarias de la tienda y el mercado nocturno mientras está abierto. Las skins de tu lista de deseos muestran cuántas veces han aparecido.",
-"fr": "Valvet note chaque jour les offres de la boutique et le marché nocturne tant qu'il est ouvert. Les skins de ta liste de souhaits montrent combien de fois elles sont apparues.",
-"de": "Valvet merkt sich täglich die Shop-Angebote und den Nachtmarkt, solange es geöffnet ist. Wunsch-Skins zeigen, wie oft sie aufgetaucht sind.",
-"pt-BR": "O Valvet anota as ofertas diárias da loja e o mercado noturno enquanto está aberto. As skins da sua lista de desejos mostram quantas vezes apareceram.",
-"el": "Το Valvet κρατά σημείωση για τις καθημερινές προσφορές του καταστήματος και τη νυχτερινή αγορά όσο είναι ανοιχτό. Τα skins της λίστας επιθυμιών δείχνουν πόσες φορές εμφανίστηκαν.",
-"pl": "Valvet zapisuje codzienne oferty sklepu i nocny rynek, dopóki jest otwarty. Skórki z listy życzeń pokazują, ile razy się pojawiły."
-},
-"Nothing saved yet. Open the Store once and today's offers are kept here.": {
-"es": "Aún no hay nada guardado. Abre la Tienda una vez y las ofertas de hoy se guardarán aquí.",
-"fr": "Rien d'enregistré pour l'instant. Ouvre la Boutique une fois et les offres du jour seront gardées ici.",
-"de": "Noch nichts gespeichert. Öffne einmal den Shop, dann werden die heutigen Angebote hier aufbewahrt.",
-"pt-BR": "Nada salvo ainda. Abra a Loja uma vez e as ofertas de hoje ficarão guardadas aqui.",
-"el": "Δεν έχει αποθηκευτεί τίποτα ακόμη. Άνοιξε μία φορά το Κατάστημα και οι σημερινές προσφορές θα κρατηθούν εδώ.",
-"pl": "Nic jeszcze nie zapisano. Otwórz raz Sklep, a dzisiejsze oferty zostaną tutaj zapisane."
-},
-"Wishlist appearances": {
-"es": "Apariciones en la lista de deseos",
-"fr": "Apparitions dans la liste de souhaits",
-"de": "Wunschlisten-Funde",
-"pt-BR": "Aparições na lista de desejos",
-"el": "Εμφανίσεις στη λίστα επιθυμιών",
-"pl": "Pojawienia się na liście życzeń"
-},
-"Not seen yet": {
-"es": "Aún no visto",
-"fr": "Pas encore vu",
-"de": "Noch nicht gesehen",
-"pt-BR": "Ainda não visto",
-"el": "Δεν εμφανίστηκε ακόμη",
-"pl": "Jeszcze nie widziano"
-},
-"Night market repeats": {
-"es": "Repeticiones del mercado nocturno",
-"fr": "Retours du marché nocturne",
-"de": "Wiederholungen im Nachtmarkt",
-"pt-BR": "Repetições do mercado noturno",
-"el": "Επαναλήψεις νυχτερινής αγοράς",
-"pl": "Powtórki nocnego rynku"
-},
-"No night-market skin has come back twice yet.": {
-"es": "Ninguna skin del mercado nocturno ha vuelto dos veces aún.",
-"fr": "Aucune skin du marché nocturne n'est encore revenue deux fois.",
-"de": "Noch keine Nachtmarkt-Skin ist zweimal zurückgekommen.",
-"pt-BR": "Nenhuma skin do mercado noturno voltou duas vezes ainda.",
-"el": "Κανένα skin της νυχτερινής αγοράς δεν έχει επιστρέψει δύο φορές ακόμη.",
-"pl": "Żadna skórka z nocnego rynku nie wróciła jeszcze dwa razy."
-},
-"Night-market repeats show up once more days are saved.": {
-"es": "Las repeticiones del mercado nocturno aparecen cuando se guardan más días.",
-"fr": "Les retours du marché nocturne apparaissent une fois plus de jours enregistrés.",
-"de": "Wiederholungen im Nachtmarkt erscheinen, sobald mehr Tage gespeichert sind.",
-"pt-BR": "As repetições do mercado noturno aparecem quando mais dias forem salvos.",
-"el": "Οι επαναλήψεις της νυχτερινής αγοράς εμφανίζονται όταν αποθηκευτούν περισσότερες ημέρες.",
-"pl": "Powtórki nocnego rynku pojawią się, gdy zapisze się więcej dni."
-},
-"Recent days": {
-"es": "Días recientes",
-"fr": "Jours récents",
-"de": "Letzte Tage",
-"pt-BR": "Dias recentes",
-"el": "Πρόσφατες ημέρες",
-"pl": "Ostatnie dni"
-},
-"No offers saved": {
-"es": "Sin ofertas guardadas",
-"fr": "Aucune offre enregistrée",
-"de": "Keine Angebote gespeichert",
-"pt-BR": "Nenhuma oferta salva",
-"el": "Δεν αποθηκεύτηκαν προσφορές",
-"pl": "Brak zapisanych ofert"
-},
-"For you": {
-"es": "Para ti",
-"fr": "Pour toi",
-"de": "Für dich",
-"pt-BR": "Para você",
-"el": "Για σένα",
-"pl": "Dla ciebie"
-},
-"Play a few games or pick your agents under My agents to see the lines that mention them.": {
-"es": "Juega unas partidas o elige tus agentes en Mis agentes para ver las líneas que los mencionan.",
-"fr": "Joue quelques parties ou choisis tes agents dans Mes agents pour voir les lignes qui les mentionnent.",
-"de": "Spiele ein paar Partien oder wähle deine Agenten unter Meine Agenten, um die passenden Zeilen zu sehen.",
-"pt-BR": "Jogue algumas partidas ou escolha seus agentes em Meus agentes para ver as linhas que os mencionam.",
-"el": "Παίξε μερικά παιχνίδια ή διάλεξε τους πράκτορές σου στους Πράκτορές μου για να δεις τις γραμμές που τους αναφέρουν.",
-"pl": "Zagraj kilka gier lub wybierz swoich agentów w Moich agentach, aby zobaczyć wiersze, które o nich wspominają."
-},
-"Export CSV": {
-"es": "Exportar CSV",
-"fr": "Exporter CSV",
-"de": "CSV exportieren",
-"pt-BR": "Exportar CSV",
-"el": "Εξαγωγή CSV",
-"pl": "Eksportuj CSV"
-},
-"Export JSON": {
-"es": "Exportar JSON",
-"fr": "Exporter JSON",
-"de": "JSON exportieren",
-"pt-BR": "Exportar JSON",
-"el": "Εξαγωγή JSON",
-"pl": "Eksportuj JSON"
-},
-"Recap image": {
-"es": "Imagen del resumen",
-"fr": "Image du résumé",
-"de": "Zusammenfassung als Bild",
-"pt-BR": "Imagem do resumo",
-"el": "Εικόνα σύνοψης",
-"pl": "Obrazek podsumowania"
-},
-"Save a picture of today's games": {
-"es": "Guarda una imagen de las partidas de hoy",
-"fr": "Enregistre une image des parties du jour",
-"de": "Speichere ein Bild der heutigen Partien",
-"pt-BR": "Salve uma imagem das partidas de hoje",
-"el": "Αποθήκευσε μια εικόνα των σημερινών παιχνιδιών",
-"pl": "Zapisz obrazek dzisiejszych gier"
-},
-"Nothing to export": {
-"es": "Nada que exportar",
-"fr": "Rien à exporter",
-"de": "Nichts zu exportieren",
-"pt-BR": "Nada para exportar",
-"el": "Τίποτα για εξαγωγή",
-"pl": "Nic do wyeksportowania"
-},
-"No games today": {
-"es": "Sin partidas hoy",
-"fr": "Aucune partie aujourd'hui",
-"de": "Heute keine Spiele",
-"pt-BR": "Nenhuma partida hoje",
-"el": "Κανένα παιχνίδι σήμερα",
-"pl": "Brak gier dzisiaj"
-},
-"Rivals pages": {
-"es": "Páginas de rivales",
-"fr": "Pages Rivals",
-"de": "Gegner-Seiten",
-"pt-BR": "Páginas de rivais",
-"el": "Σελίδες αντιπάλων",
-"pl": "Strony rywali"
-},
-"Scouting sheet": {
-"es": "Ficha de ojeo",
-"fr": "Fiche de scouting",
-"de": "Scouting-Übersicht",
-"pt-BR": "Ficha de olheiro",
-"el": "Φύλλο σκάουτινγκ",
-"pl": "Arkusz skautingu"
-},
-"Every opponent you have met in saved games, newest sightings first. Sort your head-to-head record at a glance.": {
-"es": "Todos los rivales que te has encontrado en partidas guardadas, los más recientes primero. Consulta tu historial cara a cara de un vistazo.",
-"fr": "Tous les adversaires croisés dans tes parties enregistrées, les plus récents en premier. Consulte ton bilan en face à face d'un coup d'œil.",
-"de": "Alle Gegner aus gespeicherten Partien, neueste zuerst. Sieh dir deine direkte Bilanz auf einen Blick an.",
-"pt-BR": "Todos os adversários que você encontrou em partidas salvas, os mais recentes primeiro. Veja seu retrospecto frente a frente de relance.",
-"el": "Όλοι οι αντίπαλοι που έχεις συναντήσει σε αποθηκευμένα παιχνίδια, με τους πιο πρόσφατους πρώτους. Δες το προσωπικό σου ιστορικό με μια ματιά.",
-"pl": "Wszyscy przeciwnicy z zapisanych gier, od najnowszych. Sprawdź swoje wyniki w bezpośrednich starciach jednym spojrzeniem."
-},
-"Rivals show up once you have saved games with other players in them.": {
-"es": "Los rivales aparecen cuando tienes partidas guardadas con otros jugadores.",
-"fr": "Les rivaux apparaissent dès que tu as des parties enregistrées avec d'autres joueurs.",
-"de": "Gegner erscheinen, sobald du gespeicherte Partien mit anderen Spielern hast.",
-"pt-BR": "Os rivais aparecem quando você tem partidas salvas com outros jogadores.",
-"el": "Οι αντίπαλοι εμφανίζονται όταν έχεις αποθηκευμένα παιχνίδια με άλλους παίκτες.",
-"pl": "Rywale pojawią się, gdy masz zapisane gry z innymi graczami."
-},
-"Met": {
-"es": "Encontrado",
-"fr": "Croisé",
-"de": "Getroffen",
-"pt-BR": "Encontrado",
-"el": "Συνάντηση",
-"pl": "Spotkania"
-},
-"Win %": {
-"es": "Victorias %",
-"fr": "% victoires",
-"de": "Sieg %",
-"pt-BR": "% vitórias",
-"el": "% νικών",
-"pl": "Wygrane %"
-},
-"As teammate": {
-"es": "Como compañero",
-"fr": "En coéquipier",
-"de": "Als Teamkollege",
-"pt-BR": "Como colega",
-"el": "Ως συμπαίκτης",
-"pl": "Jako sojusznik"
-},
-"Usual agent": {
-"es": "Agente habitual",
-"fr": "Agent habituel",
-"de": "Üblicher Agent",
-"pt-BR": "Agente habitual",
-"el": "Συνήθης πράκτορας",
-"pl": "Zwykły agent"
-},
-"Last met": {
-"es": "Último encuentro",
-"fr": "Dernière rencontre",
-"de": "Zuletzt getroffen",
-"pt-BR": "Último encontro",
-"el": "Τελευταία συνάντηση",
-"pl": "Ostatnie spotkanie"
-},
-"Last 7 days": {
-"es": "Últimos 7 días",
-"fr": "7 derniers jours",
-"de": "Letzte 7 Tage",
-"pt-BR": "Últimos 7 dias",
-"el": "Τελευταίες 7 ημέρες",
-"pl": "Ostatnie 7 dni"
-},
-"Your week at a glance": {
-"es": "Tu semana de un vistazo",
-"fr": "Ta semaine en un coup d'œil",
-"de": "Deine Woche auf einen Blick",
-"pt-BR": "Sua semana em resumo",
-"el": "Η εβδομάδα σου με μια ματιά",
-"pl": "Twój tydzień w skrócie"
-},
-"RR change": {
-"es": "Cambio de RR",
-"fr": "Variation de RR",
-"de": "RR-Änderung",
-"pt-BR": "Variação de RR",
-"el": "Μεταβολή RR",
-"pl": "Zmiana RR"
-},
-"K/D": {
-"es": "K/D",
-"fr": "K/D",
-"de": "K/D",
-"pt-BR": "K/D",
-"el": "K/D",
-"pl": "K/D"
-},
-"Headshot share": {
-"es": "Porcentaje de headshots",
-"fr": "Part de headshots",
-"de": "Headshot-Anteil",
-"pt-BR": "Taxa de headshots",
-"el": "Ποσοστό headshot",
-"pl": "Udział headshotów"
-}
+ "/ 100 with friends": {
+  "es": "/ 100 con amigos",
+  "fr": "/ 100 avec des amis",
+  "de": "/ 100 mit Freunden",
+  "pt-BR": "/ 100 com amigos",
+  "el": "/ 100 με φίλους",
+  "pl": "/ 100 ze znajomymi"
+ },
+ "1vX rounds show up after the next games. Valvet marks a clutch when you were the last one alive.": {
+  "es": "Las rondas 1vX aparecen tras las próximas partidas. Valvet marca un clutch cuando fuiste el último con vida.",
+  "fr": "Les manches 1vX apparaissent après les prochaines parties. Valvet marque un clutch quand vous étiez le dernier en vie.",
+  "de": "1vX-Runden erscheinen nach den nächsten Spielen. Valvet markiert einen Clutch, wenn du als Letzter am Leben warst.",
+  "pt-BR": "As rodadas 1vX aparecem depois das próximas partidas. O Valvet marca um clutch quando você foi o último vivo.",
+  "el": "Οι γύροι 1vX εμφανίζονται μετά τα επόμενα παιχνίδια. Το Valvet σημειώνει clutch όταν ήσουν ο τελευταίος ζωντανός.",
+  "pl": "Rundy 1vX pojawią się po następnych grach. Valvet oznacza clutch, gdy byłeś ostatnim żywym."
+ },
+ "Ace rounds": {
+  "es": "Rondas con ace",
+  "fr": "Manches ace",
+  "de": "Ace-Runden",
+  "pt-BR": "Rodadas com ace",
+  "el": "Γύροι με ace",
+  "pl": "Rundy z asem"
+ },
+ "Aces and clutches from your saved round history show up here.": {
+  "es": "Aquí aparecen los ases y clutches de tu historial de rondas guardado.",
+  "fr": "Les aces et clutches de votre historique de manches enregistré apparaissent ici.",
+  "de": "Aces und Clutches aus deinem gespeicherten Rundenverlauf erscheinen hier.",
+  "pt-BR": "Aces e clutches do seu histórico de rodadas salvo aparecem aqui.",
+  "el": "Τα ace και τα clutch από το αποθηκευμένο ιστορικό γύρων σου εμφανίζονται εδώ.",
+  "pl": "Asy i clutche z zapisanej historii rund pojawią się tutaj."
+ },
+ "Act poster": {
+  "es": "Póster del acto",
+  "fr": "Affiche de l'acte",
+  "de": "Akt-Poster",
+  "pt-BR": "Pôster do ato",
+  "el": "Αφίσα πράξης",
+  "pl": "Plakat aktu"
+ },
+ "Acts": {
+  "es": "Actos",
+  "fr": "Actes",
+  "de": "Akten",
+  "pt-BR": "Atos",
+  "el": "Πράξεις",
+  "pl": "Akty"
+ },
+ "Add Name#Tag": {
+  "es": "Añadir Nombre#Etiqueta",
+  "fr": "Ajouter Nom#Tag",
+  "de": "Name#Tag hinzufügen",
+  "pt-BR": "Adicionar Nome#Tag",
+  "el": "Προσθήκη Όνομα#Tag",
+  "pl": "Dodaj Nazwa#Tag"
+ },
+ "Add to the roster": {
+  "es": "Añadir a la plantilla",
+  "fr": "Ajouter à l'effectif",
+  "de": "Zum Kader hinzufügen",
+  "pt-BR": "Adicionar ao elenco",
+  "el": "Προσθήκη στο ρόστερ",
+  "pl": "Dodaj do składu"
+ },
+ "Agent select": {
+  "es": "Selección de agente",
+  "fr": "Sélection d'agent",
+  "de": "Agentenauswahl",
+  "pt-BR": "Seleção de agente",
+  "el": "Επιλογή πράκτορα",
+  "pl": "Wybór agenta"
+ },
+ "Agents load from the web. Check your connection and try again.": {
+  "es": "Los agentes se cargan de la web. Comprueba tu conexión e inténtalo de nuevo.",
+  "fr": "Les agents se chargent depuis le web. Vérifiez votre connexion et réessayez.",
+  "de": "Agenten werden aus dem Web geladen. Prüfe deine Verbindung und versuche es erneut.",
+  "pt-BR": "Os agentes carregam da web. Verifique sua conexão e tente de novo.",
+  "el": "Οι πράκτορες φορτώνονται από τον ιστό. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.",
+  "pl": "Agenci wczytują się z sieci. Sprawdź połączenie i spróbuj ponownie."
+ },
+ "All": {
+  "es": "Todos",
+  "fr": "Tous",
+  "de": "Alle",
+  "pt-BR": "Todos",
+  "el": "Όλα",
+  "pl": "Wszystkie"
+ },
+ "As teammate": {
+  "es": "Como compañero",
+  "fr": "En coéquipier",
+  "de": "Als Teamkollege",
+  "pt-BR": "Como colega",
+  "el": "Ως συμπαίκτης",
+  "pl": "Jako sojusznik"
+ },
+ "Avg HS": {
+  "es": "HS med.",
+  "fr": "HS moy.",
+  "de": "Ø HS",
+  "pt-BR": "HS méd.",
+  "el": "Μ.ό. HS",
+  "pl": "Śr. HS"
+ },
+ "Battle pass": {
+  "es": "Pase de batalla",
+  "fr": "Passe de combat",
+  "de": "Battle Pass",
+  "pt-BR": "Passe de batalha",
+  "el": "Battle pass",
+  "pl": "Przepustka bojowa"
+ },
+ "Best ACS": {
+  "es": "Mejor ACS",
+  "fr": "Meilleur ACS",
+  "de": "Bestes ACS",
+  "pt-BR": "Melhor ACS",
+  "el": "Καλύτερο ACS",
+  "pl": "Najlepsze ACS"
+ },
+ "Best K/D (8+ kills)": {
+  "es": "Mejor K/D (8+ bajas)",
+  "fr": "Meilleur K/D (8+ élims)",
+  "de": "Bestes K/D (8+ Kills)",
+  "pt-BR": "Melhor K/D (8+ abates)",
+  "el": "Καλύτερο K/D (8+ σκοτώσεις)",
+  "pl": "Najlepsze K/D (8+ zabójstw)"
+ },
+ "Best game": {
+  "es": "Mejor partida",
+  "fr": "Meilleure partie",
+  "de": "Bestes Spiel",
+  "pt-BR": "Melhor partida",
+  "el": "Καλύτερο παιχνίδι",
+  "pl": "Najlepsza gra"
+ },
+ "Best games": {
+  "es": "Mejores partidas",
+  "fr": "Meilleures parties",
+  "de": "Beste Spiele",
+  "pt-BR": "Melhores partidas",
+  "el": "Καλύτερα παιχνίδια",
+  "pl": "Najlepsze gry"
+ },
+ "Best map": {
+  "es": "Mejor mapa",
+  "fr": "Meilleure carte",
+  "de": "Beste Karte",
+  "pt-BR": "Melhor mapa",
+  "el": "Καλύτερος χάρτης",
+  "pl": "Najlepsza mapa"
+ },
+ "Best pair": {
+  "es": "Mejor pareja",
+  "fr": "Meilleur duo",
+  "de": "Bestes Paar",
+  "pt-BR": "Melhor dupla",
+  "el": "Καλύτερο δίδυμο",
+  "pl": "Najlepsza para"
+ },
+ "Best trio": {
+  "es": "Mejor trío",
+  "fr": "Meilleur trio",
+  "de": "Bestes Trio",
+  "pt-BR": "Melhor trio",
+  "el": "Καλύτερη τριάδα",
+  "pl": "Najlepsze trio"
+ },
+ "Best weapon": {
+  "es": "Mejor arma",
+  "fr": "Meilleure arme",
+  "de": "Beste Waffe",
+  "pt-BR": "Melhor arma",
+  "el": "Καλύτερο όπλο",
+  "pl": "Najlepsza broń"
+ },
+ "Best win streak": {
+  "es": "Mejor racha de victorias",
+  "fr": "Meilleure série de victoires",
+  "de": "Beste Siegesserie",
+  "pt-BR": "Melhor sequência de vitórias",
+  "el": "Καλύτερο σερί νικών",
+  "pl": "Najlepsza passa zwycięstw"
+ },
+ "Bigger": {
+  "es": "Más grande",
+  "fr": "Plus grand",
+  "de": "Größer",
+  "pt-BR": "Maior",
+  "el": "Μεγαλύτερος",
+  "pl": "Większa"
+ },
+ "Bonus": {
+  "es": "Bonus",
+  "fr": "Bonus",
+  "de": "Bonus",
+  "pt-BR": "Bônus",
+  "el": "Bonus",
+  "pl": "Bonus"
+ },
+ "Built-in keys": {
+  "es": "Teclas integradas",
+  "fr": "Touches intégrées",
+  "de": "Feste Tasten",
+  "pt-BR": "Teclas integradas",
+  "el": "Ενσωματωμένα πλήκτρα",
+  "pl": "Klawisze wbudowane"
+ },
+ "Cancelled.": {
+  "es": "Cancelado.",
+  "fr": "Annulé.",
+  "de": "Abgebrochen.",
+  "pt-BR": "Cancelado.",
+  "el": "Ακυρώθηκε.",
+  "pl": "Anulowano."
+ },
+ "Change": {
+  "es": "Cambiar",
+  "fr": "Modifier",
+  "de": "Ändern",
+  "pt-BR": "Alterar",
+  "el": "Αλλαγή",
+  "pl": "Zmień"
+ },
+ "Chemistry": {
+  "es": "Química",
+  "fr": "Alchimie",
+  "de": "Chemie",
+  "pt-BR": "Química",
+  "el": "Χημεία",
+  "pl": "Chemia"
+ },
+ "Clutches in one game": {
+  "es": "Clutches en una partida",
+  "fr": "Clutches en une partie",
+  "de": "Clutches in einem Spiel",
+  "pt-BR": "Clutches em uma partida",
+  "el": "Clutch σε ένα παιχνίδι",
+  "pl": "Clutche w jednej grze"
+ },
+ "Combines your saved match history by agent and map. It does not change official history or Session totals.": {
+  "es": "Combina tu historial de partidas guardado por agente y mapa. No cambia el historial oficial ni los totales de Sesión.",
+  "fr": "Combine votre historique de parties enregistré par agent et par carte. Il ne modifie ni l'historique officiel ni les totaux de Session.",
+  "de": "Führt deinen gespeicherten Matchverlauf nach Agent und Karte zusammen. Er ändert weder den offiziellen Verlauf noch die Sitzungssummen.",
+  "pt-BR": "Combina seu histórico de partidas salvo por agente e mapa. Não altera o histórico oficial nem os totais da Sessão.",
+  "el": "Συνδυάζει το αποθηκευμένο ιστορικό παιχνιδιών σου ανά πράκτορα και χάρτη. Δεν αλλάζει το επίσημο ιστορικό ούτε τα σύνολα της Συνεδρίας.",
+  "pl": "Łączy zapisaną historię meczów według agenta i mapy. Nie zmienia oficjalnej historii ani sum Sesji."
+ },
+ "Competitive": {
+  "es": "Competitivo",
+  "fr": "Compétitif",
+  "de": "Competitive",
+  "pt-BR": "Competitivo",
+  "el": "Ανταγωνιστικό",
+  "pl": "Rywalizacja"
+ },
+ "Controller": {
+  "es": "Controlador",
+  "fr": "Contrôleur",
+  "de": "Controller",
+  "pt-BR": "Controlador",
+  "el": "Ελεγκτής",
+  "pl": "Kontroler"
+ },
+ "Copy CSV": {
+  "es": "Copiar CSV",
+  "fr": "Copier CSV",
+  "de": "CSV kopieren",
+  "pt-BR": "Copiar CSV",
+  "el": "Αντιγραφή CSV",
+  "pl": "Kopiuj CSV"
+ },
+ "Copy JSON": {
+  "es": "Copiar JSON",
+  "fr": "Copier JSON",
+  "de": "JSON kopieren",
+  "pt-BR": "Copiar JSON",
+  "el": "Αντιγραφή JSON",
+  "pl": "Kopiuj JSON"
+ },
+ "Copy this session": {
+  "es": "Copiar esta sesión",
+  "fr": "Copier cette session",
+  "de": "Diese Sitzung kopieren",
+  "pt-BR": "Copiar esta sessão",
+  "el": "Αντιγραφή αυτής της συνεδρίας",
+  "pl": "Kopiuj tę sesję"
+ },
+ "Daily store": {
+  "es": "Tienda diaria",
+  "fr": "Boutique du jour",
+  "de": "Täglicher Shop",
+  "pt-BR": "Loja diária",
+  "el": "Ημερήσιο κατάστημα",
+  "pl": "Sklep dzienny"
+ },
+ "Days saved": {
+  "es": "Días guardados",
+  "fr": "Jours enregistrés",
+  "de": "Gespeicherte Tage",
+  "pt-BR": "Dias salvos",
+  "el": "Αποθηκευμένες ημέρες",
+  "pl": "Zapisane dni"
+ },
+ "Death spots show up after the next games Valvet reads. Older history does not have the coordinates.": {
+  "es": "Las zonas de muerte aparecen tras las próximas partidas que lea Valvet. El historial antiguo no tiene las coordenadas.",
+  "fr": "Les lieux de mort apparaissent après les prochaines parties lues par Valvet. L'historique plus ancien n'a pas les coordonnées.",
+  "de": "Todesorte erscheinen nach den nächsten Spielen, die Valvet liest. Älterer Verlauf hat die Koordinaten nicht.",
+  "pt-BR": "Os locais de morte aparecem depois das próximas partidas que o Valvet ler. O histórico mais antigo não tem as coordenadas.",
+  "el": "Οι θέσεις θανάτου εμφανίζονται μετά τα επόμενα παιχνίδια που διαβάζει το Valvet. Το παλαιότερο ιστορικό δεν έχει τις συντεταγμένες.",
+  "pl": "Miejsca śmierci pojawią się po następnych grach odczytanych przez Valvet. Starsza historia nie ma współrzędnych."
+ },
+ "Deaths": {
+  "es": "Muertes",
+  "fr": "Morts",
+  "de": "Tode",
+  "pt-BR": "Mortes",
+  "el": "Θάνατοι",
+  "pl": "Zgony"
+ },
+ "Die first": {
+  "es": "Morir primero",
+  "fr": "Mourir en premier",
+  "de": "Zuerst sterben",
+  "pt-BR": "Morrer primeiro",
+  "el": "Πέθανε πρώτος",
+  "pl": "Giń pierwszy"
+ },
+ "Done": {
+  "es": "Listo",
+  "fr": "Terminé",
+  "de": "Fertig",
+  "pt-BR": "Concluído",
+  "el": "Έγινε",
+  "pl": "Gotowe"
+ },
+ "Duelist": {
+  "es": "Duelista",
+  "fr": "Duelliste",
+  "de": "Duellant",
+  "pt-BR": "Duelista",
+  "el": "Μονομάχος",
+  "pl": "Duelista"
+ },
+ "Duels": {
+  "es": "Duelos",
+  "fr": "Duels",
+  "de": "Duelle",
+  "pt-BR": "Duelos",
+  "el": "Μονομαχίες",
+  "pl": "Pojedynki"
+ },
+ "Events load from the web. Check your connection and try again.": {
+  "es": "Los eventos se cargan de la web. Comprueba tu conexión e inténtalo de nuevo.",
+  "fr": "Les événements se chargent depuis le web. Vérifiez votre connexion et réessayez.",
+  "de": "Events werden aus dem Web geladen. Prüfe deine Verbindung und versuche es erneut.",
+  "pt-BR": "Os eventos carregam da web. Verifique sua conexão e tente de novo.",
+  "el": "Οι εκδηλώσεις φορτώνονται από τον ιστό. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.",
+  "pl": "Wydarzenia wczytują się z sieci. Sprawdź połączenie i spróbuj ponownie."
+ },
+ "Every opponent you have met in saved games, newest sightings first. Sort your head-to-head record at a glance.": {
+  "es": "Todos los rivales que te has encontrado en partidas guardadas, los más recientes primero. Consulta tu historial cara a cara de un vistazo.",
+  "fr": "Tous les adversaires croisés dans tes parties enregistrées, les plus récents en premier. Consulte ton bilan en face à face d'un coup d'œil.",
+  "de": "Alle Gegner aus gespeicherten Partien, neueste zuerst. Sieh dir deine direkte Bilanz auf einen Blick an.",
+  "pt-BR": "Todos os adversários que você encontrou em partidas salvas, os mais recentes primeiro. Veja seu retrospecto frente a frente de relance.",
+  "el": "Όλοι οι αντίπαλοι που έχεις συναντήσει σε αποθηκευμένα παιχνίδια, με τους πιο πρόσφατους πρώτους. Δες το προσωπικό σου ιστορικό με μια ματιά.",
+  "pl": "Wszyscy przeciwnicy z zapisanych gier, od najnowszych. Sprawdź swoje wyniki w bezpośrednich starciach jednym spojrzeniem."
+ },
+ "Every role is covered.": {
+  "es": "Todos los roles están cubiertos.",
+  "fr": "Tous les rôles sont couverts.",
+  "de": "Alle Rollen sind abgedeckt.",
+  "pt-BR": "Todas as funções estão cobertas.",
+  "el": "Όλοι οι ρόλοι καλύπτονται.",
+  "pl": "Wszystkie role są obsadzone."
+ },
+ "Export CSV": {
+  "es": "Exportar CSV",
+  "fr": "Exporter CSV",
+  "de": "CSV exportieren",
+  "pt-BR": "Exportar CSV",
+  "el": "Εξαγωγή CSV",
+  "pl": "Eksportuj CSV"
+ },
+ "Export JSON": {
+  "es": "Exportar JSON",
+  "fr": "Exporter JSON",
+  "de": "JSON exportieren",
+  "pt-BR": "Exportar JSON",
+  "el": "Εξαγωγή JSON",
+  "pl": "Eksportuj JSON"
+ },
+ "Find": {
+  "es": "Buscar",
+  "fr": "Trouver",
+  "de": "Finden",
+  "pt-BR": "Encontrar",
+  "el": "Εύρεση",
+  "pl": "Znajdź"
+ },
+ "First blood": {
+  "es": "Primera sangre",
+  "fr": "Premier sang",
+  "de": "Erster Kill",
+  "pt-BR": "Primeira morte",
+  "el": "Πρώτο αίμα",
+  "pl": "Pierwsza krew"
+ },
+ "First bullet": {
+  "es": "Primera bala",
+  "fr": "Première balle",
+  "de": "Erste Kugel",
+  "pt-BR": "Primeira bala",
+  "el": "Πρώτη σφαίρα",
+  "pl": "Pierwsza kula"
+ },
+ "For you": {
+  "es": "Para ti",
+  "fr": "Pour toi",
+  "de": "Für dich",
+  "pt-BR": "Para você",
+  "el": "Για σένα",
+  "pl": "Dla ciebie"
+ },
+ "Friend": {
+  "es": "Amigo",
+  "fr": "Ami",
+  "de": "Freund",
+  "pt-BR": "Amigo",
+  "el": "Φίλος",
+  "pl": "Znajomy"
+ },
+ "Friends queued with": {
+  "es": "Amigos en cola",
+  "fr": "Amis en file",
+  "de": "Freunde in der Queue",
+  "pt-BR": "Amigos na fila",
+  "el": "Φίλοι σε ουρά",
+  "pl": "Znajomi w kolejce"
+ },
+ "From saved round details": {
+  "es": "De los detalles de ronda guardados",
+  "fr": "D'après les manches enregistrées",
+  "de": "Aus gespeicherten Rundendetails",
+  "pt-BR": "Dos detalhes de rodada salvos",
+  "el": "Από αποθηκευμένες λεπτομέρειες γύρων",
+  "pl": "Z zapisanych szczegółów rund"
+ },
+ "From your games": {
+  "es": "De tus partidas",
+  "fr": "D'après vos parties",
+  "de": "Aus deinen Spielen",
+  "pt-BR": "Das suas partidas",
+  "el": "Από τα παιχνίδια σου",
+  "pl": "Z Twoich gier"
+ },
+ "Games": {
+  "es": "Partidas",
+  "fr": "Parties",
+  "de": "Spiele",
+  "pt-BR": "Jogos",
+  "el": "Παιχνίδια",
+  "pl": "Gry"
+ },
+ "Goals": {
+  "es": "Objetivos",
+  "fr": "Objectifs",
+  "de": "Ziele",
+  "pt-BR": "Metas",
+  "el": "Στόχοι",
+  "pl": "Cele"
+ },
+ "Gun rounds": {
+  "es": "Rondas de armas",
+  "fr": "Manches avec arme",
+  "de": "Waffenrunden",
+  "pt-BR": "Rodadas de arma",
+  "el": "Γύροι όπλων",
+  "pl": "Rundy z bronią"
+ },
+ "Head / body / legs": {
+  "es": "Cabeza / cuerpo / piernas",
+  "fr": "Tête / corps / jambes",
+  "de": "Kopf / Körper / Beine",
+  "pt-BR": "Cabeça / corpo / pernas",
+  "el": "Κεφάλι / σώμα / πόδια",
+  "pl": "Głowa / tułów / nogi"
+ },
+ "Headshot %": {
+  "es": "% de headshots",
+  "fr": "% de headshots",
+  "de": "Headshot %",
+  "pt-BR": "% de headshots",
+  "el": "Headshot %",
+  "pl": "% headshotów"
+ },
+ "Headshot share": {
+  "es": "Porcentaje de headshots",
+  "fr": "Part de headshots",
+  "de": "Headshot-Anteil",
+  "pt-BR": "Taxa de headshots",
+  "el": "Ποσοστό headshot",
+  "pl": "Udział headshotów"
+ },
+ "Hide for now": {
+  "es": "Ocultar por ahora",
+  "fr": "Masquer pour l'instant",
+  "de": "Vorerst ausblenden",
+  "pt-BR": "Ocultar por enquanto",
+  "el": "Απόκρυψη για τώρα",
+  "pl": "Ukryj na razie"
+ },
+ "Hide owned": {
+  "es": "Ocultar obtenidos",
+  "fr": "Masquer les acquis",
+  "de": "Eigene ausblenden",
+  "pt-BR": "Ocultar obtidos",
+  "el": "Απόκρυψη όσων έχεις",
+  "pl": "Ukryj posiadane"
+ },
+ "Highlights events on this page when they are live now or start within two days. Off until you tick the box.": {
+  "es": "Destaca en esta página los eventos que están en directo o empiezan en menos de dos días. Desactivado hasta que marques la casilla.",
+  "fr": "Met en avant sur cette page les événements en direct ou qui commencent dans moins de deux jours. Désactivé tant que vous ne cochez pas la case.",
+  "de": "Hebt Events auf dieser Seite hervor, die gerade laufen oder innerhalb von zwei Tagen beginnen. Aus, bis du das Kästchen ankreuzt.",
+  "pt-BR": "Destaca nesta página os eventos ao vivo agora ou que começam em até dois dias. Desativado até você marcar a caixa.",
+  "el": "Αναδεικνύει σε αυτή τη σελίδα εκδηλώσεις που γίνονται τώρα ή ξεκινούν μέσα σε δύο μέρες. Ανενεργό μέχρι να τσεκάρεις το κουτί.",
+  "pl": "Wyróżnia na tej stronie wydarzenia, które trwają teraz lub zaczynają się w ciągu dwóch dni. Wyłączone, dopóki nie zaznaczysz pola."
+ },
+ "How your rounds open and close, read from the kill-by-kill timeline of your recent saved games.": {
+  "es": "Cómo se abren y cierran tus rondas, según la línea de tiempo kill a kill de tus partidas guardadas recientes.",
+  "fr": "Comment vos manches s'ouvrent et se ferment, d'après la chronologie élimination par élimination de vos parties enregistrées récentes.",
+  "de": "Wie deine Runden beginnen und enden, gelesen aus der Kill-für-Kill-Zeitleiste deiner letzten gespeicherten Spiele.",
+  "pt-BR": "Como suas rodadas abrem e fecham, lido da linha do tempo kill a kill das suas partidas salvas recentes.",
+  "el": "Πώς ανοίγουν και κλείνουν οι γύροι σου, από το χρονολόγιο σκοτωμού προς σκοτωμό των πρόσφατων αποθηκευμένων παιχνιδιών σου.",
+  "pl": "Jak otwierają się i kończą Twoje rundy, odczytane z osi czasu zabójstw Twoich ostatnich zapisanych gier."
+ },
+ "Initiator": {
+  "es": "Iniciador",
+  "fr": "Initiateur",
+  "de": "Initiator",
+  "pt-BR": "Iniciador",
+  "el": "Εκκινητής",
+  "pl": "Inicjator"
+ },
+ "Journal": {
+  "es": "Diario",
+  "fr": "Journal",
+  "de": "Journal",
+  "pt-BR": "Diário",
+  "el": "Ημερολόγιο",
+  "pl": "Dziennik"
+ },
+ "K/D": {
+  "es": "K/D",
+  "fr": "K/D",
+  "de": "K/D",
+  "pt-BR": "K/D",
+  "el": "K/D",
+  "pl": "K/D"
+ },
+ "K/D of 1.0 or better": {
+  "es": "K/D de 1.0 o mejor",
+  "fr": "K/D de 1.0 ou mieux",
+  "de": "K/D von 1,0 oder besser",
+  "pt-BR": "K/D de 1,0 ou melhor",
+  "el": "K/D 1.0 ή καλύτερο",
+  "pl": "K/D 1,0 lub lepsze"
+ },
+ "K/D per game": {
+  "es": "K/D por partida",
+  "fr": "K/D par partie",
+  "de": "K/D pro Spiel",
+  "pt-BR": "K/D por jogo",
+  "el": "K/D ανά παιχνίδι",
+  "pl": "K/D na grę"
+ },
+ "Keep headshots at 25% or more": {
+  "es": "Mantén los headshots en el 25 % o más",
+  "fr": "Maintenez les headshots à 25 % ou plus",
+  "de": "Halte Headshots bei 25 % oder mehr",
+  "pt-BR": "Mantenha os headshots em 25% ou mais",
+  "el": "Κράτα τα headshot στο 25% ή παραπάνω",
+  "pl": "Utrzymuj headshoty na poziomie 25% lub więcej"
+ },
+ "Kills per game": {
+  "es": "Bajas por partida",
+  "fr": "Élims par partie",
+  "de": "Kills pro Spiel",
+  "pt-BR": "Abates por jogo",
+  "el": "Σκοτώσεις ανά παιχνίδι",
+  "pl": "Zabójstwa na grę"
+ },
+ "Kills, deaths, and assists in that game.": {
+  "es": "Bajas, muertes y asistencias en esa partida.",
+  "fr": "Élims, morts et assists dans cette partie.",
+  "de": "Kills, Tode und Assists in diesem Spiel.",
+  "pt-BR": "Abates, mortes e assistências nessa partida.",
+  "el": "Σκοτώσεις, θάνατοι και assists σε εκείνο το παιχνίδι.",
+  "pl": "Zabójstwa, zgony i asysty w tej grze."
+ },
+ "Kingdom credits": {
+  "es": "Créditos del Reino",
+  "fr": "Crédits du Royaume",
+  "de": "Königreich-Credits",
+  "pt-BR": "Créditos do Reino",
+  "el": "Kingdom Credits",
+  "pl": "Kredyty Królestwa"
+ },
+ "Last 7 days": {
+  "es": "Últimos 7 días",
+  "fr": "7 derniers jours",
+  "de": "Letzte 7 Tage",
+  "pt-BR": "Últimos 7 dias",
+  "el": "Τελευταίες 7 ημέρες",
+  "pl": "Ostatnie 7 dni"
+ },
+ "Last act is not on this PC yet.": {
+  "es": "El último acto aún no está en este PC.",
+  "fr": "Le dernier acte n'est pas encore sur ce PC.",
+  "de": "Der letzte Akt ist noch nicht auf diesem PC.",
+  "pt-BR": "O último ato ainda não está neste PC.",
+  "el": "Η τελευταία πράξη δεν είναι ακόμη σε αυτόν τον υπολογιστή.",
+  "pl": "Ostatniego aktu nie ma jeszcze na tym komputerze."
+ },
+ "Last met": {
+  "es": "Último encuentro",
+  "fr": "Dernière rencontre",
+  "de": "Zuletzt getroffen",
+  "pt-BR": "Último encontro",
+  "el": "Τελευταία συνάντηση",
+  "pl": "Ostatnie spotkanie"
+ },
+ "Level unavailable": {
+  "es": "Nivel no disponible",
+  "fr": "Niveau indisponible",
+  "de": "Level nicht verfügbar",
+  "pt-BR": "Nível indisponível",
+  "el": "Επίπεδο μη διαθέσιμο",
+  "pl": "Poziom niedostępny"
+ },
+ "Listening for keys…": {
+  "es": "Escuchando teclas…",
+  "fr": "En attente de touches…",
+  "de": "Warte auf Tasten…",
+  "pt-BR": "Aguardando teclas…",
+  "el": "Αναμονή πλήκτρων…",
+  "pl": "Czekam na klawisze…"
+ },
+ "Listening…": {
+  "es": "Escuchando…",
+  "fr": "Écoute…",
+  "de": "Warte auf Taste…",
+  "pt-BR": "Ouvindo…",
+  "el": "Ακούει…",
+  "pl": "Nasłuchuje…"
+ },
+ "Live presence is paused right now, so these are the last saved times.": {
+  "es": "La presencia en vivo está en pausa ahora mismo, así que estas son las últimas horas guardadas.",
+  "fr": "La présence en direct est en pause pour l'instant, ce sont donc les derniers horaires enregistrés.",
+  "de": "Die Live-Präsenz ist gerade pausiert, daher sind das die zuletzt gespeicherten Zeiten.",
+  "pt-BR": "A presença ao vivo está pausada agora, então estes são os últimos horários salvos.",
+  "el": "Η ζωντανή παρουσία είναι σε παύση αυτή τη στιγμή, οπότε αυτές είναι οι τελευταίες αποθηκευμένες ώρες.",
+  "pl": "Obecność na żywo jest teraz wstrzymana, więc to są ostatnio zapisane godziny."
+ },
+ "Loadout": {
+  "es": "Equipamiento",
+  "fr": "Équipement",
+  "de": "Loadout",
+  "pt-BR": "Loadout",
+  "el": "Loadout",
+  "pl": "Loadout"
+ },
+ "Loss": {
+  "es": "Derrota",
+  "fr": "Défaite",
+  "de": "Niederlage",
+  "pt-BR": "Derrota",
+  "el": "Ήττα",
+  "pl": "Porażka"
+ },
+ "Lost": {
+  "es": "Perdida",
+  "fr": "Perdue",
+  "de": "Verloren",
+  "pt-BR": "Perdida",
+  "el": "Χαμένος",
+  "pl": "Przegrana"
+ },
+ "Lost rounds you were still alive": {
+  "es": "Rondas perdidas en las que seguías vivo",
+  "fr": "Manches perdues où vous étiez encore en vie",
+  "de": "Verlorene Runden, in denen du noch am Leben warst",
+  "pt-BR": "Rodadas perdidas em que você ainda estava vivo",
+  "el": "Χαμένοι γύροι όπου ήσουν ακόμη ζωντανός",
+  "pl": "Przegrane rundy, w których jeszcze żyłeś"
+ },
+ "Met": {
+  "es": "Encontrado",
+  "fr": "Croisé",
+  "de": "Getroffen",
+  "pt-BR": "Encontrado",
+  "el": "Συνάντηση",
+  "pl": "Spotkania"
+ },
+ "Mon": {
+  "es": "Lun",
+  "fr": "Lun",
+  "de": "Mo",
+  "pt-BR": "Seg",
+  "el": "Δευ",
+  "pl": "Pon"
+ },
+ "Most kills in a game": {
+  "es": "Más bajas en una partida",
+  "fr": "Plus d'élims en une partie",
+  "de": "Meiste Kills in einem Spiel",
+  "pt-BR": "Mais abates em um jogo",
+  "el": "Περισσότερες σκοτώσεις σε ένα παιχνίδι",
+  "pl": "Najwięcej zabójstw w grze"
+ },
+ "Most-played map": {
+  "es": "Mapa más jugado",
+  "fr": "Carte la plus jouée",
+  "de": "Meistgespielte Karte",
+  "pt-BR": "Mapa mais jogado",
+  "el": "Ο χάρτης με τα περισσότερα παιχνίδια",
+  "pl": "Najczęściej grana mapa"
+ },
+ "Night market": {
+  "es": "Mercado nocturno",
+  "fr": "Marché nocturne",
+  "de": "Nachtmarkt",
+  "pt-BR": "Mercado noturno",
+  "el": "Νυχτερινή αγορά",
+  "pl": "Nocny targ"
+ },
+ "Night market repeats": {
+  "es": "Repeticiones del mercado nocturno",
+  "fr": "Retours du marché nocturne",
+  "de": "Wiederholungen im Nachtmarkt",
+  "pt-BR": "Repetições do mercado noturno",
+  "el": "Επαναλήψεις νυχτερινής αγοράς",
+  "pl": "Powtórki nocnego rynku"
+ },
+ "Night market skins": {
+  "es": "Skins del mercado nocturno",
+  "fr": "Skins du marché nocturne",
+  "de": "Nachtmarkt-Skins",
+  "pt-BR": "Skins do mercado noturno",
+  "el": "Σκινς νυχτερινής αγοράς",
+  "pl": "Skiny z nocnego rynku"
+ },
+ "Night-market repeats show up once more days are saved.": {
+  "es": "Las repeticiones del mercado nocturno aparecen cuando se guardan más días.",
+  "fr": "Les retours du marché nocturne apparaissent une fois plus de jours enregistrés.",
+  "de": "Wiederholungen im Nachtmarkt erscheinen, sobald mehr Tage gespeichert sind.",
+  "pt-BR": "As repetições do mercado noturno aparecem quando mais dias forem salvos.",
+  "el": "Οι επαναλήψεις της νυχτερινής αγοράς εμφανίζονται όταν αποθηκευτούν περισσότερες ημέρες.",
+  "pl": "Powtórki nocnego rynku pojawią się, gdy zapisze się więcej dni."
+ },
+ "No Kingdom Credit offers right now.": {
+  "es": "No hay ofertas con créditos del Reino ahora mismo.",
+  "fr": "Aucune offre en crédits du Royaume pour l'instant.",
+  "de": "Gerade keine Angebote für Königreich-Credits.",
+  "pt-BR": "Nenhuma oferta de Créditos do Reino agora.",
+  "el": "Καμία προσφορά Kingdom Credits αυτή τη στιγμή.",
+  "pl": "Brak ofert za Kredyty Królestwa."
+ },
+ "No announcements yet.": {
+  "es": "Aún no hay anuncios.",
+  "fr": "Aucune annonce pour l'instant.",
+  "de": "Noch keine Ankündigungen.",
+  "pt-BR": "Nenhum anúncio por enquanto.",
+  "el": "Καμία ανακοίνωση ακόμη.",
+  "pl": "Jeszcze brak ogłoszeń."
+ },
+ "No featured bundle right now. Open Valorant once to load it.": {
+  "es": "No hay paquete destacado ahora mismo. Abre Valorant una vez para cargarlo.",
+  "fr": "Aucun pack à la une pour l'instant. Ouvrez Valorant une fois pour le charger.",
+  "de": "Gerade kein empfohlenes Bundle. Öffne Valorant einmal, um es zu laden.",
+  "pt-BR": "Nenhum pacote em destaque agora. Abra o Valorant uma vez para carregá-lo.",
+  "el": "Κανένα προτεινόμενο πακέτο αυτή τη στιγμή. Άνοιξε το Valorant μία φορά για να φορτωθεί.",
+  "pl": "Brak polecanego pakietu. Otwórz Valorant raz, aby go wczytać."
+ },
+ "No flex items owned yet.": {
+  "es": "Aún no tienes objetos flex.",
+  "fr": "Aucun élément flex possédé pour l'instant.",
+  "de": "Noch keine Flex-Items im Besitz.",
+  "pt-BR": "Nenhum item flex adquirido ainda.",
+  "el": "Δεν έχεις ακόμη αντικείμενα flex.",
+  "pl": "Nie masz jeszcze żadnych przedmiotów flex."
+ },
+ "No games today": {
+  "es": "Sin partidas hoy",
+  "fr": "Aucune partie aujourd'hui",
+  "de": "Heute keine Spiele",
+  "pt-BR": "Nenhuma partida hoje",
+  "el": "Κανένα παιχνίδι σήμερα",
+  "pl": "Brak gier dzisiaj"
+ },
+ "No night-market skin has come back twice yet.": {
+  "es": "Ninguna skin del mercado nocturno ha vuelto dos veces aún.",
+  "fr": "Aucune skin du marché nocturne n'est encore revenue deux fois.",
+  "de": "Noch keine Nachtmarkt-Skin ist zweimal zurückgekommen.",
+  "pt-BR": "Nenhuma skin do mercado noturno voltou duas vezes ainda.",
+  "el": "Κανένα skin της νυχτερινής αγοράς δεν έχει επιστρέψει δύο φορές ακόμη.",
+  "pl": "Żadna skórka z nocnego rynku nie wróciła jeszcze dwa razy."
+ },
+ "No offers saved": {
+  "es": "Sin ofertas guardadas",
+  "fr": "Aucune offre enregistrée",
+  "de": "Keine Angebote gespeichert",
+  "pt-BR": "Nenhuma oferta salva",
+  "el": "Δεν αποθηκεύτηκαν προσφορές",
+  "pl": "Brak zapisanych ofert"
+ },
+ "No patch notes yet.": {
+  "es": "Aún no hay notas del parche.",
+  "fr": "Aucune note de version pour l'instant.",
+  "de": "Noch keine Patch Notes.",
+  "pt-BR": "Nenhuma nota de patch por enquanto.",
+  "el": "Κανένα patch note ακόμη.",
+  "pl": "Jeszcze brak notatek do patcha."
+ },
+ "No saved games on this map yet.": {
+  "es": "Aún no hay partidas guardadas en este mapa.",
+  "fr": "Aucune partie enregistrée sur cette carte pour l'instant.",
+  "de": "Noch keine gespeicherten Spiele auf dieser Karte.",
+  "pt-BR": "Nenhuma partida salva neste mapa ainda.",
+  "el": "Δεν υπάρχουν ακόμη αποθηκευμένα παιχνίδια σε αυτόν τον χάρτη.",
+  "pl": "Brak zapisanych gier na tej mapie."
+ },
+ "No sprays or flex slots saved yet. Open Valorant once to load them.": {
+  "es": "Aún no hay sprays ni huecos flex guardados. Abre Valorant una vez para cargarlos.",
+  "fr": "Aucun spray ni emplacement flex enregistré. Ouvrez Valorant une fois pour les charger.",
+  "de": "Noch keine Sprays oder Flex-Plätze gespeichert. Öffne Valorant einmal, um sie zu laden.",
+  "pt-BR": "Nenhum spray ou espaço flex salvo ainda. Abra o Valorant uma vez para carregá-los.",
+  "el": "Δεν έχουν αποθηκευτεί ακόμη sprays ή θέσεις flex. Άνοιξε το Valorant μία φορά για να φορτωθούν.",
+  "pl": "Nie zapisano jeszcze sprayów ani slotów flex. Otwórz Valorant raz, aby je wczytać."
+ },
+ "No sprays owned yet.": {
+  "es": "Aún no tienes sprays.",
+  "fr": "Aucun spray possédé pour l'instant.",
+  "de": "Noch keine Sprays im Besitz.",
+  "pt-BR": "Nenhum spray adquirido ainda.",
+  "el": "Δεν έχεις ακόμη sprays.",
+  "pl": "Nie masz jeszcze sprayów."
+ },
+ "No title": {
+  "es": "Sin título",
+  "fr": "Sans titre",
+  "de": "Kein Titel",
+  "pt-BR": "Sem título",
+  "el": "Χωρίς τίτλο",
+  "pl": "Brak tytułu"
+ },
+ "No weapon data yet": {
+  "es": "Aún no hay datos de armas",
+  "fr": "Aucune donnée d'arme pour l'instant",
+  "de": "Noch keine Waffendaten",
+  "pt-BR": "Ainda sem dados de armas",
+  "el": "Δεν υπάρχουν ακόμη δεδομένα όπλων",
+  "pl": "Brak jeszcze danych o broni"
+ },
+ "No weapons on the loadout.": {
+  "es": "No hay armas en el equipamiento.",
+  "fr": "Aucune arme dans l'équipement.",
+  "de": "Keine Waffen im Loadout.",
+  "pt-BR": "Nenhuma arma no loadout.",
+  "el": "Δεν υπάρχουν όπλα στο loadout.",
+  "pl": "Brak broni w loadoucie."
+ },
+ "Nobody on the roster yet.": {
+  "es": "Aún no hay nadie en la plantilla.",
+  "fr": "Personne dans l'effectif pour l'instant.",
+  "de": "Noch niemand im Kader.",
+  "pt-BR": "Ninguém no elenco ainda.",
+  "el": "Κανείς στο ρόστερ ακόμη.",
+  "pl": "Nikogo jeszcze w składzie."
+ },
+ "Nobody on the watch list yet.": {
+  "es": "Aún no hay nadie en la lista de seguimiento.",
+  "fr": "Personne dans la liste de suivi pour l'instant.",
+  "de": "Noch niemand auf der Beobachtungsliste.",
+  "pt-BR": "Ninguém na lista de acompanhamento ainda.",
+  "el": "Κανείς στη λίστα παρακολούθησης ακόμη.",
+  "pl": "Nikogo jeszcze na liście obserwowanych."
+ },
+ "Normal": {
+  "es": "Normal",
+  "fr": "Normal",
+  "de": "Normal",
+  "pt-BR": "Normal",
+  "el": "Κανονικό",
+  "pl": "Zwykły"
+ },
+ "Not in a Premier team": {
+  "es": "No estás en un equipo Premier",
+  "fr": "Pas dans une équipe Premier",
+  "de": "In keinem Premier-Team",
+  "pt-BR": "Não está em uma equipe Premier",
+  "el": "Δεν είσαι σε ομάδα Premier",
+  "pl": "Poza drużyną Premier"
+ },
+ "Not seen yet": {
+  "es": "Aún no visto",
+  "fr": "Pas encore vu",
+  "de": "Noch nicht gesehen",
+  "pt-BR": "Ainda não visto",
+  "el": "Δεν εμφανίστηκε ακόμη",
+  "pl": "Jeszcze nie widziano"
+ },
+ "Not yet": {
+  "es": "Aún no",
+  "fr": "Pas encore",
+  "de": "Noch nicht",
+  "pt-BR": "Ainda não",
+  "el": "Όχι ακόμη",
+  "pl": "Jeszcze nie"
+ },
+ "Note": {
+  "es": "Nota",
+  "fr": "Note",
+  "de": "Notiz",
+  "pt-BR": "Nota",
+  "el": "Σημείωση",
+  "pl": "Notatka"
+ },
+ "Nothing saved yet. Open the Store once and today's offers are kept here.": {
+  "es": "Aún no hay nada guardado. Abre la Tienda una vez y las ofertas de hoy se guardarán aquí.",
+  "fr": "Rien d'enregistré pour l'instant. Ouvre la Boutique une fois et les offres du jour seront gardées ici.",
+  "de": "Noch nichts gespeichert. Öffne einmal den Shop, dann werden die heutigen Angebote hier aufbewahrt.",
+  "pt-BR": "Nada salvo ainda. Abra a Loja uma vez e as ofertas de hoje ficarão guardadas aqui.",
+  "el": "Δεν έχει αποθηκευτεί τίποτα ακόμη. Άνοιξε μία φορά το Κατάστημα και οι σημερινές προσφορές θα κρατηθούν εδώ.",
+  "pl": "Nic jeszcze nie zapisano. Otwórz raz Sklep, a dzisiejsze oferty zostaną tutaj zapisane."
+ },
+ "Nothing saved yet. Paste a code and import it.": {
+  "es": "Aún no hay nada guardado. Pega un código e impórtalo.",
+  "fr": "Rien d'enregistré pour l'instant. Collez un code et importez-le.",
+  "de": "Noch nichts gespeichert. Füge einen Code ein und importiere ihn.",
+  "pt-BR": "Nada salvo ainda. Cole um código e importe.",
+  "el": "Δεν έχει αποθηκευτεί τίποτε ακόμη. Κάνε επικόλληση κωδικού και εισήγαγέ τον.",
+  "pl": "Jeszcze nic nie zapisano. Wklej kod i zaimportuj go."
+ },
+ "Nothing to export": {
+  "es": "Nada que exportar",
+  "fr": "Rien à exporter",
+  "de": "Nichts zu exportieren",
+  "pt-BR": "Nada para exportar",
+  "el": "Τίποτα για εξαγωγή",
+  "pl": "Nic do wyeksportowania"
+ },
+ "One line about what worked or what tilted you. Saved on this PC, only for today's date.": {
+  "es": "Una línea sobre lo que funcionó o lo que te descolocó. Se guarda en este PC, solo para la fecha de hoy.",
+  "fr": "Une ligne sur ce qui a marché ou ce qui vous a fait dérailler. Enregistré sur ce PC, uniquement pour la date du jour.",
+  "de": "Eine Zeile dazu, was lief oder was dich getiltet hat. Wird auf diesem PC gespeichert, nur für das heutige Datum.",
+  "pt-BR": "Uma linha sobre o que funcionou ou o que te tirou do sério. Salvo neste PC, só para a data de hoje.",
+  "el": "Μία γραμμή για το τι δούλεψε ή τι σε έβγαλε εκτός. Αποθηκεύεται σε αυτόν τον υπολογιστή, μόνο για τη σημερινή ημερομηνία.",
+  "pl": "Jedna linijka o tym, co działało albo co Cię wybiło z rytmu. Zapisywane na tym komputerze, tylko na dzisiejszą datę."
+ },
+ "Open Valorant once to load this.": {
+  "es": "Abre Valorant una vez para cargar esto.",
+  "fr": "Ouvrez Valorant une fois pour charger ceci.",
+  "de": "Öffne Valorant einmal, um das zu laden.",
+  "pt-BR": "Abra o Valorant uma vez para carregar isto.",
+  "el": "Άνοιξε το Valorant μία φορά για να φορτωθεί αυτό.",
+  "pl": "Otwórz Valorant raz, aby to wczytać."
+ },
+ "Open the Riot Client to sign in. Your lobby shows up here even if Valorant is closed.": {
+  "es": "Abre el cliente de Riot para iniciar sesión. Tu lobby aparece aquí aunque Valorant esté cerrado.",
+  "fr": "Ouvrez le client Riot pour vous connecter. Votre lobby apparaît ici même si Valorant est fermé.",
+  "de": "Öffne den Riot Client, um dich anzumelden. Deine Lobby erscheint hier auch dann, wenn Valorant geschlossen ist.",
+  "pt-BR": "Abra o cliente da Riot para entrar. Seu lobby aparece aqui mesmo com o Valorant fechado.",
+  "el": "Άνοιξε το Riot Client για να συνδεθείς. Το lobby σου εμφανίζεται εδώ ακόμη και αν το Valorant είναι κλειστό.",
+  "pl": "Otwórz Riot Client, aby się zalogować. Twoje lobby pojawi się tutaj, nawet gdy Valorant jest zamknięty."
+ },
+ "Opening duels won": {
+  "es": "Duelos de apertura ganados",
+  "fr": "Duels d'ouverture gagnés",
+  "de": "Eröffnungsduelle gewonnen",
+  "pt-BR": "Duelos de abertura vencidos",
+  "el": "Κερδισμένες μονομαχίες ανοίγματος",
+  "pl": "Wygrane pojedynki otwierające"
+ },
+ "Pick a slot, then a spray or flex.": {
+  "es": "Elige un hueco y luego un spray o flex.",
+  "fr": "Choisissez un emplacement, puis un spray ou un flex.",
+  "de": "Wähle einen Platz und dann ein Spray oder Flex.",
+  "pt-BR": "Escolha um espaço e depois um spray ou flex.",
+  "el": "Διάλεξε θέση και μετά spray ή flex.",
+  "pl": "Wybierz slot, a potem spray lub flex."
+ },
+ "Pin duo": {
+  "es": "Fijar dúo",
+  "fr": "Épingler le duo",
+  "de": "Duo anheften",
+  "pt-BR": "Fixar dupla",
+  "el": "Καρφίτσωσε το δίδυμο",
+  "pl": "Przypnij duet"
+ },
+ "Pistol": {
+  "es": "Pistola",
+  "fr": "Pistolet",
+  "de": "Pistole",
+  "pt-BR": "Pistola",
+  "el": "Πιστόλι",
+  "pl": "Pistolet"
+ },
+ "Pistol rounds": {
+  "es": "Rondas de pistola",
+  "fr": "Manches pistolet",
+  "de": "Pistolenrunden",
+  "pt-BR": "Rodadas de pistola",
+  "el": "Γύροι πιστολιού",
+  "pl": "Rundy pistoletowe"
+ },
+ "Pistol rounds are slipping": {
+  "es": "Las rondas de pistola flojean",
+  "fr": "Les manches pistolet baissent",
+  "de": "Pistolenrunden lassen nach",
+  "pt-BR": "As rodadas de pistola estão caindo",
+  "el": "Οι γύροι πιστολιού πέφτουν",
+  "pl": "Rundy pistoletowe się psują"
+ },
+ "Play a few games or pick your agents under My agents to see the lines that mention them.": {
+  "es": "Juega unas partidas o elige tus agentes en Mis agentes para ver las líneas que los mencionan.",
+  "fr": "Joue quelques parties ou choisis tes agents dans Mes agents pour voir les lignes qui les mentionnent.",
+  "de": "Spiele ein paar Partien oder wähle deine Agenten unter Meine Agenten, um die passenden Zeilen zu sehen.",
+  "pt-BR": "Jogue algumas partidas ou escolha seus agentes em Meus agentes para ver as linhas que os mencionam.",
+  "el": "Παίξε μερικά παιχνίδια ή διάλεξε τους πράκτορές σου στους Πράκτορές μου για να δεις τις γραμμές που τους αναφέρουν.",
+  "pl": "Zagraj kilka gier lub wybierz swoich agentów w Moich agentach, aby zobaczyć wiersze, które o nich wspominają."
+ },
+ "Press the keys you want": {
+  "es": "Pulsa las teclas que quieras",
+  "fr": "Appuie sur les touches souhaitées",
+  "de": "Drücke die gewünschten Tasten",
+  "pt-BR": "Pressione as teclas que quiser",
+  "el": "Πάτησε τα πλήκτρα που θέλεις",
+  "pl": "Naciśnij wybrane klawisze"
+ },
+ "Queue pops will land here after a few games.": {
+  "es": "Las colas que entren aparecerán aquí tras unas cuantas partidas.",
+  "fr": "Les files trouvées apparaîtront ici après quelques parties.",
+  "de": "Gefundene Queues landen hier nach ein paar Spielen.",
+  "pt-BR": "As filas encontradas aparecerão aqui depois de algumas partidas.",
+  "el": "Οι ουρές που βρίσκονται θα εμφανιστούν εδώ μετά από μερικά παιχνίδια.",
+  "pl": "Znalezione kolejki pojawią się tutaj po kilku grach."
+ },
+ "Queued since": {
+  "es": "En cola desde",
+  "fr": "En file depuis",
+  "de": "In Queue seit",
+  "pt-BR": "Na fila desde",
+  "el": "Σε ουρά από",
+  "pl": "W kolejce od"
+ },
+ "Queued together": {
+  "es": "En cola juntos",
+  "fr": "En file ensemble",
+  "de": "Zusammen in der Queue",
+  "pt-BR": "Na fila juntos",
+  "el": "Μαζί σε ουρά",
+  "pl": "Razem w kolejce"
+ },
+ "RR change": {
+  "es": "Cambio de RR",
+  "fr": "Variation de RR",
+  "de": "RR-Änderung",
+  "pt-BR": "Variação de RR",
+  "el": "Μεταβολή RR",
+  "pl": "Zmiana RR"
+ },
+ "RR today": {
+  "es": "RR hoy",
+  "fr": "RR aujourd'hui",
+  "de": "RR heute",
+  "pt-BR": "RR hoje",
+  "el": "RR σήμερα",
+  "pl": "RR dzisiaj"
+ },
+ "Rank": {
+  "es": "Rango",
+  "fr": "Rang",
+  "de": "Rang",
+  "pt-BR": "Rank",
+  "el": "Κατάταξη",
+  "pl": "Ranga"
+ },
+ "Rank this act": {
+  "es": "Rango este acto",
+  "fr": "Rang cet acte",
+  "de": "Rang diesen Akt",
+  "pt-BR": "Rank neste ato",
+  "el": "Κατάταξη αυτής της πράξης",
+  "pl": "Ranga w tym akcie"
+ },
+ "Rank-up planner": {
+  "es": "Planificador de ascenso",
+  "fr": "Planificateur de montée",
+  "de": "Aufstiegsplaner",
+  "pt-BR": "Planejador de subida de rank",
+  "el": "Σχεδιαστής ανόδου",
+  "pl": "Planer awansu"
+ },
+ "Ranked": {
+  "es": "Clasificatoria",
+  "fr": "Classé",
+  "de": "Ranked",
+  "pt-BR": "Ranqueada",
+  "el": "Κατατακτικό",
+  "pl": "Rankingowy"
+ },
+ "Recap": {
+  "es": "Resumen",
+  "fr": "Récap",
+  "de": "Rückblick",
+  "pt-BR": "Resumo",
+  "el": "Σύνοψη",
+  "pl": "Podsumowanie"
+ },
+ "Recap image": {
+  "es": "Imagen del resumen",
+  "fr": "Image du résumé",
+  "de": "Zusammenfassung als Bild",
+  "pt-BR": "Imagem do resumo",
+  "el": "Εικόνα σύνοψης",
+  "pl": "Obrazek podsumowania"
+ },
+ "Recent days": {
+  "es": "Días recientes",
+  "fr": "Jours récents",
+  "de": "Letzte Tage",
+  "pt-BR": "Dias recentes",
+  "el": "Πρόσφατες ημέρες",
+  "pl": "Ostatnie dni"
+ },
+ "Record": {
+  "es": "Récord",
+  "fr": "Record",
+  "de": "Rekord",
+  "pt-BR": "Recorde",
+  "el": "Ρεκόρ",
+  "pl": "Rekord"
+ },
+ "Repeats": {
+  "es": "Repeticiones",
+  "fr": "Répétitions",
+  "de": "Wiederholungen",
+  "pt-BR": "Repetições",
+  "el": "Επαναλήψεις",
+  "pl": "Powtórki"
+ },
+ "Reset": {
+  "es": "Restablecer",
+  "fr": "Réinitialiser",
+  "de": "Zurücksetzen",
+  "pt-BR": "Redefinir",
+  "el": "Επαναφορά",
+  "pl": "Resetuj"
+ },
+ "Rival": {
+  "es": "Rival",
+  "fr": "Rival",
+  "de": "Rivale",
+  "pt-BR": "Rival",
+  "el": "Αντίπαλος",
+  "pl": "Rywal"
+ },
+ "Rivals pages": {
+  "es": "Páginas de rivales",
+  "fr": "Pages Rivals",
+  "de": "Gegner-Seiten",
+  "pt-BR": "Páginas de rivais",
+  "el": "Σελίδες αντιπάλων",
+  "pl": "Strony rywali"
+ },
+ "Rivals show up once you have saved games with other players in them.": {
+  "es": "Los rivales aparecen cuando tienes partidas guardadas con otros jugadores.",
+  "fr": "Les rivaux apparaissent dès que tu as des parties enregistrées avec d'autres joueurs.",
+  "de": "Gegner erscheinen, sobald du gespeicherte Partien mit anderen Spielern hast.",
+  "pt-BR": "Os rivais aparecem quando você tem partidas salvas com outros jogadores.",
+  "el": "Οι αντίπαλοι εμφανίζονται όταν έχεις αποθηκευμένα παιχνίδια με άλλους παίκτες.",
+  "pl": "Rywale pojawią się, gdy masz zapisane gry z innymi graczami."
+ },
+ "Rounds you took the first kill": {
+  "es": "Rondas en las que diste la primera baja",
+  "fr": "Manches où vous avez fait la première élim",
+  "de": "Runden, in denen du den ersten Kill geholt hast",
+  "pt-BR": "Rodadas em que você fez o primeiro abate",
+  "el": "Γύροι όπου πήρες την πρώτη σκότωση",
+  "pl": "Rundy, w których zdobyłeś pierwsze zabójstwo"
+ },
+ "Rounds you were last alive": {
+  "es": "Rondas en las que fuiste el último vivo",
+  "fr": "Manches où vous étiez le dernier en vie",
+  "de": "Runden, in denen du zuletzt am Leben warst",
+  "pt-BR": "Rodadas em que você foi o último vivo",
+  "el": "Γύροι όπου ήσουν ο τελευταίος ζωντανός",
+  "pl": "Rundy, w których byłeś ostatni żywy"
+ },
+ "Rounds you were the first death": {
+  "es": "Rondas en las que fuiste la primera muerte",
+  "fr": "Manches où vous êtes mort en premier",
+  "de": "Runden, in denen du zuerst gestorben bist",
+  "pt-BR": "Rodadas em que você foi a primeira morte",
+  "el": "Γύροι όπου πέθανες πρώτος",
+  "pl": "Rundy, w których zginąłeś pierwszy"
+ },
+ "Sat": {
+  "es": "Sáb",
+  "fr": "Sam",
+  "de": "Sa",
+  "pt-BR": "Sáb",
+  "el": "Σάβ",
+  "pl": "Sob"
+ },
+ "Save a picture of today's games": {
+  "es": "Guarda una imagen de las partidas de hoy",
+  "fr": "Enregistre une image des parties du jour",
+  "de": "Speichere ein Bild der heutigen Partien",
+  "pt-BR": "Salve uma imagem das partidas de hoje",
+  "el": "Αποθήκευσε μια εικόνα των σημερινών παιχνιδιών",
+  "pl": "Zapisz obrazek dzisiejszych gier"
+ },
+ "Save view": {
+  "es": "Guardar vista",
+  "fr": "Enregistrer la vue",
+  "de": "Ansicht speichern",
+  "pt-BR": "Salvar visualização",
+  "el": "Αποθήκευση προβολής",
+  "pl": "Zapisz widok"
+ },
+ "Saved live sessions and match history are combined; overlapping time counts once.": {
+  "es": "Las sesiones en vivo guardadas y el historial de partidas se combinan; el tiempo solapado cuenta una vez.",
+  "fr": "Les sessions en direct enregistrées et l'historique des parties sont combinés ; le temps commun n'est compté qu'une fois.",
+  "de": "Gespeicherte Live-Sitzungen und Matchverlauf werden zusammengeführt; überlappende Zeit zählt einmal.",
+  "pt-BR": "Sessões ao vivo salvas e histórico de partidas são combinados; o tempo sobreposto conta uma vez.",
+  "el": "Οι αποθηκευμένες ζωντανές συνεδρίες και το ιστορικό παιχνιδιών συνδυάζονται· ο χρόνος που επικαλύπτεται μετρά μία φορά.",
+  "pl": "Zapisane sesje na żywo i historia meczów są łączone; nakładający się czas liczy się raz."
+ },
+ "Saved match trends": {
+  "es": "Tendencias de partidas guardadas",
+  "fr": "Tendances des parties enregistrées",
+  "de": "Trends gespeicherter Matches",
+  "pt-BR": "Tendências das partidas salvas",
+  "el": "Τάσεις αποθηκευμένων παιχνιδιών",
+  "pl": "Trendy zapisanych meczów"
+ },
+ "Saved on this PC": {
+  "es": "Guardado en este PC",
+  "fr": "Enregistré sur ce PC",
+  "de": "Auf diesem PC gespeichert",
+  "pt-BR": "Salvo neste PC",
+  "el": "Αποθηκευμένο σε αυτόν τον υπολογιστή",
+  "pl": "Zapisane na tym PC"
+ },
+ "Saves": {
+  "es": "Salvadas",
+  "fr": "Sauvegardes",
+  "de": "Gerettet",
+  "pt-BR": "Salvas",
+  "el": "Διασώσεις",
+  "pl": "Uratowane"
+ },
+ "Scouting sheet": {
+  "es": "Ficha de ojeo",
+  "fr": "Fiche de scouting",
+  "de": "Scouting-Übersicht",
+  "pt-BR": "Ficha de olheiro",
+  "el": "Φύλλο σκάουτινγκ",
+  "pl": "Arkusz skautingu"
+ },
+ "Sentinel": {
+  "es": "Centinela",
+  "fr": "Sentinelle",
+  "de": "Wächter",
+  "pt-BR": "Sentinela",
+  "el": "Φρουρός",
+  "pl": "Strażnik"
+ },
+ "Sharpest aim": {
+  "es": "Mejor puntería",
+  "fr": "Meilleure visée",
+  "de": "Bestes Zielen",
+  "pt-BR": "Melhor mira",
+  "el": "Καλύτερη σκόπευση",
+  "pl": "Najlepsza celność"
+ },
+ "Shortcut turned off.": {
+  "es": "Atajo desactivado.",
+  "fr": "Raccourci désactivé.",
+  "de": "Tastenkürzel ausgeschaltet.",
+  "pt-BR": "Atalho desativado.",
+  "el": "Η συντόμευση απενεργοποιήθηκε.",
+  "pl": "Skrót wyłączony."
+ },
+ "Shortcuts are back to their defaults.": {
+  "es": "Los atajos vuelven a sus valores predeterminados.",
+  "fr": "Les raccourcis sont revenus à leurs valeurs par défaut.",
+  "de": "Tastenkürzel sind wieder auf den Standardwerten.",
+  "pt-BR": "Os atalhos voltaram ao padrão.",
+  "el": "Οι συντομεύσεις επέστρεψαν στις προεπιλογές.",
+  "pl": "Skróty wróciły do ustawień domyślnych."
+ },
+ "Show VCT reminders": {
+  "es": "Mostrar recordatorios de VCT",
+  "fr": "Afficher les rappels VCT",
+  "de": "VCT-Erinnerungen anzeigen",
+  "pt-BR": "Mostrar lembretes do VCT",
+  "el": "Εμφάνιση υπενθυμίσεων VCT",
+  "pl": "Pokaż przypomnienia VCT"
+ },
+ "Show callouts": {
+  "es": "Mostrar callouts",
+  "fr": "Afficher les callouts",
+  "de": "Callouts anzeigen",
+  "pt-BR": "Mostrar callouts",
+  "el": "Εμφάνιση callouts",
+  "pl": "Pokaż callouty"
+ },
+ "Show those games": {
+  "es": "Ver esas partidas",
+  "fr": "Voir ces parties",
+  "de": "Diese Spiele anzeigen",
+  "pt-BR": "Ver essas partidas",
+  "el": "Δες αυτά τα παιχνίδια",
+  "pl": "Pokaż te gry"
+ },
+ "Shows when a friend is online or AFK in the Riot Client or League. Riot Mobile is ignored.": {
+  "es": "Muestra cuándo un amigo está conectado o AFK en el cliente de Riot o en League. Riot Mobile se ignora.",
+  "fr": "Indique quand un ami est en ligne ou AFK dans le client Riot ou League. Riot Mobile est ignoré.",
+  "de": "Zeigt, wann ein Freund im Riot Client oder in League online oder AFK ist. Riot Mobile wird ignoriert.",
+  "pt-BR": "Mostra quando um amigo está online ou AFK no cliente da Riot ou no League. O Riot Mobile é ignorado.",
+  "el": "Δείχνει πότε ένας φίλος είναι online ή AFK στο Riot Client ή στο League. Το Riot Mobile αγνοείται.",
+  "pl": "Pokazuje, kiedy znajomy jest online lub AFK w Riot Client albo League. Riot Mobile jest pomijany."
+ },
+ "Sides": {
+  "es": "Lados",
+  "fr": "Côtés",
+  "de": "Seiten",
+  "pt-BR": "Lados",
+  "el": "Πλευρές",
+  "pl": "Strony"
+ },
+ "Solid duo": {
+  "es": "Buen dúo",
+  "fr": "Bon duo",
+  "de": "Starkes Duo",
+  "pt-BR": "Boa dupla",
+  "el": "Δυνατό δίδυμο",
+  "pl": "Solidny duet"
+ },
+ "Splits": {
+  "es": "Desgloses",
+  "fr": "Répartitions",
+  "de": "Aufschlüsselung",
+  "pt-BR": "Divisões",
+  "el": "Κατανομές",
+  "pl": "Podziały"
+ },
+ "Sprays and flex": {
+  "es": "Sprays y flex",
+  "fr": "Sprays et flex",
+  "de": "Sprays und Flex",
+  "pt-BR": "Sprays e flex",
+  "el": "Sprays και flex",
+  "pl": "Spraye i flex"
+ },
+ "Squad chemistry": {
+  "es": "Química del equipo",
+  "fr": "Alchimie de l'escouade",
+  "de": "Team-Chemie",
+  "pt-BR": "Química do esquadrão",
+  "el": "Χημεία της ομάδας",
+  "pl": "Chemia składu"
+ },
+ "Standout rounds": {
+  "es": "Rondas destacadas",
+  "fr": "Manches marquantes",
+  "de": "Herausragende Runden",
+  "pt-BR": "Rodadas de destaque",
+  "el": "Ξεχωριστοί γύροι",
+  "pl": "Wyróżniające się rundy"
+ },
+ "Store history": {
+  "es": "Historial de la tienda",
+  "fr": "Historique de la boutique",
+  "de": "Shop-Verlauf",
+  "pt-BR": "Histórico da loja",
+  "el": "Ιστορικό καταστήματος",
+  "pl": "Historia sklepu"
+ },
+ "Store loads once Valorant is open.": {
+  "es": "La tienda se carga cuando Valorant está abierto.",
+  "fr": "La boutique se charge une fois Valorant ouvert.",
+  "de": "Der Shop lädt, sobald Valorant geöffnet ist.",
+  "pt-BR": "A loja carrega quando o Valorant está aberto.",
+  "el": "Το κατάστημα φορτώνει όταν το Valorant είναι ανοιχτό.",
+  "pl": "Sklep wczyta się, gdy Valorant będzie otwarty."
+ },
+ "Sun": {
+  "es": "Dom",
+  "fr": "Dim",
+  "de": "So",
+  "pt-BR": "Dom",
+  "el": "Κυρ",
+  "pl": "Ndz"
+ },
+ "Swing first": {
+  "es": "Disparar primero",
+  "fr": "Tirer le premier",
+  "de": "Zuerst schießen",
+  "pt-BR": "Atirar primeiro",
+  "el": "Πυροβόλησε πρώτος",
+  "pl": "Strzelaj pierwszy"
+ },
+ "Team comp": {
+  "es": "Composición",
+  "fr": "Composition",
+  "de": "Team-Aufstellung",
+  "pt-BR": "Composição",
+  "el": "Σύνθεση ομάδας",
+  "pl": "Skład drużyny"
+ },
+ "Team name": {
+  "es": "Nombre del equipo",
+  "fr": "Nom de l'équipe",
+  "de": "Teamname",
+  "pt-BR": "Nome da equipe",
+  "el": "Όνομα ομάδας",
+  "pl": "Nazwa drużyny"
+ },
+ "Tendencies": {
+  "es": "Tendencias",
+  "fr": "Tendances",
+  "de": "Tendenzen",
+  "pt-BR": "Tendências",
+  "el": "Τάσεις",
+  "pl": "Skłonności"
+ },
+ "The form below is only used when no Premier team is found.": {
+  "es": "El formulario de abajo solo se usa cuando no se encuentra ningún equipo Premier.",
+  "fr": "Le formulaire ci-dessous ne sert que si aucune équipe Premier n'est trouvée.",
+  "de": "Das Formular unten wird nur verwendet, wenn kein Premier-Team gefunden wird.",
+  "pt-BR": "O formulário abaixo só é usado quando nenhuma equipe Premier é encontrada.",
+  "el": "Η φόρμα παρακάτω χρησιμοποιείται μόνο όταν δεν βρεθεί ομάδα Premier.",
+  "pl": "Formularz poniżej jest używany tylko wtedy, gdy nie znaleziono drużyny Premier."
+ },
+ "The map shows up once the match is ready.": {
+  "es": "El mapa aparece cuando la partida está lista.",
+  "fr": "La carte s'affiche dès que la partie est prête.",
+  "de": "Die Karte erscheint, sobald das Match bereit ist.",
+  "pt-BR": "O mapa aparece quando a partida está pronta.",
+  "el": "Ο χάρτης εμφανίζεται μόλις είναι έτοιμο το παιχνίδι.",
+  "pl": "Mapa pojawi się, gdy mecz będzie gotowy."
+ },
+ "The night market isn't open yet.": {
+  "es": "El mercado nocturno aún no está abierto.",
+  "fr": "Le marché nocturne n'est pas encore ouvert.",
+  "de": "Der Nachtmarkt ist noch nicht geöffnet.",
+  "pt-BR": "O mercado noturno ainda não abriu.",
+  "el": "Η νυχτερινή αγορά δεν έχει ανοίξει ακόμη.",
+  "pl": "Nocny targ nie jest jeszcze otwarty."
+ },
+ "This act": {
+  "es": "Este acto",
+  "fr": "Cet acte",
+  "de": "Dieser Akt",
+  "pt-BR": "Neste ato",
+  "el": "Αυτή η πράξη",
+  "pl": "Ten akt"
+ },
+ "This week vs last week": {
+  "es": "Esta semana frente a la anterior",
+  "fr": "Cette semaine vs la semaine dernière",
+  "de": "Diese Woche vs. letzte Woche",
+  "pt-BR": "Esta semana vs. semana passada",
+  "el": "Αυτή η εβδομάδα με την προηγούμενη",
+  "pl": "Ten tydzień kontra poprzedni"
+ },
+ "Three losses in a row today. Stand up, stretch, grab some water — queue again when you are ready.": {
+  "es": "Tres derrotas seguidas hoy. Levántate, estírate, coge agua y vuelve a la cola cuando quieras.",
+  "fr": "Trois défaites d'affilée aujourd'hui. Levez-vous, étirez-vous, prenez de l'eau — relancez une file quand vous êtes prêt.",
+  "de": "Heute drei Niederlagen in Folge. Steh auf, streck dich, hol dir Wasser — stell dich wieder in die Queue, wenn du bereit bist.",
+  "pt-BR": "Três derrotas seguidas hoje. Levante, alongue, beba água — entre na fila de novo quando estiver pronto.",
+  "el": "Τρεις ήττες στη σειρά σήμερα. Σηκώσου, τεντώσου, πιες νερό — μπες ξανά σε ουρά όταν είσαι έτοιμος.",
+  "pl": "Dziś trzy porażki z rzędu. Wstań, przeciągnij się, napij się wody — wróć do kolejki, gdy będziesz gotowy."
+ },
+ "Thu": {
+  "es": "Jue",
+  "fr": "Jeu",
+  "de": "Do",
+  "pt-BR": "Qui",
+  "el": "Πέμ",
+  "pl": "Czw"
+ },
+ "Today's note": {
+  "es": "Nota de hoy",
+  "fr": "Note du jour",
+  "de": "Notiz von heute",
+  "pt-BR": "Nota de hoje",
+  "el": "Σημερινή σημείωση",
+  "pl": "Dzisiejsza notatka"
+ },
+ "Top agent": {
+  "es": "Mejor agente",
+  "fr": "Meilleur agent",
+  "de": "Top-Agent",
+  "pt-BR": "Melhor agente",
+  "el": "Κορυφαίος πράκτορας",
+  "pl": "Najlepszy agent"
+ },
+ "Trends": {
+  "es": "Tendencias",
+  "fr": "Tendances",
+  "de": "Trends",
+  "pt-BR": "Tendências",
+  "el": "Τάσεις",
+  "pl": "Trendy"
+ },
+ "Tue": {
+  "es": "Mar",
+  "fr": "Mar",
+  "de": "Di",
+  "pt-BR": "Ter",
+  "el": "Τρί",
+  "pl": "Wt"
+ },
+ "Turn off": {
+  "es": "Desactivar",
+  "fr": "Désactiver",
+  "de": "Ausschalten",
+  "pt-BR": "Desativar",
+  "el": "Απενεργοποίηση",
+  "pl": "Wyłącz"
+ },
+ "Unrated": {
+  "es": "Sin clasificar",
+  "fr": "Non classé",
+  "de": "Ungewertet",
+  "pt-BR": "Sem classificação",
+  "el": "Μη κατατακτικό",
+  "pl": "Nierankingowy"
+ },
+ "Uses saved match history on this PC. Weeks start on Monday.": {
+  "es": "Usa el historial de partidas guardado en este PC. Las semanas empiezan en lunes.",
+  "fr": "Utilise l'historique des parties enregistré sur ce PC. Les semaines commencent le lundi.",
+  "de": "Nutzt den gespeicherten Matchverlauf auf diesem PC. Wochen beginnen am Montag.",
+  "pt-BR": "Usa o histórico de partidas salvo neste PC. As semanas começam na segunda-feira.",
+  "el": "Χρησιμοποιεί το αποθηκευμένο ιστορικό παιχνιδιών σε αυτόν τον υπολογιστή. Οι εβδομάδες ξεκινούν Δευτέρα.",
+  "pl": "Korzysta z zapisanej historii meczów na tym komputerze. Tygodnie zaczynają się w poniedziałek."
+ },
+ "Usual agent": {
+  "es": "Agente habitual",
+  "fr": "Agent habituel",
+  "de": "Üblicher Agent",
+  "pt-BR": "Agente habitual",
+  "el": "Συνήθης πράκτορας",
+  "pl": "Zwykły agent"
+ },
+ "VCT reminders": {
+  "es": "Recordatorios de VCT",
+  "fr": "Rappels VCT",
+  "de": "VCT-Erinnerungen",
+  "pt-BR": "Lembretes do VCT",
+  "el": "Υπενθυμίσεις VCT",
+  "pl": "Przypomnienia VCT"
+ },
+ "Valvet keeps a note of each day's shop offers and night market while it is open. Wishlisted skins show how often they have shown up.": {
+  "es": "Valvet anota las ofertas diarias de la tienda y el mercado nocturno mientras está abierto. Las skins de tu lista de deseos muestran cuántas veces han aparecido.",
+  "fr": "Valvet note chaque jour les offres de la boutique et le marché nocturne tant qu'il est ouvert. Les skins de ta liste de souhaits montrent combien de fois elles sont apparues.",
+  "de": "Valvet merkt sich täglich die Shop-Angebote und den Nachtmarkt, solange es geöffnet ist. Wunsch-Skins zeigen, wie oft sie aufgetaucht sind.",
+  "pt-BR": "O Valvet anota as ofertas diárias da loja e o mercado noturno enquanto está aberto. As skins da sua lista de desejos mostram quantas vezes apareceram.",
+  "el": "Το Valvet κρατά σημείωση για τις καθημερινές προσφορές του καταστήματος και τη νυχτερινή αγορά όσο είναι ανοιχτό. Τα skins της λίστας επιθυμιών δείχνουν πόσες φορές εμφανίστηκαν.",
+  "pl": "Valvet zapisuje codzienne oferty sklepu i nocny rynek, dopóki jest otwarty. Skórki z listy życzeń pokazują, ile razy się pojawiły."
+ },
+ "Waiting for agents to lock in.": {
+  "es": "Esperando a que los agentes se confirmen.",
+  "fr": "En attente des agents.",
+  "de": "Warte auf die Agentenwahl.",
+  "pt-BR": "Aguardando os agentes.",
+  "el": "Αναμονή για επιλογή πρακτόρων.",
+  "pl": "Czekanie na wybór agentów."
+ },
+ "Weapons": {
+  "es": "Armas",
+  "fr": "Armes",
+  "de": "Waffen",
+  "pt-BR": "Armas",
+  "el": "Όπλα",
+  "pl": "Broń"
+ },
+ "Wed": {
+  "es": "Mié",
+  "fr": "Mer",
+  "de": "Mi",
+  "pt-BR": "Qua",
+  "el": "Τετ",
+  "pl": "Śr"
+ },
+ "Weekly digest": {
+  "es": "Resumen semanal",
+  "fr": "Récap hebdo",
+  "de": "Wochenrückblick",
+  "pt-BR": "Resumo semanal",
+  "el": "Εβδομαδιαία σύνοψη",
+  "pl": "Tygodniowe podsumowanie"
+ },
+ "What to work on": {
+  "es": "En qué trabajar",
+  "fr": "Ce sur quoi travailler",
+  "de": "Woran du arbeiten solltest",
+  "pt-BR": "No que trabalhar",
+  "el": "Τι να δουλέψεις",
+  "pl": "Nad czym pracować"
+ },
+ "Win": {
+  "es": "Victoria",
+  "fr": "Victoire",
+  "de": "Sieg",
+  "pt-BR": "Vitória",
+  "el": "Νίκη",
+  "pl": "Wygrana"
+ },
+ "Win %": {
+  "es": "Victorias %",
+  "fr": "% victoires",
+  "de": "Sieg %",
+  "pt-BR": "% vitórias",
+  "el": "% νικών",
+  "pl": "Wygrane %"
+ },
+ "Win 5 games": {
+  "es": "Gana 5 partidas",
+  "fr": "Gagnez 5 parties",
+  "de": "Gewinne 5 Spiele",
+  "pt-BR": "Vença 5 partidas",
+  "el": "Κέρδισε 5 παιχνίδια",
+  "pl": "Wygraj 5 gier"
+ },
+ "Win rate": {
+  "es": "Tasa de victorias",
+  "fr": "Taux de victoire",
+  "de": "Siegquote",
+  "pt-BR": "Taxa de vitórias",
+  "el": "Ποσοστό νικών",
+  "pl": "Skuteczność"
+ },
+ "Win rate so far": {
+  "es": "Tasa de victorias hasta ahora",
+  "fr": "Taux de victoire jusqu'ici",
+  "de": "Siegquote bisher",
+  "pt-BR": "Taxa de vitórias até agora",
+  "el": "Ποσοστό νικών μέχρι τώρα",
+  "pl": "Skuteczność do tej pory"
+ },
+ "Win rate together": {
+  "es": "Tasa de victorias juntos",
+  "fr": "Taux de victoire ensemble",
+  "de": "Siegquote zusammen",
+  "pt-BR": "Taxa de vitórias juntos",
+  "el": "Ποσοστό νικών μαζί",
+  "pl": "Skuteczność razem"
+ },
+ "Wishlist appearances": {
+  "es": "Apariciones en la lista de deseos",
+  "fr": "Apparitions dans la liste de souhaits",
+  "de": "Wunschlisten-Funde",
+  "pt-BR": "Aparições na lista de desejos",
+  "el": "Εμφανίσεις στη λίστα επιθυμιών",
+  "pl": "Pojawienia się na liście życzeń"
+ },
+ "Wishlist hits": {
+  "es": "Aciertos de la lista de deseos",
+  "fr": "Trouvailles de la liste de souhaits",
+  "de": "Wunschlisten-Treffer",
+  "pt-BR": "Acertos da lista de desejos",
+  "el": "Επιτυχίες λίστας επιθυμιών",
+  "pl": "Trafienia z listy życzeń"
+ },
+ "With friends": {
+  "es": "Con amigos",
+  "fr": "Avec des amis",
+  "de": "Mit Freunden",
+  "pt-BR": "Com amigos",
+  "el": "Με φίλους",
+  "pl": "Ze znajomymi"
+ },
+ "Won": {
+  "es": "Ganada",
+  "fr": "Gagnée",
+  "de": "Gewonnen",
+  "pt-BR": "Vencida",
+  "el": "Κερδισμένος",
+  "pl": "Wygrana"
+ },
+ "You win the opening duel": {
+  "es": "Ganas el duelo de apertura",
+  "fr": "Vous gagnez le duel d'ouverture",
+  "de": "Du gewinnst das Eröffnungsduell",
+  "pt-BR": "Você vence o duelo de abertura",
+  "el": "Κερδίζεις τη μονομαχία ανοίγματος",
+  "pl": "Wygrywasz pojedynek otwierający"
+ },
+ "Your agent and map splits": {
+  "es": "Tus desgloses por agente y mapa",
+  "fr": "Vos répartitions par agent et carte",
+  "de": "Deine Aufschlüsselung nach Agent und Karte",
+  "pt-BR": "Suas divisões por agente e mapa",
+  "el": "Οι κατανομές σου ανά πράκτορα και χάρτη",
+  "pl": "Twoje podziały według agenta i mapy"
+ },
+ "Your best games this act": {
+  "es": "Tus mejores partidas este acto",
+  "fr": "Vos meilleures parties cet acte",
+  "de": "Deine besten Spiele diesen Akt",
+  "pt-BR": "Suas melhores partidas neste ato",
+  "el": "Τα καλύτερα παιχνίδια σου αυτή την πράξη",
+  "pl": "Twoje najlepsze gry w tym akcie"
+ },
+ "Your duo": {
+  "es": "Tu dúo",
+  "fr": "Votre duo",
+  "de": "Dein Duo",
+  "pt-BR": "Sua dupla",
+  "el": "Το δίδυμό σου",
+  "pl": "Twój duet"
+ },
+ "Your flex": {
+  "es": "Tus flex",
+  "fr": "Vos flex",
+  "de": "Deine Flex",
+  "pt-BR": "Seus flex",
+  "el": "Τα flex σου",
+  "pl": "Twoje flex"
+ },
+ "Your record here · ranked": {
+  "es": "Tu historial aquí · clasificatoria",
+  "fr": "Ton bilan ici · classé",
+  "de": "Deine Bilanz hier · Ranked",
+  "pt-BR": "Seu histórico aqui · ranqueada",
+  "el": "Το ιστορικό σου εδώ · κατατακτικό",
+  "pl": "Twoje wyniki tutaj · rankingowy"
+ },
+ "Your sprays": {
+  "es": "Tus sprays",
+  "fr": "Vos sprays",
+  "de": "Deine Sprays",
+  "pt-BR": "Seus sprays",
+  "el": "Τα sprays σου",
+  "pl": "Twoje spraye"
+ },
+ "Your week at a glance": {
+  "es": "Tu semana de un vistazo",
+  "fr": "Ta semaine en un coup d'œil",
+  "de": "Deine Woche auf einen Blick",
+  "pt-BR": "Sua semana em resumo",
+  "el": "Η εβδομάδα σου με μια ματιά",
+  "pl": "Twój tydzień w skrócie"
+ },
+ "cancel": {
+  "es": "cancelar",
+  "fr": "annuler",
+  "de": "abbrechen",
+  "pt-BR": "cancelar",
+  "el": "ακύρωση",
+  "pl": "anuluj"
+ },
+ "saved just now": {
+  "es": "guardado ahora mismo",
+  "fr": "enregistré à l'instant",
+  "de": "gerade gespeichert",
+  "pt-BR": "salvo agora mesmo",
+  "el": "αποθηκεύτηκε μόλις τώρα",
+  "pl": "zapisano przed chwilą"
+ },
+ "turn off": {
+  "es": "desactivar",
+  "fr": "désactiver",
+  "de": "ausschalten",
+  "pt-BR": "desativar",
+  "el": "απενεργοποίηση",
+  "pl": "wyłącz"
+ },
+ "yesterday": {
+  "es": "ayer",
+  "fr": "hier",
+  "de": "gestern",
+  "pt-BR": "ontem",
+  "el": "χθες",
+  "pl": "wczoraj"
+ }
 }

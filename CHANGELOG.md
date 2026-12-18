@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.10.43
+
+- Settings > Shortcuts: changing a shortcut now shows a clear listening state with its own Cancel and Turn off buttons, plus Esc and Backspace hints. A key that is already taken keeps listening and warns instead of dropping out, changed rows get a Reset button of their own, and status notes are colour-coded.
+- Store history: summary tiles count days saved, wishlist hits, night-market skins and repeats; each day is a card of skin artwork chips with wishlist highlights and a Today badge, and wishlist rows show sighting pips.
+- Live: the League band sorts friends who are in game or in queue first and shows an in game / in queue / online split in its header.
+- Premier: the client team card and the manual roster card are now separate cards with their own look and proper spacing.
+
 ## 1.10.42
 
 - Agent select in Competitive and Unrated: a card above the board checks your team composition, names the role still missing, and suggests one of your own agents to fill it. In ranked it also shows your saved record on that map, agent by agent. Other modes and in-game play leave the card hidden.

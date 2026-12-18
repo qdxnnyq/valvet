@@ -139,53 +139,121 @@ function keysPrint(binding) {
 }
 
 var keysCapture = null;
+var keysSayTimer = null;
+
+function keysKbd(token) {
+  const kbd = document.createElement("kbd");
+  kbd.textContent = token;
+  return kbd;
+}
 
 function keysPaint() {
   const list = document.getElementById("keys-list");
   if (!list) return;
   const map = keysMap();
+  const defaults = keysDefaults();
   const defs = keysDefs();
   list.replaceChildren();
   for (const def of defs) {
+    const recording = keysCapture === def.id;
+    const changed = map[def.id] !== defaults[def.id];
     const row = document.createElement("div");
-    row.className = "key-row" + (keysCapture === def.id ? " recording" : "");
+    row.className = "key-row" + (recording ? " recording" : "") + (changed ? " changed" : "");
     row.dataset.keyId = def.id;
+    row.setAttribute("role", "group");
+    row.setAttribute("aria-label", def.label);
     const text = document.createElement("div");
     text.className = "key-text";
     const name = document.createElement("b");
     name.textContent = def.label;
     const hint = document.createElement("small");
-    hint.textContent = keysCapture === def.id ? "Press the keys you want now. Esc cancels, Backspace turns it off." : def.hint;
+    hint.textContent = recording ? "Listening for keys…" : def.hint;
     text.append(name, hint);
     const combo = document.createElement("span");
-    combo.className = "key-combo";
+    combo.className = "key-combo" + (recording ? " dim" : "");
     for (const token of keysTokens(map[def.id])) {
-      const kbd = document.createElement("kbd");
-      kbd.textContent = token;
-      combo.append(kbd);
+      combo.append(keysKbd(token));
     }
     if (!keysTokens(map[def.id]).length) {
       const off = document.createElement("em");
       off.textContent = "Off";
       combo.append(off);
     }
-    const change = document.createElement("button");
-    change.type = "button";
-    change.className = "tiny key-change";
-    change.textContent = keysCapture === def.id ? "Listening…" : "Change";
-    change.setAttribute("aria-label", "Change the shortcut for " + def.label);
-    change.onclick = (event) => {
-      event.stopPropagation();
-      keysCapture = keysCapture === def.id ? null : def.id;
-      keysSay(keysCapture ? "Press the keys for " + def.label + ". Esc cancels." : "");
-      keysPaint();
-    };
+    const actions = document.createElement("span");
+    actions.className = "key-actions";
+    if (recording) {
+      const waiting = document.createElement("button");
+      waiting.type = "button";
+      waiting.className = "tiny key-change listening";
+      waiting.textContent = "Listening…";
+      waiting.disabled = true;
+      const cancel = document.createElement("button");
+      cancel.type = "button";
+      cancel.className = "tiny key-cancel";
+      cancel.textContent = "Cancel";
+      cancel.setAttribute("aria-label", "Cancel changing " + def.label);
+      cancel.onclick = (event) => {
+        event.stopPropagation();
+        keysCancel(true);
+      };
+      actions.append(waiting, cancel);
+    } else {
+      if (changed) {
+        const reset = document.createElement("button");
+        reset.type = "button";
+        reset.className = "tiny key-reset";
+        reset.textContent = "Reset";
+        reset.title = def.fixed;
+        reset.setAttribute("aria-label", "Reset the shortcut for " + def.label);
+        reset.onclick = (event) => {
+          event.stopPropagation();
+          keysResetOne(def.id);
+        };
+        actions.append(reset);
+      }
+      const change = document.createElement("button");
+      change.type = "button";
+      change.className = "tiny key-change";
+      change.textContent = "Change";
+      change.setAttribute("aria-label", "Change the shortcut for " + def.label);
+      change.onclick = (event) => {
+        event.stopPropagation();
+        if (keysCapture === def.id) keysCancel(true);
+        else keysStart(def.id);
+      };
+      actions.append(change);
+    }
     row.onclick = () => {
-      keysCapture = def.id;
-      keysSay("Press the keys for " + def.label + ". Esc cancels.");
-      keysPaint();
+      // Clicking anywhere on the row starts listening; clicking it again cancels.
+      if (keysCapture === def.id) keysCancel(true);
+      else keysStart(def.id);
     };
-    row.append(text, combo, change);
+    row.append(text, combo, actions);
+    if (recording) {
+      const live = document.createElement("div");
+      live.className = "key-live";
+      const prompts = document.createElement("span");
+      prompts.className = "key-live-prompts";
+      prompts.append(document.createTextNode("Press the keys you want"));
+      const esc = document.createElement("span");
+      esc.className = "key-live-hint";
+      esc.append(keysKbd("Esc"), document.createTextNode(" cancel"));
+      const back = document.createElement("span");
+      back.className = "key-live-hint";
+      back.append(keysKbd("Backspace"), document.createTextNode(" turn off"));
+      prompts.append(esc, back);
+      const off = document.createElement("button");
+      off.type = "button";
+      off.className = "tiny key-off";
+      off.textContent = "Turn off";
+      off.setAttribute("aria-label", "Turn off the shortcut for " + def.label);
+      off.onclick = (event) => {
+        event.stopPropagation();
+        keysTurnOff(def.id);
+      };
+      live.append(prompts, off);
+      row.append(live);
+    }
     list.append(row);
   }
   const fixedHead = document.createElement("div");
@@ -215,9 +283,67 @@ function keysPaint() {
   keysPaintHelp(map);
 }
 
-function keysSay(text) {
+// keysSay writes the status line under the list. tone adds a colour class
+// (ok / warn / calm); plain success notes fade out on their own.
+function keysSay(text, tone) {
   const note = document.getElementById("keys-note");
-  if (note) note.textContent = text || "";
+  if (!note) return;
+  note.textContent = text || "";
+  note.className = "sub keys-note" + (tone ? " " + tone : "");
+  if (keysSayTimer) { clearTimeout(keysSayTimer); keysSayTimer = null; }
+  if (text && tone === "ok") {
+    keysSayTimer = setTimeout(() => {
+      if (note.textContent === text) {
+        note.textContent = "";
+        note.className = "sub keys-note";
+      }
+    }, 6000);
+  }
+}
+
+function keysDef(id) {
+  return keysDefs().find((item) => item.id === id) || null;
+}
+
+function keysStart(id) {
+  const def = keysDef(id);
+  if (!def) return;
+  keysCapture = id;
+  keysSay("Press the keys for " + def.label + ". Esc cancels.");
+  keysPaint();
+  const row = document.querySelector('#keys-list .key-row[data-key-id="' + id + '"]');
+  if (row && row.scrollIntoView) {
+    try { row.scrollIntoView({ block: "nearest" }); } catch (error) {}
+  }
+}
+
+function keysCancel(announce) {
+  if (!keysCapture) return;
+  keysCapture = null;
+  if (announce) keysSay("Cancelled.", "calm");
+  keysPaint();
+}
+
+function keysTurnOff(id) {
+  const def = keysDef(id);
+  if (!def) return;
+  const map = keysMap();
+  map[id] = "";
+  keysSave(map);
+  keysCapture = null;
+  keysSay("Shortcut turned off.", "ok");
+  keysPaint();
+}
+
+function keysResetOne(id) {
+  const def = keysDef(id);
+  if (!def) return;
+  const map = keysMap();
+  map[id] = def.fixed;
+  keysSave(map);
+  keysCapture = null;
+  keysSay(def.label + " is back to " + keysPrint(def.fixed) + ".", "ok");
+  keysPaint();
 }
 
 // The help overlay opened with ? shows the current keys, not the defaults.
@@ -246,26 +372,19 @@ function keysOnCapture(event) {
   if (event.key === "Escape") {
     event.preventDefault();
     event.stopImmediatePropagation();
-    keysCapture = null;
-    keysSay("Cancelled.");
-    keysPaint();
+    keysCancel(true);
     return;
   }
   if (event.key === "Backspace" || event.key === "Delete") {
     event.preventDefault();
     event.stopImmediatePropagation();
-    const map = keysMap();
-    map[keysCapture] = "";
-    keysSave(map);
-    keysSay("Shortcut turned off.");
-    keysCapture = null;
-    keysPaint();
+    keysTurnOff(keysCapture);
     return;
   }
   if (event.key === "Tab") return;
   const combo = keysCombo(event);
   if (!combo) {
-    // Modifier on its own: let the browser keep waiting for the main key.
+    // Modifier on its own: keep listening for the main key.
     if (event.key && event.key.length > 1 && /^(Shift|Control|Alt|Meta)/.test(event.key)) event.preventDefault();
     return;
   }
@@ -275,16 +394,21 @@ function keysOnCapture(event) {
   const map = keysMap();
   const clash = keysDefs().find((def) => def.id !== id && map[def.id] && keysSameBinding(map[def.id], combo));
   if (clash) {
-    keysCapture = null;
-    keysSay("Already used by " + clash.label + ". Pick another key, or change that one first.");
+    // Stay in listening mode so the next combo can be tried straight away.
+    keysSay("Already used by " + clash.label + ". Try another key, or press Esc to cancel.", "warn");
     keysPaint();
+    const row = document.querySelector('#keys-list .key-row[data-key-id="' + id + '"]');
+    if (row) {
+      row.classList.add("clash");
+      setTimeout(() => row.classList.remove("clash"), 700);
+    }
     return;
   }
   map[id] = combo;
   keysSave(map);
-  const def = keysDefs().find((d) => d.id === id);
-  keysSay((def ? def.label : "Shortcut") + " is now " + keysPrint(combo) + ".");
+  const def = keysDef(id);
   keysCapture = null;
+  keysSay((def ? def.label : "Shortcut") + " is now " + keysPrint(combo) + ".", "ok");
   keysPaint();
 }
 
@@ -302,7 +426,7 @@ function keysInit() {
   if (reset) reset.onclick = () => {
     try { localStorage.removeItem("valvet-keys"); } catch (error) {}
     keysCapture = null;
-    keysSay("Shortcuts are back to their defaults.");
+    keysSay("Shortcuts are back to their defaults.", "ok");
     keysPaint();
   };
 }

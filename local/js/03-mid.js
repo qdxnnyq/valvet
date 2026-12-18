@@ -905,6 +905,11 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.43", big: true, title: "Valvet", lines: [
+          "Settings > Shortcuts is easier to use: a clear listening state with Cancel and Turn off buttons, per-row Reset, warnings that keep listening when a key is taken, and colour-coded notes.",
+          "Store history now counts days, wishlist hits, night-market skins and repeats, and shows each day as a card of skin artwork chips with wishlist highlights.",
+          "Live puts League friends who are in game or in queue first and shows the split in the band header. Premier's team card and manual roster card are cleanly separated.",
+        ] },
         { ver: "1.10.42", big: true, title: "Valvet", lines: [
           "Agent select in Competitive and Unrated now has a card above the board: it checks your team comp, names the missing role and suggests which of your agents fills it. In ranked it also shows your record on that map, agent by agent.",
           "Store has a second tab, Store history, that remembers each day's offers and night market on your PC, counts wishlisted appearances and spots night-market repeats.",

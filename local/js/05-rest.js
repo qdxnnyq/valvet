@@ -313,7 +313,7 @@
         root.dataset.ready = "1";
         root.className = "";
         root.replaceChildren();
-        const card = el("section", "set-card");
+        const card = el("section", "set-card roster-manual");
         card.append(el("div", "eyebrow", "Custom"));
         card.append(el("h2", null, "Roster"));
         const grid = el("div", "field-grid");
@@ -365,10 +365,11 @@
         catch { data = { error: "No Premier team on this client" }; }
         let card = document.getElementById("premier-card");
         if (!card) {
-          card = el("section", "set-card");
+          card = el("section", "set-card premier-live");
           card.id = "premier-card";
           root.prepend(card);
         }
+        card.className = "set-card premier-live";
         card.replaceChildren();
         card.append(el("div", "eyebrow", "Premier"));
         const roster = (data && data.roster) || [];
@@ -1803,6 +1804,7 @@
           // The shortcut list and its help panel are built by script, so the
           // runtime translator can't restore them when switching back to
           // English. Repaint them in the new language instead.
+          if (typeof keysCancel === "function") keysCancel(false);
           if (typeof keysPaint === "function") keysPaint();
           if (typeof keysSay === "function") keysSay("");
         };
