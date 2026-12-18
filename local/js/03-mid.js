@@ -905,6 +905,12 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.36", big: true, title: "Valvet", lines: [
+          "Two more players have fixed profile pictures: a Sage drawing for pissprinceoωo#oωo and a Raze close-up for Celestia#2275. They stay with the player after a rename.",
+          "Opening a game from someone else's profile now shows the real names of everyone in that game instead of only agent names.",
+          "That game sheet is cleaned up: no UNRANKED pills for unknown ranks, bigger agent pictures, tidy rows, and one column on phones.",
+          "The Act poster button on Profile is now a small chip in the corner of your calling card instead of a full-width bar.",
+        ] },
         { ver: "1.10.35", big: true, title: "Valvet", lines: [
           "Shaders start on and Mouse glow starts off. Reset look brings both back to that.",
           "Look: Soft, Round, Sharp, Full, Calm and Still now change the corners and motion of the whole app, not just the preview card.",

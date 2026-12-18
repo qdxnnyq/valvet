@@ -579,7 +579,7 @@
         if (player && player.agent) return player.agent;
         return "Player";
       }
-      function statTable(players, shape) {
+      function statTable(players, shape, opts) {
         const scroll = el("div", "boardstat-scroll");
         const board = el("div", "boardstat");
         const colors = partyColors(players);
@@ -612,7 +612,7 @@
           const who = el("button", "who");
           who.type = "button";
           who.append(el("span", "nm", shownName(player)));
-          who.append(chipRow(player, colors));
+          who.append(chipRow(player, colors, opts));
           who.onclick = (event) => { event.preventDefault(); event.stopPropagation(); openPlayer(player); };
           row.append(
             agent,
@@ -1676,12 +1676,11 @@
         if (data.level) card.append(el("b", "acct", String(data.level)));
         card.append(id);
         root.append(card);
-        const tools = el("div", "profile-tools");
-        const poster = el("button", "tiny", "Act poster");
+        const poster = el("button", "tiny poster-act", "Act poster");
         poster.type = "button";
+        poster.title = "Copy your Act poster image to the clipboard";
         poster.onclick = () => copyActPoster(poster);
-        tools.append(poster);
-        root.append(tools);
+        card.append(poster);
         const rrSlot = el("div");
         rrSlot.id = "rr-slot";
         root.append(rrSlot);
@@ -2832,7 +2831,7 @@
         const colors = partyColors(players);
         for (const [team, list] of groups(players)) {
           const mine = list.some((player) => player.you) || (you && you.team === team);
-          const block = sideList(list, team, mine ? "ally" : "enemy", colors);
+          const block = sideList(list, team, mine ? "ally" : "enemy", colors, null, null, { hideUnknownRank: true });
           if (block) sides.append(block);
         }
         const strip = roundStrip(match.rounds, match);
@@ -2849,7 +2848,7 @@
           if (review) tools.append(review);
         }
         body.append(tools);
-        body.append(sides, statTable(players));
+        body.append(sides, statTable(players, undefined, { hideUnknownRank: true }));
         wireHover(body);
         box.hidden = false;
       }
@@ -2947,6 +2946,8 @@
       const DOSSIER_PORTRAITS = [
         { name: "ankerias", tag: "1111", art: "/pack/portraits/ankerias.jpg" },
         { name: "pyhä paskannus", tag: "lehmä", art: "/pack/portraits/ankerias.jpg" },
+        { name: "pissprinceoωo", tag: "oωo", art: "/pack/portraits/pissprinceo.webp" },
+        { name: "celestia", tag: "2275", art: "/pack/portraits/celestia.jpg" },
       ];
       function dossierPortrait(...people) {
         const clean = (value) => String(value == null ? "" : value).normalize("NFC").trim().toLowerCase();

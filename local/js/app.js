@@ -2143,7 +2143,7 @@ function announce(text) {
         const head = word[parts[0]] || parts[0];
         return parts[1] ? head + " " + parts[1] : head;
       }
-      function rankMark(player) {
+      function rankMark(player, hideUnknown) {
         if (!player) return null;
         const peakName = player.peak || (player.rankPeak ? player.rank : "");
         const currentName = player.rankPeak ? "" : (player.rank && player.rank !== "Unranked" ? player.rank : "");
@@ -2151,6 +2151,7 @@ function announce(text) {
         const peakIcon = player.peakIcon || (player.rankPeak ? player.rankIcon : "");
         const same = peakName && currentName && peakName === currentName;
         if (!currentName && !currentIcon && !peakName && !peakIcon) {
+          if (hideUnknown) return null;
           const box = el("span", "ranks");
           box.append(el("span", "hrank", "Unranked"));
           return box;
@@ -2180,11 +2181,11 @@ function announce(text) {
         }
         return box.childNodes.length ? box : null;
       }
-      function chipRow(player, colors) {
+      function chipRow(player, colors, opts) {
         const chips = el("span", "chips");
         if (player && player.mvp) chips.append(el("span", "badge mvp", "MVP"));
         else if (player && player.svp) chips.append(el("span", "badge svp", "SVP"));
-        const rank = rankMark(player);
+        const rank = rankMark(player, !!(opts && opts.hideUnknownRank));
         if (rank) chips.append(rank);
         if (player && player.party && colors && colors[player.party]) {
           const mark = colors[player.party];
@@ -2192,7 +2193,7 @@ function announce(text) {
         } else if (player && player.party === "?") chips.append(el("span", "squad unknown", "Party ?"));
         return chips;
       }
-      function sideList(players, team, tone, colors, titleText, sortFn) {
+      function sideList(players, team, tone, colors, titleText, sortFn, opts) {
         const raw = Array.isArray(team) ? [...team] : (players || []).filter((player) => player.team === team);
         const list = (sortFn || byKDA)(raw);
         const label = Array.isArray(team) ? "" : sideLabel(team);
@@ -2207,7 +2208,7 @@ function announce(text) {
           button.dataset.who = whoKey(player);
           if (player.agentIcon) button.append(face(player));
           button.append(el("span", "nm", shownName(player)));
-          button.append(chipRow(player, colors));
+          button.append(chipRow(player, colors, opts));
           button.append(el("b", "kda", (player.kills || "0") + "/" + (player.deaths || "0") + "/" + (player.assists || "0")));
           button.onclick = (event) => { event.preventDefault(); event.stopPropagation(); openPlayer(player); };
           block.append(button);
@@ -3478,7 +3479,7 @@ function announce(text) {
         if (player && player.agent) return player.agent;
         return "Player";
       }
-      function statTable(players, shape) {
+      function statTable(players, shape, opts) {
         const scroll = el("div", "boardstat-scroll");
         const board = el("div", "boardstat");
         const colors = partyColors(players);
@@ -3511,7 +3512,7 @@ function announce(text) {
           const who = el("button", "who");
           who.type = "button";
           who.append(el("span", "nm", shownName(player)));
-          who.append(chipRow(player, colors));
+          who.append(chipRow(player, colors, opts));
           who.onclick = (event) => { event.preventDefault(); event.stopPropagation(); openPlayer(player); };
           row.append(
             agent,
@@ -4575,12 +4576,11 @@ function announce(text) {
         if (data.level) card.append(el("b", "acct", String(data.level)));
         card.append(id);
         root.append(card);
-        const tools = el("div", "profile-tools");
-        const poster = el("button", "tiny", "Act poster");
+        const poster = el("button", "tiny poster-act", "Act poster");
         poster.type = "button";
+        poster.title = "Copy your Act poster image to the clipboard";
         poster.onclick = () => copyActPoster(poster);
-        tools.append(poster);
-        root.append(tools);
+        card.append(poster);
         const rrSlot = el("div");
         rrSlot.id = "rr-slot";
         root.append(rrSlot);
@@ -5731,7 +5731,7 @@ function announce(text) {
         const colors = partyColors(players);
         for (const [team, list] of groups(players)) {
           const mine = list.some((player) => player.you) || (you && you.team === team);
-          const block = sideList(list, team, mine ? "ally" : "enemy", colors);
+          const block = sideList(list, team, mine ? "ally" : "enemy", colors, null, null, { hideUnknownRank: true });
           if (block) sides.append(block);
         }
         const strip = roundStrip(match.rounds, match);
@@ -5748,7 +5748,7 @@ function announce(text) {
           if (review) tools.append(review);
         }
         body.append(tools);
-        body.append(sides, statTable(players));
+        body.append(sides, statTable(players, undefined, { hideUnknownRank: true }));
         wireHover(body);
         box.hidden = false;
       }
@@ -5846,6 +5846,8 @@ function announce(text) {
       const DOSSIER_PORTRAITS = [
         { name: "ankerias", tag: "1111", art: "/pack/portraits/ankerias.jpg" },
         { name: "pyhä paskannus", tag: "lehmä", art: "/pack/portraits/ankerias.jpg" },
+        { name: "pissprinceoωo", tag: "oωo", art: "/pack/portraits/pissprinceo.webp" },
+        { name: "celestia", tag: "2275", art: "/pack/portraits/celestia.jpg" },
       ];
       function dossierPortrait(...people) {
         const clean = (value) => String(value == null ? "" : value).normalize("NFC").trim().toLowerCase();
@@ -6906,6 +6908,12 @@ function announce(text) {
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.36", big: true, title: "Valvet", lines: [
+          "Two more players have fixed profile pictures: a Sage drawing for pissprinceoωo#oωo and a Raze close-up for Celestia#2275. They stay with the player after a rename.",
+          "Opening a game from someone else's profile now shows the real names of everyone in that game instead of only agent names.",
+          "That game sheet is cleaned up: no UNRANKED pills for unknown ranks, bigger agent pictures, tidy rows, and one column on phones.",
+          "The Act poster button on Profile is now a small chip in the corner of your calling card instead of a full-width bar.",
+        ] },
         { ver: "1.10.35", big: true, title: "Valvet", lines: [
           "Shaders start on and Mouse glow starts off. Reset look brings both back to that.",
           "Look: Soft, Round, Sharp, Full, Calm and Still now change the corners and motion of the whole app, not just the preview card.",

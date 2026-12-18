@@ -374,7 +374,25 @@
         aside { position: relative; height: auto; }
         #pane-friends .desk { grid-template-columns: 1fr; }
       }
-      .matchbox .sides { grid-template-columns: 1fr 1fr; }
+      .matchbox .sides { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+      .matchbox .boardstat-scroll { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
+      .matchbox .boardstat { min-width: 540px; }
+      @media (max-width: 720px) {
+        .matchbox .sides { grid-template-columns: minmax(0, 1fr); }
+        .matchbox .person { flex-wrap: wrap; row-gap: 4px; }
+        .matchbox .person .nm { flex: 1 1 auto; }
+        .matchbox .person .chips { order: 4; flex: 1 0 100%; padding-left: 32px; }
+        .matchbox .person .chips:empty { display: none; }
+      }
+      .matchbox .sidecol { min-width: 0; padding: 10px 12px 6px; border-radius: 14px; }
+      .matchbox .sidecol .kicker { margin: 0 0 4px 4px; }
+      .matchbox .person { gap: 10px; padding: 7px 8px; border-top: 0; border-radius: 10px; transition: background .12s ease; }
+      .matchbox .person:hover { background: rgba(255,255,255,.06); }
+      .matchbox .person img { width: 26px; height: 26px; border-radius: 7px; }
+      .matchbox .person .nm { font-size: 13px; font-weight: 640; }
+      .matchbox .person.me .nm { color: var(--you); }
+      .matchbox .person .kda { font-size: 12.5px; font-weight: 660; color: var(--muted); }
+      .matchbox .person:hover .kda { color: var(--ink); }
       #shade { display: none; }
       /* ---------- Shaders (Settings > Look > Shaders, body.fx) ----------
          Four cooperating layers: an aurora drifting behind the transparent
@@ -492,6 +510,8 @@
 
       /* Profile: actions, tendencies and Agent mastery */
       #profile .profile-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+      .calling .poster-act { position: absolute; top: 12px; right: 12px; z-index: 3; height: 30px; min-height: 0; width: auto; padding: 0 13px; border-radius: 999px; border: 1px solid rgba(255,255,255,.2); background: rgba(12,7,10,.62); color: var(--ink); font-size: 12px; font-weight: 680; letter-spacing: .01em; line-height: 1; white-space: nowrap; backdrop-filter: blur(8px); }
+      .calling .poster-act:hover { border-color: var(--accent); color: var(--accent); background: rgba(12,7,10,.78); }
       .profile-habits, .profile-mastery, .profile-board { margin-top: 22px; }
       .profile-habits h2, .profile-mastery h2 { margin: 0 0 4px; }
       .profile-board h2 { margin: 22px 0 4px; }

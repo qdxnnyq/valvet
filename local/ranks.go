@@ -576,6 +576,7 @@ func (c *riotClient) profile(ctx context.Context, id string) profileView {
 	status, payload, err := c.remoteCall(ctx, sess, "GET", "https://pd."+sess.shard+".a.pvp.net/match-history/v1/history/"+id+"?startIndex=0&endIndex=10", nil)
 	if err != nil || status >= 400 {
 		view.Matches = shared
+		c.nameProfileMatches(ctx, sess, view.Matches)
 		if view.Name == "" && view.Rank == "" && len(view.Matches) == 0 {
 			view.Error = "Couldn't open that player."
 		}
@@ -584,6 +585,7 @@ func (c *riotClient) profile(ctx context.Context, id string) profileView {
 	var body map[string]any
 	if json.Unmarshal(payload, &body) != nil {
 		view.Matches = shared
+		c.nameProfileMatches(ctx, sess, view.Matches)
 		return view
 	}
 	ids := []string{}
@@ -674,8 +676,24 @@ func (c *riotClient) profile(ctx context.Context, id string) profileView {
 	if len(view.Matches) == 0 {
 		view.Matches = shared
 	}
+	// Match details only carry the subject ids of the other players, so fill
+	// their names from the name service (cached after the first lookup) to
+	// keep the scoreboard readable when viewing someone else's profile.
+	c.nameProfileMatches(ctx, sess, view.Matches)
 	view.Was = withoutCurrent(strings.Join(seen, ", "), view.Name, view.Tag)
 	return view
+}
+
+// nameProfileMatches is the best-effort roster name lookup for a profile's
+// match rows. A short timeout keeps a slow name service from holding up the
+// profile; anything left blank is simply filled on the next open.
+func (c *riotClient) nameProfileMatches(ctx context.Context, sess riotSession, matches []profileMatch) {
+	if len(matches) == 0 || sess.shard == "" || sess.access == "" {
+		return
+	}
+	nameCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	c.fillRosterNames(nameCtx, sess, matches)
 }
 
 type rrPoint struct {

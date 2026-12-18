@@ -265,7 +265,7 @@
         const head = word[parts[0]] || parts[0];
         return parts[1] ? head + " " + parts[1] : head;
       }
-      function rankMark(player) {
+      function rankMark(player, hideUnknown) {
         if (!player) return null;
         const peakName = player.peak || (player.rankPeak ? player.rank : "");
         const currentName = player.rankPeak ? "" : (player.rank && player.rank !== "Unranked" ? player.rank : "");
@@ -273,6 +273,7 @@
         const peakIcon = player.peakIcon || (player.rankPeak ? player.rankIcon : "");
         const same = peakName && currentName && peakName === currentName;
         if (!currentName && !currentIcon && !peakName && !peakIcon) {
+          if (hideUnknown) return null;
           const box = el("span", "ranks");
           box.append(el("span", "hrank", "Unranked"));
           return box;
@@ -302,11 +303,11 @@
         }
         return box.childNodes.length ? box : null;
       }
-      function chipRow(player, colors) {
+      function chipRow(player, colors, opts) {
         const chips = el("span", "chips");
         if (player && player.mvp) chips.append(el("span", "badge mvp", "MVP"));
         else if (player && player.svp) chips.append(el("span", "badge svp", "SVP"));
-        const rank = rankMark(player);
+        const rank = rankMark(player, !!(opts && opts.hideUnknownRank));
         if (rank) chips.append(rank);
         if (player && player.party && colors && colors[player.party]) {
           const mark = colors[player.party];
@@ -314,7 +315,7 @@
         } else if (player && player.party === "?") chips.append(el("span", "squad unknown", "Party ?"));
         return chips;
       }
-      function sideList(players, team, tone, colors, titleText, sortFn) {
+      function sideList(players, team, tone, colors, titleText, sortFn, opts) {
         const raw = Array.isArray(team) ? [...team] : (players || []).filter((player) => player.team === team);
         const list = (sortFn || byKDA)(raw);
         const label = Array.isArray(team) ? "" : sideLabel(team);
@@ -329,7 +330,7 @@
           button.dataset.who = whoKey(player);
           if (player.agentIcon) button.append(face(player));
           button.append(el("span", "nm", shownName(player)));
-          button.append(chipRow(player, colors));
+          button.append(chipRow(player, colors, opts));
           button.append(el("b", "kda", (player.kills || "0") + "/" + (player.deaths || "0") + "/" + (player.assists || "0")));
           button.onclick = (event) => { event.preventDefault(); event.stopPropagation(); openPlayer(player); };
           block.append(button);
