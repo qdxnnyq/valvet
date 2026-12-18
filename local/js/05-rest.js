@@ -1800,6 +1800,11 @@
         const applyLocale = (value) => {
           const next = I18N.setLocale(value);
           localeSelect.value = next;
+          // The shortcut list and its help panel are built by script, so the
+          // runtime translator can't restore them when switching back to
+          // English. Repaint them in the new language instead.
+          if (typeof keysPaint === "function") keysPaint();
+          if (typeof keysSay === "function") keysSay("");
         };
         localeSelect.value = I18N.locale();
         localeSelect.onchange = () => applyLocale(localeSelect.value);

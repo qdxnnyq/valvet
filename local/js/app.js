@@ -11849,6 +11849,11 @@ function announce(text) {
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.41", big: true, title: "Valvet", lines: [
+          "Settings > Alerts no longer has the extra Where alerts go card; Discord alerts and webhooks sit right at the top.",
+          "Settings > Shortcuts now switches back to English cleanly after Greek or any other language, including the shortcut help panel.",
+          "Developer simulators now show agent artwork and the agent colour wash on Live rows, just like a real match.",
+        ] },
         { ver: "1.10.40", big: true, title: "Valvet", lines: [
           "The last-game card on Live has a new look: map art, your agent, a big score, a clean stat strip and badges like MVP, ace and clutch.",
           "Watch opens on your watch list together with Unfriended you and Name changes; Activity keeps the wallet and wishlist. The Streak cell is gone from the top of Live.",
@@ -14635,6 +14640,11 @@ function announce(text) {
         const applyLocale = (value) => {
           const next = I18N.setLocale(value);
           localeSelect.value = next;
+          // The shortcut list and its help panel are built by script, so the
+          // runtime translator can't restore them when switching back to
+          // English. Repaint them in the new language instead.
+          if (typeof keysPaint === "function") keysPaint();
+          if (typeof keysSay === "function") keysSay("");
         };
         localeSelect.value = I18N.locale();
         localeSelect.onchange = () => applyLocale(localeSelect.value);
@@ -22428,6 +22438,9 @@ function devSimInit() {
       const ally = i < 5;
       const agent = agents[i] || "Picking";
       const row = { name, tag, puuid: i === 0 ? "sim-you" : (ally ? "sim-m" + i : "sim-e" + (i - 5)), team: ally ? "Attackers" : "Defenders", agent, rank: ranks[i], level: 90 + i * 9, locked: agent !== "Picking" };
+      // Real /api/state rows carry an agent icon URL whenever an agent is
+      // locked; the Live board uses it for the row wash and the face image.
+      if (agent !== "Picking" && typeof agentArt === "function") row.agentIcon = agentArt(agent);
       if (!ally) row.enemy = true;
       if (i === 0) row.you = true;
       // You, Mika and Rin queued together: same party key, so the board draws

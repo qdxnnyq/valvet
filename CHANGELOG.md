@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.41
+
+- Settings > Alerts: the extra "Where alerts go" header card is gone; the Discord alerts and webhooks cards come first.
+- Settings > Shortcuts: switching back to English repaints the shortcut list and the shortcut help panel instead of leaving the old language behind.
+- Developer simulators: simulated players now carry agent artwork, so the Live board rows show the agent picture and colour wash like a real match.
+
 ## 1.10.40
 
 - Live: the Streak cell (W1/L1) is gone from the today bar.

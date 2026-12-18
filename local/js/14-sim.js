@@ -68,6 +68,9 @@ function devSimInit() {
       const ally = i < 5;
       const agent = agents[i] || "Picking";
       const row = { name, tag, puuid: i === 0 ? "sim-you" : (ally ? "sim-m" + i : "sim-e" + (i - 5)), team: ally ? "Attackers" : "Defenders", agent, rank: ranks[i], level: 90 + i * 9, locked: agent !== "Picking" };
+      // Real /api/state rows carry an agent icon URL whenever an agent is
+      // locked; the Live board uses it for the row wash and the face image.
+      if (agent !== "Picking" && typeof agentArt === "function") row.agentIcon = agentArt(agent);
       if (!ally) row.enemy = true;
       if (i === 0) row.you = true;
       // You, Mika and Rin queued together: same party key, so the board draws
