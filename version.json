@@ -1,8 +1,8 @@
 {
-  "version": 258,
-  "label": "1.10.34",
-  "name": "1.10.34",
-  "notes": "- Shaders: removed the heading sweep and fade everywhere, including the Waiting for a live game heading, and the wait card light sweep. Headings stay fully visible. - Agents: removed Agent mastery from the agent sheet and the mastery cards from Profile. Agent sheets show role, abilities and bio only and no longer call /api/gear. - Settings > Extras: Engine diagnostics moved next to Backup in the empty right column, with its Copy system report button. - Battle pass: title-only rewards now render centred on the same pink glow tile as other rewards. - Fixed a startup error where the first tab switch could hit VALVET_EXTRA before it was initialised.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v258/Valvet.exe",
-  "sha256": "7a687df5acbde4a39d32c7d48e6104630a47b9df7b5560560652eb65178d4ca7"
+  "version": 259,
+  "label": "1.10.35",
+  "name": "1.10.35",
+  "notes": "- Shaders are on and Mouse glow is off by default; Reset look returns to that. - Look: Soft, Round, Sharp, Full, Calm and Still now visibly change the corners and motion of the whole app, not just the preview card. - Developer settings: the Stop button only appears while a diagnostic log is actually running. - Store: removed the white flash sweeping across skin pictures. - Waiting for a live game: the wave sweeping through the card is back. - Act poster: the most-played agent is drawn as a portrait in the background. - Sidebar: fixed the gap above the sidebar and the strip above the top bar when the sidebar was collapsed. - Player profiles: the picture is still the last-played agent, except for one pinned player who gets a fixed portrait. The card now shows the live name instead of an old name kept in match history.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v259/Valvet.exe",
+  "sha256": "e0d63cb86ed0e025b2efeb5128398164b6f3637a320d9feab1495fd8e2c570ae"
 }
