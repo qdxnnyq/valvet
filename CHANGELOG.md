@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.10.38
+
+- Sidebar is grouped into Play, Results, Maps, Feeds and Tools.
+- The Bundle page is gone; the featured bundle now sits on the Store page under today's offers.
+- Settings tabs: Look, Sounds, Window, Share, Alerts, Storage, Shortcuts, About, Backup & sync. Discord alerts and outbound webhooks share the new Alerts tab.
+- Developer tools are a visible switch on Settings > About (off by default) instead of a hidden logo click. The tutorial button moved next to it.
+- Watch is split into Watch list and Activity, with Trail as its kicker.
+- Maps: callouts are hidden until Show callouts is pressed.
+- History cards are one Tab stop each; the act switch and Smart filter sit in the toolbar.
+- Highlights only shows clutch and ace tiles when round details are saved, and shows the win streak as Best win streak.
+- Plainer wording across Live, Lobby, Store, Pass, Esports, Patches, News, Agents, Profiles, Rivals, Coach, Session, Queues, Seen, Premier, Collection and Settings. Seen now explains why Riot Mobile is left out.
+- Live board averages name how many ranked players they cover. Records loses the Agent duel block; Best weapon replaces Best gun.
+- Demo lobby uses the cached map, rank and agent art and the pinned Rival name.
+- Greek and Polish added to the language picker, and the static text of the window now follows it.
+- Release workflow writes its metadata step as UTF-8 so non-ASCII changelog lines do not break publishing.
+
 ## 1.10.37
 
 - Live: removed the win-rate numbers. The agent-pick advice card (Try Jett, 33% win rate on Ascent, Avoid, Also solid), the expected win percentage on the live board, and the map win percentage in This week are gone. This week now shows only the record, RR and agent.

@@ -76,7 +76,7 @@
           left.append(el("div", "team-name", title + " · " + list.length));
           const avg = averageRank(list);
           const avgBox = el("div", "team-avg");
-          avgBox.append(el("span", null, "Average"));
+          avgBox.append(el("span", null, "avg of " + rankedCount(list) + " ranked"));
           avgBox.append(el("b", null, avg || "—"));
           head.append(left, avgBox);
           card.append(head);
@@ -104,7 +104,7 @@
               }
             }
             const side = el("div", "live-side");
-            const rank = rankMark(player);
+            const rank = rankMark(player, true);
             if (rank) side.append(rank);
             if (player.ult === "ready") side.append(el("span", "ult-badge ready", "ULT"));
             else if (player.ult) side.append(el("span", "ult-badge", "ULT " + player.ult));
@@ -479,7 +479,7 @@
         friends.replaceChildren();
         const title = document.getElementById(partyTitle);
         if (title) title.textContent = listParty.length ? "Your lobby" : "Lobby";
-        if (!listParty.length) party.append(el("div", "empty", "Open the Riot Client. Your lobby shows up here even if Valorant is closed."));
+        if (!listParty.length) party.append(el("div", "empty", "Open the Riot Client to sign in. Your lobby shows up here even if Valorant is closed."));
         for (const person of pinnedFirst(listParty)) party.append(personCard(person));
         const friendsHead = document.getElementById(friendsTitle);
         const band = friends.closest(".friend-band");
@@ -848,7 +848,7 @@
           }
         }
         if (!rows.length) {
-          root.append(el("div", "empty", kcItems.length ? "Nothing matches that search." : "Open Valorant once so the Kingdom list can load."));
+          root.append(el("div", "empty", kcItems.length ? "Nothing matches that search." : "Open Valorant once to load the Kingdom Credits items."));
           return;
         }
         for (const item of rows) {

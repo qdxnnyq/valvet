@@ -269,6 +269,8 @@
         actBtn.onclick = async () => {
           showAct = !showAct;
           actBtn.classList.toggle("solid", showAct);
+          actBtn.setAttribute("aria-pressed", String(showAct));
+          actBtn.textContent = showAct ? "Back to this act" : "Previous act";
           if (showAct && !actArchive) {
             try {
               const data = await (await fetch("/api/acts", { cache: "no-store" })).json();
@@ -424,7 +426,7 @@
             for (const [team, list] of groups(match.players)) {
               const mine = list.some((player) => player.you) || (you && you.team === team);
               const tone = mine ? "ally" : "enemy";
-              const block = sideList(list, team, tone, colors);
+              const block = sideList(list, team, tone, colors, null, null, { hideUnknownRank: true });
               if (block) sides.append(block);
             }
           }
@@ -465,6 +467,9 @@
           card.append(button);
           if (strip) card.append(strip);
           card.append(summary, details);
+          // One card, one tab stop: the round strip and the player rows stay
+          // clickable with the mouse but never trap Tab inside a single card.
+          for (const inner of card.querySelectorAll("button")) if (inner !== button) inner.tabIndex = -1;
           wireHover(card);
           recent.append(card);
         });
@@ -520,8 +525,8 @@
         const rightPlayers = players.slice(mid);
         const youRight = rightPlayers.some((player) => player.you);
         const byKills = (list) => [...(list || [])].sort((a, b) => killCount(b) - killCount(a) || String(a.name || "").localeCompare(String(b.name || "")));
-        const left = sideList(leftPlayers, leftPlayers, youRight ? "" : "ally", colors, "", byKills);
-        const right = sideList(rightPlayers, rightPlayers, youRight ? "ally" : "", colors, "", byKills);
+        const left = sideList(leftPlayers, leftPlayers, youRight ? "" : "ally", colors, "", byKills, { hideUnknownRank: true });
+        const right = sideList(rightPlayers, rightPlayers, youRight ? "ally" : "", colors, "", byKills, { hideUnknownRank: true });
         if (left) sides.append(left);
         if (right) sides.append(right);
         return sides;
@@ -741,8 +746,7 @@
             lastShop = data.store;
             trackWallet(data.store);
             wishlistHits(data.store);
-            if (tab === "store") drawStore(data.store);
-            if (tab === "bundle") drawBundle(data.store);
+            if (tab === "store") { drawStore(data.store); drawBundle(data.store); }
           }
         } catch (err) {}
         const note = document.getElementById("note");
@@ -1075,7 +1079,7 @@
         root.replaceChildren();
         if (!bundles.length) {
           root.className = "empty";
-          root.textContent = (shop && shop.error) || "No featured bundle right now. Open Valorant.";
+          root.textContent = (shop && shop.error) || "No featured bundle right now. Open Valorant once to load it.";
           return;
         }
         bundles.forEach((bundle) => {
@@ -1234,7 +1238,7 @@
           card.onclick = () => show(agent, card);
           grid.append(card);
         }
-        if (!(list || []).length) root.append(el("div", "empty", "Couldn't load agents."));
+        if (!(list || []).length) root.append(el("div", "empty", "Agents load from the web. Check your connection and try again."));
         else root.append(grid);
       }
       function studyHistory(matches, friends) {
@@ -1563,13 +1567,13 @@
           grid.append(insightCard("ACS", rec.acs ? String(rec.acs) : "—", "Average"));
           grid.append(insightCard("Best kills", rec.bestKills ? String(rec.bestKills) : "—", rec.bestKillsMap || ""));
           grid.append(insightCard("Best ACS", rec.bestACS ? String(rec.bestACS) : "—", rec.bestACSMap || ""));
-          grid.append(insightCard("Best weapon", rec.bestGun || "—", "Most finishing kills"));
+          grid.append(insightCard("Best weapon", rec.bestGun || "No weapon data yet", "Most finishing kills"));
           grid.append(insightCard("Best map", rec.bestMap || "—", rec.bestMapRate ? rec.bestMapRate + " wins" : ""));
           root.append(grid);
           const trend = paintTrend(rec.days);
           if (trend) root.append(trend);
           root.append(el("h2", null, "Rival"));
-          if (rec.rival && rec.rival.games) root.append(insightCard(rec.rival.wins + "–" + rec.rival.losses, rec.rival.name, rec.rival.games + " games against them"));
+          if (rec.rival && rec.rival.games) root.append(insightCard(rec.rival.name, rec.rival.wins + "–" + rec.rival.losses, rec.rival.games + " games against them"));
           else root.append(el("p", "sub", "A rival needs two games against the same enemy."));
           root.append(el("h2", null, "With friends"));
           if ((rec.friends || []).length) {
@@ -1606,9 +1610,9 @@
             const chem = el("div", "insight");
             for (const row of chemRows) {
               const bits = [];
-              if (row.pistolN) bits.push(row.pistol + "/" + row.pistolN + " pistols");
+              if (row.pistol && row.pistolN) bits.push(row.pistol + "/" + row.pistolN + " pistol rounds won");
               if (row.trades) bits.push(row.trades + " trades");
-              if (row.first) bits.push("died first " + row.first);
+              if (row.first) bits.push(row.first + " first deaths");
               chem.append(insightCard(row.wins + "–" + row.losses, row.name, bits.join(" · ") || "Together"));
             }
             root.append(chem);
@@ -1617,14 +1621,13 @@
         }
         const study = studyHistory(history, friendIds(latestState));
         const grid = el("div", "insight");
-        grid.append(insightCard("Saved", study.wins + "–" + study.losses, study.games ? study.games + " recent games" : "Waiting for games"));
         grid.append(insightCard("Record", study.bestKills ? study.bestKills.kills + " kills" : "—", study.bestKills ? study.bestKills.map : ""));
         grid.append(insightCard("Best ACS", study.bestACS ? String(study.bestACS.acs) : "—", study.bestACS ? study.bestACS.map : ""));
-        grid.append(insightCard("Best weapon", study.guns[0] ? study.guns[0].name : "—", study.guns[0] ? study.guns[0].kills + " kills" : ""));
+        grid.append(insightCard("Best weapon", study.guns[0] ? study.guns[0].name : "No weapon data yet", study.guns[0] ? study.guns[0].kills + " kills" : ""));
         root.append(grid);
         root.append(el("h2", null, "Rival"));
         root.append(study.rival
-          ? insightCard(study.rival.wins + "–" + study.rival.losses, study.rival.name, study.rival.games + " games")
+          ? insightCard(study.rival.name, study.rival.wins + "–" + study.rival.losses, study.rival.games + " games against them")
           : el("p", "sub", "A rival needs two games against the same enemy."));
         root.append(el("h2", null, "With friends"));
         const chemRows = duoChemistry(history);
@@ -1634,7 +1637,7 @@
             const played = row.wins + row.losses;
             const pct = played ? Math.round((row.wins / played) * 100) + "%" : "Together";
             const bits = [row.wins + "–" + row.losses];
-            if (row.pistolN) bits.push(row.pistol + "/" + row.pistolN + " pistols");
+            if (row.pistol && row.pistolN) bits.push(row.pistol + "/" + row.pistolN + " pistol rounds won");
             if (row.trades) bits.push(row.trades + " trades");
             if (row.first) bits.push(row.first + " first deaths");
             chem.append(insightCard(pct, row.name, bits.join(" · ")));
@@ -1788,7 +1791,7 @@
           const data = await (await fetch("/api/agents", { cache: "no-store" })).json();
           const list = data.agents || [];
           if (!list.length) {
-            if (!agentCache) root.replaceChildren(el("div", "empty", "Couldn't load agents."));
+            if (!agentCache) root.replaceChildren(el("div", "empty", "Agents load from the web. Check your connection and try again."));
             return;
           }
           const prev = JSON.stringify(agentCache || []);
@@ -1802,7 +1805,7 @@
             root.dataset.sig = nextSig;
           }
         } catch {
-          if (!agentCache) root.replaceChildren(el("div", "empty", "Couldn't load agents."));
+          if (!agentCache) root.replaceChildren(el("div", "empty", "Agents load from the web. Check your connection and try again."));
         }
       }
       function missionRow(mission) {

@@ -17,7 +17,7 @@
         if (document.hidden) bits.push("asleep=1");
         bits.push("poll=" + encodeURIComponent(pollingMode()));
         const hidden = hiddenTabs();
-        if (["store", "bundle", "esports"].every((name) => hidden.indexOf(name) >= 0)) bits.push("store=0");
+        if (["store", "esports"].every((name) => hidden.indexOf(name) >= 0)) bits.push("store=0");
         if (["history", "session", "records", "maps", "deaths", "clutches", "queues", "profile", "team"].every((name) => hidden.indexOf(name) >= 0)) bits.push("book=0");
         return bits.length ? "?" + bits.join("&") : "";
       }
@@ -254,21 +254,21 @@
       const TOUR = [
         { tab: "live", mark: "you", kicker: "Start", title: "This is Valvet", body: "Valvet reads the Riot Client already open on this PC. It never asks for your password. Your name on the left opens your profile, and the search at the top (Ctrl+K) jumps to any page or saved crosshair." },
         { tab: "live", mark: "search-open", kicker: "Search", title: "Search everything", body: "Ctrl+K or the Search button finds pages, players, maps, matches, tags, settings, and actions. Type a few letters, arrow to the result, and press Enter." },
-        { tab: "live", mark: "wait", kicker: "Live", title: "The match", body: "This is a live game. Your side is on the left and the other side is on the right. Each row shows the agent, name, current rank, peak rank, and party. This example stays up until you are in a real match." },
+        { tab: "live", mark: "wait", kicker: "Live", title: "The match", body: "This is a live game. Your side is on the left and the other side is on the right. Each row shows the agent, name, the rank when Valvet knows it, and the party. Peak rank shows on the match sheet. This example stays up until you are in a real match." },
         { tab: "live", mark: "board", kicker: "Live", title: "Party, peak, and stars", body: "The rank bubble is the current rank. The pink bubble is the peak. The letter bubble is the party. Star or tag a player to keep a note about them for next time." },
         { tab: "live", mark: "post", kicker: "After the match", title: "The result", body: "When the match ends, this card shows the score, round history, and who did what. Copy card saves a picture. The review workspace keeps your notes on each round." },
         { tab: "friends", mark: "friend-switch", kicker: "Friends", title: "Friends", body: "Valorant, League, and the Riot Client, from the friends on this PC. Online and offline are the switch. Streamer mode (Ctrl+Shift+S) blurs names anywhere in the app." },
         { tab: "history", mark: "hist-picks", kicker: "History", title: "Matches", body: "This act's games with a smart filter for agent, map, result, and mode. Last act is the previous act when it is saved on this PC. Turn on Live only in Settings to show just the Live page." },
         { tab: "history", mark: "hist-smart", kicker: "History", title: "Smart filters and saved views", body: "The smart filter picks out wins, close games, stomps, carries, overtime, and more. Set the picks you like and press Save view: the whole filter, search text included, comes back from Saved views." },
-        { tab: "history", mark: "recent", kicker: "History", title: "A game", body: "Click a game to open it. The two teams are sorted, and the performance card compares you with same-rank benchmarks. Play the round draws the kill lines on the map and can save an mp4." },
+        { tab: "history", mark: "recent", kicker: "History", title: "A game", body: "Click a game to open it. The two teams are sorted, and the performance card compares you with players at your rank. Play the round draws the kill lines on the map, and Valvet can save a clip when your PC supports recording." },
         { tab: "session", mark: "session", kicker: "Session", title: "Time played", body: "The chart is the last 30 days. Click a day for the matches from that day. The clock is the length of today's games from local midnight. Restore points and the session guard are here too." },
-        { tab: "seen", mark: "seen", kicker: "Seen", title: "Who is around", body: "Green is on the client or in a game, with where they are. Yellow is AFK. The rest is the last time and place. Riot Mobile is ignored." },
+        { tab: "seen", mark: "seen", kicker: "Seen", title: "Who is around", body: "Each card says where a friend was last seen: in a game, on the client, or AFK, and the map or app when Valvet knows it. Riot Mobile is left out on purpose, since the app would keep showing people as seen." },
         { tab: "store", mark: "store", kicker: "Store", title: "Today's store", body: "Daily offers, the night market, and Kingdom Credits. Wish sits under the price. Owned stays on the card." },
-        { tab: "bundle", mark: "bundle", kicker: "Bundle", title: "Featured bundle", body: "The poster is the bundle. Click it to open the items. Click again to close it. The cards match the store." },
+        { tab: "store", mark: "bundle", kicker: "Bundle", title: "Featured bundle", body: "The featured bundle sits under today's store. The poster is the bundle: click it to open the items, and click again to close it." },
         { tab: "esports", mark: "esports", kicker: "Esports", title: "Esports", body: "Live and upcoming events, then what you can buy, then team bundles. VCT reminders are off until you tick the box." },
         { tab: "loadout", mark: "loadout", kicker: "Collection", title: "Your collection", body: "The skins, title, and card equipped in Valorant. It is saved here, so opening the page does not load it again." },
         { tab: "agents", mark: "agents", kicker: "Agents", title: "Agents", body: "Click an agent for the role, abilities, and bio. The roster is saved and does not reload every time you open the page." },
-        { tab: "profile", mark: "profile", kicker: "Profile", title: "Your numbers", body: "Rank and the agent picture show from what is already saved. Win rate with friends needs two games together. Weapons, maps, benchmark card, and rank planner sit under the card." },
+        { tab: "profile", mark: "profile", kicker: "Profile", title: "Your numbers", body: "Rank and the agent picture show from what is already saved. Win rate with friends needs two games together. The rank planner, rival, friends, maps and round tendencies sit under the card." },
         { tab: "pass", mark: "pass", kicker: "Pass", title: "Battle pass", body: "Level, XP, and the time left. Reward tiles stay square. A free pass, if Riot ships one, shows on this page." },
         { tab: "records", mark: "records", kicker: "Records", title: "Records", body: "Agent records from the games saved on this PC. Sort them. This is your own history, not a website." },
         { tab: "maps", mark: "maps", kicker: "Notebook", title: "Maps", body: "Each map shows the minimap and your saved notes. Bigger fits the picture in the window. Esc or Close leaves it." },
@@ -369,7 +369,7 @@
       function tourPart(step) {
         const name = (step && step.tab) || "";
         if (name === "settings" || name === "crosshairs" || name === "game") return "settings";
-        if (["store", "bundle", "esports", "loadout", "agents", "profile", "pass"].indexOf(name) >= 0) return "shop";
+        if (["store", "esports", "loadout", "agents", "profile", "pass"].indexOf(name) >= 0) return "shop";
         if (["history", "session", "seen", "records", "maps", "deaths", "clutches", "queues", "team", "news", "patches", "alerts"].indexOf(name) >= 0) return "book";
         return "live";
       }
@@ -569,7 +569,7 @@
       const jumpSounds = document.getElementById("jump-sounds");
       if (jumpSounds) jumpSounds.onclick = () => setTab("sounds");
       function applySetTab(name) {
-        const allowed = ["look", "sound", "window", "share", "discord", "storage", "keys", "about", "extras"];
+        const allowed = ["look", "sound", "window", "share", "alerts", "storage", "keys", "about", "extras"];
         if (localStorage.getItem("valvet-devmode") === "on") allowed.push("developer");
         const pick = allowed.indexOf(name) >= 0 ? name : (localStorage.getItem("valvet-set-tab") || "look");
         const use = allowed.indexOf(pick) >= 0 ? pick : "look";
@@ -598,7 +598,7 @@
         });
       }
       function recordDevUITiming(name, duration) {
-        const allowed = ["live", "friends", "history", "session", "seen", "store", "bundle", "patches",
+        const allowed = ["live", "friends", "history", "session", "seen", "store", "patches",
           "esports", "loadout", "agents", "profile", "pass", "records", "maps", "deaths", "clutches",
           "queues", "team", "news", "alerts", "crosshairs", "game", "settings"];
         recordDevUIEvent({
@@ -714,9 +714,7 @@
       applySetTab(localStorage.getItem("valvet-set-tab") || "look");
       const developerTab = document.getElementById("developer-tab");
       const developerCard = document.getElementById("developer-card");
-      const developerTrigger = document.getElementById("dev-unlock");
       const devlogStatus = document.getElementById("devlog-status");
-      let developerClicks = [];
       async function devtoolRequest(action) {
         const response = await fetch("/api/devtools", {
           method: "POST",
@@ -750,43 +748,32 @@
           if (devlogStatus) devlogStatus.textContent = "Diagnostic status is unavailable.";
         }
       }
-      function revealDeveloperSettings() {
-        localStorage.setItem("valvet-devmode", "on");
-        if (developerTab) developerTab.hidden = false;
-        if (developerCard) developerCard.hidden = false;
-        devtoolRequest("unlock").catch(() => {
-          if (devlogStatus) devlogStatus.textContent = "Developer settings are visible, but the local diagnostic service did not respond.";
-        });
-        setTab("settings", true);
-        applySetTab("developer");
-        refreshDevlogStatus();
+      // Developer tools are a visible switch in Settings > About. Turning the
+      // switch on shows the Developer tab; turning it off hides it again.
+      const devmodeToggle = document.getElementById("set-devmode");
+      function setDeveloperMode(on, quiet) {
+        if (on) {
+          localStorage.setItem("valvet-devmode", "on");
+          if (developerTab) developerTab.hidden = false;
+          if (developerCard) developerCard.hidden = false;
+          devtoolRequest("unlock").then(showDevlogStatus).catch(() => {
+            if (devlogStatus) devlogStatus.textContent = "Developer tools are on, but the local diagnostic service did not respond.";
+          });
+          if (!quiet) applySetTab("developer");
+        } else {
+          if (window.devSimStop) window.devSimStop();
+          localStorage.removeItem("valvet-devmode");
+          if (developerTab) developerTab.hidden = true;
+          if (developerCard) developerCard.hidden = true;
+          if (localStorage.getItem("valvet-set-tab") === "developer") localStorage.setItem("valvet-set-tab", "about");
+        }
+        if (devmodeToggle) devmodeToggle.checked = !!on;
       }
-      if (localStorage.getItem("valvet-devmode") === "on") {
-        if (developerTab) developerTab.hidden = false;
-        if (developerCard) developerCard.hidden = false;
-        devtoolRequest("unlock").then(showDevlogStatus).catch(() => {
-          if (devlogStatus) devlogStatus.textContent = "Developer settings are visible, but the local diagnostic service did not respond.";
-        });
+      if (devmodeToggle) {
+        devmodeToggle.checked = localStorage.getItem("valvet-devmode") === "on";
+        devmodeToggle.onchange = () => setDeveloperMode(devmodeToggle.checked, false);
       }
-      if (developerTrigger) {
-        const countDeveloperClick = () => {
-          if (localStorage.getItem("valvet-devmode") === "on") return;
-          const now = Date.now();
-          developerClicks = developerClicks.filter((time) => now - time < 5000);
-          developerClicks.push(now);
-          if (developerClicks.length >= 10) {
-            developerClicks = [];
-            revealDeveloperSettings();
-          }
-        };
-        developerTrigger.addEventListener("click", countDeveloperClick);
-        developerTrigger.addEventListener("keydown", (event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            countDeveloperClick();
-          }
-        });
-      }
+      if (localStorage.getItem("valvet-devmode") === "on") setDeveloperMode(true, true);
       const devlogStart = document.getElementById("devlog-start");
       const devlogStop = document.getElementById("devlog-stop");
       const devlogDownload = document.getElementById("devlog-download");
@@ -826,12 +813,8 @@
           if (devlogStatus) devlogStatus.textContent = error.message || "Could not lock developer settings.";
           return;
         }
-        if (window.devSimStop) window.devSimStop();
-        localStorage.removeItem("valvet-devmode");
-        localStorage.setItem("valvet-set-tab", "look");
-        if (developerTab) developerTab.hidden = true;
-        if (developerCard) developerCard.hidden = true;
-        applySetTab("look");
+        setDeveloperMode(false, true);
+        applySetTab("about");
       };
       window.setInterval(() => {
         if (developerCard && !developerCard.hidden) refreshDevlogStatus();
@@ -1855,18 +1838,18 @@
           const node = document.getElementById(id);
           if (node) node.hidden = true;
         }
-        const icon = (n) => "https://media.valorant-api.com/competitivetiers/03621f52-342b-cf4e-4f86-9350a49c6d04/" + n + "/largeicon.png";
+        const icon = (n) => cachedArt("https://media.valorant-api.com/competitivetiers/03621f52-342b-cf4e-4f86-9350a49c6d04/" + n + "/largeicon.png");
         const agent = {
-          Jett: "https://media.valorant-api.com/agents/add6443a-41bd-e414-f6ad-e58d267f4e95/displayicon.png",
-          Fade: "https://media.valorant-api.com/agents/dade69b4-4f5a-8528-247b-219e5a1facd6/displayicon.png",
-          Chamber: "https://media.valorant-api.com/agents/22697a3d-45bf-8dd7-4fec-84a9e28c69d7/displayicon.png",
-          Clove: "https://media.valorant-api.com/agents/1dbf2edd-4729-0984-3115-daa5eed44993/displayicon.png",
-          Deadlock: "https://media.valorant-api.com/agents/cc8b64c8-4b25-4ff9-6e7f-37b4da43d235/displayicon.png",
-          Harbor: "https://media.valorant-api.com/agents/95b78ed7-4637-86d9-7e41-71ba8c293152/displayicon.png",
-          Sage: "https://media.valorant-api.com/agents/569fdd95-4d10-43ab-ca70-79becc718b46/displayicon.png",
-          Omen: "https://media.valorant-api.com/agents/8e253930-4c05-31dd-1b6c-968525494517/displayicon.png",
-          Reyna: "https://media.valorant-api.com/agents/a3bfb853-43b2-7238-a4f1-ad90e9e46bcc/displayicon.png",
-          Killjoy: "https://media.valorant-api.com/agents/1e58de9c-4950-5125-93e9-a0aee9f98746/displayicon.png",
+          Jett: agentArt("Jett"),
+          Fade: agentArt("Fade"),
+          Chamber: agentArt("Chamber"),
+          Clove: agentArt("Clove"),
+          Deadlock: agentArt("Deadlock"),
+          Harbor: agentArt("Harbor"),
+          Sage: agentArt("Sage"),
+          Omen: agentArt("Omen"),
+          Reyna: agentArt("Reyna"),
+          Killjoy: agentArt("Killjoy"),
         };
         const person = (extra) => Object.assign({ puuid: extra.name, kills: 0, deaths: 0, assists: 0, hs: "", adr: "", score: "", level: "", party: "", partyN: 0, rankPeak: false, peak: "", peakIcon: "", you: false, enemy: false }, extra);
         const players = [
@@ -1874,7 +1857,7 @@
           person({ team: "Attackers", name: "Kelpi", tag: "EUNE", agent: "Fade", agentIcon: agent.Fade, rank: "Diamond 1", rankIcon: icon(18), rr: 40, kills: 11, deaths: 8, assists: 5, hs: "22", adr: "148", score: "210", party: "A", partyN: 2, level: 109 }),
           person({ team: "Attackers", name: "Aki", tag: "終わった", agent: "Chamber", agentIcon: agent.Chamber, rank: "Gold 2", rankIcon: icon(11), rr: 30, kills: 8, deaths: 9, assists: 2, hs: "19", adr: "131", score: "188", level: 88 }),
           person({ team: "Attackers", name: "TallAndHandsome", tag: "meow", agent: "Clove", agentIcon: agent.Clove, rank: "Platinum 2", rankIcon: icon(16), rr: 55, kills: 9, deaths: 7, assists: 6, hs: "24", adr: "154", score: "206", level: 301 }),
-          person({ team: "Attackers", name: "pissprincessowo", tag: "owo", agent: "Deadlock", agentIcon: agent.Deadlock, rank: "Unranked", rankPeak: true, peak: "Ascendant 1", peakIcon: icon(21), kills: 6, deaths: 10, assists: 1, hs: "31", adr: "119", score: "164", level: 42 }),
+          person({ team: "Attackers", name: "pissprinceoωo", tag: "oωo", agent: "Deadlock", agentIcon: agent.Deadlock, rank: "Unranked", rankPeak: true, peak: "Ascendant 1", peakIcon: icon(21), kills: 6, deaths: 10, assists: 1, hs: "31", adr: "119", score: "164", level: 42 }),
           person({ enemy: true, team: "Defenders", name: "InkSomnia", tag: "420", agent: "Harbor", agentIcon: agent.Harbor, rank: "Immortal 1", rankIcon: icon(24), rr: 12, kills: 16, deaths: 4, assists: 2, hs: "27", adr: "188", score: "274", party: "B", partyN: 3, level: 412 }),
           person({ enemy: true, team: "Defenders", name: "Nova", tag: "EU", agent: "Sage", agentIcon: agent.Sage, rank: "Immortal 1", rankIcon: icon(24), rr: 4, kills: 7, deaths: 9, assists: 8, hs: "18", adr: "140", score: "196", party: "B", partyN: 3, level: 266 }),
           person({ enemy: true, team: "Defenders", name: "Quiet", tag: "line", agent: "Omen", agentIcon: agent.Omen, rank: "Ascendant 2", rankIcon: icon(22), rr: 71, kills: 10, deaths: 8, assists: 4, hs: "21", adr: "151", score: "203", party: "B", partyN: 3, level: 190 }),
@@ -1885,7 +1868,7 @@
         pane.classList.add("match");
         document.getElementById("mode").textContent = "Swiftplay";
         document.getElementById("map").textContent = "Breeze";
-        document.getElementById("phase").textContent = "In game · Frankfurt";
+        document.getElementById("phase").textContent = "In game";
         const score = document.getElementById("score");
         score.replaceChildren();
         const line = document.createElement("div");
@@ -1893,7 +1876,7 @@
         line.innerHTML = "<b class='hi'>2</b><span class='lbl'>ATK</span><b>0</b><span class='lbl'>DEF</span>";
         score.append(line);
         document.getElementById("status").hidden = false;
-        document.getElementById("map-wash").style.backgroundImage = "url('https://media.valorant-api.com/maps/2fb9a4fd-47b8-4e7d-a969-74b4046ebd53/splash.png')";
+        document.getElementById("map-wash").style.backgroundImage = "url('/pack/map/Breeze.png')";
         document.getElementById("board").replaceChildren(roster(players));
         document.body.dataset.size = "wide";
       }

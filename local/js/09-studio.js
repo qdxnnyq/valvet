@@ -630,11 +630,11 @@ function paintRivals() {
     head.append(el("div", "duo-mark", (row.name || "?").slice(0, 1).toUpperCase()));
     const who = el("div", "rival-who");
     who.append(el("b", null, row.name + (row.tag ? " #" + row.tag : "")));
-    who.append(el("span", "sub", row.meetings + " game" + (row.meetings === 1 ? "" : "s") + " · " + row.mates + " with you · " + (row.meetings - row.mates) + " against"));
+    who.append(el("span", "sub", "Met " + row.meetings + " time" + (row.meetings === 1 ? "" : "s") + (row.mates ? " · " + row.mates + " as your teammate" : "") + " · " + (row.meetings - row.mates) + " as your opponent"));
     head.append(who);
     const pct = studioPct(row.wins, row.wins + row.losses);
     const stat = el("div", "duo-stat");
-    stat.append(el("b", null, pct + "%"), el("span", null, row.wins + "–" + row.losses));
+    stat.append(el("b", null, pct + "%"), el("span", null, " · " + row.wins + "–" + row.losses));
     head.append(stat);
     card.append(head);
     const bar = el("div", "duo-bar");

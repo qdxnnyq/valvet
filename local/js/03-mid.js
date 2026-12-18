@@ -350,7 +350,7 @@
         const hero = document.getElementById("duo-you");
         if (hero) {
           const riot = riotID();
-          const bits = [riot || "Open Valorant to show your Riot ID"];
+          const bits = [riot || "Open Valorant once to show your Riot ID"];
           if (lookingOn()) bits.push("posted");
           if (localStorage.getItem("valvet-share-discord") === "on" && localStorage.getItem("valvet-discord-name")) bits.push("Discord on the post");
           hero.textContent = bits.join(" · ");
@@ -778,9 +778,9 @@
             stampCache(key);
           }
           if ((force || (next && next !== prev)) && ((data.catalog || []).length || (data.offers || []).length || (data.events || []).length)) paintEsports(data);
-          else if (!esportCache) root.replaceChildren(el("div", "empty", data.error || "Couldn't load the esports store."));
+          else if (!esportCache) root.replaceChildren(el("div", "empty", data.error || "Events load from the web. Check your connection and try again."));
         } catch {
-          if (!esportCache) root.replaceChildren(el("div", "empty", "Couldn't load the esports store."));
+          if (!esportCache) root.replaceChildren(el("div", "empty", "Events load from the web. Check your connection and try again."));
         } finally {
           root.dataset.fetching = "";
         }
@@ -905,6 +905,11 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.38", big: true, title: "Valvet", lines: [
+          "A pass over the whole app: the sidebar is grouped into Play, Results, Maps, Feeds and Tools, the featured bundle now lives on the Store page, and Settings has new Alerts and Backup & sync tabs.",
+          "Wording is plainer across Live, History, Highlights, Rivals, Coach, Seen and Watch. Watch is split into Watch list and Activity, Maps hides callouts until you ask, and the history cards are one Tab stop each.",
+          "The app can now be shown in Greek and Polish, and the static text of the window follows the language picker. Developer tools are a visible switch on Settings > About.",
+        ] },
         { ver: "1.10.37", big: true, title: "Valvet", lines: [
           "Live: win rates are gone. The agent-pick advice card, the expected win percentage on the live board, and the map win percentage in This week were removed.",
         ] },
@@ -1288,7 +1293,7 @@
         const podium = el("div", "rec-podium");
         const picks = [
           ["Best map", rec.bestMap ? rec.bestMap + (rec.bestMapRate ? " · " + rec.bestMapRate : "") : "—"],
-          ["Best gun", rec.bestGun || "—"],
+          ["Best weapon", rec.bestGun || "No weapon data yet"],
           ["Best game", rec.bestKills ? rec.bestKills + " kills" + (rec.bestKillsMap ? " · " + rec.bestKillsMap : "") : "—"],
         ];
         for (const [label, value] of picks) {
@@ -1348,62 +1353,9 @@
           card.append(mid, side, barwrap);
           list.append(card);
         });
-        const duel = el("section", "duel");
-        duel.append(el("div", "eyebrow", "Head to head"));
-        duel.append(el("h2", null, "Agent duel"));
-        const picksRow = el("div", "duel-picks");
-        const leftPick = document.createElement("select");
-        const rightPick = document.createElement("select");
-        for (const row of ordered) {
-          leftPick.append(new Option(row.name, row.name));
-          rightPick.append(new Option(row.name, row.name));
-        }
-        const savedDuel = readJSON("valvet-duel") || {};
-        if (savedDuel.a && ordered.some((row) => row.name === savedDuel.a)) leftPick.value = savedDuel.a;
-        if (savedDuel.b && ordered.some((row) => row.name === savedDuel.b)) rightPick.value = savedDuel.b;
-        else if (ordered[1]) rightPick.value = ordered[1].name;
-        const board = el("div", "duel-board");
-        const drawDuel = () => {
-          writeJSON("valvet-duel", { a: leftPick.value, b: rightPick.value });
-          const left = ordered.find((row) => row.name === leftPick.value);
-          const right = ordered.find((row) => row.name === rightPick.value);
-          board.replaceChildren();
-          if (!left || !right) return;
-          const ratio = (row) => row.deaths ? row.kills / row.deaths : row.kills || 0;
-          const metrics = [
-            ["Games", left.games || 0, right.games || 0],
-            ["Win %", left.games ? Math.round((left.wins / left.games) * 100) : 0, right.games ? Math.round((right.wins / right.games) * 100) : 0],
-            ["K/D", Number(ratio(left).toFixed(2)), Number(ratio(right).toFixed(2))],
-            ["HS", left.hs || 0, right.hs || 0],
-            ["ACS", left.acs || 0, right.acs || 0],
-          ];
-          for (const [label, l, r] of metrics) {
-            const line = el("div", "duel-metric");
-            const max = Math.max(Number(l), Number(r), 0.01);
-            const leftNum = el("div", "num" + (l > r ? " lead" : ""));
-            leftNum.textContent = String(l);
-            const rightNum = el("div", "num" + (r > l ? " lead" : ""));
-            rightNum.textContent = String(r);
-            const leftBar = el("div", "duel-track flip");
-            const leftFill = document.createElement("span");
-            leftFill.style.width = Math.round((Number(l) / max) * 100) + "%";
-            leftBar.append(leftFill);
-            const rightBar = el("div", "duel-track");
-            const rightFill = document.createElement("span");
-            rightFill.style.width = Math.round((Number(r) / max) * 100) + "%";
-            rightBar.append(rightFill);
-            line.append(leftNum, leftBar, el("div", "lab", label), rightBar, rightNum);
-            board.append(line);
-          }
-        };
-        leftPick.onchange = drawDuel;
-        rightPick.onchange = drawDuel;
-        picksRow.append(leftPick, rightPick);
-        duel.append(picksRow, board);
-        drawDuel();
         root.append(hero, podium);
         if (form) root.append(form);
-        root.append(listHead, list, duel);
+        root.append(listHead, list);
         paintReviewTools(root);
       }
       function openMapStage(stage) {

@@ -12,16 +12,16 @@
   <body>
     <div class="app-frame" id="app-frame">
       <div class="frame-brand"><img src="/pack/mark.svg" alt="" /><b class="word">VAL<span>VET</span></b><span class="frame-ver">__VALVET__</span></div>
-      <div class="frame-acts" aria-label="Window controls">
-        <button type="button" id="frame-min" aria-label="Minimize" title="Minimize"><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2 6.5h8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
-        <button type="button" id="frame-max" aria-label="Maximize" title="Maximize"><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><rect x="2.2" y="2.2" width="7.6" height="7.6" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></button>
-        <button type="button" id="frame-close" aria-label="Close" title="Close"><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="m2.6 2.6 6.8 6.8M9.4 2.6 2.6 9.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
+      <div class="frame-acts" aria-label="Window controls" data-i18n-aria="Window controls">
+        <button type="button" id="frame-min" aria-label="Minimize" data-i18n-aria="Minimize" title="Minimize" data-i18n-title="Minimize"><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2 6.5h8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
+        <button type="button" id="frame-max" aria-label="Maximize" data-i18n-aria="Maximize" title="Maximize" data-i18n-title="Maximize"><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><rect x="2.2" y="2.2" width="7.6" height="7.6" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></button>
+        <button type="button" id="frame-close" aria-label="Close" data-i18n-aria="Close" title="Close" data-i18n-title="Close"><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="m2.6 2.6 6.8 6.8M9.4 2.6 2.6 9.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
       </div>
     </div>
     <div id="update-bar" class="update-bar" hidden>
       <img class="update-cat" src="/wait.gif" alt="" />
-      <span id="update-bar-text">A newer Valvet is ready.</span>
-      <button id="update-go" type="button">Download and install</button>
+      <span id="update-bar-text"><span data-i18n="A newer Valvet is ready.">A newer Valvet is ready.</span></span>
+      <button id="update-go" type="button"><span data-i18n="Download and install">Download and install</span></button>
     </div>
     <canvas id="engine"></canvas>
     <div id="depth"></div>
@@ -37,54 +37,54 @@
     <div class="shell">
       <aside>
         <div class="side-top">
-          <div class="logo" id="dev-unlock" role="button" tabindex="0" aria-label="Valvet"><img src="/pack/mark.svg" alt="" /><span class="word">VAL<span>VET</span></span></div>
-          <button id="search-open" class="side-icon" type="button" aria-label="Search everything" title="Search everything (Ctrl+K)"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m15.6 15.6 4.4 4.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
+          <div class="logo" id="dev-unlock" aria-label="Valvet" data-i18n-aria="Valvet"><img src="/pack/mark.svg" alt="" /><span class="word">VAL<span>VET</span></span></div>
+          <button id="search-open" class="side-icon" type="button" aria-label="Search everything" data-i18n-aria="Search everything" title="Search everything (Ctrl+K)" data-i18n-title="Search everything (Ctrl+K)"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m15.6 15.6 4.4 4.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
         </div>
-        <div class="you" id="you"><b id="you-name">Waiting</b><span id="you-level"></span><div id="you-streak" class="streak"></div></div>
+        <div class="you" id="you"><b id="you-name">—</b><span id="you-level"></span><div id="you-streak" class="streak"></div></div>
         <form class="find" id="find-player">
-          <input id="find-q" aria-label="Find a player" placeholder="Name#Tag" maxlength="32" autocomplete="off" spellcheck="false" />
+          <input id="find-q" aria-label="Find a player" data-i18n-aria="Find a player" placeholder="Name#Tag" data-i18n-placeholder="Name#Tag" maxlength="32" autocomplete="off" spellcheck="false" />
           <button type="submit">Find</button>
         </form>
         <div class="find-note" id="find-note"></div>
         <nav class="nav" role="tablist" aria-label="Sections">
-          <div class="nav-label">Play</div>
+          <div class="nav-label" data-i18n="group.play">Play</div>
           <button id="tab-live" class="on" type="button" role="tab" aria-controls="pane-live" data-i18n="nav.live">Live</button>
           <button id="tab-friends" type="button" role="tab" aria-controls="pane-friends" data-i18n="nav.friends">Friends</button>
           <button id="tab-history" type="button" role="tab" aria-controls="pane-history" data-i18n="nav.history">History</button>
           <button id="tab-session" type="button" role="tab" aria-controls="pane-session" data-i18n="nav.session">Session</button>
           <button id="tab-seen" type="button" role="tab" aria-controls="pane-seen" data-i18n="nav.seen">Seen</button>
-          <div class="nav-label">Locker</div>
-          <button id="tab-store" type="button" role="tab" aria-controls="pane-store" data-i18n="nav.store">Store</button>
-          <button id="tab-bundle" type="button" role="tab" aria-controls="pane-bundle" data-i18n="nav.bundle">Bundle</button>
-          <button id="tab-esports" type="button" role="tab" aria-controls="pane-esports" data-i18n="nav.esports">Esports</button>
-          <button id="tab-loadout" type="button" role="tab" aria-controls="pane-loadout" data-i18n="nav.loadout">Collection</button>
-          <button id="tab-agents" type="button" role="tab" aria-controls="pane-agents" data-i18n="nav.agents">Agents</button>
-          <button id="tab-profile" type="button" role="tab" aria-controls="pane-profile" data-i18n="nav.profile">Profile</button>
-          <button id="tab-pass" type="button" role="tab" aria-controls="pane-pass" data-i18n="nav.pass">Pass</button>
-          <div class="nav-label">Book</div>
+          <div class="nav-label" data-i18n="group.results">Results</div>
           <button id="tab-records" type="button" role="tab" aria-controls="pane-records" data-i18n="nav.records">Records</button>
-          <button id="tab-maps" type="button" role="tab" aria-controls="pane-maps" data-i18n="nav.maps">Maps</button>
-          <button id="tab-lineups" type="button" role="tab" aria-controls="pane-lineups" data-i18n="nav.lineups">Lineups</button>
-          <button id="tab-deaths" type="button" role="tab" aria-controls="pane-deaths" data-i18n="nav.deaths">Spots</button>
-          <button id="tab-clutches" type="button" role="tab" aria-controls="pane-clutches" data-i18n="nav.clutches">Clutches</button>
           <button id="tab-highlights" type="button" role="tab" aria-controls="pane-highlights" data-i18n="nav.highlights">Highlights</button>
+          <button id="tab-clutches" type="button" role="tab" aria-controls="pane-clutches" data-i18n="nav.clutches">Clutches</button>
           <button id="tab-queues" type="button" role="tab" aria-controls="pane-queues" data-i18n="nav.queues">Queues</button>
           <button id="tab-coach" type="button" role="tab" aria-controls="pane-coach" data-i18n="nav.coach">Coach</button>
           <button id="tab-rivals" type="button" role="tab" aria-controls="pane-rivals" data-i18n="nav.rivals">Rivals</button>
+          <button id="tab-profile" type="button" role="tab" aria-controls="pane-profile" data-i18n="nav.profile">Profile</button>
           <button id="tab-team" type="button" role="tab" aria-controls="pane-team" data-i18n="nav.team">Premier</button>
+          <div class="nav-label" data-i18n="group.maps">Maps</div>
+          <button id="tab-maps" type="button" role="tab" aria-controls="pane-maps" data-i18n="nav.maps">Maps</button>
+          <button id="tab-lineups" type="button" role="tab" aria-controls="pane-lineups" data-i18n="nav.lineups">Lineups</button>
+          <button id="tab-deaths" type="button" role="tab" aria-controls="pane-deaths" data-i18n="nav.deaths">Spots</button>
+          <div class="nav-label" data-i18n="group.feeds">Feeds</div>
           <button id="tab-news" type="button" role="tab" aria-controls="pane-news" data-i18n="nav.news">News</button>
-          <div class="nav-label">More</div>
           <button id="tab-patches" type="button" role="tab" aria-controls="pane-patches" data-i18n="nav.patches">Patches</button>
+          <button id="tab-esports" type="button" role="tab" aria-controls="pane-esports" data-i18n="nav.esports">Esports</button>
+          <button id="tab-store" type="button" role="tab" aria-controls="pane-store" data-i18n="nav.store">Store</button>
+          <button id="tab-loadout" type="button" role="tab" aria-controls="pane-loadout" data-i18n="nav.loadout">Collection</button>
+          <button id="tab-agents" type="button" role="tab" aria-controls="pane-agents" data-i18n="nav.agents">Agents</button>
+          <button id="tab-pass" type="button" role="tab" aria-controls="pane-pass" data-i18n="nav.pass">Pass</button>
+          <div class="nav-label" data-i18n="group.tools">Tools</div>
           <button id="tab-alerts" type="button" role="tab" aria-controls="pane-alerts" data-i18n="nav.alerts">Watch</button>
           <button id="tab-crosshairs" type="button" role="tab" aria-controls="pane-crosshairs" data-i18n="nav.crosshairs">Crosshairs</button>
           <button id="tab-game" type="button" role="tab" aria-controls="pane-game" data-i18n="nav.game">Game</button>
         </nav>
         <div class="side-foot">
-          <button id="update" type="button" hidden>Update</button>
+          <button id="update" type="button" hidden><span data-i18n="Update">Update</span></button>
           <button id="tab-settings" type="button" role="tab" aria-controls="pane-settings" data-i18n="nav.settings">Settings</button>
           <div class="side-meta">
             <button class="build-chip" id="build-chip" type="button">__VALVET__</button>
-            <button id="app-notes" class="app-notes" type="button">Notes</button>
+            <button id="app-notes" class="app-notes" type="button"><span data-i18n="Notes">Notes</span></button>
           </div>
           <button type="button" class="credit" id="credit"><i></i><span>by <b>Danny</b></span></button>
         </div>
@@ -100,21 +100,21 @@
               <div class="post-top">
                 <div id="post-cat" class="mood-box post-cat" hidden></div>
                 <div class="post-head">
-                  <div class="eyebrow" id="post-kicker">Last game</div>
-                  <h2 id="post-title">Match over</h2>
+                  <div class="eyebrow" id="post-kicker"><span data-i18n="Last game">Last game</span></div>
+                  <h2 id="post-title"><span data-i18n="Match over">Match over</span></h2>
                   <p class="sub" id="post-line"></p>
                 </div>
                 <div class="post-score" id="post-score"></div>
                 <div class="post-tools">
-                  <button type="button" class="tiny" id="post-more" aria-expanded="false">Details</button>
-                  <button type="button" class="tiny post-x" id="post-close" aria-label="Dismiss last game card" title="Dismiss">×</button>
+                  <button type="button" class="tiny" id="post-more" aria-expanded="false"><span data-i18n="Details">Details</span></button>
+                  <button type="button" class="tiny post-x" id="post-close" aria-label="Dismiss last game card" data-i18n-aria="Dismiss last game card" title="Dismiss" data-i18n-title="Dismiss">×</button>
                 </div>
               </div>
               <div class="post-mid">
                 <div class="post-stats" id="post-stats"></div>
                 <div class="post-actions">
-                  <button type="button" class="tiny" id="post-copy">Copy</button>
-                  <button type="button" class="tiny" id="post-save">Save</button>
+                  <button type="button" class="tiny" id="post-copy"><span data-i18n="Copy card">Copy card</span></button>
+                  <button type="button" class="tiny" id="post-save"><span data-i18n="Save image">Save image</span></button>
                 </div>
               </div>
               <div id="post-rounds"></div>
@@ -122,16 +122,16 @@
             </section>
             <div id="stage" class="stage" hidden></div>
             <div class="lobby-band">
-              <h2 id="party-title">Lobby</h2>
+              <h2 id="party-title"><span data-i18n="Lobby">Lobby</span></h2>
               <div id="duos"></div>
               <div class="party" id="party"></div>
             </div>
             <div class="friend-band" id="live-valorant-band" hidden>
-              <h2 id="friends-title">Valorant</h2>
+              <h2 id="friends-title"><span data-i18n="Valorant">Valorant</span></h2>
               <div id="friends"></div>
             </div>
             <div class="friend-band" id="live-league-band" hidden>
-              <h2 id="live-league-title">League</h2>
+              <h2 id="live-league-title"><span data-i18n="League">League</span></h2>
               <div id="live-league"></div>
             </div>
           </div>
@@ -141,29 +141,29 @@
               <img src="/pack/mark.svg" alt="" />
               <div>
                 <div class="eyebrow">Riot</div>
-                <h2>Open the Riot Client</h2>
-                <p class="sub">Valvet reads the game from the client already on this PC.</p>
+                <h2 data-i18n="Open the Riot Client to sign in">Open the Riot Client to sign in</h2>
+                <p class="sub" data-i18n="Valvet reads your account from the Riot Client on this PC. It never asks for your password.">Valvet reads your account from the Riot Client on this PC. It never asks for your password.</p>
               </div>
             </div>
             <div class="wait-scene">
               <div class="wait-cat"><img src="/wait.gif" alt="" /></div>
               <div>
-                <div class="eyebrow">Live</div>
-                <h1>Waiting for a live game</h1>
+                <div class="eyebrow" data-i18n="Live">Live</div>
+                <h1 data-i18n="Waiting for a live game">Waiting for a live game</h1>
                 <p class="sub" id="wait-sub" hidden></p>
                 <div class="wait-pips" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
               </div>
             </div>
           </div>
-          <div class="empty" id="note" hidden>Queue any mode. The match shows up under the lobby.</div>
+          <div class="empty" id="note" hidden><span data-i18n="Queue any mode. The match shows up under the lobby.">Queue any mode. The match shows up under the lobby.</span></div>
           <section class="veto" id="veto" hidden></section>
           <section class="live" id="status" hidden>
             <div>
               <div class="eyebrow" id="mode"></div>
               <h1 id="map"></h1>
               <div class="phase" id="phase"></div>
-              <button type="button" class="tiny" id="lineups" hidden>Lineups</button>
-              <button type="button" class="tiny" id="mark-round" hidden>Mark round</button>
+              <button type="button" class="tiny" id="lineups" hidden><span data-i18n="Lineups">Lineups</span></button>
+              <button type="button" class="tiny" id="mark-round" hidden><span data-i18n="Mark round">Mark round</span></button>
             </div>
             <div class="score" id="score"></div>
           </section>
@@ -177,23 +177,23 @@
         <section id="pane-friends" role="tabpanel" hidden>
           <header class="page-hero">
             <div>
-              <div class="eyebrow">People</div>
-              <h1>Friends</h1>
-              <p class="sub">Friends online in Valorant, League, Riot, and Riot Mobile.</p>
+              <div class="eyebrow" data-i18n="People">People</div>
+              <h1 data-i18n="Friends">Friends</h1>
+              <p class="sub" data-i18n="Friends online in Valorant, League, Riot, and Riot Mobile.">Friends online in Valorant, League, Riot, and Riot Mobile.</p>
               <div class="friend-switch" id="friend-switch">
-                <button type="button" class="tiny solid" id="friends-online">Online</button>
-                <button type="button" class="tiny" id="friends-offline">Offline</button>
+                <button type="button" class="tiny solid" id="friends-online"><span data-i18n="Online">Online</span></button>
+                <button type="button" class="tiny" id="friends-offline"><span data-i18n="Offline">Offline</span></button>
               </div>
-              <label class="query"><input id="friend-query" placeholder="Search friends" spellcheck="false" /></label>
+              <label class="query"><input id="friend-query" placeholder="Search friends" data-i18n-placeholder="Search friends" spellcheck="false" /></label>
             </div>
           </header>
           <div class="desk">
             <section class="desk-card">
-              <h2 id="friends-title-2">Valorant</h2>
+              <h2 id="friends-title-2"><span data-i18n="Valorant">Valorant</span></h2>
               <div id="friends-2"></div>
             </section>
             <section class="desk-card" id="league-card" hidden>
-              <h2 id="league-title">League</h2>
+              <h2 id="league-title"><span data-i18n="League">League</span></h2>
               <div id="league"></div>
             </section>
             <section class="desk-card" id="riot-card" hidden>
@@ -201,11 +201,11 @@
               <div id="riot"></div>
             </section>
             <section class="desk-card" id="mobile-card" hidden>
-              <h2 id="mobile-title">Riot Mobile</h2>
+              <h2 id="mobile-title"><span data-i18n="Riot Mobile">Riot Mobile</span></h2>
               <div id="mobile"></div>
             </section>
             <section class="desk-card" id="offline-card" hidden>
-              <h2 id="offline-title">Offline</h2>
+              <h2 id="offline-title"><span data-i18n="Offline">Offline</span></h2>
               <div id="offline-friends"></div>
             </section>
           </div>
@@ -213,30 +213,30 @@
         <section id="pane-history" role="tabpanel" hidden>
           <header class="page-hero">
             <div>
-              <div class="eyebrow">Matches</div>
-              <h1>History</h1>
-              <p class="sub">Matches saved on this PC. Switch acts, filter by result, or search players, maps, and agents.</p>
+              <div class="eyebrow" data-i18n="Matches">Matches</div>
+              <h1 data-i18n="History">History</h1>
+              <p class="sub" data-i18n="Matches saved on this PC. Switch acts, use Smart filter for wins, close games and overtimes, or search players, maps, and agents.">Matches saved on this PC. Switch acts, use Smart filter for wins, close games and overtimes, or search players, maps, and agents.</p>
             </div>
-            <button type="button" class="tiny" id="hist-act">Last act</button>
           </header>
           <div class="hist-bar">
+            <button type="button" class="tiny" id="hist-act" aria-pressed="false" title="Show the previous act saved on this PC"><span data-i18n="Previous act">Previous act</span></button>
             <div class="filters" id="filters"></div>
             <div class="hist-picks" id="hist-picks"></div>
-            <button type="button" class="tiny" id="hist-stats">Hide stats</button>
-            <select id="hist-smart" class="hist-smart" aria-label="Smart filter">
-              <option value="">Smart filter</option>
-              <option value="wins">Wins</option>
-              <option value="losses">Losses</option>
-              <option value="close">Close games (13-11)</option>
-              <option value="stomp">Stomps (13-4 or better)</option>
-              <option value="starred">Starred</option>
-              <option value="tagged">Tagged</option>
-              <option value="week">This week</option>
-              <option value="friend">With a friend</option>
-              <option value="bigkd">Big carry games (15+ kills, 1.5+ K/D)</option>
-              <option value="highhs">Sharp aim (25%+ headshots)</option>
-              <option value="overtime">Overtime games</option>
-              <option value="month">Last 30 days</option>
+            <button type="button" class="tiny" id="hist-stats"><span data-i18n="Hide stats">Hide stats</span></button>
+            <select id="hist-smart" class="hist-smart" aria-label="Smart filter" data-i18n-aria="Smart filter">
+              <option value="" data-i18n="Smart filter">Smart filter</option>
+              <option value="wins" data-i18n="Wins">Wins</option>
+              <option value="losses" data-i18n="Losses">Losses</option>
+              <option value="close" data-i18n="Close games (13-11)">Close games (13-11)</option>
+              <option value="stomp" data-i18n="Stomps (13-4 or better)">Stomps (13-4 or better)</option>
+              <option value="starred" data-i18n="Starred">Starred</option>
+              <option value="tagged" data-i18n="Tagged">Tagged</option>
+              <option value="week" data-i18n="This week">This week</option>
+              <option value="friend" data-i18n="With a friend">With a friend</option>
+              <option value="bigkd" data-i18n="Big carry games (15+ kills, 1.5+ K/D)">Big carry games (15+ kills, 1.5+ K/D)</option>
+              <option value="highhs" data-i18n="Sharp aim (25%+ headshots)">Sharp aim (25%+ headshots)</option>
+              <option value="overtime" data-i18n="Overtime games">Overtime games</option>
+              <option value="month" data-i18n="Last 30 days">Last 30 days</option>
             </select>
             <label class="query"><input id="match-query" placeholder="Player, map, agent, or tag" spellcheck="false" /></label>
           </div>
@@ -246,262 +246,265 @@
         <section id="pane-loadout" role="tabpanel" hidden>
           <header class="page-hero">
             <div>
-              <div class="eyebrow">Locker</div>
-              <h1>Collection</h1>
-              <p class="sub">What you have equipped.</p>
+              <div class="eyebrow" data-i18n="Equipped">Equipped</div>
+              <h1 data-i18n="Collection">Collection</h1>
+              <p class="sub" data-i18n="What you have equipped.">What you have equipped.</p>
             </div>
           </header>
-          <div id="loadout" class="empty">Equipped skins show up here.</div>
+          <div id="loadout" class="empty"><span data-i18n="Equipped skins show up here.">Equipped skins show up here.</span></div>
         </section>
         <section id="pane-store" role="tabpanel" hidden>
           <header class="page-hero">
             <div>
-              <div class="eyebrow">Today</div>
-              <h1>Store</h1>
-              <p class="sub">Today's offers, the night market, and Kingdom Credits.</p>
+              <div class="eyebrow" data-i18n="Today">Today</div>
+              <h1 data-i18n="Store">Store</h1>
+              <p class="sub" data-i18n="Today's offers, the night market, and Kingdom Credits.">Today's offers, the night market, and Kingdom Credits.</p>
             </div>
           </header>
           <div id="store"></div>
-        </section>
-        <section id="pane-bundle" role="tabpanel" hidden>
-          <header class="page-hero">
-            <div>
-              <div class="eyebrow">Featured</div>
-              <h1>Bundle</h1>
-              <p class="sub">The bundle in the store right now.</p>
-            </div>
-          </header>
-          <div id="bundle" class="empty">The featured bundle shows up here.</div>
+          <section class="store-bundle" id="store-bundle" aria-labelledby="store-bundle-title">
+            <div class="eyebrow" data-i18n="Featured">Featured</div>
+            <h2 id="store-bundle-title"><span data-i18n="Featured bundle">Featured bundle</span></h2>
+            <p class="sub" data-i18n="The bundle in the store right now.">The bundle in the store right now.</p>
+            <div id="bundle" class="empty"><span data-i18n="The featured bundle shows up here.">The featured bundle shows up here.</span></div>
+          </section>
         </section>
         <section id="pane-patches" role="tabpanel" hidden>
           <header class="page-hero">
             <div>
-              <div class="eyebrow">Game</div>
-              <h1>Patches</h1>
-              <p class="sub">Official patch notes. Switch to My agents and pick who you play to filter them.</p>
+              <div class="eyebrow" data-i18n="Game">Game</div>
+              <h1 data-i18n="Patches">Patches</h1>
+              <p class="sub" data-i18n="Official patch notes. My agents shows only the notes that mention the agents you play.">Official patch notes. My agents shows only the notes that mention the agents you play.</p>
             </div>
           </header>
-          <div id="patches" class="empty">Patch notes show up here.</div>
+          <div id="patches" class="empty"><span data-i18n="Patch notes show up here.">Patch notes show up here.</span></div>
         </section>
         <section id="pane-esports" role="tabpanel" hidden>
           <header class="page-hero">
             <div>
-              <div class="eyebrow">VCT</div>
-              <h1>Esports</h1>
-              <p class="sub">Live and upcoming Valorant events.</p>
+              <div class="eyebrow" data-i18n="VCT">VCT</div>
+              <h1 data-i18n="Esports">Esports</h1>
+              <p class="sub" data-i18n="Live and upcoming Valorant events, and where to watch them.">Live and upcoming Valorant events, and where to watch them.</p>
             </div>
           </header>
-          <div id="esports" class="empty">Esports bundles show up here.</div>
+          <div id="esports" class="empty"><span data-i18n="Events show up here.">Events show up here.</span></div>
         </section>
         <section id="pane-agents" role="tabpanel" hidden>
           <header class="page-hero">
             <div>
-              <div class="eyebrow">Roster</div>
-              <h1>Agents</h1>
-              <p class="sub">Agents and their abilities.</p>
+              <div class="eyebrow" data-i18n="Roster">Roster</div>
+              <h1 data-i18n="Agents">Agents</h1>
+              <p class="sub" data-i18n="Agents and their abilities.">Agents and their abilities.</p>
             </div>
           </header>
-          <div id="agents" class="empty">Agents and abilities show up here.</div>
+          <div id="agents" class="empty"><span data-i18n="Agents and abilities show up here.">Agents and abilities show up here.</span></div>
         </section>
         <section id="pane-profile" role="tabpanel" hidden>
           <header class="page-hero">
             <div>
-              <div class="eyebrow">You</div>
-              <h1>Profile</h1>
-              <p class="sub">Your calling card, how each Act is going, your rank climb and your round tendencies.</p>
+              <div class="eyebrow" data-i18n="You">You</div>
+              <h1 data-i18n="Profile">Profile</h1>
+              <p class="sub" data-i18n="Your calling card, this act's rank climb, and how your rounds tend to go.">Your calling card, this act's rank climb, and how your rounds tend to go.</p>
             </div>
           </header>
-          <div id="profile" class="empty">Your card shows up here.</div>
+          <div id="profile" class="empty"><span data-i18n="Your card shows up here.">Your card shows up here.</span></div>
         </section>
         <section id="pane-pass" role="tabpanel" hidden>
           <header class="page-hero">
             <div>
-              <div class="eyebrow">Act</div>
-              <h1>Pass</h1>
-              <p class="sub">Level, time left, and every reward.</p>
+              <div class="eyebrow" data-i18n="Act">Act</div>
+              <h1 data-i18n="Pass">Pass</h1>
+              <p class="sub" data-i18n="Level, time left, and every reward.">Level, time left, and every reward.</p>
             </div>
           </header>
-          <div id="pass" class="empty">Battle pass level shows up here.</div>
+          <div id="pass" class="empty"><span data-i18n="No battle pass loaded yet. Open Valorant once to load it.">No battle pass loaded yet. Open Valorant once to load it.</span></div>
         </section>
         <section id="pane-alerts" role="tabpanel" hidden>
           <header class="page-hero">
             <div>
-              <div class="eyebrow">Watch</div>
-              <h1>Watch</h1>
-              <p class="sub">Watch list, name changes, and wallet history.</p>
+              <div class="eyebrow" data-i18n="Trail">Trail</div>
+              <h1 data-i18n="Watch">Watch</h1>
+              <p class="sub" data-i18n="Players you follow, and what changed while you were away.">Players you follow, and what changed while you were away.</p>
             </div>
           </header>
-          <div class="desk-card" id="wallet-block">
-            <h2>Wallet</h2>
-            <p class="sub">VP, Kingdom Credits, and Radianite.</p>
-            <div id="wallet-now" class="sub">Waiting for the store balance.</div>
-            <div id="wallet-log"></div>
+          <div class="friend-switch watch-switch" id="watch-switch" role="tablist" aria-label="Watch sections" data-i18n-aria="Watch sections">
+            <button type="button" class="tiny solid" role="tab" aria-selected="true" data-watch="list" data-i18n="Watch list">Watch list</button>
+            <button type="button" class="tiny" role="tab" aria-selected="false" data-watch="activity" data-i18n="Activity">Activity</button>
           </div>
-          <div class="desk-card" id="watch-block">
-            <h2>Watch list</h2>
-            <p class="sub">Players you want marked in a lobby or a game.</p>
-            <form class="add" id="watch-form">
-              <input id="watch-q" aria-label="Player to watch (Name#Tag)" placeholder="Name#Tag" maxlength="32" />
-              <button class="tiny" type="submit">Add</button>
-            </form>
-            <div id="watch-list"></div>
+          <div id="watch-tab-list">
+            <div class="desk-card" id="watch-block">
+              <h2 data-i18n="Watch list">Watch list</h2>
+              <p class="sub" data-i18n="Players you want marked in a lobby or a game.">Players you want marked in a lobby or a game.</p>
+              <form class="add" id="watch-form">
+                <input id="watch-q" aria-label="Player to watch (Name#Tag)" data-i18n-aria="Player to watch (Name#Tag)" placeholder="Name#Tag" data-i18n-placeholder="Name#Tag" maxlength="32" />
+                <button class="tiny" type="submit" data-i18n="Add">Add</button>
+              </form>
+              <div id="watch-list"></div>
+            </div>
           </div>
-          <div class="desk-card">
-            <h2>Unfriended you</h2>
-            <p class="sub">Friends who are no longer on the client.</p>
-            <div id="unfriends" class="empty">No unfriends yet.</div>
-          </div>
-          <div class="desk-card">
-            <h2>Name changes</h2>
-            <p class="sub">Riot IDs a friend used before the current one.</p>
-            <div id="renames" class="empty">No name changes yet.</div>
-          </div>
-          <div class="desk-card">
-            <h2>Store wishlist</h2>
-            <p class="sub">Skins, the daily store, the night market, and Kingdom Credits items.</p>
-            <input id="wish-q" aria-label="Search wishlist" class="wish-search" placeholder="Search skins, buddies, cards, sprays" />
-            <div id="wish-tools"></div>
-            <div id="wish-list" class="wish-picks"></div>
+          <div id="watch-tab-activity" hidden>
+            <div class="desk-card" id="wallet-block">
+              <h2 data-i18n="Wallet">Wallet</h2>
+              <p class="sub" data-i18n="VP, Kingdom Credits, and Radianite.">VP, Kingdom Credits, and Radianite.</p>
+              <div id="wallet-now" class="sub"><span data-i18n="Waiting for the store balance.">Waiting for the store balance.</span></div>
+              <div id="wallet-log"></div>
+            </div>
+            <div class="desk-card">
+              <h2 data-i18n="Unfriended you">Unfriended you</h2>
+              <p class="sub" data-i18n="Friends who are no longer on the client.">Friends who are no longer on the client.</p>
+              <div id="unfriends" class="empty"><span data-i18n="No unfriends yet.">No unfriends yet.</span></div>
+            </div>
+            <div class="desk-card">
+              <h2 data-i18n="Name changes">Name changes</h2>
+              <p class="sub" data-i18n="Riot IDs a friend used before the current one.">Riot IDs a friend used before the current one.</p>
+              <div id="renames" class="empty"><span data-i18n="No name changes yet.">No name changes yet.</span></div>
+            </div>
+            <div class="desk-card">
+              <h2 data-i18n="Store wishlist">Store wishlist</h2>
+              <p class="sub" data-i18n="Skins, the daily store, the night market, and Kingdom Credits items.">Skins, the daily store, the night market, and Kingdom Credits items.</p>
+              <input id="wish-q" aria-label="Search wishlist" data-i18n-aria="Search wishlist" class="wish-search" placeholder="Search skins, buddies, cards, sprays" data-i18n-placeholder="Search skins, buddies, cards, sprays" />
+              <div id="wish-tools"></div>
+              <div id="wish-list" class="wish-picks"></div>
+            </div>
           </div>
         </section>
         <section id="pane-game" role="tabpanel" hidden>
           <header class="page-hero">
             <div>
-              <div class="eyebrow">This PC</div>
-              <h1>Game</h1>
-              <p class="sub">Sensitivity and Valorant's own video settings from your Riot profile. eDPI is mouse DPI times sensitivity.</p>
+              <div class="eyebrow" data-i18n="This PC">This PC</div>
+              <h1 data-i18n="Game">Game</h1>
+              <p class="sub" data-i18n="Sensitivity and Valorant's own video settings from your Riot profile. eDPI is mouse DPI times sensitivity.">Sensitivity and Valorant's own video settings from your Riot profile. eDPI is mouse DPI times sensitivity.</p>
             </div>
-            <button type="button" class="tiny solid" id="game-copy">Copy</button>
+            <button type="button" class="tiny solid" id="game-copy"><span data-i18n="Copy">Copy</span></button>
           </header>
-          <div id="game" class="empty">Reading the local Valorant config…</div>
+          <div id="game" class="empty"><span data-i18n="Reading the local Valorant config…">Reading the local Valorant config…</span></div>
         </section>
         <section id="pane-crosshairs" role="tabpanel" hidden>
           <header class="page-hero">
             <div>
-              <div class="eyebrow">Aim</div>
-              <h1>Crosshairs</h1>
-              <p class="sub">Import a crosshair code, or export the ones you saved.</p>
+              <div class="eyebrow" data-i18n="Aim">Aim</div>
+              <h1 data-i18n="Crosshairs">Crosshairs</h1>
+              <p class="sub" data-i18n="Import a crosshair code, or export the ones you saved.">Import a crosshair code, or export the ones you saved.</p>
             </div>
           </header>
           <div class="desk-card">
             <form class="add" id="xh-form">
-              <input id="xh-name" aria-label="Crosshair name" placeholder="Name" maxlength="24" />
-              <input id="xh-code" aria-label="Crosshair code" placeholder="Paste a crosshair code" />
-              <button class="tiny" type="submit">Import</button>
-              <button class="tiny" id="xh-range" type="button">Range</button>
-              <button class="tiny" id="xh-pros" type="button">Add 10 pro codes</button>
-              <button class="tiny" id="xh-export" type="button">Export all</button>
+              <input id="xh-name" aria-label="Crosshair name" data-i18n-aria="Crosshair name" placeholder="Name" data-i18n-placeholder="Name" maxlength="24" />
+              <input id="xh-code" aria-label="Crosshair code" data-i18n-aria="Crosshair code" placeholder="Paste a crosshair code" data-i18n-placeholder="Paste a crosshair code" />
+              <button class="tiny" type="submit" data-i18n="Import">Import</button>
+              <button class="tiny" id="xh-range" type="button"><span data-i18n="Range">Range</span></button>
+              <button class="tiny" id="xh-pros" type="button"><span data-i18n="Add 10 pro codes">Add 10 pro codes</span></button>
+              <button class="tiny" id="xh-export" type="button"><span data-i18n="Export all">Export all</span></button>
             </form>
             <canvas id="xh-preview" width="220" height="220"></canvas>
-            <h2>Saved</h2>
+            <h2 data-i18n="Saved">Saved</h2>
             <div id="crosshairs" class="xh-grid"></div>
           </div>
         </section>
         <section id="pane-records" role="tabpanel" hidden>
-          <header class="page-hero"><div><div class="eyebrow">Saved games</div><h1>Records</h1><p class="sub">How you do on each agent, built from your saved games.</p></div></header>
-          <div id="records" class="empty">Records show up after games are saved.</div>
+          <header class="page-hero"><div><div class="eyebrow" data-i18n="Saved games">Saved games</div><h1 data-i18n="Records">Records</h1><p class="sub" data-i18n="How you do on each agent, built from your saved games.">How you do on each agent, built from your saved games.</p></div></header>
+          <div id="records" class="empty"><span data-i18n="Records show up after games are saved.">Records show up after games are saved.</span></div>
         </section>
         <section id="pane-maps" role="tabpanel" hidden>
-          <header class="page-hero"><div><div class="eyebrow">Notebook</div><h1>Maps</h1><p class="sub">Minimap for each map. Bigger opens the full map.</p></div></header>
-          <div id="maps" class="empty">Maps show up here.</div>
+          <header class="page-hero"><div><div class="eyebrow" data-i18n="Notebook">Notebook</div><h1 data-i18n="Maps">Maps</h1><p class="sub" data-i18n="Minimap for each map. Bigger opens the full map.">Minimap for each map. Bigger opens the full map.</p></div></header>
+          <div id="maps" class="empty"><span data-i18n="Maps show up here.">Maps show up here.</span></div>
         </section>
         <section id="pane-lineups" role="tabpanel" hidden>
-          <header class="page-hero"><div><div class="eyebrow">Utility</div><h1>Lineups</h1><p class="sub">Pick a map and agent to open lineups for, inside or outside a game.</p></div></header>
+          <header class="page-hero"><div><div class="eyebrow" data-i18n="Utility">Utility</div><h1 data-i18n="Lineups">Lineups</h1><p class="sub" data-i18n="Pick a map and agent to open lineups for, inside or outside a game.">Pick a map and agent to open lineups for, inside or outside a game.</p></div></header>
           <div class="desk-card lineup-pick">
-            <label class="field"><span>Map</span><select id="lineup-map" aria-label="Map"></select></label>
-            <label class="field"><span>Agent</span><select id="lineup-agent" aria-label="Agent"></select></label>
-            <button type="button" class="tiny" id="lineup-open">Open lineups</button>
+            <label class="field"><span data-i18n="Map">Map</span><select id="lineup-map" aria-label="Map" data-i18n-aria="Map"></select></label>
+            <label class="field"><span data-i18n="Agent">Agent</span><select id="lineup-agent" aria-label="Agent" data-i18n-aria="Agent"></select></label>
+            <button type="button" class="tiny" id="lineup-open"><span data-i18n="Open lineups">Open lineups</span></button>
           </div>
           <p class="sub lineup-note" id="lineup-note" role="status"></p>
         </section>
         <section id="pane-deaths" role="tabpanel" hidden>
-          <header class="page-hero"><div><div class="eyebrow">Maps</div><h1>Spots</h1><p class="sub">Where your kills and deaths happened on each map, drawn on the minimap.</p></div></header>
-          <div id="deaths" class="empty">Death spots show up after the next games.</div>
+          <header class="page-hero"><div><div class="eyebrow" data-i18n="Positions">Positions</div><h1 data-i18n="Spots">Spots</h1><p class="sub" data-i18n="Where your kills and deaths happened on each map, drawn on the minimap.">Where your kills and deaths happened on each map, drawn on the minimap.</p></div></header>
+          <div id="deaths" class="empty"><span data-i18n="Death spots show up after the next games.">Death spots show up after the next games.</span></div>
         </section>
         <section id="pane-clutches" role="tabpanel" hidden>
-          <header class="page-hero"><div><div class="eyebrow">1vX</div><h1>Clutches</h1><p class="sub">Rounds where you were the last player alive, held or lost.</p></div></header>
-          <div id="clutches" class="empty">Clutches show up after the next games.</div>
+          <header class="page-hero"><div><div class="eyebrow" data-i18n="1vX">1vX</div><h1 data-i18n="Clutches">Clutches</h1><p class="sub" data-i18n="Rounds where you were the last player alive, held or lost.">Rounds where you were the last player alive, held or lost.</p></div></header>
+          <div id="clutches" class="empty"><span data-i18n="Clutches show up after the next games.">Clutches show up after the next games.</span></div>
         </section>
         <section id="pane-highlights" role="tabpanel" hidden>
-          <header class="page-hero"><div><div class="eyebrow">Best of</div><h1>Highlights</h1><p class="sub">Your best games, aces, clutches, and streaks from the matches saved on this PC.</p></div></header>
+          <header class="page-hero"><div><div class="eyebrow" data-i18n="Best of">Best of</div><h1 data-i18n="Highlights">Highlights</h1><p class="sub" data-i18n="Your best games, aces, clutches, and streaks from the matches saved on this PC.">Your best games, aces, clutches, and streaks from the matches saved on this PC.</p></div></header>
           <div id="highlights" class="empty"></div>
         </section>
         <section id="pane-queues" role="tabpanel" hidden>
-          <header class="page-hero"><div><div class="eyebrow">Together</div><h1>Queues</h1><p class="sub">Friends you queued with, and how long you played.</p></div></header>
-          <div id="queues" class="empty">Duo history shows up after saved games.</div>
+          <header class="page-hero"><div><div class="eyebrow" data-i18n="Together">Together</div><h1 data-i18n="Queues">Queues</h1><p class="sub" data-i18n="Friends you queued with, and how long you played.">Friends you queued with, and how long you played.</p></div></header>
+          <div id="queues" class="empty"><span data-i18n="Duo history shows up after saved games.">Duo history shows up after saved games.</span></div>
         </section>
         <section id="pane-coach" role="tabpanel" hidden>
-          <header class="page-hero"><div><div class="eyebrow">Improve</div><h1>Coach</h1><p class="sub">What to work on next, built from your saved games. Weekly goals and a small journal live here too.</p></div></header>
+          <header class="page-hero"><div><div class="eyebrow" data-i18n="Improve">Improve</div><h1 data-i18n="Coach">Coach</h1><p class="sub" data-i18n="Weekly goals, a one-line journal, and what to work on next from your saved games.">What to work on next, built from your saved games. Weekly goals and a small journal live here too.</p></div></header>
           <div id="coach"></div>
         </section>
         <section id="pane-rivals" role="tabpanel" hidden>
-          <header class="page-hero"><div><div class="eyebrow">Head to head</div><h1>Rivals</h1><p class="sub">Players you keep meeting in your saved games, and how you do against them.</p></div></header>
+          <header class="page-hero"><div><div class="eyebrow" data-i18n="Head to head">Head to head</div><h1 data-i18n="Rivals">Rivals</h1><p class="sub" data-i18n="Players you keep meeting in your saved games, and how you do against them.">Players you keep meeting in your saved games, and how you do against them.</p></div></header>
           <div id="rivals"></div>
         </section>
         <section id="pane-team" role="tabpanel" hidden>
-          <header class="page-hero"><div><div class="eyebrow">Roster</div><h1>Premier</h1><p class="sub">Your Premier team and matches from the client on this PC. You can also type a roster when the client isn't showing Premier.</p></div></header>
-          <div id="team" class="empty">Name the team and add Name#Tag.</div>
+          <header class="page-hero"><div><div class="eyebrow" data-i18n="Roster">Roster</div><h1 data-i18n="Premier">Premier</h1><p class="sub" data-i18n="Your Premier team and matches from the client on this PC. You can also type a roster when the client isn't showing Premier.">Your Premier team and matches from the client on this PC. You can also type a roster when the client isn't showing Premier.</p></div></header>
+          <div id="team" class="empty"><span data-i18n="Name the team and add Name#Tag.">Name the team and add Name#Tag.</span></div>
         </section>
         <section id="pane-session" role="tabpanel" hidden>
-          <header class="page-hero"><div><div class="eyebrow">Today</div><h1>Session</h1><p class="sub">Playtime calendar, saved matches, and recent trends. Select a day to see its details.</p><p class="sub" id="queue-clock"></p></div></header>
-          <div id="session" class="empty">A session starts when a game is found.</div>
+          <header class="page-hero"><div><div class="eyebrow" data-i18n="Today">Today</div><h1 data-i18n="Session">Session</h1><p class="sub" data-i18n="Playtime calendar, saved matches, and recent trends. Select a day to see its details.">Playtime calendar, saved matches, and recent trends. Select a day to see its details.</p><p class="sub" id="queue-clock"></p></div></header>
+          <div id="session" class="empty"><span data-i18n="A session starts when a game is found.">A session starts when a game is found.</span></div>
         </section>
         <section id="pane-seen" role="tabpanel" hidden>
-          <header class="page-hero"><div><div class="eyebrow">Friends</div><h1>Seen</h1><p class="sub">Friends in a game, online, away, or offline, with when you last saw them.</p></div></header>
+          <header class="page-hero"><div><div class="eyebrow" data-i18n="Friends">Friends</div><h1 data-i18n="Seen">Seen</h1><p class="sub" data-i18n="A history of when each friend was last online, and where. Riot Mobile is left out on purpose: it would keep showing people as seen.">A history of when each friend was last online, and where. Riot Mobile is left out on purpose: it would keep showing people as seen.</p></div></header>
           <p class="sub" id="seen-feed-state" hidden></p>
-          <div id="seen" class="empty">Open the client. Friends show up as they come online.</div>
+          <div id="seen" class="empty"><span data-i18n="Open the client. Friends show up as they come online.">Open the client. Friends show up as they come online.</span></div>
         </section>
         <section id="pane-news" role="tabpanel" hidden>
-          <header class="page-hero"><div><div class="eyebrow">Official</div><h1>News</h1><p class="sub">Announcements and upcoming bundles.</p></div></header>
-          <div id="news" class="empty">News shows up here.</div>
+          <header class="page-hero"><div><div class="eyebrow" data-i18n="Official">Official</div><h1 data-i18n="News">News</h1><p class="sub" data-i18n="Announcements and upcoming bundles.">Announcements and upcoming bundles.</p></div></header>
+          <div id="news" class="empty"><span data-i18n="News shows up here.">News shows up here.</span></div>
         </section>
         <section id="pane-settings" role="tabpanel" hidden>
           <div class="settings-scroll">
             <header class="set-hero">
               <div>
-                <div class="eyebrow">This PC</div>
-                <h1>Settings</h1>
-                <p class="sub">Changes apply right away and save on this PC.</p>
+                <div class="eyebrow" data-i18n="This PC">This PC</div>
+                <h1 data-i18n="Settings">Settings</h1>
+                <p class="sub" data-i18n="Changes apply right away and save on this PC.">Changes apply right away and save on this PC.</p>
               </div>
-              <button type="button" class="tiny" id="tour-again">Replay tutorial</button>
             </header>
-            <div class="set-switch" id="set-switch" role="tablist" aria-label="Settings sections">
-              <button type="button" role="tab" aria-selected="true" data-set="look" class="on">Look</button>
-              <button type="button" role="tab" aria-selected="false" data-set="sound">Sounds</button>
-              <button type="button" role="tab" aria-selected="false" data-set="window">Window</button>
-              <button type="button" role="tab" aria-selected="false" data-set="share">Share</button>
-              <button type="button" role="tab" aria-selected="false" data-set="discord">Discord</button>
-              <button type="button" role="tab" aria-selected="false" data-set="storage">Storage</button>
-              <button type="button" role="tab" aria-selected="false" data-set="keys">Shortcuts</button>
-              <button type="button" role="tab" aria-selected="false" data-set="about">About</button>
-              <button type="button" role="tab" aria-selected="false" data-set="extras">Extras</button>
+            <div class="set-switch" id="set-switch" role="tablist" aria-label="Settings sections" data-i18n-aria="Settings sections">
+              <button type="button" role="tab" aria-selected="true" data-set="look" class="on" data-i18n="Look">Look</button>
+              <button type="button" role="tab" aria-selected="false" data-set="sound" data-i18n="Sounds">Sounds</button>
+              <button type="button" role="tab" aria-selected="false" data-set="window" data-i18n="Window">Window</button>
+              <button type="button" role="tab" aria-selected="false" data-set="share" data-i18n="Share">Share</button>
+              <button type="button" role="tab" aria-selected="false" data-set="alerts" data-i18n="Alerts">Alerts</button>
+              <button type="button" role="tab" aria-selected="false" data-set="storage" data-i18n="Storage">Storage</button>
+              <button type="button" role="tab" aria-selected="false" data-set="keys" data-i18n="Shortcuts">Shortcuts</button>
+              <button type="button" role="tab" aria-selected="false" data-set="about" data-i18n="About">About</button>
+              <button type="button" role="tab" aria-selected="false" data-set="extras" data-i18n="Backup &amp; sync">Backup &amp; sync</button>
               <button type="button" role="tab" aria-selected="false" data-set="developer" id="developer-tab" hidden>Developer</button>
             </div>
             <div class="set-tools">
-              <label class="query"><input id="set-search" placeholder="Search settings" spellcheck="false" aria-label="Search settings" /></label>
+              <label class="query"><input id="set-search" placeholder="Search settings" data-i18n-placeholder="Search settings" spellcheck="false" aria-label="Search settings" data-i18n-aria="Search settings" /></label>
               <button class="tiny" id="set-reset-tab" type="button">Reset this tab</button>
             </div>
             <p class="sub" id="set-search-note" role="status" hidden></p>
             <div class="set-grid">
             <section class="set-card sound-grid" id="sound-card" data-set="sound">
-              <div class="eyebrow">Sound</div>
-              <h2>Sound</h2>
-              <div class="set-row"><span>Alert profile</span>
-                <select id="set-alert-profile" aria-label="Alert profile">
-                  <option value="custom">Custom</option>
-                  <option value="all">Everything</option>
-                  <option value="match">Live match</option>
-                  <option value="quiet">Quiet</option>
+              <div class="eyebrow" data-i18n="Sound">Sound</div>
+              <h2 data-i18n="Sound">Sound</h2>
+              <div class="set-row"><span data-i18n="Alert profile">Alert profile</span>
+                <select id="set-alert-profile" aria-label="Alert profile" data-i18n-aria="Alert profile">
+                  <option value="custom" data-i18n="Custom">Custom</option>
+                  <option value="all" data-i18n="Everything">Everything</option>
+                  <option value="match" data-i18n="Live match">Live match</option>
+                  <option value="quiet" data-i18n="Quiet">Quiet</option>
                 </select>
               </div>
               <p class="sub">Sound profiles choose which alerts play and the Windows notice defaults. Discord options stay as you set them.</p>
-              <label class="set-row"><span>Interface sounds</span><input id="set-sound" type="checkbox" /></label>
-              <label class="set-row"><span>Volume <b id="set-volume-n">15%</b></span><input id="set-volume" type="range" min="0" max="100" /></label>
-              <label class="set-row"><span>Win / loss volume <b id="set-result-volume-n">40%</b></span><input id="set-result-volume" type="range" min="0" max="100" /></label>
-              <label class="set-row"><span>Chime when a match starts</span><input id="set-chime" type="checkbox" /></label>
-              <div class="set-row"><span>Alert sound</span>
-                <select id="set-pack" aria-label="Alert sound">
-                  <option value="none">None</option>
+              <label class="set-row"><span data-i18n="Interface sounds">Interface sounds</span><input id="set-sound" type="checkbox" /></label>
+              <label class="set-row"><span><span data-i18n="Volume">Volume </span><b id="set-volume-n">15%</b></span><input id="set-volume" type="range" min="0" max="100" /></label>
+              <label class="set-row"><span><span data-i18n="Win / loss volume">Win / loss volume </span><b id="set-result-volume-n">40%</b></span><input id="set-result-volume" type="range" min="0" max="100" /></label>
+              <label class="set-row"><span data-i18n="Chime when a match starts">Chime when a match starts</span><input id="set-chime" type="checkbox" /></label>
+              <div class="set-row"><span data-i18n="Alert sound">Alert sound</span>
+                <select id="set-pack" aria-label="Alert sound" data-i18n-aria="Alert sound">
+                  <option value="none" data-i18n="None">None</option>
                   <option value="soft">Soft</option>
                   <option value="ping">Ping</option>
                   <option value="chime">Chime</option>
@@ -537,7 +540,7 @@
               <label class="set-row"><span>Custom alert</span><input id="set-notify-file" type="file" accept="audio/*" /></label>
               <div class="set-row" id="row-friend-sound"><span>Friend in your match, not your party</span>
                 <select id="set-friend-sound" aria-label="Sound for a friend in your game, not your party">
-                  <option value="none">None</option>
+                  <option value="none" data-i18n="None">None</option>
                   <option value="pack">Same as alert</option>
                   <option value="soft">Soft</option>
                   <option value="ping">Ping</option>
@@ -555,7 +558,7 @@
               <label class="set-row"><span>Custom friend sound</span><input id="set-friend-file" type="file" accept="audio/*" /></label>
               <div class="set-row" id="row-watch-sound"><span>Watch list in your game</span>
                 <select id="set-watch-sound" aria-label="Sound for a watched player in your game">
-                  <option value="none">None</option>
+                  <option value="none" data-i18n="None">None</option>
                   <option value="sting">Sting</option>
                   <option value="soft">Soft</option>
                   <option value="ping">Ping</option>
@@ -572,7 +575,7 @@
               <label class="set-row"><span>Custom watch sound</span><input id="set-watch-file" type="file" accept="audio/*" /></label>
               <div class="set-row" id="row-played-sound"><span>Watch list finishes a game</span>
                 <select id="set-played-sound" aria-label="Sound when a watched player finishes a game">
-                  <option value="none">None</option>
+                  <option value="none" data-i18n="None">None</option>
                   <option value="watch">Same as watch list</option>
                   <option value="ping">Ping</option>
                   <option value="chime">Chime</option>
@@ -586,7 +589,7 @@
               <label class="set-row"><span>Custom played sound</span><input id="set-played-file" type="file" accept="audio/*" /></label>
               <div class="set-row"><span>Win sound</span>
                 <select id="set-win" aria-label="Win sound">
-                  <option value="none">None</option>
+                  <option value="none" data-i18n="None">None</option>
                   <option value="gg">GG, easy</option>
                   <option value="cheer">Cheer</option>
                   <option value="fanfare">Fanfare</option>
@@ -599,7 +602,7 @@
               <label class="set-row"><span>Custom win</span><input id="set-win-file" type="file" accept="audio/*" /></label>
               <div class="set-row"><span>Loss sound</span>
                 <select id="set-loss" aria-label="Loss sound">
-                  <option value="none">None</option>
+                  <option value="none" data-i18n="None">None</option>
                   <option value="sad">Sad</option>
                   <option value="low">Low</option>
                   <option value="drop">Drop</option>
@@ -615,178 +618,188 @@
               <label class="set-row"><span>Ping when night market opens</span><input id="set-night" type="checkbox" /></label>
               <label class="set-row"><span>Windows notice when a wish is in the store</span><input id="set-wish-note" type="checkbox" /></label>
               <p class="sub">Only works when switched on. Windows shows a notice when a wishlisted item is in today's store.</p>
-              <label class="set-row"><span>Compact friend cards</span><input id="set-compact" type="checkbox" /></label>
-              <div class="quiet-hours" role="group" aria-label="Quiet hours">
+              <label class="set-row"><span data-i18n="Compact friend cards">Compact friend cards</span><input id="set-compact" type="checkbox" /></label>
+              <div class="quiet-hours" role="group" aria-label="Quiet hours" data-i18n-aria="Quiet hours">
                 <div class="quiet-field">
-                  <label for="set-quiet-from">Quiet from</label>
+                  <label for="set-quiet-from" data-i18n="Quiet from">Quiet from</label>
                   <input id="set-quiet-from" type="time" />
                 </div>
                 <div class="quiet-field">
-                  <label for="set-quiet-to">Quiet until</label>
+                  <label for="set-quiet-to" data-i18n="Quiet until">Quiet until</label>
                   <input id="set-quiet-to" type="time" />
                 </div>
               </div>
               <p class="sub">The friend sound plays only when a friend is in your match and not in your party.</p>
             </section>
               <section class="set-card" id="look-sample" data-set="look">
-                <div class="eyebrow">Preview</div>
-                <h2>Preview your look</h2>
-                <p class="sub">Pick colours, corner shape, motion, and glass. The preview updates as you go.</p>
+                <div class="eyebrow" data-i18n="Preview">Preview</div>
+                <h2 data-i18n="Preview your look">Preview your look</h2>
+                <p class="sub" data-i18n="Pick colours, corner shape, motion, and glass. The preview updates as you go.">Pick colours, corner shape, motion, and glass. The preview updates as you go.</p>
                 <div class="swatches" id="sample-swatches"></div>
                 <div id="pickers"></div>
                 <div class="sample-shape" id="sample-shape">
                   <button type="button" class="tiny" data-corners="soft">Soft</button>
-                  <button type="button" class="tiny" data-corners="round">Round</button>
-                  <button type="button" class="tiny" data-corners="sharp">Sharp</button>
-                  <button type="button" class="tiny" data-motion="full">Full</button>
-                  <button type="button" class="tiny" data-motion="calm">Calm</button>
-                  <button type="button" class="tiny" data-motion="still">Still</button>
+                  <button type="button" class="tiny" data-corners="round" data-i18n="Round">Round</button>
+                  <button type="button" class="tiny" data-corners="sharp" data-i18n="Sharp">Sharp</button>
+                  <button type="button" class="tiny" data-motion="full" data-i18n="Full">Full</button>
+                  <button type="button" class="tiny" data-motion="calm" data-i18n="Calm">Calm</button>
+                  <button type="button" class="tiny" data-motion="still" data-i18n="Still">Still</button>
                 </div>
-                <label class="set-row"><span>Liquid glass</span><input id="set-glass" type="checkbox" /></label>
-                <label class="set-row"><span>Text size</span>
+                <label class="set-row"><span data-i18n="Liquid glass">Liquid glass</span><input id="set-glass" type="checkbox" /></label>
+                <label class="set-row"><span data-i18n="Text size">Text size</span>
                   <select id="set-text-scale">
-                    <option value="normal">Standard</option>
-                    <option value="large">Large</option>
-                    <option value="larger">Larger</option>
+                    <option value="normal" data-i18n="Standard">Standard</option>
+                    <option value="large" data-i18n="Large">Large</option>
+                    <option value="larger" data-i18n="Larger">Larger</option>
                   </select>
                 </label>
-                <label class="set-row"><span>Region for dates and numbers</span>
-                  <select id="set-locale" aria-label="Region for dates and numbers">
+                <label class="set-row"><span data-i18n="Language">Language</span>
+                  <select id="set-locale" aria-label="Language" data-i18n-aria="Language">
                     <option value="en-US">English (US)</option>
                     <option value="en-GB">English (UK)</option>
                     <option value="es">Español</option>
                     <option value="fr">Français</option>
                     <option value="de">Deutsch</option>
                     <option value="pt-BR">Português (Brasil)</option>
+                    <option value="el">Ελληνικά</option>
+                    <option value="pl">Polski</option>
                   </select>
                 </label>
-                <label class="set-row"><span>Higher contrast</span><input id="set-high-contrast" type="checkbox" /></label>
-                <p class="sub">Text size makes everything bigger. Higher contrast brightens muted text and borders.</p>
-                <div class="set-actions"><button type="button" class="tiny" id="reset-look">Reset look</button></div>
+                <label class="set-row"><span data-i18n="Higher contrast">Higher contrast</span><input id="set-high-contrast" type="checkbox" /></label>
+                <p class="sub" data-i18n="Text size makes everything bigger. Higher contrast brightens muted text and borders.">Text size makes everything bigger. Higher contrast brightens muted text and borders.</p>
+                <div class="set-actions"><button type="button" class="tiny" id="reset-look"><span data-i18n="Reset look">Reset look</span></button></div>
                 <div class="sample-board">
                   <div class="sample-row">
                     <span class="sample-agent"></span>
-                    <b>Player</b>
-                    <span class="squad sA">Party A</span>
-                    <span class="sample-rank">Diamond 2</span>
+                    <b data-i18n="Player">Player</b>
+                    <span class="squad sA" data-i18n="Party A">Party A</span>
+                    <span class="sample-rank" data-i18n="Diamond 2">Diamond 2</span>
                   </div>
                 </div>
               </section>
               <section class="set-card" id="share-card" data-set="share">
-                <div class="eyebrow">Friends</div>
-                <h2>Share Valvet with a friend</h2>
-                <p class="sub">Paste a friend's id to share queue, map, and score. Your id stays hidden until you press Show.</p>
-                <div class="idline"><b id="my-code">········</b><button type="button" class="tiny" id="show-code">Show</button><button type="button" class="tiny" id="copy-code">Copy</button><button type="button" class="tiny" id="copy-invite">Copy invite</button></div>
+                <div class="eyebrow" data-i18n="Friends">Friends</div>
+                <h2 data-i18n="Share Valvet with a friend">Share Valvet with a friend</h2>
+                <p class="sub" data-i18n="Paste a friend's id to share queue, map, and score. Your id stays hidden until you press Show.">Paste a friend's id to share queue, map, and score. Your id stays hidden until you press Show.</p>
+                <div class="idline"><b id="my-code">········</b><button type="button" class="tiny" id="show-code"><span data-i18n="Show">Show</span></button><button type="button" class="tiny" id="copy-code"><span data-i18n="Copy">Copy</span></button><button type="button" class="tiny" id="copy-invite"><span data-i18n="Copy invite">Copy invite</span></button></div>
                 <form class="add" id="add-code">
                   <input id="add-code-q" aria-label="Their player id" placeholder="Paste their id" maxlength="12" />
-                  <button class="tiny" type="submit">Add</button>
+                  <button class="tiny" type="submit" data-i18n="Add">Add</button>
                 </form>
               </section>
               <section class="set-card set-split" id="window-card" data-set="window">
                 <div>
-                <div class="eyebrow">Window</div>
-                <h2>Window size</h2>
-                <p class="sub">Pick how big Valvet opens.</p>
+                <div class="eyebrow" data-i18n="Window">Window</div>
+                <h2 data-i18n="Window size">Window size</h2>
+                <p class="sub" data-i18n="Pick how big Valvet opens.">Pick how big Valvet opens.</p>
                 <div class="sizes" id="sizes">
-                  <button type="button" data-size="compact"><b>Compact</b><span>1100 × 700</span></button>
-                  <button type="button" data-size="standard"><b>Standard</b><span>1280 × 780</span></button>
-                  <button type="button" data-size="wide"><b>Wide</b><span>1500 × 900</span></button>
-                  <button type="button" data-size="large"><b>Large</b><span>1760 × 1000</span></button>
+                  <button type="button" data-size="compact"><b data-i18n="Compact">Compact</b><span>1100 × 700</span></button>
+                  <button type="button" data-size="standard"><b data-i18n="Standard">Standard</b><span>1280 × 780</span></button>
+                  <button type="button" data-size="wide"><b data-i18n="Wide">Wide</b><span>1500 × 900</span></button>
+                  <button type="button" data-size="large"><b data-i18n="Large">Large</b><span>1760 × 1000</span></button>
                 </div>
-                <h2>Startup</h2>
-                <p class="sub">Choose when Valvet starts.</p>
+                <h2 data-i18n="Startup">Startup</h2>
+                <p class="sub" data-i18n="Choose when Valvet starts.">Choose when Valvet starts.</p>
                 <div class="sizes" id="launch">
-                  <button type="button" data-launch="off"><b>Off</b><span>Start it yourself</span></button>
-                  <button type="button" data-launch="windows"><b>Windows</b><span>Open at login</span></button>
-                  <button type="button" data-launch="riot"><b>Riot</b><span>When the client opens</span></button>
+                  <button type="button" data-launch="off"><b data-i18n="Off">Off</b><span data-i18n="Start it yourself">Start it yourself</span></button>
+                  <button type="button" data-launch="windows"><b data-i18n="Windows">Windows</b><span data-i18n="Open at login">Open at login</span></button>
+                  <button type="button" data-launch="riot"><b>Riot</b><span data-i18n="When the client opens">When the client opens</span></button>
                 </div>
-                <p class="sub">Valvet reopens on the same monitor and in the same spot.</p>
+                <p class="sub" data-i18n="Valvet reopens on the same monitor and in the same spot.">Valvet reopens on the same monitor and in the same spot.</p>
                 </div>
                 <div>
-                <h2>Refresh</h2>
-                <label class="set-row"><span>Check frequency</span>
+                <h2 data-i18n="Refresh">Refresh</h2>
+                <label class="set-row"><span data-i18n="Check frequency">Check frequency</span>
                   <select id="set-polling">
-                    <option value="recommended">Recommended</option>
-                    <option value="responsive">Responsive</option>
-                    <option value="balanced">Balanced</option>
-                    <option value="low-impact">Low impact</option>
+                    <option value="recommended" data-i18n="Recommended">Recommended</option>
+                    <option value="responsive" data-i18n="Responsive">Responsive</option>
+                    <option value="balanced" data-i18n="Balanced">Balanced</option>
+                    <option value="low-impact" data-i18n="Low impact">Low impact</option>
                   </select>
                 </label>
                 <p class="sub" id="polling-note">Recommended suits most PCs: about every 15 seconds during a live match, and about every 6 seconds in agent select and menus. It backs off when Valvet is hidden or minimised, so it stays quick while you are looking without keeping your CPU busy.</p>
                 <p class="sub">The other options are still there if you want them. Responsive checks about every 5 seconds during a match and every 2–3 seconds in agent select and menus, so a queue pop or a lock-in appears fastest, at the cost of more CPU and network. Balanced keeps the same 15-second match rhythm as Recommended but never backs off while Valvet is in the background. Low impact checks about every 30 seconds in a match and every 15 seconds elsewhere; it uses the least CPU and network and suits older laptops or remote play, though a queue pop or a lock-in can show up a little late.</p>
-                <label class="set-row"><span>Shaders</span><input id="set-fx" type="checkbox" /></label>
-                <p class="sub">Live effects drawn over the whole app: a slow aurora glow behind the panels and a lit rim on the selected gun, ranks, and charts. On by default. Everything pauses in Still motion and when Windows asks for reduced motion. Turn it off for the plain flat look.</p>
-                <label class="set-row"><span>Mouse glow</span><input id="set-fx-glow" type="checkbox" /></label>
-                <p class="sub">The spotlight that follows your cursor over the app and the soft sheen it leaves on cards. Off by default; turn it on to have it back.</p>
-                <label class="set-row"><span>Live only</span><input id="set-minimal" type="checkbox" /></label>
-                <p class="sub">Shows only Live and Settings and pauses background lookups, for the lightest possible Valvet. You can also switch it off with the button on Live.</p>
-                <h2>Pages</h2>
-                <p class="sub">Hide pages you don't use. Live and Settings always stay.</p>
+                <label class="set-row"><span data-i18n="Shaders">Shaders</span><input id="set-fx" type="checkbox" /></label>
+                <p class="sub" data-i18n="Live effects drawn over the whole app: a slow aurora glow behind the panels and a lit rim on the selected gun, ranks, and charts. On by default. Everything pauses in Still motion and when Windows asks for reduced motion. Turn it off for the plain flat look.">Live effects drawn over the whole app: a slow aurora glow behind the panels and a lit rim on the selected gun, ranks, and charts. On by default. Everything pauses in Still motion and when Windows asks for reduced motion. Turn it off for the plain flat look.</p>
+                <label class="set-row"><span data-i18n="Mouse glow">Mouse glow</span><input id="set-fx-glow" type="checkbox" /></label>
+                <p class="sub" data-i18n="The spotlight that follows your cursor over the app and the soft sheen it leaves on cards. Off by default; turn it on to have it back.">The spotlight that follows your cursor over the app and the soft sheen it leaves on cards. Off by default; turn it on to have it back.</p>
+                <label class="set-row"><span data-i18n="Live only">Live only</span><input id="set-minimal" type="checkbox" /></label>
+                <p class="sub" data-i18n="Shows only Live and Settings and pauses background lookups, for the lightest possible Valvet. You can also switch it off with the button on Live.">Shows only Live and Settings and pauses background lookups, for the lightest possible Valvet. You can also switch it off with the button on Live.</p>
+                <h2 data-i18n="Pages">Pages</h2>
+                <p class="sub" data-i18n="Hide pages you don't use. Live and Settings always stay.">Hide pages you don't use. Live and Settings always stay.</p>
                 <div id="hide-pages" class="hide-pages"></div>
                 </div>
               </section>
               <section class="set-card" id="about-card" data-set="about">
-                <div class="eyebrow">This PC</div>
-                <h2>Update</h2>
+                <div class="eyebrow" data-i18n="This PC">This PC</div>
+                <h2 data-i18n="Update">Update</h2>
                 <p class="sub" id="build-line">Valvet __VALVET__</p>
                 <p class="sub">Valvet checks GitHub when it opens and about once an hour. When an update is ready, a pink bar appears and installs it.</p>
                 <div class="set-actions">
-                  <button class="tiny" id="set-update" type="button">Check for update</button>
+                  <button class="tiny" id="set-update" type="button"><span data-i18n="Check for update">Check for update</span></button>
                 </div>
-                <p class="sub" id="set-update-note">Checks GitHub right now instead of waiting for the next check.</p>
-                <h2>Log</h2>
+                <p class="sub" id="set-update-note"><span data-i18n="Checks GitHub right now instead of waiting for the next check.">Checks GitHub right now instead of waiting for the next check.</span></p>
+                <h2 data-i18n="Log">Log</h2>
                 <p class="sub">Events like the Riot Client closing, a match found, a match lost, and a failed update are listed here. Newest lines are at the bottom.</p>
                 <div class="set-actions">
                   <button class="tiny" id="set-log" type="button" aria-expanded="false">Open log</button>
-                  <button class="tiny" id="set-log-refresh" type="button" hidden>Refresh</button>
-                  <button class="tiny" id="set-log-copy" type="button" hidden>Copy</button>
+                  <button class="tiny" id="set-log-refresh" type="button" hidden><span data-i18n="Refresh">Refresh</span></button>
+                  <button class="tiny" id="set-log-copy" type="button" hidden><span data-i18n="Copy">Copy</span></button>
                 </div>
                 <pre id="app-log" class="app-log" tabindex="0" hidden></pre>
-                <h2>Uninstall</h2>
+                <h2 data-i18n="Uninstall">Uninstall</h2>
                 <p class="sub">Removes Valvet, its shortcuts, and the start-up entry. The uninstaller asks first and lets you keep your saved matches and settings.</p>
                 <div class="set-actions">
-                  <button class="tiny danger" id="set-uninstall" type="button">Uninstall Valvet…</button>
+                  <button class="tiny danger" id="set-uninstall" type="button"><span data-i18n="Uninstall Valvet…">Uninstall Valvet…</span></button>
                 </div>
                 <p class="sub" id="set-uninstall-note" role="status"></p>
+                <h2 data-i18n="Tutorial">Tutorial</h2>
+                <p class="sub" data-i18n="Walk through the main pages again. The tour opens over Live and can be closed at any time.">Walk through the main pages again. The tour opens over Live and can be closed at any time.</p>
+                <div class="set-actions">
+                  <button type="button" class="tiny" id="tour-again"><span data-i18n="Replay tutorial">Replay tutorial</span></button>
+                </div>
+                <h2 data-i18n="Developer tools">Developer tools</h2>
+                <label class="set-row"><span data-i18n="Show developer tools">Show developer tools</span><input id="set-devmode" type="checkbox" /></label>
+                <p class="sub" data-i18n="Adds a Developer tab with a diagnostic log and test states that look like real games. Test states never reach Riot or Discord and are never added to your history.">Adds a Developer tab with a diagnostic log and test states that look like real games. Test states never reach Riot or Discord and are never added to your history.</p>
               </section>
               <section class="set-card" id="feedback-card" data-set="about">
-                <div class="eyebrow">Contact</div>
-                <h2>Report a bug or send feedback</h2>
-                <p class="sub">Tell us what went wrong or what you'd like to see different. What you were doing and what you expected instead helps us fix it faster. You can also reach us on Twitter.</p>
+                <div class="eyebrow" data-i18n="Contact">Contact</div>
+                <h2 data-i18n="Report a bug or send feedback">Report a bug or send feedback</h2>
+                <p class="sub" data-i18n="Tell me what went wrong or what you'd like to see different. What you were doing and what you expected instead helps me fix it faster. You can also reach me on Twitter.">Tell me what went wrong or what you'd like to see different. What you were doing and what you expected instead helps me fix it faster. You can also reach me on Twitter.</p>
                 <textarea id="set-feedback" aria-label="Feedback message" maxlength="2000" placeholder="What happened, and what did you expect instead?" spellcheck="true"></textarea>
                 <div class="set-actions">
-                  <button class="tiny solid" id="set-feedback-send" type="button">Send</button>
-                  <button class="tiny" id="set-feedback-x" type="button">Twitter</button>
+                  <button class="tiny solid" id="set-feedback-send" type="button"><span data-i18n="Send">Send</span></button>
+                  <button class="tiny" id="set-feedback-x" type="button"><span data-i18n="Twitter">Twitter</span></button>
                 </div>
                 <p class="sub" id="set-feedback-note"></p>
               </section>
               <section class="set-card" id="backup-card" data-set="extras">
-                <div class="eyebrow">Extras</div>
-                <h2>Backup</h2>
+                <div class="eyebrow" data-i18n="Backup &amp; sync">Backup &amp; sync</div>
+                <h2 data-i18n="Backup">Backup</h2>
                 <p class="sub">Save your settings, watch list, wishes, crosshairs, and custom sounds to one file. Import restores them on this PC.</p>
-                <label class="set-row"><span>Gmail</span><input id="set-gmail" type="email" placeholder="you@gmail.com" spellcheck="false" /></label>
-                <p class="sub">Send the backup to your email. Valvet never asks for your Gmail password.</p>
-                <label class="set-row"><span>Weekly RR goal</span><input id="set-goal" type="number" min="0" max="500" step="5" /></label>
+                <label class="set-row"><span data-i18n="Gmail">Gmail</span><input id="set-gmail" type="email" placeholder="you@gmail.com" spellcheck="false" /></label>
+                <p class="sub" data-i18n="Send the backup to your email. Valvet never asks for your Gmail password.">Send the backup to your email. Valvet never asks for your Gmail password.</p>
+                <label class="set-row"><span data-i18n="Weekly RR goal">Weekly RR goal</span><input id="set-goal" type="number" min="0" max="500" step="5" /></label>
                 <div class="set-actions">
                   <button class="tiny" id="set-export" type="button">Export</button>
-                  <button class="tiny" id="set-import" type="button">Import</button>
-                  <button class="tiny solid" id="set-gmail-send" type="button">Email backup</button>
+                  <button class="tiny" id="set-import" type="button"><span data-i18n="Import">Import</span></button>
+                  <button class="tiny solid" id="set-gmail-send" type="button"><span data-i18n="Email backup">Email backup</span></button>
                   <input id="set-file" type="file" accept="application/json" aria-label="Settings backup file" hidden />
                 </div>
               </section>
               <section class="set-card" id="diagnostics-card" data-set="extras">
-                <div class="eyebrow">Extras</div>
-                <h2>Engine diagnostics</h2>
+                <div class="eyebrow" data-i18n="Backup &amp; sync">Backup &amp; sync</div>
+                <h2 data-i18n="Engine diagnostics">Engine diagnostics</h2>
                 <p class="sub">Time and request count for the latest live refresh, so you can see what Valvet is doing. Rank lookups run separately in the background.</p>
                 <p class="sub" id="set-live-diagnostics">Waiting for the first refresh.</p>
               </section>
               <section class="set-card set-wide" id="keys-card" data-set="keys">
                 <div class="eyebrow">Keyboard</div>
-                <h2>Keyboard shortcuts</h2>
+                <h2 data-i18n="Keyboard shortcuts">Keyboard shortcuts</h2>
                 <p class="sub">Every shortcut in Valvet is listed here. Press Change, then press the keys you want. Click a shortcut with the mouse to change it. Backspace clears a shortcut, Esc cancels, and Reset brings the defaults back.</p>
                 <div id="keys-list" class="keys-list"></div>
                 <div class="set-actions">
-                  <button class="tiny" id="keys-reset" type="button">Reset shortcuts</button>
+                  <button class="tiny" id="keys-reset" type="button"><span data-i18n="Reset shortcuts">Reset shortcuts</span></button>
                 </div>
                 <p class="sub" id="keys-note" role="status"></p>
               </section>
@@ -795,88 +808,107 @@
                 <h2>Developer settings</h2>
                 <p class="sub">Starts a diagnostic log for up to 20 minutes and saves it as a local file. It records which pages and buttons you use, app and browser details, request names and timings, status codes, which outside services were called, and error types. It never records URLs, headers, request or response bodies, tokens, player names, ids, or match content.</p>
                 <div class="set-actions">
-                  <button class="tiny solid" id="devlog-start" type="button">Start 20-minute log</button>
-                  <button class="tiny" id="devlog-stop" type="button" hidden>Stop</button>
-                  <a class="tiny" id="devlog-download" href="/api/devtools/download" download="valvet-diagnostics.jsonl">Download log</a>
-                  <button class="tiny" id="devmode-lock" type="button">Lock developer settings</button>
+                  <button class="tiny solid" id="devlog-start" type="button"><span data-i18n="Start 20-minute log">Start 20-minute log</span></button>
+                  <button class="tiny" id="devlog-stop" type="button" hidden><span data-i18n="Stop">Stop</span></button>
+                  <a class="tiny" id="devlog-download" href="/api/devtools/download" download="valvet-diagnostics.jsonl"><span data-i18n="Download log">Download log</span></a>
+                  <button class="tiny" id="devmode-lock" type="button"><span data-i18n="Lock developer settings">Lock developer settings</span></button>
                 </div>
                 <p class="sub" id="devlog-status" role="status">Checking diagnostic writer…</p>
                 <div class="sim-deck" id="sim-deck">
                   <h2>Simulators</h2>
                   <p class="sub">Fake Riot states in the same shape Valvet normally reads, shown on the real Live page, Friends list and post-game card. Nothing is sent to Riot, Discord or saved to your history; leaving the simulator restores what was there before.</p>
                   <div class="sim-grid" role="group" aria-label="Simulate live states">
-                    <button class="tiny" type="button" data-sim="queue">Match found</button>
-                    <button class="tiny" type="button" data-sim="select">Agent select and lock-ins</button>
-                    <button class="tiny" type="button" data-sim="live">Live game found</button>
-                    <button class="tiny" type="button" data-sim="play">Play a full game</button>
-                    <button class="tiny" type="button" data-sim="win">Post-game card (win)</button>
-                    <button class="tiny" type="button" data-sim="loss">Post-game card (loss)</button>
-                    <button class="tiny" type="button" data-sim="friends">Friend status changes</button>
-                    <button class="tiny" type="button" data-sim="rr">Rank and RR change</button>
+                    <button class="tiny" type="button" data-sim="queue" data-i18n="Match found">Match found</button>
+                    <button class="tiny" type="button" data-sim="select" data-i18n="Agent select and lock-ins">Agent select and lock-ins</button>
+                    <button class="tiny" type="button" data-sim="live" data-i18n="Live game found">Live game found</button>
+                    <button class="tiny" type="button" data-sim="play" data-i18n="Play a full game">Play a full game</button>
+                    <button class="tiny" type="button" data-sim="win" data-i18n="Post-game card (win)">Post-game card (win)</button>
+                    <button class="tiny" type="button" data-sim="loss" data-i18n="Post-game card (loss)">Post-game card (loss)</button>
+                    <button class="tiny" type="button" data-sim="friends" data-i18n="Friend status changes">Friend status changes</button>
+                    <button class="tiny" type="button" data-sim="rr" data-i18n="Rank and RR change">Rank and RR change</button>
                   </div>
                   <div class="set-actions">
-                    <button class="tiny solid" type="button" id="sim-exit" hidden>Exit simulator</button>
+                    <button class="tiny solid" type="button" id="sim-exit" hidden><span data-i18n="Exit simulator">Exit simulator</span></button>
                   </div>
                   <p class="sub" id="sim-status" role="status"></p>
                 </div>
               </section>
               <section class="set-card set-wide" data-set="storage" id="storage-card">
-                <div class="eyebrow">This PC</div>
-                <h2>Storage</h2>
+                <div class="eyebrow" data-i18n="This PC">This PC</div>
+                <h2 data-i18n="Storage">Storage</h2>
                 <p class="sub" id="storage-use">Checking space…</p>
                 <p class="sub" id="storage-detail"></p>
                 <p class="sub" id="storage-cleared" role="status"></p>
                 <div id="storage-list" class="storage-list"></div>
                 <div class="set-actions">
                   <button class="tiny" id="set-folder" type="button">Open folder</button>
-                  <button class="tiny" id="set-rounds" type="button">Round videos</button>
+                  <button class="tiny" id="set-rounds" type="button"><span data-i18n="Round videos">Round videos</span></button>
                 </div>
                 <div class="token-mini">
-                  <span><b>Local API token</b> for the broadcast overlay and local tools. Saved as api.token on this PC.</span>
-                  <button class="tiny" id="set-token-rotate" type="button">Rotate token</button>
+                  <span><b data-i18n="Local API token">Local API token</b> for the broadcast overlay and local tools. Saved as api.token on this PC.</span>
+                  <button class="tiny" id="set-token-rotate" type="button"><span data-i18n="Rotate token">Rotate token</span></button>
                   <span class="sub" id="set-token-note" role="status"></span>
                 </div>
-                <h2>Restore points</h2>
+                <h2 data-i18n="Restore points">Restore points</h2>
                 <p class="sub">A restore point is a copy of your matches and settings. Valvet keeps the newest 12, and before a restore it saves a safety copy so you can undo it.</p>
-                <label class="set-row"><span>Save restore points automatically</span>
+                <label class="set-row"><span data-i18n="Save restore points automatically">Save restore points automatically</span>
                   <select id="backup-every" aria-label="Automatic restore point schedule">
-                    <option value="daily">Once a day</option>
-                    <option value="weekly">Once a week</option>
-                    <option value="monthly">Once a month</option>
-                    <option value="manual">Only when I press the button</option>
-                    <option value="off">Never</option>
+                    <option value="daily" data-i18n="Once a day">Once a day</option>
+                    <option value="weekly" data-i18n="Once a week">Once a week</option>
+                    <option value="monthly" data-i18n="Once a month">Once a month</option>
+                    <option value="manual" data-i18n="Only when I press the button">Only when I press the button</option>
+                    <option value="off" data-i18n="Never">Never</option>
                   </select>
                 </label>
-                <p class="sub" id="backup-every-note">Once a day is the default. Manual and Never turn automatic copies off; Create restore point still works any time.</p>
+                <p class="sub" id="backup-every-note"><span data-i18n="Once a day is the default. Manual and Never turn automatic copies off; Create restore point still works any time.">Once a day is the default. Manual and Never turn automatic copies off; Create restore point still works any time.</span></p>
                 <div id="backup-list" class="backup-list"></div>
                 <div class="set-actions">
-                  <button class="tiny solid" id="backup-create" type="button">Create restore point</button>
-                  <button class="tiny" id="backup-undo" type="button" hidden>Undo last restore</button>
+                  <button class="tiny solid" id="backup-create" type="button"><span data-i18n="Create restore point">Create restore point</span></button>
+                  <button class="tiny" id="backup-undo" type="button" hidden><span data-i18n="Undo last restore">Undo last restore</span></button>
                 </div>
                 <p class="sub" id="backup-note" role="status"></p>
               </section>
-              <section class="set-card" id="discord-card" data-set="discord">
-                <div class="eyebrow">Discord</div>
-                <h2>Alerts and status</h2>
-                <label class="set-row"><span>Send to Discord</span><input id="set-discord" type="checkbox" /></label>
-                <label class="set-row"><span>Webhook</span><input id="set-discord-url" type="text" placeholder="https://discord.com/api/webhooks/…" spellcheck="false" /></label>
-                <label class="set-row"><span>Map and phase status</span><input id="set-discord-status" type="checkbox" /></label>
-                <label class="set-row"><span>Profile status</span><input id="set-discord-app" type="text" inputmode="numeric" placeholder="Application ID" spellcheck="false" /></label>
-                <label class="set-row"><span>Round won or lost</span><input id="set-discord-rounds" type="checkbox" /></label>
-                <label class="set-row"><span>When a game is found</span><input id="set-discord-live" type="checkbox" /></label>
-                <label class="set-row"><span>Score when it ends</span><input id="set-discord-end" type="checkbox" /></label>
-                <label class="set-row"><span>Watched player or friend</span><input id="set-discord-watch" type="checkbox" /></label>
-                <label class="set-row"><span>Someone unfriends you</span><input id="set-discord-unfriend" type="checkbox" /></label>
-                <div class="set-actions"><button class="tiny solid" id="set-discord-test" type="button">Test Discord</button></div>
-                <p class="sub" id="discord-note">Sends alerts to a Discord channel through a webhook URL. Paste the channel webhook above, then press Test Discord.</p>
+              <section class="set-card" id="alerts-card" data-set="alerts">
+                <div class="eyebrow" data-i18n="Alerts">Alerts</div>
+                <h2 data-i18n="Where alerts go">Where alerts go</h2>
+                <p class="sub" data-i18n="Discord and webhook URL alerts are both set on this tab. Sounds are on the Sounds tab; lights and the broadcast overlay are on the Look tab.">Discord and webhook URL alerts are both set on this tab. Sounds are on the Sounds tab; lights and the broadcast overlay are on the Look tab.</p>
+              </section>
+              <section class="set-card" id="discord-card" data-set="alerts">
+                <div class="eyebrow" data-i18n="Alerts">Alerts</div>
+                <h2 data-i18n="Discord alerts">Discord alerts</h2>
+                <label class="set-row"><span data-i18n="Send to Discord">Send to Discord</span><input id="set-discord" type="checkbox" /></label>
+                <label class="set-row"><span data-i18n="Webhook">Webhook</span><input id="set-discord-url" type="text" placeholder="https://discord.com/api/webhooks/…" spellcheck="false" /></label>
+                <label class="set-row"><span data-i18n="Map and phase status">Map and phase status</span><input id="set-discord-status" type="checkbox" /></label>
+                <label class="set-row"><span data-i18n="Profile status">Profile status</span><input id="set-discord-app" type="text" inputmode="numeric" placeholder="Application ID" spellcheck="false" /></label>
+                <label class="set-row"><span data-i18n="Round won or lost">Round won or lost</span><input id="set-discord-rounds" type="checkbox" /></label>
+                <label class="set-row"><span data-i18n="When a game is found">When a game is found</span><input id="set-discord-live" type="checkbox" /></label>
+                <label class="set-row"><span data-i18n="Score when it ends">Score when it ends</span><input id="set-discord-end" type="checkbox" /></label>
+                <label class="set-row"><span data-i18n="Watched player or friend">Watched player or friend</span><input id="set-discord-watch" type="checkbox" /></label>
+                <label class="set-row"><span data-i18n="Someone unfriends you">Someone unfriends you</span><input id="set-discord-unfriend" type="checkbox" /></label>
+                <div class="set-actions"><button class="tiny solid" id="set-discord-test" type="button"><span data-i18n="Test Discord">Test Discord</span></button></div>
+                <p class="sub" id="discord-note">Sends alerts to a Discord channel through a webhook URL. Paste the channel webhook above, then press Test Discord. Each switch picks what is sent.</p>
+              </section>
+              <section class="set-card" id="webhooks-card" data-set="alerts">
+                <div class="eyebrow" data-i18n="Alerts">Alerts</div>
+                <h2 data-i18n="Outbound webhooks">Outbound webhooks</h2>
+                  <p class="sub" data-i18n="Valvet sends a small message to your URL when a match is found, a match ends, or your rank changes. Discord alerts are set above.">Valvet sends a small message to your URL when a match is found, a match ends, or your rank changes. Discord alerts are set above.</p>
+                  <label class="set-row"><span data-i18n="Webhook URL">Webhook URL</span><input id="set-webhook-url" type="url" placeholder="https://example.com/valvet-hook" spellcheck="false" /></label>
+                  <label class="set-row"><span data-i18n="Match found">Match found</span><input id="set-webhook-found" type="checkbox" /></label>
+                  <label class="set-row"><span data-i18n="Match ended">Match ended</span><input id="set-webhook-ended" type="checkbox" /></label>
+                  <label class="set-row"><span data-i18n="Rank changed">Rank changed</span><input id="set-webhook-rank" type="checkbox" /></label>
+                  <div class="set-actions">
+                    <button class="tiny solid" id="set-webhook-save" type="button"><span data-i18n="Save webhook">Save webhook</span></button>
+                    <button class="tiny" id="set-webhook-test" type="button"><span data-i18n="Send test">Send test</span></button>
+                  </div>
+                  <p class="sub" id="set-webhook-note" role="status"><span data-i18n="No webhook yet.">No webhook yet.</span></p>
               </section>
               <section class="set-card set-wide" data-set="look">
-                <div class="eyebrow">Look</div>
-                <h2>More</h2>
+                <div class="eyebrow" data-i18n="Look">Look</div>
+                <h2 data-i18n="More">More</h2>
                 <label class="set-row"><span>Cats on history</span><input id="set-cats" type="checkbox" checked /></label>
-                <label class="set-row"><span>Mouse light</span>
+                <label class="set-row"><span data-i18n="Mouse light">Mouse light</span>
                   <select id="set-light">
-                    <option value="off">Off</option>
+                    <option value="off" data-i18n="Off">Off</option>
                     <option value="pink">Soft pink</option>
                     <option value="gold">Gold</option>
                     <option value="violet">Violet</option>
@@ -884,81 +916,70 @@
                     <option value="ember">Ember</option>
                   </select>
                 </label>
-                <label class="set-row"><span>Strength</span>
+                <label class="set-row"><span data-i18n="Strength">Strength</span>
                   <select id="set-light-power">
-                    <option value="faint">Faint</option>
+                    <option value="faint" data-i18n="Faint">Faint</option>
                     <option value="soft">Soft</option>
-                    <option value="bright">Bright</option>
+                    <option value="bright" data-i18n="Bright">Bright</option>
                   </select>
                 </label>
                 <p class="sub">A soft coloured glow drawn around the mouse cursor. Off until you choose a colour; Strength sets how bright it is.</p>
-                <h2>Keyboard and room lights</h2>
-                <label class="set-row"><span>Follow the round</span>
+                <h2 data-i18n="Keyboard and room lights">Keyboard and room lights</h2>
+                <label class="set-row"><span data-i18n="Follow the round">Follow the round</span>
                   <select id="set-lights">
-                    <option value="off">Off</option>
-                    <option value="keyboard">Keyboard (OpenRGB)</option>
-                    <option value="room">Room (WLED)</option>
-                    <option value="both">Keyboard and room</option>
+                    <option value="off" data-i18n="Off">Off</option>
+                    <option value="keyboard" data-i18n="Keyboard (OpenRGB)">Keyboard (OpenRGB)</option>
+                    <option value="room" data-i18n="Room (WLED)">Room (WLED)</option>
+                    <option value="both" data-i18n="Keyboard and room">Keyboard and room</option>
                   </select>
                 </label>
                 <label class="set-row"><span>OpenRGB</span><input id="set-openrgb" placeholder="127.0.0.1" spellcheck="false" /></label>
                 <label class="set-row"><span>WLED</span><input id="set-wled" placeholder="192.168.1.20" spellcheck="false" /></label>
-                <label class="set-row"><span>Kill</span><input id="light-kill" type="color" value="#28dc78" /></label>
-                <label class="set-row"><span>Death</span><input id="light-death" type="color" value="#dc2846" /></label>
+                <label class="set-row"><span data-i18n="Kill">Kill</span><input id="light-kill" type="color" value="#28dc78" /></label>
+                <label class="set-row"><span data-i18n="Death">Death</span><input id="light-death" type="color" value="#dc2846" /></label>
                 <label class="set-row"><span>Clutch</span><input id="light-clutch" type="color" value="#ffc440" /></label>
-                <label class="set-row"><span>Queue pop</span><input id="light-queue" type="color" value="#ff5fa2" /></label>
+                <label class="set-row"><span data-i18n="Queue pop">Queue pop</span><input id="light-queue" type="color" value="#ff5fa2" /></label>
                 <p class="sub">Give each event its own colour: Kill, Death, Clutch, and Queue pop.</p>
                 <div class="set-actions">
                   <button class="tiny" id="set-broadcast" type="button">Open broadcast</button>
-                  <button class="tiny" id="set-light-test" type="button">Test lights</button>
+                  <button class="tiny" id="set-light-test" type="button"><span data-i18n="Test lights">Test lights</span></button>
                 </div>
                 <p class="sub">Follow the round matches keyboard or room lights to what is happening in game. OpenRGB drives keyboards, WLED drives room lights, and Open broadcast opens a small overlay window you can capture in OBS.</p>
-                <h2>Background</h2>
-                <p class="sub">Upload a picture and Valvet builds the app colours from it. Clear puts the default colours back.</p>
+                <h2 data-i18n="Background">Background</h2>
+                <p class="sub" data-i18n="Upload a picture and Valvet builds the app colours from it. Clear puts the default colours back.">Upload a picture and Valvet builds the app colours from it. Clear puts the default colours back.</p>
                 <div class="set-actions">
-                  <button class="tiny" id="set-bg" type="button">Upload background</button>
-                  <button class="tiny" id="set-bg-clear" type="button">Clear</button>
+                  <button class="tiny" id="set-bg" type="button"><span data-i18n="Upload background">Upload background</span></button>
+                  <button class="tiny" id="set-bg-clear" type="button"><span data-i18n="Clear">Clear</span></button>
                   <input id="set-bg-file" type="file" accept="image/*" aria-label="Background image file" hidden />
                 </div>
               </section>
               <section class="set-card set-wide" id="extras-card" data-set="extras">
-                <div class="eyebrow">Extras</div>
-                <h2>Streamer mode and overlay</h2>
+                <div class="eyebrow" data-i18n="Backup &amp; sync">Backup &amp; sync</div>
+                <h2 data-i18n="Streamer mode and overlay">Streamer mode and overlay</h2>
                 <p class="sub">Streamer mode blurs Riot IDs and notes on screen and in the broadcast overlay. Press Ctrl+Shift+S anywhere to switch it on or off.</p>
-                <label class="set-row"><span>Streamer mode</span><input id="set-streamer" type="checkbox" /></label>
-                <label class="set-row"><span>Broadcast overlay layout</span>
+                <label class="set-row"><span data-i18n="Streamer mode">Streamer mode</span><input id="set-streamer" type="checkbox" /></label>
+                <label class="set-row"><span data-i18n="Broadcast overlay layout">Broadcast overlay layout</span>
                   <select id="set-broadcast-layout">
-                    <option value="full">Full</option>
-                    <option value="compact">Compact</option>
-                    <option value="score">Score only</option>
+                    <option value="full" data-i18n="Full">Full</option>
+                    <option value="compact" data-i18n="Compact">Compact</option>
+                    <option value="score" data-i18n="Score only">Score only</option>
                   </select>
                 </label>
-                <div class="set-actions"><button class="tiny" id="set-broadcast-open" type="button">Open overlay</button></div>
-                <label class="set-row"><span>Compact density</span><input id="set-density" type="checkbox" /></label>
-                <h2>Outbound webhooks</h2>
-                <p class="sub">Valvet sends a small message to your URL when a match is found, a match ends, or your rank changes. Discord alerts are in the Discord tab.</p>
-                <label class="set-row"><span>Webhook URL</span><input id="set-webhook-url" type="url" placeholder="https://example.com/valvet-hook" spellcheck="false" /></label>
-                <label class="set-row"><span>Match found</span><input id="set-webhook-found" type="checkbox" /></label>
-                <label class="set-row"><span>Match ended</span><input id="set-webhook-ended" type="checkbox" /></label>
-                <label class="set-row"><span>Rank changed</span><input id="set-webhook-rank" type="checkbox" /></label>
+                <div class="set-actions"><button class="tiny" id="set-broadcast-open" type="button"><span data-i18n="Open overlay">Open overlay</span></button></div>
+                <label class="set-row"><span data-i18n="Compact density">Compact density</span><input id="set-density" type="checkbox" /></label>
+                <h2 data-i18n="Encrypted folder sync">Encrypted folder sync</h2>
+                <p class="sub" data-i18n="Sync matches and settings between PCs with a folder you choose, such as OneDrive or Google Drive. The sync file is locked with your passphrase, there is no account, and the passphrase is never saved.">Sync matches and settings between PCs with a folder you choose, such as OneDrive or Google Drive. The sync file is locked with your passphrase, there is no account, and the passphrase is never saved.</p>
+                <label class="set-row"><span data-i18n="Sync folder">Sync folder</span><input id="set-sync-folder" type="text" placeholder="C:/Users/you/OneDrive/Valvet" spellcheck="false" /></label>
+                <label class="set-row"><span data-i18n="Passphrase (at least 6 characters)">Passphrase (at least 6 characters)</span><input id="set-sync-pass" type="password" autocomplete="off" /></label>
                 <div class="set-actions">
-                  <button class="tiny solid" id="set-webhook-save" type="button">Save webhook</button>
-                  <button class="tiny" id="set-webhook-test" type="button">Send test</button>
+                  <button class="tiny solid" id="set-sync-now" type="button"><span data-i18n="Sync both ways">Sync both ways</span></button>
+                  <button class="tiny" id="set-sync-push" type="button"><span data-i18n="Push this PC">Push this PC</span></button>
+                  <button class="tiny" id="set-sync-pull" type="button"><span data-i18n="Pull and merge">Pull and merge</span></button>
                 </div>
-                <p class="sub" id="set-webhook-note" role="status">No webhook yet.</p>
-                <h2>Encrypted folder sync</h2>
-                <p class="sub">Sync matches and settings between PCs with a folder you choose, such as OneDrive or Google Drive. The sync file is locked with your passphrase, there is no account, and the passphrase is never saved.</p>
-                <label class="set-row"><span>Sync folder</span><input id="set-sync-folder" type="text" placeholder="C:/Users/you/OneDrive/Valvet" spellcheck="false" /></label>
-                <label class="set-row"><span>Passphrase (at least 6 characters)</span><input id="set-sync-pass" type="password" autocomplete="off" /></label>
-                <div class="set-actions">
-                  <button class="tiny solid" id="set-sync-now" type="button">Sync both ways</button>
-                  <button class="tiny" id="set-sync-push" type="button">Push this PC</button>
-                  <button class="tiny" id="set-sync-pull" type="button">Pull and merge</button>
-                </div>
-                <p class="sub" id="set-sync-note" role="status">Use the same folder and passphrase on each PC.</p>
-                <h2>Sidebar</h2>
+                <p class="sub" id="set-sync-note" role="status"><span data-i18n="Use the same folder and passphrase on each PC.">Use the same folder and passphrase on each PC.</span></p>
+                <h2 data-i18n="Sidebar">Sidebar</h2>
                 <p class="sub">Pin, reorder, or fold sidebar groups. Click a group name in the sidebar to fold it.</p>
-                <div class="set-actions"><button class="tiny" id="set-nav-edit" type="button">Edit sidebar</button></div>
+                <div class="set-actions"><button class="tiny" id="set-nav-edit" type="button"><span data-i18n="Edit sidebar">Edit sidebar</span></button></div>
               </section>
             </div>
           </div>
@@ -971,44 +992,44 @@
     <div class="thanks" id="thanks" hidden>
       <div class="tour-card">
         <div class="wax" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2 4 4 0 0 1 7 2c0 5.6-7 10-7 10z"/></svg></div>
-        <div class="eyebrow">First open</div>
-        <h2>Thank you for trying my app</h2>
-        <p class="sub">If something breaks, tell me on Twitter.</p>
+        <div class="eyebrow" data-i18n="First open">First open</div>
+        <h2 data-i18n="Thank you for trying my app">Thank you for trying my app</h2>
+        <p class="sub" data-i18n="If something breaks, tell me on Twitter.">If something breaks, tell me on Twitter.</p>
         <div class="tour-actions">
-          <button type="button" class="tiny" id="thanks-x">Twitter</button>
-          <button type="button" class="tiny solid" id="thanks-go">Continue</button>
+          <button type="button" class="tiny" id="thanks-x"><span data-i18n="Twitter">Twitter</span></button>
+          <button type="button" class="tiny solid" id="thanks-go"><span data-i18n="Continue">Continue</span></button>
         </div>
       </div>
     </div>
     <div class="thanks" id="whats-new" hidden>
       <div class="tour-card">
-        <div class="eyebrow">What's new</div>
+        <div class="eyebrow" data-i18n="What's new">What's new</div>
         <h2 id="notes-title">__VALVET__</h2>
         <div id="notes-body"></div>
         <div class="tour-actions">
-          <button type="button" class="tiny solid" id="notes-go">Continue</button>
+          <button type="button" class="tiny solid" id="notes-go"><span data-i18n="Continue">Continue</span></button>
         </div>
       </div>
     </div>
     <div class="tour" id="tour" hidden>
       <div class="tour-card">
-        <div class="tour-jumps" id="tour-jumps" aria-label="Tour chapters">
-          <button type="button" data-part="quick">Quick start</button>
-          <button type="button" data-part="live">Play</button>
+        <div class="tour-jumps" id="tour-jumps" aria-label="Tour chapters" data-i18n-aria="Tour chapters">
+          <button type="button" data-part="quick" data-i18n="Quick start">Quick start</button>
+          <button type="button" data-part="live" data-i18n="Play">Play</button>
           <button type="button" data-part="book">Book</button>
           <button type="button" data-part="shop">Locker</button>
-          <button type="button" data-part="settings">Settings</button>
-          <button type="button" data-part="all">Full tour</button>
+          <button type="button" data-part="settings" data-i18n="Settings">Settings</button>
+          <button type="button" data-part="all" data-i18n="Full tour">Full tour</button>
         </div>
-        <div class="eyebrow" id="tour-kicker">Welcome</div>
-        <h2 id="tour-title">This is Valvet</h2>
+        <div class="eyebrow" id="tour-kicker"><span data-i18n="Welcome">Welcome</span></div>
+        <h2 id="tour-title"><span data-i18n="This is Valvet">This is Valvet</span></h2>
         <p class="sub" id="tour-body"></p>
         <div class="tour-dots" id="tour-dots"></div>
         <div class="tour-actions">
-          <button type="button" class="tiny" id="tour-skip">Skip tutorial</button>
+          <button type="button" class="tiny" id="tour-skip"><span data-i18n="Skip tutorial">Skip tutorial</span></button>
           <span class="tour-step-btns">
-            <button type="button" class="tiny" id="tour-prev">Back</button>
-            <button type="button" class="tiny solid" id="tour-next">Next</button>
+            <button type="button" class="tiny" id="tour-prev"><span data-i18n="Back">Back</span></button>
+            <button type="button" class="tiny solid" id="tour-next"><span data-i18n="Next">Next</span></button>
           </span>
         </div>
       </div>
@@ -1017,38 +1038,38 @@
       <img id="zoom-img" alt="" />
       <video id="zoom-vid" hidden loop autoplay muted playsinline></video>
       <b id="zoom-name"></b>
-      <button class="tiny solid" id="zoom-wish" type="button" hidden>Add to wishlist</button>
-      <button class="tiny" id="zoom-close" type="button">Close</button>
+      <button class="tiny solid" id="zoom-wish" type="button" hidden><span data-i18n="Add to wishlist">Add to wishlist</span></button>
+      <button class="tiny" id="zoom-close" type="button"><span data-i18n="Close">Close</span></button>
     </div>
     <div class="matchbox" id="matchbox" hidden>
       <div class="sheet">
         <div class="sheet-top">
           <div>
             <div class="eyebrow" id="sheet-kicker"></div>
-            <h2 id="sheet-title">Match</h2>
+            <h2 id="sheet-title"><span data-i18n="Match">Match</span></h2>
           </div>
-          <button class="tiny" id="sheet-close" type="button">Close</button>
+          <button class="tiny" id="sheet-close" type="button"><span data-i18n="Close">Close</span></button>
         </div>
         <div id="sheet-body"></div>
       </div>
     </div>
     <div class="note-pop" id="note-pop" hidden>
       <div class="note-sheet" role="dialog" aria-modal="true" aria-labelledby="note-title">
-        <div class="eyebrow">Friend note</div>
+        <div class="eyebrow" data-i18n="Friend note">Friend note</div>
         <h2 id="note-title">Friend</h2>
         <p class="sub">Only you see this. It pings when they queue.</p>
-        <textarea id="note-text" aria-label="Friend note" maxlength="240" placeholder="A note for this friend" spellcheck="true"></textarea>
+        <textarea id="note-text" aria-label="Friend note" data-i18n-aria="Friend note" maxlength="240" placeholder="A note for this friend" data-i18n-placeholder="A note for this friend" spellcheck="true"></textarea>
         <div class="note-actions">
-          <button type="button" class="tiny" id="note-clear">Clear</button>
-          <button type="button" class="tiny" id="note-cancel">Cancel</button>
-          <button type="button" class="tiny solid" id="note-save">Save</button>
+          <button type="button" class="tiny" id="note-clear"><span data-i18n="Clear">Clear</span></button>
+          <button type="button" class="tiny" id="note-cancel"><span data-i18n="Cancel">Cancel</span></button>
+          <button type="button" class="tiny solid" id="note-save"><span data-i18n="Save">Save</span></button>
         </div>
       </div>
     </div>
     <div class="shortcut-pop" id="shortcuts" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title" hidden>
       <div class="shortcut-card">
-        <div class="eyebrow">Help</div>
-        <h2 id="shortcuts-title">Keyboard shortcuts</h2>
+        <div class="eyebrow" data-i18n="Help">Help</div>
+        <h2 id="shortcuts-title"><span data-i18n="Keyboard shortcuts">Keyboard shortcuts</span></h2>
         <dl class="shortcut-list">
           <div data-key-id="help"><dt><kbd>?</kbd></dt><dd>Open or close this help</dd></div>
           <div><dt><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd></dt><dd>Move between sidebar tabs when a tab is focused</dd></div>
@@ -1061,18 +1082,18 @@
           <div><dt><kbd>Enter</kbd> / <kbd>Space</kbd></dt><dd>Open the selected tab, match, or control</dd></div>
         </dl>
         <p class="sub">Change any of these in Settings › Shortcuts. Search boxes and other text fields keep their normal typing keys.</p>
-        <div class="set-actions"><button class="tiny solid" id="shortcuts-close" type="button">Close</button></div>
+        <div class="set-actions"><button class="tiny solid" id="shortcuts-close" type="button"><span data-i18n="Close">Close</span></button></div>
       </div>
     </div>
     <div class="scrim" id="scrim" hidden>
       <div class="drawer">
-        <button class="close" id="close" type="button">Close</button>
+        <button class="close" id="close" type="button"><span data-i18n="Close">Close</span></button>
         <div id="dossier"></div>
       </div>
     </div>
     <div class="cmdk" id="cmdk" hidden>
-      <div class="cmdk-card" role="dialog" aria-modal="true" aria-label="Command palette">
-        <input id="cmdk-input" placeholder="Jump to a page, player, map, match, or setting" spellcheck="false" autocomplete="off" aria-label="Command palette search" />
+      <div class="cmdk-card" role="dialog" aria-modal="true" aria-label="Command palette" data-i18n-aria="Command palette">
+        <input id="cmdk-input" placeholder="Jump to a page, player, map, match, or setting" data-i18n-placeholder="Jump to a page, player, map, match, or setting" spellcheck="false" autocomplete="off" aria-label="Command palette search" />
         <div id="cmdk-list" class="cmdk-list" role="listbox"></div>
         <p class="sub" id="cmdk-hint">Up and down to move, Enter to open, Esc to close</p>
       </div>
@@ -1080,22 +1101,22 @@
     <div class="review-ws" id="review-ws" hidden>
       <div class="review-ws-card" role="dialog" aria-modal="true" aria-label="Match review workspace">
         <div class="review-ws-head">
-          <div><div class="eyebrow" id="review-ws-kicker">Match review</div><h2 id="review-ws-title">Match</h2></div>
-          <button type="button" class="tiny" id="review-ws-close">Close</button>
+          <div><div class="eyebrow" id="review-ws-kicker">Match review</div><h2 id="review-ws-title"><span data-i18n="Match">Match</span></h2></div>
+          <button type="button" class="tiny" id="review-ws-close"><span data-i18n="Close">Close</span></button>
         </div>
         <div id="review-ws-body"></div>
       </div>
     </div>
     <div class="nav-edit" id="nav-edit" hidden>
-      <div class="nav-edit-card" role="dialog" aria-modal="true" aria-label="Edit sidebar">
+      <div class="nav-edit-card" role="dialog" aria-modal="true" aria-label="Edit sidebar" data-i18n-aria="Edit sidebar">
         <div class="nav-edit-head">
-          <div><div class="eyebrow">Sidebar</div><h2>Pin, reorder, and fold groups</h2></div>
-          <button type="button" class="tiny" id="nav-edit-close">Close</button>
+          <div><div class="eyebrow" data-i18n="Sidebar">Sidebar</div><h2 data-i18n="Pin, reorder, and fold groups">Pin, reorder, and fold groups</h2></div>
+          <button type="button" class="tiny" id="nav-edit-close"><span data-i18n="Close">Close</span></button>
         </div>
-        <div class="sub" id="nav-edit-hint">Click a group name in the sidebar to fold its pages. The name stays put with a count, and clicking it again brings them back. Reset sidebar opens every group.</div>
+        <div class="sub" id="nav-edit-hint"><span data-i18n="Click a group name in the sidebar to fold its pages. The name stays put with a count, and clicking it again brings them back. Reset sidebar opens every group.">Click a group name in the sidebar to fold its pages. The name stays put with a count, and clicking it again brings them back. Reset sidebar opens every group.</span></div>
         <div id="nav-edit-body"></div>
         <div class="set-actions">
-          <button type="button" class="tiny" id="nav-edit-reset">Reset sidebar</button>
+          <button type="button" class="tiny" id="nav-edit-reset"><span data-i18n="Reset sidebar">Reset sidebar</span></button>
           <button type="button" class="tiny solid" id="nav-edit-done">Done</button>
         </div>
       </div>

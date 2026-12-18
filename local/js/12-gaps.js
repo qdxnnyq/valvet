@@ -172,7 +172,7 @@ function gapsSquadChemistry() {
     return node;
   };
   cells.append(
-    cell(stack + (stack === 1 ? " game" : " games") + " · " + winPct + "%", "Together"),
+    cell(stack + (stack === 1 ? " game" : " games"), "Queued together"),
     cell(score, "Chemistry"),
     cell(bestPair ? nameOf(bestPair.ids[0]) + " + you · " + Math.round((bestPair.wins / bestPair.games) * 100) + "%" : "—", "Best pair"),
     cell(bestTrio ? nameOf(bestTrio.ids[0]) + " + " + nameOf(bestTrio.ids[1]) + " · " + Math.round((bestTrio.wins / bestTrio.games) * 100) + "%" : "Not yet", "Best trio"),
@@ -441,7 +441,7 @@ function gapsRoundTags(round) {
 
 function gapsHighlightsModel() {
   const list = (history || []).filter((match) => match && (match.players || []).length);
-  const model = { list, topKills: null, topKd: null, topHs: null, topClutch: null, topStreak: 0, lossStreak: 0, aces: 0, best: [], rounds: [] };
+  const model = { list, topKills: null, topKd: null, topHs: null, topClutch: null, topStreak: 0, lossStreak: 0, aces: 0, roundsSaved: 0, best: [], rounds: [] };
   if (!list.length) return model;
   const ordered = list.slice().sort((a, b) => matchStart(b) - matchStart(a));
   let run = 0, runRes = null, best = 0, worst = 0, lossRun = 0;
@@ -462,6 +462,7 @@ function gapsHighlightsModel() {
     let clutches = 0;
     for (const round of match.rounds || []) {
       const tags = gapsRoundTags(round);
+      model.roundsSaved += 1;
       if (tags.some((tag) => tag.key === "ace")) model.aces += 1;
       if (round.vs > 0 && round.you) clutches += 1;
       for (const tag of tags) {
@@ -530,10 +531,13 @@ function gapsPaintHighlights() {
     const aimLine = [mapOf(aim.match), scoreOf(aim.match), aimK + "/" + aimD + " K/D"].filter(Boolean).join(" · ");
     stats.append(stat(Math.round(aim.value) + "%", "Sharpest aim", aimLine, aim.match));
   }
-  stats.append(stat(String(model.topClutch ? model.topClutch.value : 0), "Clutches in one game", model.topClutch ? mapOf(model.topClutch.match) : "Last one alive rounds", model.topClutch ? model.topClutch.match : model.list[0]));
-  stats.append(stat(String(model.aces), model.aces === 1 ? "Ace round" : "Ace rounds", "Saved round history", model.list[0]));
-  stats.append(stat("W" + model.topStreak, "Longest win streak", model.lossStreak ? "loss streak " + model.lossStreak : "no loss streak", model.list[0]));
+  if (model.roundsSaved > 0) {
+    stats.append(stat(String(model.topClutch ? model.topClutch.value : 0), "Clutches in one game", model.topClutch ? mapOf(model.topClutch.match) : "Rounds you were last alive", model.topClutch ? model.topClutch.match : model.list[0]));
+    stats.append(stat(String(model.aces), model.aces === 1 ? "Ace round" : "Ace rounds", "From saved round details", model.list[0]));
+  }
+  stats.append(stat("W" + model.topStreak, "Best win streak", model.lossStreak ? "now: " + model.lossStreak + (model.lossStreak === 1 ? " loss" : " losses") + " in a row" : "now: no losing run", model.list[0]));
   root.append(stats);
+  if (model.roundsSaved === 0) root.append(el("p", "sub hl-rounds-note", "Clutches and aces show up here once games with round details are saved."));
 
   const gamesHead = el("h2", null, "Best games");
   root.append(gamesHead);

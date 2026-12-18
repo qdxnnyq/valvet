@@ -236,7 +236,7 @@ function polishRailApply() {
 function polishRailInit() {
   const meta = document.querySelector(".side-foot .side-meta");
   if (!meta || document.getElementById("rail-toggle")) return;
-  const MINI = { live: "Lv", friends: "Fr", history: "Hi", session: "Se", seen: "Sn", store: "St", bundle: "Bd", esports: "Es", loadout: "Co", agents: "Ag", profile: "Pr", pass: "Pa", records: "Re", maps: "Ma", lineups: "Li", deaths: "Sp", clutches: "Cl", highlights: "Hl", queues: "Qu", coach: "Ch", rivals: "Ri", team: "Pm", news: "Ne", alerts: "Wa", crosshairs: "Xh", game: "Ga", settings: "Set" };
+  const MINI = { live: "Lv", friends: "Fr", history: "Hi", session: "Se", seen: "Sn", store: "St", esports: "Es", loadout: "Co", agents: "Ag", profile: "Pr", pass: "Pa", records: "Re", maps: "Ma", lineups: "Li", deaths: "Sp", clutches: "Cl", highlights: "Hl", queues: "Qu", coach: "Ch", rivals: "Ri", team: "Pm", news: "Ne", alerts: "Wa", crosshairs: "Xh", game: "Ga", settings: "Set" };
   const nav = document.querySelector("aside nav.nav");
   if (nav) {
     for (const button of nav.querySelectorAll("button[id^='tab-']")) {

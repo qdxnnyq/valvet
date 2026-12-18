@@ -131,6 +131,7 @@
       // position narrows to the maps that have it and lights up the matching
       // callout on the minimap. Cards stay in the page; only hidden changes.
       let mapsQuery = "";
+      let mapsCallouts = false;
       let spotsQuery = "";
 
       function mapSearchBlob(name, map) {
@@ -232,7 +233,7 @@
           seen.add(name);
           names.push(name);
         }
-        const sig = names.map((name) => name + ":" + ((stats[name] && stats[name].games) || 0)).join("|");
+        const sig = names.map((name) => name + ":" + ((stats[name] && stats[name].games) || 0)).join("|") + (mapsCallouts ? "|callouts" : "");
         if (root.dataset.sig === sig && root.querySelector(".map-stage")) return;
         root.dataset.sig = sig;
         root.className = "";
@@ -246,6 +247,11 @@
           filterMapCards(root, value);
         });
         root.append(search.box);
+        const calloutBtn = el("button", "tiny maps-callouts", mapsCallouts ? "Hide callouts" : "Show callouts");
+        calloutBtn.type = "button";
+        calloutBtn.setAttribute("aria-pressed", String(mapsCallouts));
+        calloutBtn.onclick = () => { mapsCallouts = !mapsCallouts; paintMaps(); };
+        search.box.append(calloutBtn);
         for (const name of names) {
           const map = api[name] || {};
           const row = stats[name];
@@ -259,7 +265,7 @@
             continue;
           }
           warmMap(map.displayIcon);
-          const pins = calloutPins(map);
+          const pins = mapsCallouts ? calloutPins(map) : [];
           card.append(mapFrame(map, pins, null));
           card.append(el("h2", null, name + " · " + rate));
           const sideLine = row ? ["ATK " + (row.atkW || 0) + "–" + (row.atkL || 0), "DEF " + (row.defW || 0) + "–" + (row.defL || 0)].join(" · ") : "";

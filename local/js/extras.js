@@ -160,13 +160,13 @@ var VALVET_EXTRA = (() => {
     const list = benchRows(last ? last.tier : 12, stats);
     if (!list.length) { host.replaceChildren(); return; }
     host.replaceChildren();
-    host.append(el("div", "eyebrow", "How you compare · " + group + " baseline" + (last ? " (" + (last.rank || "") + ")" : "")));
+    host.append(el("div", "eyebrow", "How you compare · vs " + group + " players" + (last && last.rank ? " (you: " + last.rank + ")" : "")));
     const grid = el("div", "bench-grid");
     for (const row of list) {
       const tile = el("div", "bench-tile");
       tile.append(el("span", null, row.label + " · this act"));
       tile.append(el("b", null, row.value));
-      tile.append(el("em", null, "Top " + row.top + "% for " + group));
+      tile.append(el("em", null, "better than " + row.top + "% of " + group + " players"));
       const bar = el("div", "bench-bar");
       const fill = el("span");
       fill.style.width = Math.max(4, Math.min(100, 100 - row.top)) + "%";
@@ -332,13 +332,16 @@ var VALVET_EXTRA = (() => {
   function vctButton() {
     const root = byId("esports");
     if (!root || root.querySelector(".vct-bar")) return;
-    const bar = el("div", "vct-bar");
+    const bar = el("div", "vct-bar desk-card");
+    bar.append(el("div", "eyebrow", "VCT"));
+    bar.append(el("h2", null, "VCT reminders"));
+    bar.append(el("p", "sub", "Highlights events on this page when they are live now or start within two days. Off until you tick the box."));
     const remind = el("label", "vct-remind");
     const box = document.createElement("input");
     box.type = "checkbox";
     box.checked = pref("vct-remind") === "on";
     box.onchange = () => { setPref("vct-remind", box.checked ? "on" : "off"); paintVctRemind(); };
-    remind.append(box, el("span", null, "Show VCT reminders here (live now or starting within two days)"));
+    remind.append(box, el("span", null, "Show VCT reminders"));
     bar.append(remind);
     const note = el("p", "sub vct-note");
     note.hidden = true;
@@ -1201,8 +1204,27 @@ var VALVET_EXTRA = (() => {
     }
   }
 
+  function initWatchSwitch() {
+    const sw = byId("watch-switch");
+    if (!sw || sw.dataset.bound === "1") return;
+    sw.dataset.bound = "1";
+    sw.addEventListener("click", (event) => {
+      const btn = event.target && event.target.closest ? event.target.closest("button[data-watch]") : null;
+      if (!btn) return;
+      const which = btn.dataset.watch;
+      for (const other of sw.querySelectorAll("button[data-watch]")) {
+        other.classList.toggle("solid", other === btn);
+        other.setAttribute("aria-selected", String(other === btn));
+      }
+      const list = byId("watch-tab-list");
+      const activity = byId("watch-tab-activity");
+      if (list) list.hidden = which !== "list";
+      if (activity) activity.hidden = which !== "activity";
+    });
+  }
   function init() {
     if (typeof document === "undefined" || !document.addEventListener) return;
+    initWatchSwitch();
     initSettings();
     initKeys();
     guard(() => syncSidebar());

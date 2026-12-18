@@ -1100,12 +1100,12 @@
         const node = document.getElementById("night-clock");
         if (!node) return;
         if (!nightEnds) {
-          node.textContent = nightOpen ? "" : "Not up right now";
+          node.textContent = nightOpen ? "" : "The night market isn't open yet.";
           return;
         }
         const left = nightEnds - Math.floor(Date.now() / 1000);
         if (left <= 0) {
-          node.textContent = nightOpen ? "Ended" : "Not up right now";
+          node.textContent = nightOpen ? "Ended" : "The night market isn't open yet.";
           return;
         }
         const days = Math.floor(left / 86400);
@@ -1412,6 +1412,16 @@
         if (!tiers.length) return "";
         const avg = Math.round(tiers.reduce((sum, tier) => sum + tier, 0) / tiers.length);
         return RANK_NAMES[avg] || "";
+      }
+      function rankedCount(list) {
+        let n = 0;
+        for (const person of list || []) {
+          let tier = Number(person.tier) || 0;
+          if (tier < 3) tier = tierOf(person.rank);
+          if (tier < 3) tier = tierOf(person.peak);
+          if (tier >= 3) n += 1;
+        }
+        return n;
       }
       function mapRecord(matches, map) {
         const rows = (matches || []).filter((match) => match && match.map === map && (match.won === true || match.won === false));

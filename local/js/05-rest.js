@@ -94,7 +94,8 @@
         const last = rrPoints[rrPoints.length - 1];
         const box = el("div", "ladder");
         box.append(el("div", "eyebrow", "This act"));
-        box.append(el("b", null, (first.rank || "Rank") + "  →  " + (last.rank || "Rank")));
+        const climbed = first.rank && last.rank && first.rank !== last.rank;
+        box.append(el("b", null, climbed ? first.rank + "  →  " + last.rank : (last.rank || "Rank")));
         const track = el("div", "ladder-track");
         const marker = document.createElement("i");
         const start = (Number(first.tier) || 0) * 100 + (Number(first.rr) || 0);
@@ -220,7 +221,7 @@
         if (most) {
           const line = el("p", "sub duo-lead");
           line.dataset.kind = "most-games";
-          line.textContent = "Most games together: " + (most.name || "Player") + (most.tag ? " #" + most.tag : "") + " · " + most.games + (most.games === 1 ? " game" : " games") + " · " + Math.round((most.wins / most.games) * 100) + "% wins.";
+          line.textContent = "Most games together: " + (most.name || "Player") + (most.tag ? " #" + most.tag : "") + " · " + most.games + (most.games === 1 ? " game" : " games") + ".";
           root.append(line);
         }
         const strip = el("div", "duo-list-modern");
@@ -239,7 +240,7 @@
             const bits = [];
             if (maps.length) {
               const [mapTitle, m] = maps[0];
-              bits.push("Best on " + mapTitle + " · " + Math.round((m.wins / m.games) * 100) + "% (" + m.games + ")");
+              bits.push("Best on " + mapTitle + " · " + m.wins + "–" + (m.games - m.wins) + " in " + m.games + " game" + (m.games === 1 ? "" : "s"));
             }
             if (extra.last) bits.push("Last " + fmtDate(new Date(extra.last), { month: "short", day: "numeric" }));
             if (bits.length) body.append(el("div", "sub duo-extra", bits.join(" · ")));
@@ -373,7 +374,7 @@
         const roster = (data && data.roster) || [];
         if (!data || (!data.name && !roster.length)) {
           card.append(el("h2", null, "Not in a Premier team"));
-          card.append(el("p", "sub", (data && data.error) || "The roster below is only for when this client has no Premier team."));
+          card.append(el("p", "sub", (data && data.error) || "The form below is only used when no Premier team is found."));
           return;
         }
         const typed = root.querySelector(".set-card:not(#premier-card)");
@@ -585,52 +586,6 @@
           wrap.append(row);
         }
         return wrap;
-      }
-      function paintSessionInsights() {
-        const matches = (history || []).filter((match) => matchStart(match)).sort((a, b) => matchStart(b) - matchStart(a));
-        if (matches.length < 2) return null;
-        const recent = matches.slice(0, 5);
-        const previous = matches.slice(5, 10);
-        const card = el("section", "session-insights");
-        card.append(el("div", "eyebrow", "Saved match insights"));
-        card.append(el("h2", null, "Your recent trend"));
-        const stats = el("div", "session-insight-grid");
-        const add = (label, current, previousValue, suffix, format) => {
-          if (!current.length) return;
-          const value = current.reduce((sum, item) => sum + item.value, 0) / current.length;
-          const compare = previousValue.length ? previousValue.reduce((sum, item) => sum + item.value, 0) / previousValue.length : null;
-          const display = format(value);
-          const difference = label.indexOf("Win rate") === 0 ? String(Math.round((value - compare) * 100)) : format(value - compare);
-          const change = compare == null ? "Previous 5: not enough saved data" : (value > compare ? "+" : "") + difference + suffix + " vs previous 5";
-          const cell = el("div", "session-insight");
-          cell.append(el("span", null, label), el("b", null, display), el("small", null, change));
-          stats.append(cell);
-        };
-        add("Win rate · last 5", recent.map((match) => resultOf(match)).filter((won) => won === true || won === false).map((won) => ({ value: won ? 1 : 0 })),
-          previous.map((match) => resultOf(match)).filter((won) => won === true || won === false).map((won) => ({ value: won ? 1 : 0 })),
-          " pts", (value) => Math.round(value * 100) + "%");
-        const avg = (rows, selector) => rows.map((match) => {
-          const you = (match.players || []).find((player) => player.you);
-          const value = Number(selector(match, you));
-          return Number.isFinite(value) && value > 0 ? { value } : null;
-        }).filter(Boolean);
-        add("Average ACS · last 5", avg(recent, (match, you) => (you && you.acs) || match.acs),
-          avg(previous, (match, you) => (you && you.acs) || match.acs), "", (value) => String(Math.round(value)));
-        const kd = (rows) => {
-          const kills = rows.reduce((sum, match) => {
-            const you = (match.players || []).find((player) => player.you);
-            return sum + (Number((you && you.kills) || match.kills) || 0);
-          }, 0);
-          const deaths = rows.reduce((sum, match) => {
-            const you = (match.players || []).find((player) => player.you);
-            return sum + (Number((you && you.deaths) || match.deaths) || 0);
-          }, 0);
-          return deaths ? [{ value: kills / deaths }] : [];
-        };
-        add("K/D · last 5", kd(recent), kd(previous), "", (value) => value.toFixed(2));
-        if (!stats.childElementCount) return null;
-        card.append(stats, el("p", "sub", "Based only on saved match results and player stats. Recent five compared with the five before them."));
-        return card;
       }
       function weekStartMs(now) {
         const date = new Date(Number(now));
@@ -845,8 +800,6 @@
         root.append(deskClock(view.total, sessionDay ? "Selected day" : "Today"));
         root.append(paintSessionRecap(key, now, view));
         root.append(paintWeeklyDigest());
-        const insights = paintSessionInsights();
-        if (insights) root.append(insights);
         root.append(paintDayMatches(key, now, view));
       }
       function isRiotMobile(person) {
@@ -980,7 +933,7 @@
           const notes = {
             fresh: "Client presence updated " + time + ".",
             cached: "Showing cached client presence from " + time + "; last-seen timestamps are unchanged.",
-            stale: "Client presence is stale; saved last-seen timestamps are preserved.",
+            stale: "Live presence is paused right now, so these are the last saved times.",
             error: "Could not refresh client presence; saved last-seen timestamps are preserved.",
             unknown: "Waiting for a fresh client presence response.",
           };
@@ -1331,12 +1284,13 @@
         const shown = [...nav.querySelectorAll("button")].filter((button) => !button.hidden).length;
         nav.dataset.fill = shown <= 8 ? "few" : shown <= 16 ? "some" : "many";
       }
-      const TABS = ["live", "friends", "history", "session", "seen", "store", "bundle", "patches", "esports", "loadout", "agents", "profile", "pass", "records", "maps", "lineups", "deaths", "clutches", "highlights", "queues", "coach", "rivals", "team", "news", "alerts", "crosshairs", "game", "settings"];
+      const TABS = ["live", "friends", "history", "session", "seen", "store", "patches", "esports", "loadout", "agents", "profile", "pass", "records", "maps", "lineups", "deaths", "clutches", "highlights", "queues", "coach", "rivals", "team", "news", "alerts", "crosshairs", "game", "settings"];
       let quietNav = false;
       function setTab(next, user) {
         const tabStarted = performance.now();
         hideSeenTip();
         if (next === "together") next = "live";
+        if (next === "bundle") next = "store";
         if (document.body.classList.contains("minimal") && next !== "live" && next !== "settings") next = "live";
         if (tabHidden(next)) next = "live";
         tab = next;
@@ -1375,7 +1329,7 @@
         }
         if (next === "history" || next === "deaths" || next === "clutches" || next === "queues" || next === "coach" || next === "rivals" || next === "highlights" || next === "profile" || next === "records" || next === "session") loadAct(false);
         if (next === "history") drawRecent(modeQueue ? modeMatches || [] : history);
-        if (next === "store" && lastShop) drawStore(lastShop);
+        if (next === "store" && lastShop) { drawStore(lastShop); bundleKey = ""; drawBundle(lastShop); }
         if (next === "live") {
           const party = ((latestState && latestState.party) || []).filter((person) => person && !isLeague(person));
           paintToday(history);
@@ -1383,7 +1337,6 @@
           paintDuos("duos", party, history);
         }
         if (next === "loadout") loadLoadout(!!user);
-        if (next === "bundle" && lastShop) { bundleKey = ""; drawBundle(lastShop); }
         if (next === "patches") loadPatches(!!user);
         if (next === "esports") loadEsports(!!user);
         if (next === "team") loadPremier();
@@ -1452,7 +1405,7 @@
         const rows = (data && data.rows) || [];
         if (!rows.length) {
           root.className = "empty";
-          root.textContent = (data && data.error) || "Open Valorant once on this PC.";
+          root.textContent = (data && data.error) || "Open Valorant once to load this.";
           return;
         }
         root.className = "set-grid";
@@ -2441,6 +2394,11 @@
         prev.onclick = (event) => { event.preventDefault(); event.stopPropagation(); row.scrollBy({ left: -280, behavior: glide() }); };
         next.onclick = (event) => { event.preventDefault(); event.stopPropagation(); row.scrollBy({ left: 280, behavior: glide() }); };
         wrap.append(prev, row, next);
+        // Nothing to cycle through: keep the arrows out of sight.
+        if (row.childElementCount === 0 || (row.childElementCount === 1 && row.firstElementChild && row.firstElementChild.classList.contains("empty"))) {
+          prev.hidden = true;
+          next.hidden = true;
+        }
         return wrap;
       }
       function trackShadeLight(event) {
@@ -2565,12 +2523,12 @@
             button.onclick = () => { expressionSlot = index; fillExpressions(); };
             slots.append(button);
           });
-          if (!slots.childElementCount) slots.append(el("div", "empty", "No expression slots on this loadout."));
+          if (!slots.childElementCount) slots.append(el("div", "empty", "No sprays or flex slots saved yet. Open Valorant once to load them."));
           root.append(scroller(slots));
           const paint = (title, rows, kind) => {
             root.append(el("h2", null, title));
             const rail = el("div", "rail");
-            if (!rows.length) rail.append(el("div", "empty", "None owned."));
+            if (!rows.length) rail.append(el("div", "empty", kind === "spray" ? "No sprays owned yet." : "No flex items owned yet."));
             for (const item of rows) {
               const button = el("button", "flair-pick weapon");
               button.type = "button";
