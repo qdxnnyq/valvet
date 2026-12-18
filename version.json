@@ -1,8 +1,8 @@
 {
-  "version": 257,
-  "label": "1.10.33",
-  "name": "1.10.33",
-  "notes": "Bug fixes and polish for the 1.10.32 release.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v257/Valvet.exe",
-  "sha256": "a4a4d7ed0001c8ba5ba7676795ac9fa368326543c0c595f042fd3d77e0e6c954"
+  "version": 258,
+  "label": "1.10.34",
+  "name": "1.10.34",
+  "notes": "- Shaders: removed the heading sweep and fade everywhere, including the Waiting for a live game heading, and the wait card light sweep. Headings stay fully visible. - Agents: removed Agent mastery from the agent sheet and the mastery cards from Profile. Agent sheets show role, abilities and bio only and no longer call /api/gear. - Settings > Extras: Engine diagnostics moved next to Backup in the empty right column, with its Copy system report button. - Battle pass: title-only rewards now render centred on the same pink glow tile as other rewards. - Fixed a startup error where the first tab switch could hit VALVET_EXTRA before it was initialised.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v258/Valvet.exe",
+  "sha256": "7a687df5acbde4a39d32c7d48e6104630a47b9df7b5560560652eb65178d4ca7"
 }
