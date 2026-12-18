@@ -1,8 +1,8 @@
 {
-  "version": 260,
-  "label": "1.10.36",
-  "name": "1.10.36",
-  "notes": "- Player profiles: two more pinned portraits — a Sage drawing for pissprinceoωo#oωo and a Raze close-up for Celestia#2275 — stay with the player through renames. - Opening a game from another player's profile now fills in the real names of everyone in that game, in the side lists and the scoreboard. Names are looked up once and remembered, so repeat opens do not ask again. - That game sheet is tidied up: no UNRANKED pill for players whose rank is unknown, bigger agent pictures, cleaner rows, a single column on phones, and the scoreboard scrolls inside its own box instead of stretching the sheet. - Profile: the Act poster button is now a small chip in the top-right corner of your calling card instead of a full-width bar.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v260/Valvet.exe",
-  "sha256": "7c5954fd65e3c17c39d23674fea038e41cc5701c7051a17cd13340d2541337ee"
+  "version": 263,
+  "label": "1.10.39",
+  "name": "1.10.39",
+  "notes": "- Text written by the scripts after load (cards, tables, empty states, button labels, toasts) now translates with the language picker for es, fr, de, pt-BR, el and pl. - Lines built from numbers and names, such as game counts, win-loss splits, coach notes, queue stats and rival lines, are translated through pattern keys. - The Find button follows the language picker. - Translation build is self-contained: artifacts/i18n-build.py regenerates local/js/i18n.js from artifacts/i18n/ (keys.txt, runtime.json, patterns.json, logic.txt) with no external temp files.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v263/Valvet.exe",
+  "sha256": "5a581350e3f06f643601152df7c318e987b414edd416d2f542857ab8debfa94e"
 }
