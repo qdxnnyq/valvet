@@ -101,14 +101,58 @@
     return table && table !== STRINGS[DEFAULT_LOCALE] ? table : null;
   }
 
+  // Templates: strings the scripts assemble with numbers and names mixed in
+  // ("6 games", "3\u20130 (100%) \u00b7 3 games", "Last met 18 Dec \u00b7 Usually Reyna").
+  // They are matched whole against the pattern list built from
+  // artifacts/i18n/patterns.json; {1}, {2} stand for the captured parts.
+  let runtimePatternCache = null;
+
+  function runtimePatternRows() {
+    const locale = state.locale;
+    if (runtimePatternCache && runtimePatternCache.locale === locale) return runtimePatternCache.rows;
+    const rows = [];
+    const source = typeof RUNTIME_PATTERNS !== "undefined" && RUNTIME_PATTERNS ? RUNTIME_PATTERNS : [];
+    for (const row of source) {
+      const template = row && row.tr ? row.tr[locale] : "";
+      if (!template) continue;
+      try { rows.push([new RegExp(row.re), template]); } catch (error) {}
+    }
+    runtimePatternCache = { locale, rows };
+    return rows;
+  }
+
+  function runtimeTerm(table, text) {
+    // A captured part may itself be a listed label ("Win rate", "You"); if so it
+    // takes its translation, otherwise it stays as the script wrote it (player
+    // and agent names, map names, dates).
+    if (Object.prototype.hasOwnProperty.call(table, text) && table[text] !== text) return table[text];
+    return text;
+  }
+
+  function runtimePatternLookup(table, core) {
+    for (const pair of runtimePatternRows()) {
+      const match = pair[0].exec(core);
+      if (!match) continue;
+      const out = pair[1].replace(/\{(\d+)\}/g, (all, n) => (match[Number(n)] != null ? runtimeTerm(table, match[Number(n)]) : all));
+      return out === core ? null : out;
+    }
+    return null;
+  }
+
   function runtimeLookup(value) {
     const table = runtimeTable();
     if (!table || typeof value !== "string" || !value) return null;
     const lead = value.match(/^\s*/)[0];
     const rest = value.slice(lead.length);
     const core = rest.replace(/\s+$/, "");
-    if (core.length < 3 || !Object.prototype.hasOwnProperty.call(table, core)) return null;
-    const next = table[core];
+    if (core.length < 3) return null;
+    let next = null;
+    if (Object.prototype.hasOwnProperty.call(table, core)) {
+      next = table[core];
+      if (next === core) next = null;
+    } else {
+      next = runtimePatternLookup(table, core);
+    }
     if (typeof next !== "string" || next === core) return null;
     return lead + next + rest.slice(core.length);
   }

@@ -208,8 +208,9 @@ out.append("// English text itself, as written on the element's data-i18n attrib
 out.append("// index.html. The English tables map each of those strings to itself, so a")
 out.append("// missing translation falls back to the English key. Runtime strings (text the")
 out.append("// scripts write after load) use the same scheme and are translated by the")
-out.append("// runtime pass in I18N. Regenerate this file with artifacts/i18n-build.py:")
-out.append("// translations live in artifacts/i18n/*.json, runtime.json and logic.txt.")
+out.append("// runtime pass in I18N (templates with numbers use patterns.json). Regenerate")
+out.append("// this file with artifacts/i18n-build.py; translations live in")
+out.append("// artifacts/i18n/*.json, runtime.json, patterns.json and logic.txt.")
 out.append("const I18N = (() => {")
 out.append("  const SUPPORTED = %s;" % json.dumps(SUPPORTED))
 out.append('  const DEFAULT_LOCALE = "en-US";')
@@ -240,6 +241,17 @@ for loc in SUPPORTED:
     out.append(table_lines(merged))
     out.append("    },")
 out.append("  };")
+patterns = json.load(open(os.path.join(DATA, 'patterns.json'), encoding='utf-8'))
+for row in patterns:
+    re.compile(row['re'])
+    for loc in SUPPORTED:
+        if loc not in ('en-US', 'en-GB'):
+            assert isinstance(row['tr'].get(loc), str) and row['tr'][loc], (loc, row['re'])
+out.append("  const RUNTIME_PATTERNS = [")
+for row in patterns:
+    trs = ', '.join('%s: %s' % (js_str(loc), js_str(row['tr'][loc])) for loc in SUPPORTED if loc in row['tr'])
+    out.append("    { re: %s, tr: { %s } }," % (js_str(row['re']), trs))
+out.append("  ];")
 out.append(open(os.path.join(DATA, 'logic.txt'), encoding='utf-8').read().rstrip('\n'))
 open(OUT, 'w', encoding='utf-8').write('\n'.join(out) + '\n')
 print('wrote', OUT, len('\n'.join(out)))

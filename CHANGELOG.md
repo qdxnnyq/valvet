@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.10.39
+
+- Text written by the scripts after load (cards, tables, empty states, button labels, toasts) now translates with the language picker for es, fr, de, pt-BR, el and pl.
+- Lines built from numbers and names, such as game counts, win-loss splits, coach notes, queue stats and rival lines, are translated through pattern keys.
+- The Find button follows the language picker.
+- Translation build is self-contained: artifacts/i18n-build.py regenerates local/js/i18n.js from artifacts/i18n/ (keys.txt, runtime.json, patterns.json, logic.txt) with no external temp files.
+
 ## 1.10.38
 
 - Sidebar is grouped into Play, Results, Maps, Feeds and Tools.

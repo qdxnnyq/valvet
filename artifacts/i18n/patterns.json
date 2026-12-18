@@ -1,0 +1,618 @@
+[
+{
+"re": "^(\\d+) games$",
+"tr": {
+"es": "{1} partidas",
+"fr": "{1} parties",
+"de": "{1} Spiele",
+"pt-BR": "{1} partidas",
+"el": "{1} παιχνίδια",
+"pl": "{1} gier"
+}
+},
+{
+"re": "^(\\d+) game$",
+"tr": {
+"es": "{1} partida",
+"fr": "{1} partie",
+"de": "{1} Spiel",
+"pt-BR": "{1} partida",
+"el": "{1} παιχνίδι",
+"pl": "{1} gra"
+}
+},
+{
+"re": "^(\\d+) games · (\\d+)W · (\\d+)L$",
+"tr": {
+"es": "{1} partidas · {2}V · {3}D",
+"fr": "{1} parties · {2}V · {3}D",
+"de": "{1} Spiele · {2}S · {3}N",
+"pt-BR": "{1} partidas · {2}V · {3}D",
+"el": "{1} παιχνίδια · {2}Ν · {3}Ή",
+"pl": "{1} gier · {2}W · {3}P"
+}
+},
+{
+"re": "^(\\d+) games? against them$",
+"tr": {
+"es": "{1} partidas contra ellos",
+"fr": "{1} parties contre eux",
+"de": "{1} Spiele gegen sie",
+"pt-BR": "{1} partidas contra eles",
+"el": "{1} παιχνίδια εναντίον τους",
+"pl": "{1} gier przeciwko nim"
+}
+},
+{
+"re": "^(\\d+–\\d+) · (\\d+)% · ([\\d.]+) rounds$",
+"tr": {
+"es": "{1} · {2}% · {3} rondas",
+"fr": "{1} · {2}% · {3} manches",
+"de": "{1} · {2}% · {3} Runden",
+"pt-BR": "{1} · {2}% · {3} rodadas",
+"el": "{1} · {2}% · {3} γύροι",
+"pl": "{1} · {2}% · {3} rund"
+}
+},
+{
+"re": "^(\\d+) games? · ([\\dhm\\s]+) together$",
+"tr": {
+"es": "{1} partidas · {2} juntos",
+"fr": "{1} parties · {2} ensemble",
+"de": "{1} Spiele · {2} zusammen",
+"pt-BR": "{1} partidas · {2} juntos",
+"el": "{1} παιχνίδια · {2} μαζί",
+"pl": "{1} gier · {2} razem"
+}
+},
+{
+"re": "^([+-]\\d+) RR across (\\d+) games$",
+"tr": {
+"es": "{1} RR en {2} partidas",
+"fr": "{1} RR sur {2} parties",
+"de": "{1} RR in {2} Spielen",
+"pt-BR": "{1} RR em {2} partidas",
+"el": "{1} RR σε {2} παιχνίδια",
+"pl": "{1} RR w {2} grach"
+}
+},
+{
+"re": "^Last week (.*)$",
+"tr": {
+"es": "Semana pasada {1}",
+"fr": "Semaine dernière {1}",
+"de": "Letzte Woche {1}",
+"pt-BR": "Semana passada {1}",
+"el": "Προηγούμενη εβδομάδα {1}",
+"pl": "Poprzedni tydzień {1}"
+}
+},
+{
+"re": "^(.+) · this act$",
+"tr": {
+"es": "{1} · este acto",
+"fr": "{1} · cet acte",
+"de": "{1} · dieser Akt",
+"pt-BR": "{1} · neste ato",
+"el": "{1} · αυτή η πράξη",
+"pl": "{1} · ten akt"
+}
+},
+{
+"re": "^better than (\\d+)% of (.+?) players$",
+"tr": {
+"es": "mejor que el {1}% de los jugadores {2}",
+"fr": "mieux que {1}% des joueurs {2}",
+"de": "besser als {1}% der {2}-Spieler",
+"pt-BR": "melhor que {1}% dos jogadores {2}",
+"el": "καλύτερα από το {1}% των παικτών {2}",
+"pl": "lepiej niż {1}% graczy {2}"
+}
+},
+{
+"re": "^How you compare · vs (.+?) players \\(you: (.+)\\)$",
+"tr": {
+"es": "Tu comparación · frente a jugadores {1} (tú: {2})",
+"fr": "Votre comparaison · face aux joueurs {1} (vous : {2})",
+"de": "Dein Vergleich · gegen {1}-Spieler (du: {2})",
+"pt-BR": "Sua comparação · contra jogadores {1} (você: {2})",
+"el": "Η σύγκρισή σου · με παίκτες {1} (εσύ: {2})",
+"pl": "Twoje porównanie · z graczami {1} (ty: {2})"
+}
+},
+{
+"re": "^(\\d+–\\d+) · (\\d+) saved games? · ATK (\\d+–\\d+) · DEF (\\d+–\\d+)$",
+"tr": {
+"es": "{1} · {2} partidas guardadas · ATK {3} · DEF {4}",
+"fr": "{1} · {2} parties enregistrées · ATK {3} · DEF {4}",
+"de": "{1} · {2} gespeicherte Spiele · ATK {3} · DEF {4}",
+"pt-BR": "{1} · {2} partidas salvas · ATK {3} · DEF {4}",
+"el": "{1} · {2} αποθηκευμένα παιχνίδια · ATK {3} · DEF {4}",
+"pl": "{1} · {2} zapisane gry · ATK {3} · DEF {4}"
+}
+},
+{
+"re": "^now: (\\d+) losses in a row$",
+"tr": {
+"es": "ahora: {1} derrotas seguidas",
+"fr": "là : {1} défaites d'affilée",
+"de": "jetzt: {1} Niederlagen in Folge",
+"pt-BR": "agora: {1} derrotas seguidas",
+"el": "τώρα: {1} ήττες στη σειρά",
+"pl": "teraz: {1} porażek z rzędu"
+}
+},
+{
+"re": "^Most games together: (.+?) · (\\d+) games?\\.$",
+"tr": {
+"es": "Más partidas juntos: {1} · {2} partidas.",
+"fr": "Plus de parties ensemble : {1} · {2} parties.",
+"de": "Meiste Spiele zusammen: {1} · {2} Spiele.",
+"pt-BR": "Mais partidas juntos: {1} · {2} partidas.",
+"el": "Περισσότερα παιχνίδια μαζί: {1} · {2} παιχνίδια.",
+"pl": "Najwięcej gier razem: {1} · {2} gier."
+}
+},
+{
+"re": "^Best on (.+?) · (\\d+–\\d+) in (\\d+) games?$",
+"tr": {
+"es": "Mejor en {1} · {2} en {3} partidas",
+"fr": "Meilleur sur {1} · {2} en {3} parties",
+"de": "Am besten auf {1} · {2} in {3} Spielen",
+"pt-BR": "Melhor em {1} · {2} em {3} partidas",
+"el": "Καλύτερα στον {1} · {2} σε {3} παιχνίδια",
+"pl": "Najlepiej na {1} · {2} w {3} grach"
+}
+},
+{
+"re": "^Headshots, last (\\d+) games$",
+"tr": {
+"es": "Headshots, últimas {1} partidas",
+"fr": "Headshots, {1} dernières parties",
+"de": "Headshots, letzte {1} Spiele",
+"pt-BR": "Headshots, últimas {1} partidas",
+"el": "Headshot, τελευταία {1} παιχνίδια",
+"pl": "Headshoty, ostatnie {1} gier"
+}
+},
+{
+"re": "^last (\\d+) · avg ([\\d.]+) over (\\d+) games$",
+"tr": {
+"es": "últimas {1} · media {2} en {3} partidas",
+"fr": "{1} dernières · moy. {2} sur {3} parties",
+"de": "letzte {1} · Ø {2} über {3} Spiele",
+"pt-BR": "últimas {1} · média {2} em {3} partidas",
+"el": "τελευταία {1} · μ.ό. {2} σε {3} παιχνίδια",
+"pl": "ostatnie {1} · śr. {2} z {3} gier"
+}
+},
+{
+"re": "^last (\\d+) with aim data · avg (\\d+)% over (\\d+) games$",
+"tr": {
+"es": "últimas {1} con datos de puntería · media {2}% en {3} partidas",
+"fr": "{1} dernières avec données de visée · moy. {2}% sur {3} parties",
+"de": "letzte {1} mit Zieldaten · Ø {2}% über {3} Spiele",
+"pt-BR": "últimas {1} com dados de mira · média {2}% em {3} partidas",
+"el": "τελευταία {1} με δεδομένα σκόπευσης · μ.ό. {2}% σε {3} παιχνίδια",
+"pl": "ostatnie {1} z danymi celowania · śr. {2}% z {3} gier"
+}
+},
+{
+"re": "^running total · avg (\\d+)% over (\\d+) games$",
+"tr": {
+"es": "total acumulado · media {1}% en {2} partidas",
+"fr": "total courant · moy. {1}% sur {2} parties",
+"de": "laufende Summe · Ø {1}% über {2} Spiele",
+"pt-BR": "total acumulado · média {1}% em {2} partidas",
+"el": "συνολικό άθροισμα · μ.ό. {1}% σε {2} παιχνίδια",
+"pl": "suma narastająco · śr. {1}% z {2} gier"
+}
+},
+{
+"re": "^Met (\\d+) times? · (\\d+) as your opponent$",
+"tr": {
+"es": "Encontrado {1} veces · {2} como rival",
+"fr": "Croisé {1} fois · {2} comme adversaire",
+"de": "{1}-mal getroffen · {2}-mal als Gegner",
+"pt-BR": "Encontrado {1} vezes · {2} como adversário",
+"el": "Τον βρήκες {1} φορές · {2} ως αντίπαλος",
+"pl": "Spotkany {1} razy · {2} jako przeciwnik"
+}
+},
+{
+"re": "^Last met (.+?) · Usually (.+)$",
+"tr": {
+"es": "Último encuentro: {1} · Suele ser {2}",
+"fr": "Dernière rencontre : {1} · Souvent {2}",
+"de": "Zuletzt getroffen: {1} · Meist {2}",
+"pt-BR": "Último encontro: {1} · Costuma ser {2}",
+"el": "Τελευταία συνάντηση: {1} · Συνήθως {2}",
+"pl": "Ostatnie spotkanie: {1} · Zwykle {2}"
+}
+},
+{
+"re": "^(\\d+) games? · ([\\d.]+) from (\\d+) ratings?$",
+"tr": {
+"es": "{1} partidas · {2} de {3} valoraciones",
+"fr": "{1} parties · {2} sur {3} notes",
+"de": "{1} Spiele · {2} aus {3} Bewertungen",
+"pt-BR": "{1} partidas · {2} de {3} avaliações",
+"el": "{1} παιχνίδια · {2} από {3} αξιολογήσεις",
+"pl": "{1} gier · {2} z {3} ocen"
+}
+},
+{
+"re": "^From (\\d+) rounds across (\\d+) saved games?\\.$",
+"tr": {
+"es": "De {1} rondas en {2} partidas guardadas.",
+"fr": "De {1} manches sur {2} parties enregistrées.",
+"de": "Aus {1} Runden in {2} gespeicherten Spielen.",
+"pt-BR": "De {1} rodadas em {2} partidas salvas.",
+"el": "Από {1} γύρους σε {2} αποθηκευμένα παιχνίδια.",
+"pl": "Z {1} rund w {2} zapisanych grach."
+}
+},
+{
+"re": "^(\\d+) first kills · (\\d+) first deaths$",
+"tr": {
+"es": "{1} primeras bajas · {2} primeras muertes",
+"fr": "{1} premières élims · {2} premières morts",
+"de": "{1} erste Kills · {2} erste Tode",
+"pt-BR": "{1} primeiros abates · {2} primeiras mortes",
+"el": "{1} πρώτες σκοτώσεις · {2} πρώτοι θάνατοι",
+"pl": "{1} pierwszych zabójstw · {2} pierwszych zgonów"
+}
+},
+{
+"re": "^(\\d+–\\d+) · (\\d+)/(\\d+) pistol rounds won · (\\d+) first deaths$",
+"tr": {
+"es": "{1} · {2}/{3} rondas de pistola ganadas · {4} primeras muertes",
+"fr": "{1} · {2}/{3} manches pistolet gagnées · {4} premières morts",
+"de": "{1} · {2}/{3} Pistolenrunden gewonnen · {4} erste Tode",
+"pt-BR": "{1} · {2}/{3} rodadas de pistola vencidas · {4} primeiras mortes",
+"el": "{1} · {2}/{3} γύροι πιστολιού κερδισμένοι · {4} πρώτοι θάνατοι",
+"pl": "{1} · {2}/{3} wygranych rund pistoletowych · {4} pierwszych zgonów"
+}
+},
+{
+"re": "^(\\d+) RR to (.+?) · about (\\d+) games at ([+-][\\d.]+) RR a game\\.$",
+"tr": {
+"es": "{1} RR para {2} · unas {3} partidas a {4} RR por partida.",
+"fr": "{1} RR pour {2} · environ {3} parties à {4} RR par partie.",
+"de": "{1} RR bis {2} · etwa {3} Spiele bei {4} RR pro Spiel.",
+"pt-BR": "{1} RR para {2} · cerca de {3} partidas a {4} RR por partida.",
+"el": "{1} RR για {2} · περίπου {3} παιχνίδια με {4} RR ανά παιχνίδι.",
+"pl": "{1} RR do {2} · około {3} gier po {4} RR na grę."
+}
+},
+{
+"re": "^(.+?) (\\d+) RR · ([+-]\\d+) across (\\d+) games$",
+"tr": {
+"es": "{1} {2} RR · {3} en {4} partidas",
+"fr": "{1} {2} RR · {3} sur {4} parties",
+"de": "{1} {2} RR · {3} in {4} Spielen",
+"pt-BR": "{1} {2} RR · {3} em {4} partidas",
+"el": "{1} {2} RR · {3} σε {4} παιχνίδια",
+"pl": "{1} {2} RR · {3} w {4} grach"
+}
+},
+{
+"re": "^(\\d+) kills$",
+"tr": {
+"es": "{1} bajas",
+"fr": "{1} élims",
+"de": "{1} Kills",
+"pt-BR": "{1} abates",
+"el": "{1} σκοτώσεις",
+"pl": "{1} zabójstw"
+}
+},
+{
+"re": "^(\\d+) maps$",
+"tr": {
+"es": "{1} mapas",
+"fr": "{1} cartes",
+"de": "{1} Karten",
+"pt-BR": "{1} mapas",
+"el": "{1} χάρτες",
+"pl": "{1} map"
+}
+},
+{
+"re": "^(\\d+–\\d+) · (\\d+) saved games$",
+"tr": {
+"es": "{1} · {2} partidas guardadas",
+"fr": "{1} · {2} parties enregistrées",
+"de": "{1} · {2} gespeicherte Spiele",
+"pt-BR": "{1} · {2} partidas salvas",
+"el": "{1} · {2} αποθηκευμένα παιχνίδια",
+"pl": "{1} · {2} zapisane gry"
+}
+},
+{
+"re": "^(.+) played · select a day$",
+"tr": {
+"es": "{1} jugadas · elige un día",
+"fr": "{1} jouées · choisissez un jour",
+"de": "{1} gespielt · Tag wählen",
+"pt-BR": "{1} jogadas · escolha um dia",
+"el": "{1} παιγμένα · διάλεξε μέρα",
+"pl": "{1} zagrane · wybierz dzień"
+}
+},
+{
+"re": "^Matches: (\\d+) · Playtime: (.+) · (\\d+–\\d+)$",
+"tr": {
+"es": "Partidas: {1} · Tiempo de juego: {2} · {3}",
+"fr": "Parties : {1} · Temps de jeu : {2} · {3}",
+"de": "Matches: {1} · Spielzeit: {2} · {3}",
+"pt-BR": "Partidas: {1} · Tempo de jogo: {2} · {3}",
+"el": "Παιχνίδια: {1} · Χρόνος παιχνιδιού: {2} · {3}",
+"pl": "Mecze: {1} · Czas gry: {2} · {3}"
+}
+},
+{
+"re": "^(.+) · today$",
+"tr": {
+"es": "{1} · hoy",
+"fr": "{1} · aujourd'hui",
+"de": "{1} · heute",
+"pt-BR": "{1} · hoje",
+"el": "{1} · σήμερα",
+"pl": "{1} · dziś"
+}
+},
+{
+"re": "^(.+) · yesterday$",
+"tr": {
+"es": "{1} · ayer",
+"fr": "{1} · hier",
+"de": "{1} · gestern",
+"pt-BR": "{1} · ontem",
+"el": "{1} · χθες",
+"pl": "{1} · wczoraj"
+}
+},
+{
+"re": "^(\\d+–\\d+) \\((\\d+)%\\) · (\\d+) games? · small sample$",
+"tr": {
+"es": "{1} ({2}%) · {3} partidas · muestra pequeña",
+"fr": "{1} ({2}%) · {3} parties · petit échantillon",
+"de": "{1} ({2}%) · {3} Spiele · kleine Stichprobe",
+"pt-BR": "{1} ({2}%) · {3} partidas · amostra pequena",
+"el": "{1} ({2}%) · {3} παιχνίδια · μικρό δείγμα",
+"pl": "{1} ({2}%) · {3} gier · mała próbka"
+}
+},
+{
+"re": "^(\\d+–\\d+) \\((\\d+)%\\) · (\\d+) games?$",
+"tr": {
+"es": "{1} ({2}%) · {3} partidas",
+"fr": "{1} ({2}%) · {3} parties",
+"de": "{1} ({2}%) · {3} Spiele",
+"pt-BR": "{1} ({2}%) · {3} partidas",
+"el": "{1} ({2}%) · {3} παιχνίδια",
+"pl": "{1} ({2}%) · {3} gier"
+}
+},
+{
+"re": "^(.+) · (\\d+) online$",
+"tr": {
+"es": "{1} · {2} en línea",
+"fr": "{1} · {2} en ligne",
+"de": "{1} · {2} online",
+"pt-BR": "{1} · {2} online",
+"el": "{1} · {2} online",
+"pl": "{1} · {2} online"
+}
+},
+{
+"re": "^You keep running into (\\d+) opponents\\. Most frequent: (.+?) \\((\\d+) games, (\\d+–\\d+) for you\\)\\.$",
+"tr": {
+"es": "Te cruzas con {1} rivales. El más frecuente: {2} ({3} partidas, {4} para ti).",
+"fr": "Vous recroisez {1} adversaires. Le plus fréquent : {2} ({3} parties, {4} pour vous).",
+"de": "Du triffst immer wieder auf {1} Gegner. Am häufigsten: {2} ({3} Spiele, {4} für dich).",
+"pt-BR": "Você esbarra em {1} adversários. O mais frequente: {2} ({3} partidas, {4} para você).",
+"el": "Συναντάς συνεχώς {1} αντιπάλους. Συχνότερος: {2} ({3} παιχνίδια, {4} για σένα).",
+"pl": "Ciągle trafiasz na {1} przeciwników. Najczęstszy: {2} ({3} gier, {4} dla Ciebie)."
+}
+},
+{
+"re": "^You get the first kill in (\\d+)% of rounds that have one \\((\\d+) first kills, (\\d+) first deaths\\)\\. Keep taking those duels early, and trade for your team when they get there first\\.$",
+"tr": {
+"es": "Consigues la primera baja en el {1}% de las rondas que la tienen ({2} primeras bajas, {3} primeras muertes). Sigue buscando esos duelos pronto y intercambia por tu equipo cuando lleguen antes.",
+"fr": "Vous obtenez la première élim dans {1}% des manches qui en ont une ({2} premières élims, {3} premières morts). Continuez à chercher ces duels tôt et échangez pour votre équipe quand elle arrive en premier.",
+"de": "Du holst den ersten Kill in {1}% der Runden, die einen haben ({2} erste Kills, {3} erste Tode). Such weiter früh diese Duelle und tausche für dein Team, wenn es zuerst da ist.",
+"pt-BR": "Você faz o primeiro abate em {1}% das rodadas que têm um ({2} primeiros abates, {3} primeiras mortes). Continue buscando esses duelos cedo e troque pelo seu time quando ele chegar primeiro.",
+"el": "Παίρνεις την πρώτη σκότωση στο {1}% των γύρων που έχουν μία ({2} πρώτες σκοτώσεις, {3} πρώτοι θάνατοι). Συνέχισε να κυνηγάς νωρίς αυτές τις μονομαχίες και κάνε ανταλλαγή για την ομάδα σου όταν φτάνει πρώτη.",
+"pl": "Zdobywasz pierwsze zabójstwo w {1}% rund, w których ono jest ({2} pierwszych zabójstw, {3} pierwszych zgonów). Szukaj dalej takich pojedynków wcześnie i wymieniaj się za drużynę, gdy dotrze pierwsza."
+}
+},
+{
+"re": "^You get the first kill in (\\d+)% of rounds that have one \\((\\d+) first kills, (\\d+) first deaths\\)\\. Play the first few seconds with your team or hold an off-angle instead of peeking alone\\.$",
+"tr": {
+"es": "Consigues la primera baja en el {1}% de las rondas que la tienen ({2} primeras bajas, {3} primeras muertes). Juega los primeros segundos con tu equipo o mantén un ángulo cerrado en vez de asomarte solo.",
+"fr": "Vous obtenez la première élim dans {1}% des manches qui en ont une ({2} premières élims, {3} premières morts). Jouez les premières secondes avec votre équipe ou tenez un angle décalé au lieu de vous exposer seul.",
+"de": "Du holst den ersten Kill in {1}% der Runden, die einen haben ({2} erste Kills, {3} erste Tode). Spiel die ersten Sekunden mit deinem Team oder halte einen Off-Angle, statt allein zu gucken.",
+"pt-BR": "Você faz o primeiro abate em {1}% das rodadas que têm um ({2} primeiros abates, {3} primeiras mortes). Jogue os primeiros segundos com seu time ou segure um ângulo fora do óbvio em vez de espiar sozinho.",
+"el": "Παίρνεις την πρώτη σκότωση στο {1}% των γύρων που έχουν μία ({2} πρώτες σκοτώσεις, {3} πρώτοι θάνατοι). Παίξε τα πρώτα δευτερόλεπτα με την ομάδα σου ή κράτα γωνία εκτός των συνηθισμένων αντί να κοιτάς μόνος.",
+"pl": "Zdobywasz pierwsze zabójstwo w {1}% rund, w których ono jest ({2} pierwszych zabójstw, {3} pierwszych zgonów). Zagraj pierwsze sekundy z drużyną albo trzymaj nietypową pozycję zamiast wystawiać się samemu."
+}
+},
+{
+"re": "^You win (\\d+)% of pistol rounds \\((\\d+)–(\\d+)\\)\\. Keep the same pistol buys\\.$",
+"tr": {
+"es": "Ganas el {1}% de las rondas de pistola ({2}–{3}). Mantén las mismas compras de pistola.",
+"fr": "Vous gagnez {1}% des manches pistolet ({2}–{3}). Gardez les mêmes achats au pistolet.",
+"de": "Du gewinnst {1}% der Pistolenrunden ({2}–{3}). Behalte dieselben Pistolenkäufe bei.",
+"pt-BR": "Você vence {1}% das rodadas de pistola ({2}–{3}). Mantenha as mesmas compras de pistola.",
+"el": "Κερδίζεις το {1}% των γύρων πιστολιού ({2}–{3}). Κράτα τις ίδιες αγορές πιστολιού.",
+"pl": "Wygrywasz {1}% rund pistoletowych ({2}–{3}). Trzymaj się tych samych zakupów na pistoletach."
+}
+},
+{
+"re": "^(.+?) is (\\d+–\\d+ \\(\\d+%\\)) over (\\d+) games; (.+?) is (\\d+–\\d+ \\(\\d+%\\)) over (\\d+)\\. Open Lineups for (.+?) before you queue it, and pick (.+?) when you want a comfortable game\\.$",
+"tr": {
+"es": "{1} está {2} en {3} partidas; {4} está {5} en {6}. Abre Lineups para {7} antes de entrar en cola y elige {8} cuando quieras una partida cómoda.",
+"fr": "{1} est à {2} sur {3} parties ; {4} est à {5} sur {6}. Ouvrez Lineups pour {7} avant de lancer une file, et choisissez {8} pour une partie tranquille.",
+"de": "{1} steht bei {2} in {3} Spielen; {4} steht bei {5} in {6}. Öffne Lineups für {7}, bevor du es in die Queue nimmst, und wähle {8}, wenn du ein entspanntes Spiel willst.",
+"pt-BR": "{1} está em {2} em {3} partidas; {4} está em {5} em {6}. Abra Lineups para {7} antes de entrar na fila e escolha {8} quando quiser uma partida tranquila.",
+"el": "Ο {1} είναι {2} σε {3} παιχνίδια· ο {4} είναι {5} σε {6}. Άνοιξε Lineups για {7} πριν μπεις σε ουρά και διάλεξε {8} όταν θέλεις ένα άνετο παιχνίδι.",
+"pl": "{1} ma {2} w {3} grach; {4} ma {5} w {6}. Otwórz Lineups dla {7}, zanim wejdziesz do kolejki, i wybierz {8}, gdy chcesz spokojnej gry."
+}
+},
+{
+"re": "^(.+?) is (\\d+–\\d+ \\(\\d+%\\)) over (\\d+) games \\((\\d+)% overall\\)\\. No other agent has (\\d+) games yet, so there is nothing to compare it with\\.$",
+"tr": {
+"es": "{1} está {2} en {3} partidas ({4}% en total). Ningún otro agente tiene aún {5} partidas, así que no hay nada con qué compararlo.",
+"fr": "{1} est à {2} sur {3} parties ({4}% global). Aucun autre agent n'a encore {5} parties, il n'y a donc rien à comparer.",
+"de": "{1} steht bei {2} in {3} Spielen ({4}% gesamt). Kein anderer Agent hat bisher {5} Spiele, daher gibt es nichts zu vergleichen.",
+"pt-BR": "{1} está em {2} em {3} partidas ({4}% no total). Nenhum outro agente tem {5} partidas ainda, então não há nada para comparar.",
+"el": "Ο {1} είναι {2} σε {3} παιχνίδια ({4}% συνολικά). Κανένας άλλος πράκτορας δεν έχει ακόμη {5} παιχνίδια, οπότε δεν υπάρχει κάτι να συγκριθεί.",
+"pl": "{1} ma {2} w {3} grach ({4}% ogółem). Żaden inny agent nie ma jeszcze {5} gier, więc nie ma z czym tego porównać."
+}
+},
+{
+"re": "^(.+?) is your only agent with a real sample$",
+"tr": {
+"es": "{1} es tu único agente con una muestra real",
+"fr": "{1} est votre seul agent avec un échantillon réel",
+"de": "{1} ist dein einziger Agent mit einer echten Stichprobe",
+"pt-BR": "{1} é seu único agente com uma amostra real",
+"el": "Ο {1} είναι ο μόνος πράκτορας με πραγματικό δείγμα",
+"pl": "{1} to Twój jedyny agent z realną próbką"
+}
+},
+{
+"re": "^Average (\\d+)% · dots are green on wins, red on losses\\. Hover a dot for the game\\.$",
+"tr": {
+"es": "Media {1}% · los puntos son verdes en victorias y rojos en derrotas. Pasa el ratón por un punto para ver la partida.",
+"fr": "Moyenne {1}% · les points sont verts en victoire, rouges en défaite. Survolez un point pour voir la partie.",
+"de": "Durchschnitt {1}% · Punkte sind grün bei Siegen, rot bei Niederlagen. Fahre über einen Punkt für das Spiel.",
+"pt-BR": "Média {1}% · os pontos são verdes em vitórias e vermelhos em derrotas. Passe o mouse em um ponto para ver a partida.",
+"el": "Μέσος όρος {1}% · οι κουκκίδες είναι πράσινες στις νίκες, κόκκινες στις ήττες. Πέρασε τον κέρσορα πάνω από μια κουκκίδα για το παιχνίδι.",
+"pl": "Średnia {1}% · kropki są zielone przy wygranych, czerwone przy porażkach. Najedź na kropkę, aby zobaczyć grę."
+}
+},
+{
+"re": "^Your last (\\d+) saved games, oldest to newest\\. Hover a dot for the game value\\.$",
+"tr": {
+"es": "Tus últimas {1} partidas guardadas, de la más antigua a la más reciente. Pasa el ratón por un punto para ver el valor.",
+"fr": "Vos {1} dernières parties enregistrées, de la plus ancienne à la plus récente. Survolez un point pour voir la valeur.",
+"de": "Deine letzten {1} gespeicherten Spiele, ältestes zuerst. Fahre über einen Punkt für den Wert.",
+"pt-BR": "Suas últimas {1} partidas salvas, da mais antiga para a mais recente. Passe o mouse em um ponto para ver o valor.",
+"el": "Τα τελευταία {1} αποθηκευμένα παιχνίδια σου, από το παλαιότερο στο νεότερο. Πέρασε τον κέρσορα πάνω από μια κουκκίδα για την τιμή.",
+"pl": "Twoje ostatnie {1} zapisane gry, od najstarszej do najnowszej. Najedź na kropkę, aby zobaczyć wartość."
+}
+},
+{
+"re": "^Best on (.+?) · (\\d+–\\d+) in (\\d+) games? · Last (.+)$",
+"tr": {
+"es": "Mejor en {1} · {2} en {3} partidas · Última: {4}",
+"fr": "Meilleur sur {1} · {2} en {3} parties · Dernière : {4}",
+"de": "Am besten auf {1} · {2} in {3} Spielen · Zuletzt: {4}",
+"pt-BR": "Melhor em {1} · {2} em {3} partidas · Última: {4}",
+"el": "Καλύτερα στον {1} · {2} σε {3} παιχνίδια · Τελευταίο: {4}",
+"pl": "Najlepiej na {1} · {2} w {3} grach · Ostatnio: {4}"
+}
+},
+{
+"re": "^(.+?) · (.+?) · Win · ([\\d.]+) K/D$",
+"tr": {
+"es": "{1} · {2} · Victoria · {3} K/D",
+"fr": "{1} · {2} · Victoire · {3} K/D",
+"de": "{1} · {2} · Sieg · {3} K/D",
+"pt-BR": "{1} · {2} · Vitória · {3} K/D",
+"el": "{1} · {2} · Νίκη · {3} K/D",
+"pl": "{1} · {2} · Wygrana · {3} K/D"
+}
+},
+{
+"re": "^(.+?) · (.+?) · Loss · ([\\d.]+) K/D$",
+"tr": {
+"es": "{1} · {2} · Derrota · {3} K/D",
+"fr": "{1} · {2} · Défaite · {3} K/D",
+"de": "{1} · {2} · Niederlage · {3} K/D",
+"pt-BR": "{1} · {2} · Derrota · {3} K/D",
+"el": "{1} · {2} · Ήττα · {3} K/D",
+"pl": "{1} · {2} · Porażka · {3} K/D"
+}
+},
+{
+"re": "^(.+?) \\+ you · (\\d+)%$",
+"tr": {
+"es": "{1} + tú · {2}%",
+"fr": "{1} + vous · {2}%",
+"de": "{1} + du · {2}%",
+"pt-BR": "{1} + você · {2}%",
+"el": "{1} + εσύ · {2}%",
+"pl": "{1} + ty · {2}%"
+}
+},
+{
+"re": "^(.+?) · Win · (\\d+–\\d+)$",
+"tr": {
+"es": "{1} · Victoria · {2}",
+"fr": "{1} · Victoire · {2}",
+"de": "{1} · Sieg · {2}",
+"pt-BR": "{1} · Vitória · {2}",
+"el": "{1} · Νίκη · {2}",
+"pl": "{1} · Wygrana · {2}"
+}
+},
+{
+"re": "^(.+?) · Loss · (\\d+–\\d+)$",
+"tr": {
+"es": "{1} · Derrota · {2}",
+"fr": "{1} · Défaite · {2}",
+"de": "{1} · Niederlage · {2}",
+"pt-BR": "{1} · Derrota · {2}",
+"el": "{1} · Ήττα · {2}",
+"pl": "{1} · Porażka · {2}"
+}
+},
+{
+"re": "^You win (\\d+)% of pistol rounds \\((\\d+)–(\\d+)\\)\\. Buy armour on pistol rounds and group up for the first fight\\.$",
+"tr": {
+"es": "Ganas el {1}% de las rondas de pistola ({2}–{3}). Compra armadura en las rondas de pistola y juntaos para el primer combate.",
+"fr": "Vous gagnez {1}% des manches pistolet ({2}–{3}). Achetez une armure aux manches pistolet et regroupez-vous pour le premier combat.",
+"de": "Du gewinnst {1}% der Pistolenrunden ({2}–{3}). Kauf Panzerung in Pistolenrunden und sammle dich für den ersten Kampf.",
+"pt-BR": "Você vence {1}% das rodadas de pistola ({2}–{3}). Compre armadura nas rodadas de pistola e junte-se para o primeiro confronto.",
+"el": "Κερδίζεις το {1}% των γύρων πιστολιού ({2}–{3}). Αγόρασε πανοπλία στους γύρους πιστολιού και μαζευτείτε για την πρώτη μάχη.",
+"pl": "Wygrywasz {1}% rund pistoletowych ({2}–{3}). Kup pancerz w rundach pistoletowych i zbierzcie się na pierwszą walkę."
+}
+},
+{
+"re": "^(\\d+)/(\\d+) on (.+)$",
+"tr": {
+"es": "{1}/{2} en {3}",
+"fr": "{1}/{2} sur {3}",
+"de": "{1}/{2} auf {3}",
+"pt-BR": "{1}/{2} em {3}",
+"el": "{1}/{2} στον {3}",
+"pl": "{1}/{2} na {3}"
+}
+},
+{
+"re": "^Your map pool leans (.+)$",
+"tr": {
+"es": "Tu pool de mapas tira hacia {1}",
+"fr": "Votre pool de cartes penche vers {1}",
+"de": "Dein Mappool tendiert zu {1}",
+"pt-BR": "Seu pool de mapas pende para {1}",
+"el": "Οι χάρτες σου γέρνουν προς {1}",
+"pl": "Twoje mapy przechylają się ku {1}"
+}
+},
+{
+"re": "^Today · (.+)$",
+"tr": {
+"es": "Hoy · {1}",
+"fr": "Aujourd'hui · {1}",
+"de": "Heute · {1}",
+"pt-BR": "Hoje · {1}",
+"el": "Σήμερα · {1}",
+"pl": "Dziś · {1}"
+}
+}
+]

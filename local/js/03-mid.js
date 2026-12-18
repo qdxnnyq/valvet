@@ -905,6 +905,10 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.39", big: true, title: "Valvet", lines: [
+          "Text that pages write while you use the app (cards, tables, empty states, buttons and toasts) now follows the language picker, including in Greek and Polish.",
+          "Lines built around numbers and names, such as game counts, win-loss splits, coach notes and queue stats, are translated as well.",
+        ] },
         { ver: "1.10.38", big: true, title: "Valvet", lines: [
           "A pass over the whole app: the sidebar is grouped into Play, Results, Maps, Feeds and Tools, the featured bundle now lives on the Store page, and Settings has new Alerts and Backup & sync tabs.",
           "Wording is plainer across Live, History, Highlights, Rivals, Coach, Seen and Watch. Watch is split into Watch list and Activity, Maps hides callouts until you ask, and the history cards are one Tab stop each.",
