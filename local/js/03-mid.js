@@ -905,6 +905,9 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.37", big: true, title: "Valvet", lines: [
+          "Live: win rates are gone. The agent-pick advice card, the expected win percentage on the live board, and the map win percentage in This week were removed.",
+        ] },
         { ver: "1.10.36", big: true, title: "Valvet", lines: [
           "Two more players have fixed profile pictures: a Sage drawing for pissprinceoωo#oωo and a Raze close-up for Celestia#2275. They stay with the player after a rename.",
           "Opening a game from someone else's profile now shows the real names of everyone in that game instead of only agent names.",

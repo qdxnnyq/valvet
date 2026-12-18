@@ -295,9 +295,8 @@
       input, select { caret-color: var(--accent); }
       input:focus, select:focus { outline: none; border-color: var(--accent); }
       #pane-live.match .team { border-radius: 16px; }
-      #pane-live.match .expect { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: center; gap: 8px; margin: 0 0 4px; }
-      #pane-live.match .expect b, .sample-board .expect b, .locker-value b, .seen-orb .seen-clock { font-size: 42px; line-height: .9; letter-spacing: -0.05em; color: var(--accent); }
-      #pane-live.match .expect span, .locker-value span, .perf span { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint, var(--muted)); font-weight: 750; }
+      .locker-value b, .seen-orb .seen-clock { font-size: 42px; line-height: .9; letter-spacing: -0.05em; color: var(--accent); }
+      .locker-value span, .perf span { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint, var(--muted)); font-weight: 750; }
       #pane-live.match .live-id { min-width: 0; overflow: hidden; }
       #pane-live.match .live-id .who { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       #pane-live.match .live-agent { font-size: 12px; font-weight: 720; color: var(--ink); }
@@ -439,20 +438,15 @@
       summary::marker { color: var(--accent); }
       select:not([multiple]) { appearance: none; -webkit-appearance: none; color-scheme: dark; background-image: linear-gradient(45deg, transparent 50%, var(--accent) 50%), linear-gradient(135deg, var(--accent) 50%, transparent 50%) !important; background-position: calc(100% - 18px) calc(50% - 2px), calc(100% - 13px) calc(50% - 2px) !important; background-size: 5px 5px, 5px 5px !important; background-repeat: no-repeat !important; padding-right: 30px !important; }
 
-      /* Extras: nudges, advice, planner, tags, palette, review workspace */
+      /* Extras: nudges, planner, tags, palette, review workspace */
       .nudge { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 10px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--panel) 86%, var(--accent) 14%); color: var(--ink); }
-      .nudge[hidden], .advice[hidden], .cmdk[hidden], .review-ws[hidden], .nav-edit[hidden] { display: none !important; }
+      .nudge[hidden], .cmdk[hidden], .review-ws[hidden], .nav-edit[hidden] { display: none !important; }
       .nudge .grow { flex: 1 1 220px; min-width: 0; }
       .nudge b { color: var(--ink); }
       .lineup-pick { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 12px; align-items: end; max-width: 760px; }
       .lineup-pick .tiny { height: 42px; padding: 0 18px; }
       .lineup-note { margin: 10px 0 0; }
       @media (max-width: 720px) { .lineup-pick { grid-template-columns: 1fr; } }
-      .advice { margin: 0 0 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--panel) 88%, var(--you) 12%); }
-      .advice-main { display: flex; align-items: center; gap: 12px; }
-      .advice-main img { width: 46px; height: 46px; border-radius: 10px; object-fit: cover; background: color-mix(in srgb, var(--ink) 8%, transparent); }
-      .advice-main b { display: block; font-size: 18px; color: var(--ink); }
-      .advice-alt { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
       .rr-plan { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
       .rr-plan h3 { margin: 0 0 6px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
       .rr-plan-line { margin: 0 0 4px; font-size: 16px; font-weight: 700; color: var(--ink); }
@@ -551,7 +545,7 @@
       .sound-menu.select-menu { z-index: 200; min-width: 180px; max-width: min(360px, calc(100vw - 16px)); }
       .sound-menu.select-menu button { flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-      /* ---------- Studio: compact post card, advice polish, map tint ---------- */
+      /* ---------- Studio: compact post card, map tint ---------- */
       #pane-live .post { padding: 11px 11px 10px 15px; border-radius: 16px; margin: 0 0 8px; }
       #pane-live .post h2 { font-size: 19px; letter-spacing: -0.03em; }
       #pane-live .post-score { font-size: 27px; }
@@ -566,12 +560,6 @@
       #pane-live .post.open #post-rounds { display: block; }
       #pane-live .post.open #post-death:not([hidden]) { display: block; }
 
-      .advice-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-      .advice-chip { display: inline-flex; align-items: center; height: 18px; padding: 0 8px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--you) 50%, transparent); color: var(--you); font-size: 10px; font-weight: 760; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
-      .advice-bar { height: 3px; margin-top: 6px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; max-width: 260px; }
-      .advice-bar span { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--you), var(--accent)); }
-      .advice-copy { min-width: 0; }
-      .advice-alt { line-height: 1.45; }
 
       /* Each map leaves a faint colour in the wash behind the live board. */
       #pane-live[data-map="Bind"] .map-tint { background: radial-gradient(120% 70% at 15% 100%, rgba(255,120,60,.20), transparent 62%); }

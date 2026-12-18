@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.10.37
+
+- Live: removed the win-rate numbers. The agent-pick advice card (Try Jett, 33% win rate on Ascent, Avoid, Also solid), the expected win percentage on the live board, and the map win percentage in This week are gone. This week now shows only the record, RR and agent.
+
 ## 1.10.36
 
 - Player profiles: two more pinned portraits — a Sage drawing for pissprinceo&omega;o#o&omega;o and a Raze close-up for Celestia#2275 — stay with the player through renames.

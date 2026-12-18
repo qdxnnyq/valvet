@@ -1733,7 +1733,6 @@ function announce(text) {
       }
       function weekRecap(matches) {
         const start = Date.now() - 7 * 86400000;
-        const maps = {};
         const agents = {};
         let games = 0;
         let wins = 0;
@@ -1752,11 +1751,10 @@ function announce(text) {
             if (match.won === true) row.w += 1;
             book[key] = row;
           };
-          take(maps, match.map || "");
           take(agents, you && you.agent && you.agent !== "Picking" ? you.agent : "");
         }
         const best = (book) => Object.entries(book).sort((a, b) => (b[1].n - a[1].n) || ((b[1].w / b[1].n) - (a[1].w / a[1].n)))[0];
-        return { games, wins, ranked, map: best(maps), agent: best(agents), rr: ranked ? (Number(weekRR) || 0) : 0 };
+        return { games, wins, ranked, agent: best(agents), rr: ranked ? (Number(weekRR) || 0) : 0 };
       }
       let todayOpen = "";
       let todaySource = null;
@@ -1784,7 +1782,7 @@ function announce(text) {
         // Ranked means Competitive or Premier. Unrated, Swiftplay, Deathmatch
         // and the rest never move RR, so they must not bring the RR cells back.
         const rankedToday = (stats.list || []).some((match) => isRankedMode(match.mode || match.queue));
-        const key = JSON.stringify([stats.wins, stats.losses, stats.games, stats.hs, stats.kills, stats.deaths, last && last.rank, last && last.rr, ids, week.games, week.wins, week.ranked, week.rr, week.map && week.map[0], week.agent && week.agent[0], streak, rrToday, rrTodayText, rankedToday]);
+        const key = JSON.stringify([stats.wins, stats.losses, stats.games, stats.hs, stats.kills, stats.deaths, last && last.rank, last && last.rr, ids, week.games, week.wins, week.ranked, week.rr, week.agent && week.agent[0], streak, rrToday, rrTodayText, rankedToday]);
         if (root.dataset.key === key) return;
         root.dataset.key = key;
         root.replaceChildren();
@@ -1836,12 +1834,11 @@ function announce(text) {
         }
         if (row.childElementCount) root.append(row);
         if (week.games || week.rr) {
-          const mapBit = week.map && week.map[1].n ? week.map[0] + " " + Math.round((week.map[1].w / week.map[1].n) * 100) + "%" : "";
           const agentBit = week.agent ? week.agent[0] : "";
           const rrBit = week.ranked ? (week.rr > 0 ? "+" : "") + week.rr + " RR" : "";
           const line = el("div", "week-bar");
           line.append(el("span", null, "This week"));
-          line.append(el("b", null, [week.games ? week.wins + "–" + (week.games - week.wins) : "No games", rrBit, mapBit, agentBit].filter(Boolean).join(" · ")));
+          line.append(el("b", null, [week.games ? week.wins + "–" + (week.games - week.wins) : "No games", rrBit, agentBit].filter(Boolean).join(" · ")));
           root.append(line);
         }
       }
@@ -1933,27 +1930,6 @@ function announce(text) {
         order.forEach((id, index) => { map[id] = palette[index] || "H"; });
         return map;
       }
-      function meanTier(list) {
-        const tiers = (list || []).map((player) => Number(player.tier) || 0).filter((n) => n >= 3);
-        if (!list || !list.length || tiers.length < 2 || tiers.length * 2 < list.length) return 0;
-        return tiers.reduce((sum, n) => sum + n, 0) / tiers.length;
-      }
-      function expectedWin(players) {
-        const grouped = groups(players);
-        if (grouped.length < 2) return null;
-        let yours = null;
-        let other = null;
-        for (const pair of grouped) {
-          if (pair[1].some((player) => player.you)) yours = pair[1];
-          else if (!other) other = pair[1];
-        }
-        if (!yours || !other) return null;
-        const a = meanTier(yours);
-        const b = meanTier(other);
-        if (!a || !b) return null;
-        const chance = 1 / (1 + Math.exp(-(a - b) * 0.22));
-        return Math.max(1, Math.min(99, Math.round(chance * 100)));
-      }
       function roster(players, mode) {
         const shape = boardShape(players, mode);
         applyLiveLayout(shape);
@@ -2014,13 +1990,6 @@ function announce(text) {
           }
           grid.append(card);
         });
-        const chance = expectedWin(players);
-        if (chance != null) {
-          const banner = el("div", "expect");
-          banner.append(el("b", null, chance + "%"));
-          banner.append(el("span", null, "expected"));
-          grid.prepend(banner);
-        }
         return grid;
       }
       function playedCount(puuid) {
@@ -3686,7 +3655,6 @@ function announce(text) {
           if (waitSub.textContent !== next) waitSub.textContent = next;
         }
         paintVeto(data);
-        if (typeof VALVET_EXTRA !== "undefined" && VALVET_EXTRA.paintAdvice) VALVET_EXTRA.paintAdvice();
         if (!data.ok && !demo) {
           if (status) status.hidden = true;
           if (note) note.hidden = true;
@@ -6908,6 +6876,9 @@ function announce(text) {
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.37", big: true, title: "Valvet", lines: [
+          "Live: win rates are gone. The agent-pick advice card, the expected win percentage on the live board, and the map win percentage in This week were removed.",
+        ] },
         { ver: "1.10.36", big: true, title: "Valvet", lines: [
           "Two more players have fixed profile pictures: a Sage drawing for pissprinceoωo#oωo and a Raze close-up for Celestia#2275. They stay with the player after a rename.",
           "Opening a game from someone else's profile now shows the real names of everyone in that game instead of only agent names.",
@@ -15639,7 +15610,7 @@ function gapsInit() {
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", gapsInit);
 else gapsInit();
 
-// Extras: rank-up planner, rank benchmarks, agent-pick advice, match tags and
+// Extras: rank-up planner, rank benchmarks, match tags and
 // smart filters, VCT reminders, webhooks, restore points,
 // encrypted folder sync, command palette, sidebar editing, settings search,
 // streamer mode, review workspace.
@@ -15816,122 +15787,6 @@ var VALVET_EXTRA = (() => {
       grid.append(tile);
     }
     host.append(grid);
-  }
-
-  // ---------- 3. Agent-pick advice ----------
-  function bestAgent(map) {
-    const target = String(mapLabel(map || "") || "").toLowerCase();
-    if (!target) return null;
-    const book = {};
-    for (const match of matches()) {
-      const you = mine(match);
-      if (!you || !you.agent || you.agent === "Picking") continue;
-      if (String(mapLabel(match.map || "") || "").toLowerCase() !== target) continue;
-      const row = book[you.agent] || { agent: you.agent, icon: "", games: 0, wins: 0, kills: 0, deaths: 0, hs: 0, hsN: 0 };
-      if (!row.icon && you.agentIcon) row.icon = you.agentIcon;
-      row.games += 1;
-      if (match.won === true) row.wins += 1;
-      row.kills += num(you.kills, 0);
-      row.deaths += num(you.deaths, 0);
-      const hs = num(you.hs, NaN);
-      if (Number.isFinite(hs)) { row.hs += hs; row.hsN += 1; }
-      book[you.agent] = row;
-    }
-    // A single game is luck, not a pattern: only agents with at least two
-    // saved games on this map are recommended.
-    const rows = Object.values(book).filter((row) => row.games >= 2).map((row) => ({
-      ...row,
-      win: row.games ? row.wins / row.games : 0,
-      kd: row.deaths ? row.kills / row.deaths : row.kills,
-    })).sort((a, b) => (b.win - a.win) || (b.games - a.games) || (b.kd - a.kd));
-    if (!rows.length) return null;
-    const best = rows[0];
-    const win = Math.round(best.win * 100);
-    const reason = win + "% win rate on " + mapLabel(map) + " across " + best.games + " games" + (best.win > 0.5 ? ", your strongest pick there." : ".");
-    const avoid = rows.filter((row) => row.win < 0.5).sort((a, b) => a.win - b.win).slice(0, 2);
-    return { best, reason, alts: rows.slice(1, 3), avoid };
-  }
-  // Roles your live team is still missing during agent select, so the pick can
-  // say what the comp needs instead of only what wins most.
-  function adviceNeeds(state) {
-    const have = new Set();
-    for (const player of (state && state.players) || []) {
-      if (!player || player.you) continue;
-      const role = guard(() => (typeof studioRole === "function" ? studioRole(player.agent) : ""), "");
-      if (role) have.add(role);
-    }
-    const names = typeof STUDIO_ROLE_NAMES !== "undefined" ? STUDIO_ROLE_NAMES : [];
-    if (!have.size || !names.length) return [];
-    return names.filter((role) => !have.has(role));
-  }
-  // First-duel habit on this map from saved games, so the card can add one
-  // concrete note without growing the page.
-  function adviceHabit(map) {
-    const target = String(mapLabel(map || "") || "").toLowerCase();
-    let firstK = 0;
-    let firstD = 0;
-    for (const match of matches()) {
-      if (String(mapLabel(match.map || "") || "").toLowerCase() !== target) continue;
-      const you = mine(match);
-      const id = String((you && you.puuid) || "").toLowerCase();
-      if (!id) continue;
-      for (const edge of match.edges || []) {
-        if (!edge || !edge.first) continue;
-        if (String(edge.kid || "").toLowerCase() === id) firstK += 1;
-        if (String(edge.vid || "").toLowerCase() === id) firstD += 1;
-      }
-    }
-    if (firstK + firstD < 4) return "";
-    const share = Math.round((firstD / (firstK + firstD)) * 100);
-    return "Opening duels on " + mapLabel(map) + ": you die first " + share + "% of the time (" + firstK + "K / " + firstD + "D).";
-  }
-  function paintAdvice() {
-    const box = byId("agent-advice");
-    if (!box) return;
-    const state = typeof latestState !== "undefined" && latestState ? latestState : null;
-    const phase = state && state.phase;
-    if (!state || phase !== "Agent select" || !state.map) { box.hidden = true; return; }
-    const pick = bestAgent(state.map);
-    if (!pick) { box.hidden = true; return; }
-    const needs = adviceNeeds(state);
-    const habit = adviceHabit(state.map);
-    const pickRole = guard(() => (typeof studioRole === "function" ? studioRole(pick.best.agent) : ""), "");
-    const fills = pickRole && needs.includes(pickRole) ? pickRole : "";
-    const sig = state.map + "|" + pick.best.agent + "|" + pick.reason + "|" + needs.join(",") + "|" + habit + "|" + pick.avoid.map((row) => row.agent).join(",");
-    if (box.dataset.sig === sig && !box.hidden) return;
-    box.dataset.sig = sig;
-    box.replaceChildren();
-    const line = el("div", "advice-main");
-    const art = guard(() => (pick.best.icon && typeof cachedArt === "function" ? cachedArt(pick.best.icon) : "") || (typeof agentArt === "function" ? agentArt(pick.best.agent) : ""), "");
-    if (art) {
-      const img = document.createElement("img");
-      img.alt = "";
-      img.src = art;
-      img.onerror = () => img.remove();
-      line.append(img);
-    }
-    const text = el("div", "advice-copy");
-    const head = el("div", "advice-head");
-    head.append(el("div", "eyebrow", "Agent pick for " + mapLabel(state.map)));
-    if (fills) head.append(el("span", "advice-chip", "Fills " + fills));
-    else if (needs.length) head.append(el("span", "advice-chip", "Team lacks " + needs.join(" / ")));
-    text.append(head);
-    text.append(el("b", null, "Try " + pick.best.agent));
-    text.append(el("div", "sub", pick.reason));
-    const conf = el("div", "advice-bar");
-    conf.title = Math.round(pick.best.win * 100) + "% win rate on this map";
-    const fill = document.createElement("span");
-    fill.style.width = Math.max(4, Math.min(100, Math.round(pick.best.win * 100))) + "%";
-    conf.append(fill);
-    text.append(conf);
-    line.append(text);
-    box.append(line);
-    const notes = [];
-    if (habit) notes.push(habit);
-    if (pick.avoid.length) notes.push("Avoid: " + pick.avoid.map((row) => row.agent + " (" + Math.round(row.win * 100) + "%)").join(", "));
-    if (pick.alts.length) notes.push("Also solid: " + pick.alts.map((row) => row.agent + " (" + Math.round(row.win * 100) + "%)").join(", "));
-    if (notes.length) box.append(el("p", "advice-alt", notes.join(" · ")));
-    box.hidden = false;
   }
 
   // ---------- 4. Tags, stars, smart filters ----------
@@ -16852,7 +16707,6 @@ var VALVET_EXTRA = (() => {
     }
     const skelRoot = { history: "recent", profile: "profile", session: "session", records: "records", coach: "coach", rivals: "rivals", highlights: "highlights", queues: "queues", esports: "esports" };
     if (skelRoot[next]) skeleton(next, skelRoot[next]);
-    paintAdvice();
     paintVctRemind();
   }
 
@@ -16966,7 +16820,6 @@ var VALVET_EXTRA = (() => {
     guard(() => syncSidebar());
     let loops = 0;
     setInterval(() => {
-      guard(paintAdvice);
       loops += 1;
       if (loops % 5 === 0) guard(paintVctRemind);
       guard(() => { if (typeof latestState !== "undefined" && latestState) hookTick(); });
@@ -17243,9 +17096,9 @@ var VALVET_EXTRA = (() => {
   })();
 
   return {
-    rankPlan, percentile, rankGroup, benchRows, bestAgent, passesSmart, searchBlob, metaBadges, tagBar, reviewButton, openReview, skeleton,
+    rankPlan, percentile, rankGroup, benchRows, passesSmart, searchBlob, metaBadges, tagBar, reviewButton, openReview, skeleton,
     reviewSheetText, broadcastURL, syncSidebar, openPalette, closePalette, openNavEdit, resetTab,
-    paintBench, paintAdvice, paintVctRemind, applyStreamer, applyDensity, hookEvent, afterTab, navOrder, RESET_KEYS,
+    paintBench, paintVctRemind, applyStreamer, applyDensity, hookEvent, afterTab, navOrder, RESET_KEYS,
   };
 })();
 

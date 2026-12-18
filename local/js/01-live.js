@@ -55,27 +55,6 @@
         order.forEach((id, index) => { map[id] = palette[index] || "H"; });
         return map;
       }
-      function meanTier(list) {
-        const tiers = (list || []).map((player) => Number(player.tier) || 0).filter((n) => n >= 3);
-        if (!list || !list.length || tiers.length < 2 || tiers.length * 2 < list.length) return 0;
-        return tiers.reduce((sum, n) => sum + n, 0) / tiers.length;
-      }
-      function expectedWin(players) {
-        const grouped = groups(players);
-        if (grouped.length < 2) return null;
-        let yours = null;
-        let other = null;
-        for (const pair of grouped) {
-          if (pair[1].some((player) => player.you)) yours = pair[1];
-          else if (!other) other = pair[1];
-        }
-        if (!yours || !other) return null;
-        const a = meanTier(yours);
-        const b = meanTier(other);
-        if (!a || !b) return null;
-        const chance = 1 / (1 + Math.exp(-(a - b) * 0.22));
-        return Math.max(1, Math.min(99, Math.round(chance * 100)));
-      }
       function roster(players, mode) {
         const shape = boardShape(players, mode);
         applyLiveLayout(shape);
@@ -136,13 +115,6 @@
           }
           grid.append(card);
         });
-        const chance = expectedWin(players);
-        if (chance != null) {
-          const banner = el("div", "expect");
-          banner.append(el("b", null, chance + "%"));
-          banner.append(el("span", null, "expected"));
-          grid.prepend(banner);
-        }
         return grid;
       }
       function playedCount(puuid) {

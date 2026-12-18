@@ -1469,7 +1469,6 @@
       }
       function weekRecap(matches) {
         const start = Date.now() - 7 * 86400000;
-        const maps = {};
         const agents = {};
         let games = 0;
         let wins = 0;
@@ -1488,11 +1487,10 @@
             if (match.won === true) row.w += 1;
             book[key] = row;
           };
-          take(maps, match.map || "");
           take(agents, you && you.agent && you.agent !== "Picking" ? you.agent : "");
         }
         const best = (book) => Object.entries(book).sort((a, b) => (b[1].n - a[1].n) || ((b[1].w / b[1].n) - (a[1].w / a[1].n)))[0];
-        return { games, wins, ranked, map: best(maps), agent: best(agents), rr: ranked ? (Number(weekRR) || 0) : 0 };
+        return { games, wins, ranked, agent: best(agents), rr: ranked ? (Number(weekRR) || 0) : 0 };
       }
       let todayOpen = "";
       let todaySource = null;
@@ -1520,7 +1518,7 @@
         // Ranked means Competitive or Premier. Unrated, Swiftplay, Deathmatch
         // and the rest never move RR, so they must not bring the RR cells back.
         const rankedToday = (stats.list || []).some((match) => isRankedMode(match.mode || match.queue));
-        const key = JSON.stringify([stats.wins, stats.losses, stats.games, stats.hs, stats.kills, stats.deaths, last && last.rank, last && last.rr, ids, week.games, week.wins, week.ranked, week.rr, week.map && week.map[0], week.agent && week.agent[0], streak, rrToday, rrTodayText, rankedToday]);
+        const key = JSON.stringify([stats.wins, stats.losses, stats.games, stats.hs, stats.kills, stats.deaths, last && last.rank, last && last.rr, ids, week.games, week.wins, week.ranked, week.rr, week.agent && week.agent[0], streak, rrToday, rrTodayText, rankedToday]);
         if (root.dataset.key === key) return;
         root.dataset.key = key;
         root.replaceChildren();
@@ -1572,12 +1570,11 @@
         }
         if (row.childElementCount) root.append(row);
         if (week.games || week.rr) {
-          const mapBit = week.map && week.map[1].n ? week.map[0] + " " + Math.round((week.map[1].w / week.map[1].n) * 100) + "%" : "";
           const agentBit = week.agent ? week.agent[0] : "";
           const rrBit = week.ranked ? (week.rr > 0 ? "+" : "") + week.rr + " RR" : "";
           const line = el("div", "week-bar");
           line.append(el("span", null, "This week"));
-          line.append(el("b", null, [week.games ? week.wins + "–" + (week.games - week.wins) : "No games", rrBit, mapBit, agentBit].filter(Boolean).join(" · ")));
+          line.append(el("b", null, [week.games ? week.wins + "–" + (week.games - week.wins) : "No games", rrBit, agentBit].filter(Boolean).join(" · ")));
           root.append(line);
         }
       }

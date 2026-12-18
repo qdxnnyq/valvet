@@ -1,4 +1,4 @@
-// Extras: rank-up planner, rank benchmarks, agent-pick advice, match tags and
+// Extras: rank-up planner, rank benchmarks, match tags and
 // smart filters, VCT reminders, webhooks, restore points,
 // encrypted folder sync, command palette, sidebar editing, settings search,
 // streamer mode, review workspace.
@@ -175,122 +175,6 @@ var VALVET_EXTRA = (() => {
       grid.append(tile);
     }
     host.append(grid);
-  }
-
-  // ---------- 3. Agent-pick advice ----------
-  function bestAgent(map) {
-    const target = String(mapLabel(map || "") || "").toLowerCase();
-    if (!target) return null;
-    const book = {};
-    for (const match of matches()) {
-      const you = mine(match);
-      if (!you || !you.agent || you.agent === "Picking") continue;
-      if (String(mapLabel(match.map || "") || "").toLowerCase() !== target) continue;
-      const row = book[you.agent] || { agent: you.agent, icon: "", games: 0, wins: 0, kills: 0, deaths: 0, hs: 0, hsN: 0 };
-      if (!row.icon && you.agentIcon) row.icon = you.agentIcon;
-      row.games += 1;
-      if (match.won === true) row.wins += 1;
-      row.kills += num(you.kills, 0);
-      row.deaths += num(you.deaths, 0);
-      const hs = num(you.hs, NaN);
-      if (Number.isFinite(hs)) { row.hs += hs; row.hsN += 1; }
-      book[you.agent] = row;
-    }
-    // A single game is luck, not a pattern: only agents with at least two
-    // saved games on this map are recommended.
-    const rows = Object.values(book).filter((row) => row.games >= 2).map((row) => ({
-      ...row,
-      win: row.games ? row.wins / row.games : 0,
-      kd: row.deaths ? row.kills / row.deaths : row.kills,
-    })).sort((a, b) => (b.win - a.win) || (b.games - a.games) || (b.kd - a.kd));
-    if (!rows.length) return null;
-    const best = rows[0];
-    const win = Math.round(best.win * 100);
-    const reason = win + "% win rate on " + mapLabel(map) + " across " + best.games + " games" + (best.win > 0.5 ? ", your strongest pick there." : ".");
-    const avoid = rows.filter((row) => row.win < 0.5).sort((a, b) => a.win - b.win).slice(0, 2);
-    return { best, reason, alts: rows.slice(1, 3), avoid };
-  }
-  // Roles your live team is still missing during agent select, so the pick can
-  // say what the comp needs instead of only what wins most.
-  function adviceNeeds(state) {
-    const have = new Set();
-    for (const player of (state && state.players) || []) {
-      if (!player || player.you) continue;
-      const role = guard(() => (typeof studioRole === "function" ? studioRole(player.agent) : ""), "");
-      if (role) have.add(role);
-    }
-    const names = typeof STUDIO_ROLE_NAMES !== "undefined" ? STUDIO_ROLE_NAMES : [];
-    if (!have.size || !names.length) return [];
-    return names.filter((role) => !have.has(role));
-  }
-  // First-duel habit on this map from saved games, so the card can add one
-  // concrete note without growing the page.
-  function adviceHabit(map) {
-    const target = String(mapLabel(map || "") || "").toLowerCase();
-    let firstK = 0;
-    let firstD = 0;
-    for (const match of matches()) {
-      if (String(mapLabel(match.map || "") || "").toLowerCase() !== target) continue;
-      const you = mine(match);
-      const id = String((you && you.puuid) || "").toLowerCase();
-      if (!id) continue;
-      for (const edge of match.edges || []) {
-        if (!edge || !edge.first) continue;
-        if (String(edge.kid || "").toLowerCase() === id) firstK += 1;
-        if (String(edge.vid || "").toLowerCase() === id) firstD += 1;
-      }
-    }
-    if (firstK + firstD < 4) return "";
-    const share = Math.round((firstD / (firstK + firstD)) * 100);
-    return "Opening duels on " + mapLabel(map) + ": you die first " + share + "% of the time (" + firstK + "K / " + firstD + "D).";
-  }
-  function paintAdvice() {
-    const box = byId("agent-advice");
-    if (!box) return;
-    const state = typeof latestState !== "undefined" && latestState ? latestState : null;
-    const phase = state && state.phase;
-    if (!state || phase !== "Agent select" || !state.map) { box.hidden = true; return; }
-    const pick = bestAgent(state.map);
-    if (!pick) { box.hidden = true; return; }
-    const needs = adviceNeeds(state);
-    const habit = adviceHabit(state.map);
-    const pickRole = guard(() => (typeof studioRole === "function" ? studioRole(pick.best.agent) : ""), "");
-    const fills = pickRole && needs.includes(pickRole) ? pickRole : "";
-    const sig = state.map + "|" + pick.best.agent + "|" + pick.reason + "|" + needs.join(",") + "|" + habit + "|" + pick.avoid.map((row) => row.agent).join(",");
-    if (box.dataset.sig === sig && !box.hidden) return;
-    box.dataset.sig = sig;
-    box.replaceChildren();
-    const line = el("div", "advice-main");
-    const art = guard(() => (pick.best.icon && typeof cachedArt === "function" ? cachedArt(pick.best.icon) : "") || (typeof agentArt === "function" ? agentArt(pick.best.agent) : ""), "");
-    if (art) {
-      const img = document.createElement("img");
-      img.alt = "";
-      img.src = art;
-      img.onerror = () => img.remove();
-      line.append(img);
-    }
-    const text = el("div", "advice-copy");
-    const head = el("div", "advice-head");
-    head.append(el("div", "eyebrow", "Agent pick for " + mapLabel(state.map)));
-    if (fills) head.append(el("span", "advice-chip", "Fills " + fills));
-    else if (needs.length) head.append(el("span", "advice-chip", "Team lacks " + needs.join(" / ")));
-    text.append(head);
-    text.append(el("b", null, "Try " + pick.best.agent));
-    text.append(el("div", "sub", pick.reason));
-    const conf = el("div", "advice-bar");
-    conf.title = Math.round(pick.best.win * 100) + "% win rate on this map";
-    const fill = document.createElement("span");
-    fill.style.width = Math.max(4, Math.min(100, Math.round(pick.best.win * 100))) + "%";
-    conf.append(fill);
-    text.append(conf);
-    line.append(text);
-    box.append(line);
-    const notes = [];
-    if (habit) notes.push(habit);
-    if (pick.avoid.length) notes.push("Avoid: " + pick.avoid.map((row) => row.agent + " (" + Math.round(row.win * 100) + "%)").join(", "));
-    if (pick.alts.length) notes.push("Also solid: " + pick.alts.map((row) => row.agent + " (" + Math.round(row.win * 100) + "%)").join(", "));
-    if (notes.length) box.append(el("p", "advice-alt", notes.join(" · ")));
-    box.hidden = false;
   }
 
   // ---------- 4. Tags, stars, smart filters ----------
@@ -1211,7 +1095,6 @@ var VALVET_EXTRA = (() => {
     }
     const skelRoot = { history: "recent", profile: "profile", session: "session", records: "records", coach: "coach", rivals: "rivals", highlights: "highlights", queues: "queues", esports: "esports" };
     if (skelRoot[next]) skeleton(next, skelRoot[next]);
-    paintAdvice();
     paintVctRemind();
   }
 
@@ -1325,7 +1208,6 @@ var VALVET_EXTRA = (() => {
     guard(() => syncSidebar());
     let loops = 0;
     setInterval(() => {
-      guard(paintAdvice);
       loops += 1;
       if (loops % 5 === 0) guard(paintVctRemind);
       guard(() => { if (typeof latestState !== "undefined" && latestState) hookTick(); });
@@ -1602,8 +1484,8 @@ var VALVET_EXTRA = (() => {
   })();
 
   return {
-    rankPlan, percentile, rankGroup, benchRows, bestAgent, passesSmart, searchBlob, metaBadges, tagBar, reviewButton, openReview, skeleton,
+    rankPlan, percentile, rankGroup, benchRows, passesSmart, searchBlob, metaBadges, tagBar, reviewButton, openReview, skeleton,
     reviewSheetText, broadcastURL, syncSidebar, openPalette, closePalette, openNavEdit, resetTab,
-    paintBench, paintAdvice, paintVctRemind, applyStreamer, applyDensity, hookEvent, afterTab, navOrder, RESET_KEYS,
+    paintBench, paintVctRemind, applyStreamer, applyDensity, hookEvent, afterTab, navOrder, RESET_KEYS,
   };
 })();
