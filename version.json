@@ -1,8 +1,8 @@
 {
-  "version": 264,
-  "label": "1.10.40",
-  "name": "1.10.40",
-  "notes": "- Live: the Streak cell (W1/L1) is gone from the today bar. - Watch: the first page now shows Unfriended you and Name changes beside the watch list; Activity keeps the wallet log and store wishlist. - After-game card: map artwork with the cat reaction and an agent chip, a large score with the Win/Loss pill, a Mode / Agent / RR line, a divided stat strip (KDA, HS, ADR, ACS), and MVP, ace, clutch and clean sweep badges on one row. - Developer simulators: Overtime win, MVP/ace/clutch card, Watch alerts and wallet, and Riot Client closed; Pause and Next step controls; exiting restores history, RR, the card, the social lists and the wallet. - Tutorial: the Discord, Backup and Report a bug steps now open the right Settings tabs and the copy matches the current pages; the highlight stays put while pages repaint. - README and the docs page describe the current app (no Bundle page, grouped sidebar, Watch pages, Settings tabs, languages).",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v264/Valvet.exe",
-  "sha256": "66753546f1861d8dc4b5fc4263b57e1b04543e024cd57df3e0c09e70d7f2c74d"
+  "version": 265,
+  "label": "1.10.41",
+  "name": "1.10.41",
+  "notes": "- Settings > Alerts: the extra \"Where alerts go\" header card is gone; the Discord alerts and webhooks cards come first. - Settings > Shortcuts: switching back to English repaints the shortcut list and the shortcut help panel instead of leaving the old language behind. - Developer simulators: simulated players now carry agent artwork, so the Live board rows show the agent picture and colour wash like a real match.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v265/Valvet.exe",
+  "sha256": "b6b914ed1419f9c75e8805811cfd08e71ac8dce135758c89f87f1ae8a278b9cb"
 }
