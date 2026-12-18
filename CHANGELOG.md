@@ -2,7 +2,7 @@
 
 ## 1.10.36
 
-- Player profiles: two more pinned portraits — a Sage drawing for pissprinceoωo#oωo and a Raze close-up for Celestia#2275 — stay with the player through renames.
+- Player profiles: two more pinned portraits — a Sage drawing for pissprinceo&omega;o#o&omega;o and a Raze close-up for Celestia#2275 — stay with the player through renames.
 - Opening a game from another player's profile now fills in the real names of everyone in that game, in the side lists and the scoreboard. Names are looked up once and remembered, so repeat opens do not ask again.
 - That game sheet is tidied up: no UNRANKED pill for players whose rank is unknown, bigger agent pictures, cleaner rows, a single column on phones, and the scoreboard scrolls inside its own box instead of stretching the sheet.
 - Profile: the Act poster button is now a small chip in the top-right corner of your calling card instead of a full-width bar.
