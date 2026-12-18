@@ -23,9 +23,15 @@ function devSimInit() {
     return Object.assign({ name: "SimTester", tag: "sim", puuid: "sim-you", you: true, state: "In lobby", product: "valorant", level: 120, rank: "Diamond 2", agent: "Jett" }, extra || {});
   }
   function crew(stateFor) {
+    const crewAgents = ["Sova", "Omen", "Jett", "Reyna", "Cypher"];
     return CREW.map(([name, tag], i) => {
       const extra = stateFor(i) || {};
-      return Object.assign({ name, tag, puuid: "sim-f" + (i + 1), product: "valorant", level: 80 + i * 13, rank: ["Diamond 1", "Platinum 3", "Diamond 2", "Ascendant 1", "Platinum 1"][i], state: "Online" }, extra);
+      const state = typeof extra === "string" ? extra : (extra.state || "Online");
+      const busy = /lobby|queue|game|select/i.test(state);
+      const agent = busy ? crewAgents[i] : "";
+      const base = { name, tag, puuid: "sim-f" + (i + 1), product: "valorant", level: 80 + i * 13, rank: ["Diamond 1", "Platinum 3", "Diamond 2", "Ascendant 1", "Platinum 1"][i], state: "Online" };
+      if (agent) { base.agent = agent; base.agentIcon = typeof agentArt === "function" ? agentArt(agent) : ""; }
+      return Object.assign(base, typeof extra === "string" ? { state: extra } : extra);
     });
   }
   // `states` is a list of 5 entries: a string ("Online", "Offline"...) or an
@@ -40,11 +46,11 @@ function devSimInit() {
   // the friends list and the Live hero show real party companions (3/5).
   function partyRows(stateName) {
     const say = stateName || "In lobby";
-    const mate = (name, tag, puuid) => ({ name, tag, puuid, you: false, product: "valorant", level: 110, rank: "Diamond 2", state: say, partyId: "sim-party", partySize: 3, maxParty: 5 });
+    const mate = (name, tag, puuid, agent) => ({ name, tag, puuid, you: false, product: "valorant", level: 110, rank: "Diamond 2", state: say, agent, agentIcon: typeof agentArt === "function" ? agentArt(agent) : "", partyId: "sim-party", partySize: 3, maxParty: 5 });
     return [
-      youRow({ state: say, partyId: "sim-party", partySize: 3, maxParty: 5 }),
-      mate("Mika", "mika", "sim-m1"),
-      mate("Rin", "rin", "sim-m2"),
+      youRow({ state: say, partyId: "sim-party", partySize: 3, maxParty: 5, agentIcon: typeof agentArt === "function" ? agentArt("Jett") : "" }),
+      mate("Mika", "mika", "sim-m1", "Sova"),
+      mate("Rin", "rin", "sim-m2", "Omen"),
     ];
   }
   function base(phase, extra) {

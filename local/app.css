@@ -458,3 +458,55 @@
         .sub, .hint, .nav-label, .side-meta { opacity: 1 !important; }
         .card, .set-card, .panel { border-color: rgba(255, 190, 220, 0.55); }
       }
+
+/* ---- Add-ons: pick advice, store history, patch highlights, exports, scouting, digest ---- */
+.pick-card, .store-history, .patch-foryou, .digest-card { margin: 0 0 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); }
+.pick-card[hidden] { display: none; }
+.pick-head, .ideas-tabs { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.pick-head h2, .store-history h2, .patch-foryou h2, .digest-card h2 { margin: 2px 0 0; font-size: 18px; letter-spacing: -0.02em; }
+.pick-mode { font-size: 11px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; }
+.pick-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 10px; }
+.pick-col { min-width: 0; }
+.pick-list { margin: 6px 0 8px; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; line-height: 1.45; }
+.pick-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.pick-chip { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.pick-chip.on { color: var(--accent); border-color: var(--accent); }
+.pick-chip.off { opacity: .75; border-style: dashed; }
+.pick-table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.pick-table th, .pick-table td { text-align: left; padding: 5px 6px; border-top: 1px solid var(--line); white-space: nowrap; }
+.pick-table th { color: var(--muted); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; }
+.p-agent { width: 24px; height: 24px; border-radius: 7px; object-fit: cover; margin-left: auto; flex: 0 0 auto; border: 1px solid var(--line); background: #140c11; }
+.who-row { display: flex; align-items: center; gap: 6px; }
+.store-history { margin-top: 18px; }
+.store-hist-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin: 10px 0; }
+.store-hist-box, .store-hist-days { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; min-width: 0; }
+.store-hist-row { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; padding: 5px 0; border-top: 1px solid var(--line); font-size: 12.5px; }
+.store-hist-row:first-of-type { border-top: 0; }
+.store-hist-row b { font-weight: 700; }
+.store-hist-row span { color: var(--muted); text-align: right; overflow-wrap: anywhere; }
+.patch-foryou { margin-bottom: 14px; }
+.ideas-export { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.ideas-tabs { justify-content: flex-start; gap: 6px; margin-bottom: 12px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+.ideas-tab { border: 1px solid var(--line); background: transparent; color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 700; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+.ideas-tab.on { color: #190b12; background: var(--accent); border-color: var(--accent); }
+.scout-wrap { overflow-x: auto; max-width: 100%; }
+.scout-table { min-width: 560px; }
+.scout-table td { white-space: nowrap; }
+.scout-agent { width: 22px; height: 22px; border-radius: 6px; object-fit: cover; vertical-align: middle; margin-right: 6px; }
+.digest-card { margin-bottom: 14px; }
+.digest-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 10px 0; }
+.digest-cell { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; min-width: 0; }
+.digest-cell b { display: block; font-size: 22px; letter-spacing: -0.02em; }
+.digest-cell span { color: var(--muted); font-size: 12px; }
+.digest-cell.good b { color: #7fe3a4; }
+.digest-cell.bad b { color: #ff8f9f; }
+
+@media (max-width: 760px) {
+  #pane-records .desk-table { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  #pane-records .desk-table tr { display: table; width: 100%; table-layout: fixed; }
+  #xh-form, #xh-form.add { flex-wrap: wrap; }
+  #xh-form input { min-width: 0; flex: 1 1 140px; }
+  .ideas-export { margin-left: 0; }
+}
+.store-history[hidden] { display: none; }
+.store-tabs { margin-top: 2px; }

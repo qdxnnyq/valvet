@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.10.42
+
+- Agent select in Competitive and Unrated: a card above the board checks your team composition, names the role still missing, and suggests one of your own agents to fill it. In ranked it also shows your saved record on that map, agent by agent. Other modes and in-game play leave the card hidden.
+- Store: a second tab, Store history, keeps each day's offers and night market on your PC while Valvet is open, counts how often wishlisted skins have shown up, and flags night-market repeats.
+- Patches: What changed for you opens the page with the lines in the latest patch that mention the agents you play.
+- History: Export CSV, Export JSON and Recap image buttons sit in the toolbar. The first two save every match; Recap image saves a picture of today's games with your record and stats.
+- Rivals gains a Scouting sheet tab listing every opponent you have met in saved games. Coach opens with a digest of your last seven days, and party and friend cards show agent artwork while players are in a lobby or match.
+
 ## 1.10.41
 
 - Settings > Alerts: the extra "Where alerts go" header card is gone; the Discord alerts and webhooks cards come first.

@@ -409,6 +409,8 @@
         if (extra.length) body.append(el("div", "subline", extra.join(" · ")));
         card.append(body);
         card.onclick = () => openPlayer(person);
+        card.__valvetPerson = person;
+        if (typeof ideasStampPartyAgent === "function") ideasStampPartyAgent(card, person);
         const wrap = el("div", "pcard-wrap");
         wrap.append(card);
         if (person.puuid && !person.you) {

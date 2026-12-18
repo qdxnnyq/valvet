@@ -24,7 +24,9 @@ You do not need to download the installer again. When a new version is ready, a 
 
 ### Live — during agent select and matches
 
-See both teams at a glance: agent, name, rank, rank progress (RR), peak rank, and who is queuing together in a party. During a match you also get KDA, headshot percentage, and damage, plus the average rank on each side.
+See both teams at a glance: agent, name, rank, rank progress (RR), peak rank, and who is queuing together in a party. During a match you also get KDA, headshot percentage, and damage, plus the average rank on each side. Party and friend cards show each player's agent picture while they are in a lobby or a match.
+
+During agent select in **Competitive** and **Unrated**, a card above the board checks your team's composition: the roles you already have, any role still missing, and which of your own agents fills it. In ranked it also shows your saved record on that map, agent by agent. Other modes and in-game play leave the card hidden.
 
 The strip at the top of Live is your day at a glance: today's wins and losses, headshot share, K/D, RR gained today, your rank, the games you played today, and a line for this week. In ranked agent select, Valvet also points out enemies you have faced before, the agent they play most, and whether you have beaten them.
 
@@ -34,7 +36,7 @@ If you have turned on VCT reminders on the Esports page, a small note appears he
 
 ### History — every finished match
 
-Valvet saves your finished matches on your PC so you can look back at them. Filter by mode, map, agent, party, or use the **Smart filter** to jump straight to wins, losses, close games, stomps, starred matches, tagged matches, or games with a friend. You can also search and give matches a star or your own tags.
+Valvet saves your finished matches on your PC so you can look back at them. Filter by mode, map, agent, party, or use the **Smart filter** to jump straight to wins, losses, close games, stomps, starred matches, tagged matches, or games with a friend. You can also search and give matches a star or your own tags. The toolbar can export every saved match as a CSV or JSON file, and **Recap image** saves a picture of today's games with your record, K/D/A, headshot share, RR and top agent.
 
 Open a match to see the full scoreboard sorted by KDA, with MVP and SVP marked, each round's result, and a review sheet where you can write notes and export a summary. You can also copy a finished match as an image to share.
 
@@ -60,7 +62,7 @@ History, Profile, Session, Clutches, and Records all follow the same act. When a
 
 ### Store, Battle Pass, Collection, and Esports
 
-- **Store** shows today's offers, the night market when it is open, and Kingdom Credits items. **Wish** pins a skin to the top of the store, and **Hide owned** tucks away what you already have. The featured bundle sits right on this page under today's offers: click the poster to open the items inside, and click again to close it.
+- **Store** shows today's offers, the night market when it is open, and Kingdom Credits items. **Wish** pins a skin to the top of the store, and **Hide owned** tucks away what you already have. The featured bundle sits right on this page under today's offers: click the poster to open the items inside, and click again to close it. The second tab, **Store history**, remembers each day's offers and night market on this PC while Valvet is open, counts how often each wishlisted skin has shown up, and spots night-market skins that came back.
 - **Pass** shows the current battle pass with a countdown to the end of the act and the rewards you have unlocked.
 - **Collection** is everything you own: weapons, skins, sprays, buddies, cards, and more.
 - **Agents** shows every agent and lets you study their abilities.
@@ -78,13 +80,13 @@ The pages under Results and Maps help you spot patterns in your own play:
 - **Highlights** — your best moments: most kills, best K/D, sharpest aim, aces, clutches, and streaks. Pick one to open it in Match review.
 - **Clutches** — rounds you won or lost as the last player standing, with 1v1, 1v2, and 1v3 kept separate.
 - **Queues** — which Riot friends you have queued with and how you did together.
-- **Coach** — weekly goals, a small journal kept on this PC, and tips built from your saved games.
-- **Rivals** — players you keep meeting in saved games, your record with or against them, and their usual agent.
+- **Coach** — weekly goals, a small journal kept on this PC, and tips built from your saved games. A digest card opens the page with your last seven days: record, RR change, K/D, headshot share, best agent, best map and best game.
+- **Rivals** — players you keep meeting in saved games, your record with or against them, and their usual agent. The **Scouting sheet** tab lists every opponent you have met in saved games, newest first, with your record, win percentage, games as a teammate and their usual agent.
 - **Maps** — the minimap for each map with your saved notes. **Bigger** opens the full map.
 - **Lineups** — saved lineups by map.
 - **Spots** — where your kills and deaths happened on the minimap.
 - **Premier** — your Premier team when the client has one, or a roster you type in yourself.
-- **News** and **Patches** — official Valorant news and patch notes in the app. **My agents** filters patch notes to the agents you play.
+- **News** and **Patches** — official Valorant news and patch notes in the app. **My agents** filters patch notes to the agents you play, and **What changed for you** at the top of Patches pulls out the lines in the latest patch that mention those agents.
 
 ### Watch
 

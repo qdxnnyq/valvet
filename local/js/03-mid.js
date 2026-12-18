@@ -905,6 +905,11 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.42", big: true, title: "Valvet", lines: [
+          "Agent select in Competitive and Unrated now has a card above the board: it checks your team comp, names the missing role and suggests which of your agents fills it. In ranked it also shows your record on that map, agent by agent.",
+          "Store has a second tab, Store history, that remembers each day's offers and night market on your PC, counts wishlisted appearances and spots night-market repeats.",
+          "Patches opens with What changed for you, History exports matches as CSV or JSON and saves a Recap image of today's games, Rivals has a Scouting sheet tab, and Coach opens with a weekly digest.",
+        ] },
         { ver: "1.10.41", big: true, title: "Valvet", lines: [
           "Settings > Alerts no longer has the extra Where alerts go card; Discord alerts and webhooks sit right at the top.",
           "Settings > Shortcuts now switches back to English cleanly after Greek or any other language, including the shortcut help panel.",

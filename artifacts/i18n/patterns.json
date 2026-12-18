@@ -614,5 +614,247 @@
 "el": "Σήμερα · {1}",
 "pl": "Dziś · {1}"
 }
+},
+{
+"re": "^Missing: (.+)\\.$",
+"tr": {
+"es": "Falta: {1}.",
+"fr": "Manque : {1}.",
+"de": "Fehlt: {1}.",
+"pt-BR": "Falta: {1}.",
+"el": "Λείπει: {1}.",
+"pl": "Brakuje: {1}."
+}
+},
+{
+"re": "^Fill (.+?) with (.+?) \\((.+?) here\\)\\.$",
+"tr": {
+"es": "Cubre {1} con {2} ({3} aquí).",
+"fr": "Comble {1} avec {2} ({3} ici).",
+"de": "Fülle {1} mit {2} ({3} hier).",
+"pt-BR": "Cubra {1} com {2} ({3} aqui).",
+"el": "Κάλυψε {1} με {2} ({3} εδώ).",
+"pl": "Wypełnij {1} jako {2} ({3} tutaj)."
+}
+},
+{
+"re": "^Fill (.+?) with (.+?)\\.$",
+"tr": {
+"es": "Cubre {1} con {2}.",
+"fr": "Comble {1} avec {2}.",
+"de": "Fülle {1} mit {2}.",
+"pt-BR": "Cubra {1} com {2}.",
+"el": "Κάλυψε {1} με {2}.",
+"pl": "Wypełnij {1} jako {2}."
+}
+},
+{
+"re": "^(.+) · (Competitive|Unrated)$",
+"tr": {
+"es": "{1} · {2}",
+"fr": "{1} · {2}",
+"de": "{1} · {2}",
+"pt-BR": "{1} · {2}",
+"el": "{1} · {2}",
+"pl": "{1} · {2}"
+}
+},
+{
+"re": "^(Duelist|Initiator|Controller|Sentinel) (\\d+)$",
+"tr": {
+"es": "{1} {2}",
+"fr": "{1} {2}",
+"de": "{1} {2}",
+"pt-BR": "{1} {2}",
+"el": "{1} {2}",
+"pl": "{1} {2}"
+}
+},
+{
+"re": "^(Duelist|Initiator|Controller|Sentinel) · none$",
+"tr": {
+"es": "{1} · ninguno",
+"fr": "{1} · aucun",
+"de": "{1} · keiner",
+"pt-BR": "{1} · nenhum",
+"el": "{1} · κανένας",
+"pl": "{1} · brak"
+}
+},
+{
+"re": "^No ranked games saved on (.+) yet\\.$",
+"tr": {
+"es": "Aún no hay partidas clasificatorias guardadas en {1}.",
+"fr": "Aucune partie classée enregistrée sur {1} pour l'instant.",
+"de": "Noch keine Ranked-Partien auf {1} gespeichert.",
+"pt-BR": "Nenhuma partida ranqueada salva em {1} ainda.",
+"el": "Δεν υπάρχουν ακόμη κατατακτικά παιχνίδια για {1}.",
+"pl": "Brak zapisanych gier rankingowych na {1}."
+}
+},
+{
+"re": "^On (.+?): (\\d+–\\d+) \\((\\d+)%\\) across (\\d+) ranked games\\.$",
+"tr": {
+"es": "En {1}: {2} ({3}%) en {4} partidas clasificatorias.",
+"fr": "Sur {1} : {2} ({3}%) en {4} parties classées.",
+"de": "Auf {1}: {2} ({3}%) in {4} Ranked-Partien.",
+"pt-BR": "Em {1}: {2} ({3}%) em {4} partidas ranqueadas.",
+"el": "Στο {1}: {2} ({3}%) σε {4} κατατακτικά παιχνίδια.",
+"pl": "Na {1}: {2} ({3}%) w {4} grach rankingowych."
+}
+},
+{
+"re": "^1 day in the shop$",
+"tr": {
+"es": "1 día en la tienda",
+"fr": "1 jour en boutique",
+"de": "1 Tag im Shop",
+"pt-BR": "1 dia na loja",
+"el": "1 ημέρα στο κατάστημα",
+"pl": "1 dzień w sklepie"
+}
+},
+{
+"re": "^(\\d+) days in the shop$",
+"tr": {
+"es": "{1} días en la tienda",
+"fr": "{1} jours en boutique",
+"de": "{1} Tage im Shop",
+"pt-BR": "{1} dias na loja",
+"el": "{1} ημέρες στο κατάστημα",
+"pl": "{1} dni w sklepie"
+}
+},
+{
+"re": "^1 in night market$",
+"tr": {
+"es": "1 en mercado nocturno",
+"fr": "1 au marché nocturne",
+"de": "1 im Nachtmarkt",
+"pt-BR": "1 no mercado noturno",
+"el": "1 στη νυχτερινή αγορά",
+"pl": "1 na nocnym rynku"
+}
+},
+{
+"re": "^(\\d+) in night market$",
+"tr": {
+"es": "{1} en mercado nocturno",
+"fr": "{1} au marché nocturne",
+"de": "{1} im Nachtmarkt",
+"pt-BR": "{1} no mercado noturno",
+"el": "{1} στη νυχτερινή αγορά",
+"pl": "{1} na nocnym rynku"
+}
+},
+{
+"re": "^last (\\d{4}-\\d{2}-\\d{2})$",
+"tr": {
+"es": "último {1}",
+"fr": "dernier {1}",
+"de": "zuletzt {1}",
+"pt-BR": "último {1}",
+"el": "τελευταία {1}",
+"pl": "ostatnio {1}"
+}
+},
+{
+"re": "^Seen (\\d+) times$",
+"tr": {
+"es": "Visto {1} veces",
+"fr": "Vu {1} fois",
+"de": "{1}× gesehen",
+"pt-BR": "Visto {1} vezes",
+"el": "Εμφανίστηκε {1} φορές",
+"pl": "Widziano {1} razy"
+}
+},
+{
+"re": "^Night market: (.+)$",
+"tr": {
+"es": "Mercado nocturno: {1}",
+"fr": "Marché nocturne : {1}",
+"de": "Nachtmarkt: {1}",
+"pt-BR": "Mercado noturno: {1}",
+"el": "Νυχτερινή αγορά: {1}",
+"pl": "Nocny rynek: {1}"
+}
+},
+{
+"re": "^What changed for you in (.+)$",
+"tr": {
+"es": "Qué cambió para ti en {1}",
+"fr": "Ce qui a changé pour toi dans {1}",
+"de": "Was sich für dich in {1} geändert hat",
+"pt-BR": "O que mudou para você em {1}",
+"el": "Τι άλλαξε για σένα στο {1}",
+"pl": "Co zmieniło się dla ciebie w {1}"
+}
+},
+{
+"re": "^Nothing in this patch mentions (.+?) by name\\. Check My agents for older notes\\.$",
+"tr": {
+"es": "Nada en este parche menciona a {1} por su nombre. Mira Mis agentes para notas anteriores.",
+"fr": "Rien dans ce patch ne mentionne {1} nommément. Vois Mes agents pour des notes plus anciennes.",
+"de": "Nichts in diesem Patch nennt {1} beim Namen. Schau unter Meine Agenten für ältere Notizen.",
+"pt-BR": "Nada neste patch menciona {1} pelo nome. Veja Meus agentes para notas mais antigas.",
+"el": "Τίποτα σε αυτό το patch δεν αναφέρει τους {1} ονομαστικά. Δες τους Πράκτορές μου για παλαιότερες σημειώσεις.",
+"pl": "Nic w tej łatce nie wspomina {1} z nazwy. Sprawdź Moich agentów, aby zobaczyć starsze wpisy."
+}
+},
+{
+"re": "^Best agent: (.+?) \\((\\d+–\\d+) over (\\d+) games?\\)$",
+"tr": {
+"es": "Mejor agente: {1} ({2} en {3} partidas)",
+"fr": "Meilleur agent : {1} ({2} en {3} parties)",
+"de": "Bester Agent: {1} ({2} in {3} Partien)",
+"pt-BR": "Melhor agente: {1} ({2} em {3} partidas)",
+"el": "Καλύτερος πράκτορας: {1} ({2} σε {3} παιχνίδια)",
+"pl": "Najlepszy agent: {1} ({2} w {3} grach)"
+}
+},
+{
+"re": "^Best map: (.+?) \\((\\d+–\\d+)\\)$",
+"tr": {
+"es": "Mejor mapa: {1} ({2})",
+"fr": "Meilleure carte : {1} ({2})",
+"de": "Beste Karte: {1} ({2})",
+"pt-BR": "Melhor mapa: {1} ({2})",
+"el": "Καλύτερος χάρτης: {1} ({2})",
+"pl": "Najlepsza mapa: {1} ({2})"
+}
+},
+{
+"re": "^Best game: (\\d+) kills on (.+?) as (.+)$",
+"tr": {
+"es": "Mejor partida: {1} bajas en {2} como {3}",
+"fr": "Meilleure partie : {1} éliminations sur {2} en {3}",
+"de": "Bestes Spiel: {1} Kills auf {2} als {3}",
+"pt-BR": "Melhor partida: {1} abates em {2} como {3}",
+"el": "Καλύτερο παιχνίδι: {1} σκοτώσεις στο {2} ως {3}",
+"pl": "Najlepsza gra: {1} zabójstw na {2} jako {3}"
+}
+},
+{
+"re": "^Best game: (\\d+) kills on (.+)$",
+"tr": {
+"es": "Mejor partida: {1} bajas en {2}",
+"fr": "Meilleure partie : {1} éliminations sur {2}",
+"de": "Bestes Spiel: {1} Kills auf {2}",
+"pt-BR": "Melhor partida: {1} abates em {2}",
+"el": "Καλύτερο παιχνίδι: {1} σκοτώσεις στο {2}",
+"pl": "Najlepsza gra: {1} zabójstw na {2}"
+}
+},
+{
+"re": "^(\\d+) kills and (\\d+) deaths in all$",
+"tr": {
+"es": "{1} bajas y {2} muertes en total",
+"fr": "{1} éliminations et {2} morts au total",
+"de": "{1} Kills und {2} Tode insgesamt",
+"pt-BR": "{1} abates e {2} mortes no total",
+"el": "{1} σκοτώσεις και {2} θάνατοι συνολικά",
+"pl": "{1} zabójstw i {2} zgonów łącznie"
+}
 }
 ]

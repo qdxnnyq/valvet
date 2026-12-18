@@ -6,8 +6,10 @@ Act poster
 Acts
 Add Name#Tag
 Add to the roster
+Agent select
 Agents load from the web. Check your connection and try again.
 All
+As teammate
 Avg HS
 Battle pass
 Best ACS
@@ -24,6 +26,8 @@ Bonus
 Chemistry
 Clutches in one game
 Combines your saved match history by agent and map. It does not change official history or Session totals.
+Competitive
+Controller
 Copy CSV
 Copy JSON
 Copy this session
@@ -32,11 +36,17 @@ Death spots show up after the next games Valvet reads. Older history does not ha
 Deaths
 Die first
 Done
+Duelist
 Duels
 Events load from the web. Check your connection and try again.
+Every opponent you have met in saved games, newest sightings first. Sort your head-to-head record at a glance.
+Every role is covered.
+Export CSV
+Export JSON
 Find
 First blood
 First bullet
+For you
 Friend
 Friends queued with
 From saved round details
@@ -46,32 +56,43 @@ Goals
 Gun rounds
 Head / body / legs
 Headshot %
+Headshot share
 Hide for now
 Hide owned
 Highlights events on this page when they are live now or start within two days. Off until you tick the box.
 How your rounds open and close, read from the kill-by-kill timeline of your recent saved games.
+Initiator
 Journal
+K/D
 K/D of 1.0 or better
 K/D per game
 Keep headshots at 25% or more
 Kills per game
 Kills, deaths, and assists in that game.
 Kingdom credits
+Last 7 days
 Last act is not on this PC yet.
+Last met
 Level unavailable
 Live presence is paused right now, so these are the last saved times.
 Loadout
 Loss
 Lost
 Lost rounds you were still alive
+Met
 Mon
 Most kills in a game
 Most-played map
 Night market
+Night market repeats
+Night-market repeats show up once more days are saved.
 No Kingdom Credit offers right now.
 No announcements yet.
 No featured bundle right now. Open Valorant once to load it.
 No flex items owned yet.
+No games today
+No night-market skin has come back twice yet.
+No offers saved
 No patch notes yet.
 No saved games on this map yet.
 No sprays or flex slots saved yet. Open Valorant once to load them.
@@ -81,10 +102,14 @@ No weapon data yet
 No weapons on the loadout.
 Nobody on the roster yet.
 Nobody on the watch list yet.
+Normal
 Not in a Premier team
+Not seen yet
 Not yet
 Note
+Nothing saved yet. Open the Store once and today's offers are kept here.
 Nothing saved yet. Paste a code and import it.
+Nothing to export
 One line about what worked or what tilted you. Saved on this PC, only for today's date.
 Open Valorant once to load this.
 Open the Riot Client to sign in. Your lobby shows up here even if Valorant is closed.
@@ -94,24 +119,35 @@ Pin duo
 Pistol
 Pistol rounds
 Pistol rounds are slipping
+Play a few games or pick your agents under My agents to see the lines that mention them.
 Queue pops will land here after a few games.
 Queued since
 Queued together
+RR change
 RR today
 Rank
 Rank this act
 Rank-up planner
+Ranked
 Recap
+Recap image
+Recent days
 Record
 Rival
+Rivals pages
+Rivals show up once you have saved games with other players in them.
 Rounds you took the first kill
 Rounds you were last alive
 Rounds you were the first death
 Sat
+Save a picture of today's games
 Save view
 Saved live sessions and match history are combined; overlapping time counts once.
 Saved match trends
+Saved on this PC
 Saves
+Scouting sheet
+Sentinel
 Sharpest aim
 Show VCT reminders
 Show callouts
@@ -123,12 +159,15 @@ Splits
 Sprays and flex
 Squad chemistry
 Standout rounds
+Store history
 Store loads once Valorant is open.
 Sun
 Swing first
+Team comp
 Team name
 Tendencies
 The form below is only used when no Premier team is found.
+The map shows up once the match is ready.
 The night market isn't open yet.
 This act
 This week vs last week
@@ -138,17 +177,23 @@ Today's note
 Top agent
 Trends
 Tue
+Unrated
 Uses saved match history on this PC. Weeks start on Monday.
+Usual agent
 VCT reminders
+Valvet keeps a note of each day's shop offers and night market while it is open. Wishlisted skins show how often they have shown up.
+Waiting for agents to lock in.
 Weapons
 Wed
 Weekly digest
 What to work on
 Win
+Win %
 Win 5 games
 Win rate
 Win rate so far
 Win rate together
+Wishlist appearances
 With friends
 Won
 You win the opening duel
@@ -156,6 +201,8 @@ Your agent and map splits
 Your best games this act
 Your duo
 Your flex
+Your record here · ranked
 Your sprays
+Your week at a glance
 saved just now
 yesterday
