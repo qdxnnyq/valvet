@@ -7401,7 +7401,8 @@ function announce(text) {
           dot.setAttribute("class", "rr-dot" + (index === coords.length - 1 ? " last" : ""));
           const point = list[index] || {};
           const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
-          title.textContent = [(point.rank || "Rank") + " " + (point.rr != null ? point.rr + " RR" : ""), point.earned != null ? ((Number(point.earned) >= 0 ? "+" : "") + point.earned + " RR") : "", point.when ? new Date(Number(point.when)).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : ""].filter(Boolean).join(" · ");
+          const unit = typeof window.valvetIsLol === "function" && window.valvetIsLol() ? " LP" : " RR";
+          title.textContent = [(point.rank || "Rank") + " " + (point.rr != null ? point.rr + unit : ""), point.earned != null ? ((Number(point.earned) >= 0 ? "+" : "") + point.earned + unit) : "", point.when ? new Date(Number(point.when)).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : ""].filter(Boolean).join(" · ");
           dot.append(title);
           svg.append(dot);
         });
@@ -26038,7 +26039,7 @@ if (typeof document !== "undefined") {
   function lolLpPoints(s) {
     return (s.lpLog || []).map((e) => ({
       when: num(e.at, 0), earned: num(e.delta, 0),
-      rank: [e.tier, e.division].filter(Boolean).join(" ") || e.label || "Ranked", rr: num(e.lp, 0), tier: 0,
+      rank: [e.tier ? String(e.tier).charAt(0) + String(e.tier).slice(1).toLowerCase() : "", e.division].filter(Boolean).join(" ") || e.label || "Ranked", rr: num(e.lp, 0), tier: 0,
     })).sort((a, b) => a.when - b.when);
   }
   function lolWeekLp(s) {

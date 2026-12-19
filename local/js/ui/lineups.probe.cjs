@@ -103,12 +103,17 @@ const mock = require('./fixture.cjs');
   await page.waitForTimeout(900); await hide();
   await page.selectOption('#lineup-map', 'Ascent');
   await page.selectOption('#lineup-agent', 'Sova');
+  await page.waitForTimeout(350);
+  // The Lineups page keeps its own embedded list (it asks for the picked map
+  // and agent as soon as the pick changes), so count only the viewer's searches.
+  const asked = () => searches.slice(mark);
+  const mark = searches.length;
   await page.click('#lineup-open');
   await page.waitForSelector('#lineups-view:not([hidden]) .lu-tile');
   await page.waitForTimeout(400);
   const v1 = await view();
   check('Lineups tab: button opens the in-app viewer (dialog), not the browser', v1.open && v1.role === 'dialog' && v1.modal === 'true' && opens.length === 0 && v1.title === 'Lineups' && /inside Valvet · from lineupsvalorant\.com/.test(clean(await page.evaluate(() => document.querySelector('#lineups-view .lu-kicker').textContent))), JSON.stringify({ open: v1.open, opens }));
-  check('viewer asks Valvet\'s own server for that map and agent', searches.length === 1 && searches[0].map === 'Ascent' && searches[0].agent === 'Sova' && searches[0].start === '0', JSON.stringify(searches));
+  check('viewer asks Valvet\'s own server for that map and agent', asked().length === 1 && asked()[0].map === 'Ascent' && asked()[0].agent === 'Sova' && asked()[0].start === '0', JSON.stringify(searches));
   check('list: 24 tiles with title, position, map and ability; sub and head show 24 of 26', v1.tiles === 24 && /Reveal all of A Site/.test(v1.firstTile) && /From A Lobby to A Site/.test(v1.firstTile) && /Ascent/.test(v1.firstTile) && /Recon Bolt/.test(v1.firstTile) && v1.sub === 'Sova · Ascent · 24 of 26 lineups' && v1.head === 'Top Sova lineups on Ascent Showing 24 of 26' && v1.more, JSON.stringify({ sub: v1.sub, head: v1.head, first: v1.firstTile }));
   check('list: thumbnails, agent and ability icons load through /api/lineups/img', v1.tileImgs === 24 * 3 && v1.imgsOk === v1.tileImgs, JSON.stringify({ n: v1.tileImgs, ok: v1.imgsOk }));
   check('viewer fits the window at 1366px with no sideways scroll', v1.rect && v1.rect.w <= 1366 && v1.rect.w >= 1000 && v1.rect.left >= 0 && v1.rect.right <= 1366 && v1.overflowX === 0 && v1.docOverflowX === 0, JSON.stringify(v1.rect));
@@ -120,7 +125,7 @@ const mock = require('./fixture.cjs');
   await page.click('#lineups-view-more');
   await page.waitForFunction(() => document.querySelectorAll('#lineups-view .lu-tile').length === 26);
   const v2 = await view();
-  check('Show more appends page two and hides the button at the end', v2.tiles === 26 && !v2.more && /Second page lineup/.test(clean(await page.evaluate(() => document.querySelectorAll('#lineups-view .lu-tile')[24].innerText))) && searches.length === 2 && searches[1].start === '24' && v2.sub === 'Sova · Ascent · 26 lineups', JSON.stringify({ tiles: v2.tiles, sub: v2.sub }));
+  check('Show more appends page two and hides the button at the end', v2.tiles === 26 && !v2.more && /Second page lineup/.test(clean(await page.evaluate(() => document.querySelectorAll('#lineups-view .lu-tile')[24].innerText))) && asked().length === 2 && asked()[1].start === '24' && v2.sub === 'Sova · Ascent · 26 lineups', JSON.stringify({ tiles: v2.tiles, sub: v2.sub }));
 
   // ---- 3. Detail view ----
   await page.evaluate(() => document.querySelector('#lineups-view .lu-tile').click());

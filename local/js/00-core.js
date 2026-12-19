@@ -1437,7 +1437,8 @@
           dot.setAttribute("class", "rr-dot" + (index === coords.length - 1 ? " last" : ""));
           const point = list[index] || {};
           const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
-          title.textContent = [(point.rank || "Rank") + " " + (point.rr != null ? point.rr + " RR" : ""), point.earned != null ? ((Number(point.earned) >= 0 ? "+" : "") + point.earned + " RR") : "", point.when ? new Date(Number(point.when)).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : ""].filter(Boolean).join(" · ");
+          const unit = typeof window.valvetIsLol === "function" && window.valvetIsLol() ? " LP" : " RR";
+          title.textContent = [(point.rank || "Rank") + " " + (point.rr != null ? point.rr + unit : ""), point.earned != null ? ((Number(point.earned) >= 0 ? "+" : "") + point.earned + unit) : "", point.when ? new Date(Number(point.when)).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : ""].filter(Boolean).join(" · ");
           dot.append(title);
           svg.append(dot);
         });

@@ -43,7 +43,7 @@ const mock = require('./fixture.cjs');
       { puuid: 'p-42', name: 'OldPal', tag: 'x', online: false, lastSeen: ago(86400000), status: 'back later' },
     ],
     ranked: { entries: [{ queue: 'RANKED_SOLO_5x5', label: 'Solo/Duo', tier: 'PLATINUM', division: 'II', lp: 64, wins: 41, losses: 33, winRate: 55, hotStreak: true }], topQueue: 'RANKED_SOLO_5x5', topTier: 'PLATINUM', topDivision: 'II', topLp: 64, peakTier: 'DIAMOND', peakDivision: 'IV' },
-    lpLog: [{ at: ago(600000), queue: 'RANKED_SOLO_5x5', label: 'Solo/Duo', tier: 'PLATINUM', division: 'II', lp: 64, delta: 21, text: '+21 LP' }],
+    lpLog: [{ at: ago(3600000), queue: 'RANKED_SOLO_5x5', label: 'Solo/Duo', tier: 'PLATINUM', division: 'II', lp: 43, delta: 19, text: '+19 LP' }, { at: ago(600000), queue: 'RANKED_SOLO_5x5', label: 'Solo/Duo', tier: 'PLATINUM', division: 'II', lp: 64, delta: 21, text: '+21 LP' }],
     masteries: [{ championId: 103, champion: 'Ahri', level: 9, points: 184300, grade: 'S+' }],
     rivals: [{ key: 'puuid:r1', name: 'Nemesis', tag: 'euw', games: 3, wins: 1, losses: 2, champion: 'Yasuo', lastAt: ago(3600000) }],
     clutches: [{ matchId: 9001, at: ago(3600000), champion: 'Ahri', championId: 103, kind: 'carry', title: 'Carried the team', detail: '7/4/15 · 71% kill share · 22 min · Won', win: true, kills: 7, deaths: 4, assists: 15 }],
@@ -89,6 +89,27 @@ const mock = require('./fixture.cjs');
     { id: 79, key: 'Ornn', name: 'Ornn', title: 'The Fire below the Mountain', blurb: 'Forged in fire.', roles: ['TANK'], difficulty: 9, image: '/api/league/champimg?p=Ornn.png' },
   ] };
   const build = { championId: 103, champion: 'Ahri', games: 1, wins: 1, winRate: 100, coreCost: 2750, core: [{ id: 6655, name: "Luden's Companion", count: 1, total: 2750, desc: 'Ability power and mana: your abilities deal more damage.' }], starters: [], boots: [{ id: 3020, name: 'Boots of Speed', count: 1, total: 1100 }], trinkets: [], note: '' };
+  // Valvet-shaped payloads for the pages LOLVET shares with Valvet: News,
+  // Patches, Esports, Champions (Agents), Collection (Loadout) and Watch.
+  const newsNotes = [{ id: feeds.news[0].url, path: feeds.news[0].url, url: feeds.news[0].url, kind: 'News', title: 'Dev: Ranked Rush', date: 'Dec 7, 2026', blurb: 'A look at the new ranked cadence.' }];
+  const patchNotes = [{ id: feeds.patches[0].url, path: feeds.patches[0].url, url: feeds.patches[0].url, kind: 'Patch', title: 'League of Legends Patch 26.24 Notes', date: 'Dec 9, 2026', blurb: 'Balance changes and fixes.' }];
+  const esportsEvents = [{ name: 'Red Bull League of Its Own: Tune In Now!', status: 'Upcoming', dates: 'Dec 5, 2026', url: feeds.esports[0].url }];
+  const agentCards = champs.champions.map((c) => ({
+    id: String(c.id), name: c.name, icon: c.image, role: c.roles[0], desc: c.blurb,
+    abilities: [
+      { slot: 'Passive', name: 'Vastayan Grace', desc: 'Gains movement speed when hitting a champion twice.' },
+      { slot: 'Q', name: 'Orb of Deception', desc: 'Throws and pulls back an orb of deception.' },
+    ],
+  }));
+  const loadout = { ok: true, title: 'Mira#cat', level: 212, card: '', sprays: [], expressions: [], guns: [
+    { id: 'champ-103', name: 'Ahri', icon: '/api/league/champimg?p=Ahri.png', skin: '1 of 1 skins owned', buddy: 'Mastery 9 · 184,300 points' },
+    { id: 'champ-22', name: 'Ashe', icon: '/api/league/champimg?p=Ashe.png', skin: 'Free to play this week' },
+  ] };
+  const socialBook = {
+    watch: [{ name: 'Kai', tag: 'mid', when: new Date(Date.now() - 600000).toISOString() }],
+    unfriends: [{ puuid: 'p-98', name: 'OldPal', tag: 'x', when: new Date(Date.now() - 86400000).toISOString() }],
+    renames: [{ puuid: 'p-98', from: 'OldKai', fromTag: 'mid', to: 'Kai', toTag: 'mid', when: new Date(Date.now() - 3600000).toISOString() }],
+  };
   const state = mock.mkState('Menu');
   const closed = { ok: false, error: 'League client is not open', history: [], stats: { games: 0, champions: [], modes: [] }, you: {}, friends: [], watch: [], queues: [], ranked: { entries: [] } };
   // Only the Riot Client is open: League is closed, presence still arrives.
@@ -109,6 +130,7 @@ const mock = require('./fixture.cjs');
     history: lol.history, stats: lol.stats, friends: lol.friends, friendsOnline: lol.friendsOnline,
     watch: [], rivals: [], ranked: { entries: [] }, queues: lol.queues,
   };
+  let opens = [];
   let closedNow = false;
   let riotNow = false;
   let idleNow = false;
@@ -129,6 +151,14 @@ const mock = require('./fixture.cjs');
       return json(r, build);
     }
     if (/\/api\/league\/asset/.test(u)) return r.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from([0x89, 0x50, 0x4e, 0x47]) });
+    if (/\/api\/open\?/.test(u)) { opens.push(decodeURIComponent(u.split('url=')[1] || '')); return r.fulfill({ status: 204, body: '' }); }
+    if (/\/api\/league\/news/.test(u)) return json(r, { notes: newsNotes, error: '' });
+    if (/\/api\/league\/patches/.test(u)) return json(r, { notes: patchNotes, error: '' });
+    if (/\/api\/league\/patch\b/.test(u)) return json(r, { title: 'League of Legends Patch 26.24 Notes', body: '§Summary\n• Balance changes and fixes.' });
+    if (/\/api\/league\/esports/.test(u)) return json(r, { events: esportsEvents, offers: [], catalog: [], error: '' });
+    if (/\/api\/league\/agents/.test(u)) return json(r, { agents: agentCards });
+    if (/\/api\/league\/loadout/.test(u)) return json(r, loadout);
+    if (/\/api\/league\/social/.test(u)) return json(r, socialBook);
     if (/\/api\/state/.test(u)) return json(r, state);
     if (/\/api\/history/.test(u)) return json(r, { matches: mock.historyRows });
     if (/\/api\/rr/.test(u)) return json(r, mock.rr);
@@ -189,18 +219,12 @@ const mock = require('./fixture.cjs');
   const det = await page.evaluate(() => { const d = document.querySelector('#recent .game.expanded .game-details'); return { open: !!d, text: clean(d ? d.textContent : ''), rows: d ? d.querySelectorAll('.boardline:not(.head)').length : 0, faces: d ? d.querySelectorAll('.boardline:not(.head) img').length : 0 }; });
   check('history card expands to Valvet\'s scoreboard', det.open && det.rows === 4 && det.faces === 4 && /Nemesis/.test(det.text) && /Kai/.test(det.text) && /KDA/.test(det.text) && /Mira/.test(det.text), det.text.slice(0, 200));
 
-  await page.evaluate(() => document.getElementById('loltab-champions').click()); await page.waitForTimeout(700);
-  const ch = await page.evaluate(() => ({ text: clean(document.getElementById('lol-champions').textContent), cards: document.querySelectorAll('#lol-champions .lol-champ-pick').length, img: !!document.querySelector('#lol-champions .lol-champ-pick[data-champ="103"] img') }));
-  check('champions: every champion from Data Dragon as Agents-style cards with the pool numbers', ch.cards === 3 && /Ahri/.test(ch.text) && /Ashe/.test(ch.text) && /Ornn/.test(ch.text) && /100%/.test(ch.text) && /MAGE · ASSASSIN/.test(ch.text) && ch.img, ch.text.slice(0, 200));
   await page.evaluate(() => document.getElementById('loltab-coach').click()); await page.waitForTimeout(400);
   const co = await page.evaluate(() => ({ shown: !document.getElementById('pane-coach').hidden, text: clean(document.getElementById('pane-coach').textContent), goals: document.querySelectorAll('#coach .goal, #coach .coach-goal, #coach li').length }));
   check('coach is Valvet\'s own Coach page with League games', co.shown && /Coach/.test(co.text) && /Your week at a glance/.test(co.text) && /Best game: 7 kills/.test(co.text) && /as Ahri/.test(co.text) && /Goals/.test(co.text) && /Win 5 games/.test(co.text) && /Journal/.test(co.text), co.text.slice(0, 260));
-  await page.evaluate(() => document.getElementById('loltab-profile').click()); await page.waitForTimeout(400);
-  const pr = await page.evaluate(() => clean(document.getElementById('lol-profile').textContent));
-  check('profile shows summoner and stats', /Mira#cat/.test(pr) && /Summoner level 212/.test(pr) && /Most played champion/.test(pr), pr.slice(0, 160));
 
   // ---- the extra League tabs ----
-  const SHARED = { live: 'pane-live', friends: 'pane-friends', seen: 'pane-seen', history: 'pane-history', records: 'pane-records', highlights: 'pane-highlights', clutches: 'pane-clutches', coach: 'pane-coach', rivals: 'pane-rivals', queues: 'pane-queues' };
+  const SHARED = { live: 'pane-live', friends: 'pane-friends', seen: 'pane-seen', history: 'pane-history', records: 'pane-records', highlights: 'pane-highlights', clutches: 'pane-clutches', coach: 'pane-coach', rivals: 'pane-rivals', queues: 'pane-queues', lineups: 'pane-lineups', news: 'pane-news', patches: 'pane-patches', esports: 'pane-esports', champions: 'pane-agents', profile: 'pane-profile', collection: 'pane-loadout', watch: 'pane-alerts' };
   const tabText = async (name, wait) => { await page.evaluate((t) => document.getElementById('loltab-' + t).click(), name); await page.waitForTimeout(wait || 450); return page.evaluate(([t, sharedId]) => { const pane = document.getElementById(sharedId || ('pane-lol-' + t)); const body = sharedId ? pane : document.getElementById('lol-' + t); return { shown: !pane.hidden, text: clean(body.textContent), html: body.innerHTML }; }, [name, SHARED[name] || '']); };
 
   await page.evaluate(() => document.getElementById('loltab-friends').click());
@@ -239,8 +263,8 @@ const mock = require('./fixture.cjs');
   lol.friends[1].online = true; lol.friends[1].game = 'lobby'; delete lol.friends[1].state;
   await page.evaluate(() => window.LOLVET.show('friends')); await page.waitForTimeout(300);
 
-  const wt = await tabText('watch');
-  check('watch: LP change, name change and unfriended note', wt.shown && /Kai#mid/.test(wt.text) && /Gained 21 LP \(now 42\)/.test(wt.text) && /Name changed from OldKai#mid to Kai#mid/.test(wt.text) && /Unfriended — still watched/.test(wt.text) && /\+21 LP/.test(wt.text), wt.text.slice(0, 260));
+  const wt = await tabText('watch', 800);
+  check('watch: Valvet\'s own Watch page with the League watch list, unfriends and name changes', wt.shown && /Kai#mid/.test(wt.text) && /OldPal#x/.test(wt.text) && /OldKai#mid/.test(wt.text) && /Kai#mid/.test(wt.text) && /Remove/.test(wt.html) && !/Profile/.test(wt.html), wt.text.slice(0, 260));
 
   const qu = await tabText('queues');
   check('queues: Valvet\'s own Queues page lists the friends you queued with', qu.shown && /duo-card/.test(qu.html) && /Most games together/.test(qu.text) && /Kai/.test(qu.text) && /1 game together|1 game/.test(qu.text), qu.text.slice(0, 240));
@@ -257,43 +281,52 @@ const mock = require('./fixture.cjs');
   const rv = await tabText('rivals');
   check('rivals: Valvet\'s own Rivals page, opponents read from League games', rv.shown && /rival-card/.test(rv.html) && /Nemesis/.test(rv.text) && /FoeTwo/.test(rv.text) && /100%/.test(rv.text) && /1–0/.test(rv.text) && /Usually Yasuo/.test(rv.text), rv.text.slice(0, 240));
 
-  const nw = await tabText('news', 800);
-  check('news: patch notes and news with outbound links', nw.shown && /League of Legends Patch 26\.24 Notes/.test(nw.text) && /Dev: Ranked Rush/.test(nw.text) && /Latest: League of Legends Patch 26\.24/.test(nw.text) && /target="_blank"/.test(nw.html) && /rel="noopener noreferrer"/.test(nw.html), nw.text.slice(0, 240));
+  const nw = await tabText('news', 1000);
+  const nwDom = await page.evaluate(() => ({ shown: !document.getElementById('pane-news').hidden, hero: clean(document.querySelector('#pane-news .page-hero h1').textContent), cards: [...document.querySelectorAll('#news .patch-card b')].map((n) => clean(n.textContent)), text: clean(document.getElementById('news').textContent) }));
+  check('news: Valvet\'s own News page with League news from Riot', nw.shown && nwDom.shown && nwDom.hero === 'News' && nwDom.cards.join('|') === 'Dev: Ranked Rush' && /A look at the new ranked cadence\./.test(nwDom.text), JSON.stringify(nwDom).slice(0, 260));
+  await page.evaluate(() => document.querySelector('#news .patch-card').click());
+  await page.waitForTimeout(400);
+  check('news: a story card opens it on leagueoflegends.com', opens.includes(feeds.news[0].url), JSON.stringify(opens));
 
-  const es = await tabText('esports', 500);
-  check('esports: Riot esports stories', es.shown && /Red Bull League of Its Own/.test(es.text) && /leagueoflegends\.com/.test(es.text), es.text.slice(0, 200));
+  await page.evaluate(() => document.getElementById('loltab-patches').click()); await page.waitForTimeout(1000);
+  const pt = await page.evaluate(() => ({ shown: !document.getElementById('pane-patches').hidden, hero: clean(document.querySelector('#pane-patches .page-hero h1').textContent), cards: [...document.querySelectorAll('#patches .patch-card b')].map((n) => clean(n.textContent)), text: clean(document.getElementById('patches').textContent) }));
+  check('patches: Valvet\'s own Patches page with League patch notes and a My champions filter', pt.shown && pt.hero === 'Patches' && pt.cards.join('|') === 'League of Legends Patch 26.24 Notes' && /My champions/.test(pt.text), JSON.stringify(pt).slice(0, 260));
+  await page.evaluate(() => document.querySelector('#patches .patch-card').click()); await page.waitForTimeout(700);
+  const ptRead = await page.evaluate(() => ({ title: clean((document.querySelector('#patches .patch-read h2') || {}).textContent || ''), h3: [...document.querySelectorAll('#patches .patch-read h3')].map((n) => clean(n.textContent)), text: clean(document.getElementById('patches').textContent), buttons: [...document.querySelectorAll('#patches .patch-top button')].map((n) => clean(n.textContent)) }));
+  check('patches: opening a patch reads it in Valvet with an outbound link', ptRead.title === 'League of Legends Patch 26.24 Notes' && ptRead.h3.includes('Summary') && /Balance changes and fixes\./.test(ptRead.text) && ptRead.buttons.join('|') === 'All patches|Open on leagueoflegends.com', ptRead.text.slice(0, 220));
+  await page.evaluate(() => [...document.querySelectorAll('#patches .patch-top button')].find((n) => /Open on/.test(n.textContent)).click()); await page.waitForTimeout(350);
+  check('patches: the outbound link opens the patch on leagueoflegends.com', opens.includes(feeds.patches[0].url), JSON.stringify(opens));
+  await page.evaluate(() => [...document.querySelectorAll('#patches .patch-top button')].find((n) => /All patches/.test(n.textContent)).click()); await page.waitForTimeout(900);
+
+  const es = await tabText('esports', 1000);
+  const esDom = await page.evaluate(() => ({ shown: !document.getElementById('pane-esports').hidden, hero: clean(document.querySelector('#pane-esports .page-hero h1').textContent), text: clean(document.getElementById('esports').textContent) }));
+  check('esports: Valvet\'s own Esports page with League events from Riot', es.shown && esDom.shown && esDom.hero === 'Esports' && /Dec 5, 2026/.test(esDom.text) && /Red Bull League of Its Own/.test(esDom.text), esDom.text.slice(0, 260));
 
   const so = await tabText('store', 800);
   check('store: wallet tiles, sale and loot from the client', so.shown && /1,350/.test(so.text) && /Riot Points/.test(so.text) && /Goth Annie/.test(so.text) && /−50%/.test(so.text) && /675 RP/.test(so.text) && /Hextech Chest ×3/.test(so.text) && /read-only/.test(so.text), so.text.slice(0, 260));
 
-  const co2 = await tabText('collection', 800);
-  check('collection: ownership, mastery badge, skins and rune pages', co2.shown && /41 \/ 171 champions/.test(co2.text) && /Dynasty Ahri/.test(co2.text) && /Ahri Mid/.test(co2.text) && /Free rotation/.test(co2.text) && /Not owned/.test(co2.text) && /184k mastery/.test(co2.text), co2.text.slice(0, 260));
+  const co2 = await tabText('collection', 1000);
+  const coDom = await page.evaluate(() => ({ shown: !document.getElementById('pane-loadout').hidden, hero: clean(document.querySelector('#pane-loadout .page-hero h1').textContent), cards: [...document.querySelectorAll('#loadout .skin.weapon')].map((n) => clean(n.textContent)), name: clean((document.querySelector('#loadout .identity h1') || {}).textContent || ''), level: clean((document.querySelector('#loadout .identity .sub') || {}).textContent || ''), ph: (document.querySelector('#loadout .collect-find input') || {}).placeholder || '' }));
+  check('collection: Valvet\'s Loadout page as Collection, League champions as the owned cards', co2.shown && coDom.hero === 'Collection' && coDom.name === 'Mira#cat' && coDom.level === 'Level 212' && coDom.cards.length === 2 && /Ahri/.test(coDom.cards[0]) && /1 of 1 skins owned/.test(coDom.cards[0]) && /Mastery 9 · 184,300 points/.test(coDom.cards[0]) && /Ashe/.test(coDom.cards[1]) && /Free to play this week/.test(coDom.cards[1]) && coDom.ph === 'Champion or skin', JSON.stringify(coDom).slice(0, 320));
+  await page.evaluate(() => { const i = document.querySelector('#loadout .collect-find input'); i.value = 'ashe'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+  await page.waitForTimeout(350);
+  const coFilt = await page.evaluate(() => ({ shown: [...document.querySelectorAll('#loadout .skin.weapon')].filter((n) => !n.hidden).map((n) => clean(n.textContent)), count: clean((document.getElementById('collect-count') || {}).textContent || '') }));
+  check('collection: search narrows to the matching champion', coFilt.shown.length === 1 && /Ashe/.test(coFilt.shown[0]) && coFilt.count === '1 match', JSON.stringify(coFilt).slice(0, 220));
 
   const cx = await tabText('clash', 800);
   check('clash: tier, tickets and check-in state', cx.shown && /Clash tier/.test(cx.text) && /Checked into a Clash tournament/.test(cx.text) && /Primary role/.test(cx.text) && /Mid/.test(cx.text) && /1 tournament/.test(cx.text), cx.text.slice(0, 240));
 
-  // Recommended items: open a champion in Champions.
-  await tabText('champions', 700);
-  await page.evaluate(() => document.querySelector('#lol-champions .lol-champ-pick[data-champ="103"]').click());
-  await page.waitForTimeout(800);
-  const bd = await page.evaluate(() => ({ text: clean(document.querySelector('#lol-champions .lol-build') ? document.querySelector('#lol-champions .lol-build').textContent : ''), exp: document.querySelector('#lol-champions .lol-champ-pick[data-champ="103"]').getAttribute('aria-pressed'), panel: !!document.querySelector('#lol-champions .lol-champ-panel[data-champ="103"]'), fams: [...document.querySelectorAll('#lol-champions .lol-champ-fams button')].map((b) => b.dataset.family) }));
-  check('champion build: recommended items from saved games in the champion panel', /Luden's Companion/.test(bd.text) && /Core items/.test(bd.text) && /Boots/.test(bd.text) && /1 of 1 game/.test(bd.text) && bd.exp === 'true' && bd.panel && bd.fams.includes('aram') && bd.fams.includes('rift') && bd.fams.includes('arena'), JSON.stringify(bd).slice(0, 260));
-  await page.evaluate(() => document.querySelector('#lol-champions .lol-champ-fams button[data-family="aram"]').click());
-  await page.waitForTimeout(600);
-  const bdAram = await page.evaluate(() => clean(document.querySelector('#lol-champions .lol-build').textContent));
-  check('champion build: game-mode chips switch the recommended items', /Only ARAM games/.test(bdAram), bdAram.slice(0, 160));
-  await page.evaluate(() => document.querySelector('#lol-champions .lol-champ-fams button[data-family="arena"]').click());
-  await page.waitForTimeout(600);
-  const bdArena = await page.evaluate(() => clean(document.querySelector('#lol-champions .lol-build').textContent));
-  check('champion build: a mode with no saved games says so instead of inventing items', /No saved Arena games on Ahri yet/.test(bdArena) && !/Luden's Companion/.test(bdArena), bdArena.slice(0, 180));
-  await page.evaluate(() => document.querySelector('#lol-champions .lol-champ-fams button[data-family="all"]').click());
-  await page.waitForTimeout(500);
-  await page.evaluate(() => { const i = document.getElementById('lol-champ-query'); i.value = 'ashe'; i.dispatchEvent(new Event('input', { bubbles: true })); });
-  await page.waitForTimeout(350);
-  const chFilt = await page.evaluate(() => ({ n: document.querySelectorAll('#lol-champions .lol-champ-pick').length, names: [...document.querySelectorAll('#lol-champions .lol-champ-pick b')].map((n) => clean(n.textContent)) }));
-  check('champions: search narrows the roster', chFilt.n === 1 && chFilt.names[0] === 'Ashe', JSON.stringify(chFilt));
-  const ch2 = await page.evaluate(() => clean(document.getElementById('lol-champions').textContent));
-  check('champions: mastery on the row and top masteries card', /184k mastery/.test(ch2) && /Top masteries/.test(ch2) && /184k pts/.test(ch2) && /Best grade S\+/.test(ch2), ch2.slice(-240));
+  // Champions is Valvet's Agents page: League champions from Data Dragon, and
+  // a champion opens the ability sheet with its passive and spells.
+  await page.evaluate(() => document.getElementById('loltab-champions').click()); await page.waitForTimeout(1000);
+  const ag = await page.evaluate(() => ({ shown: !document.getElementById('pane-agents').hidden, hero: clean(document.querySelector('#pane-agents .page-hero h1').textContent), cards: [...document.querySelectorAll('#agents .agent-pick')].map((n) => ({ name: clean(n.querySelector('b').textContent), role: clean((n.querySelector('.sub') || {}).textContent || ''), img: !!n.querySelector('img') })) }));
+  check('champions: Valvet\'s Agents page with League champions from Data Dragon', ag.shown && ag.hero === 'Champions' && ag.cards.length === 3 && ag.cards.map((c) => c.name).join('|') === 'Ahri|Ashe|Ornn' && ag.cards.map((c) => c.role).join('|') === 'MAGE|MARKSMAN|TANK' && ag.cards.every((c) => c.img), JSON.stringify(ag).slice(0, 320));
+  await page.evaluate(() => document.querySelector('#agents .agent-pick').click()); await page.waitForTimeout(500);
+  const sh = await page.evaluate(() => { const sheet = document.getElementById('agent-sheet'); const body = sheet.querySelector('#agent-sheet-body'); return { open: !sheet.hidden, title: clean((body.querySelector('#agent-sheet-title') || {}).textContent || ''), text: clean(body.textContent), abilities: [...body.querySelectorAll('.ability')].map((n) => clean(n.textContent)), slots: [...body.querySelectorAll('.slot-chip')].map((n) => clean(n.textContent)) }; });
+  check('champions: a champion opens the ability sheet with passive and Q', sh.open && sh.title === 'Ahri' && sh.abilities.length === 2 && /Vastayan Grace/.test(sh.abilities[0]) && /Orb of Deception/.test(sh.abilities[1]) && sh.slots.join('|') === 'Passive|Q', JSON.stringify(sh).slice(0, 320));
+  await page.evaluate(() => document.querySelector('#agent-sheet .sheet-close').click()); await page.waitForTimeout(300);
+  const shClosed = await page.evaluate(() => document.getElementById('agent-sheet').hidden);
+  check('champions: Close puts the ability sheet away', shClosed === true);
 
   const gm = await tabText('game', 700);
   const gmDom = await page.evaluate(() => ({ valInside: !!document.querySelector('#lol-game #game'), copyInside: !!document.querySelector('#lol-game #game-copy'), gamePane: !!document.querySelector('#pane-game #game'), copyPane: !!document.querySelector('#pane-game #game-copy') }));
@@ -303,8 +336,10 @@ const mock = require('./fixture.cjs');
   const gmBack = await page.evaluate(() => ({ gamePane: !!document.querySelector('#pane-game #game'), copy: !!document.querySelector('#pane-game #game-copy'), lolGame: !!document.querySelector('#lol-game #game') }));
   check('game tab: Valvet\'s Game node stays in its own pane', gmBack.gamePane && gmBack.copy && !gmBack.lolGame, JSON.stringify(gmBack));
 
-  const pf = await tabText('profile');
-  check('profile: ranked standing, LP log and masteries', /Solo\/Duo · Platinum II/.test(pf.text) && /64 LP/.test(pf.text) && /55% · 41W 33L/.test(pf.text) && /Previous season peak: Diamond IV/.test(pf.text) && /\+21 LP/.test(pf.text) && /Highest masteries/.test(pf.text), pf.text.slice(0, 300));
+  const pf = await tabText('profile', 900);
+  const pfDom = await page.evaluate(() => ({ shown: !document.getElementById('pane-profile').hidden, hero: clean(document.querySelector('#pane-profile .page-hero h1').textContent), text: clean(document.getElementById('profile').textContent), poster: !!document.querySelector('#profile .poster-act'), habits: !!document.getElementById('profile-habits') }));
+  const pfTitles = await page.evaluate(() => [...document.querySelectorAll('#profile .rr-graph title')].map((n) => n.textContent));
+  check('profile: Valvet\'s own Profile page with the League card, acts and ranked climb', pf.shown && pfDom.shown && pfDom.hero === 'Profile' && /Mira #cat/.test(pfDom.text) && /Platinum II 64 LP/.test(pfDom.text) && /Level 212/.test(pfDom.text) && /Ranked climb/.test(pfDom.text) && /Platinum II 64 LP · \+21 across 2 games/.test(pfDom.text) && /Acts/.test(pfDom.text) && /2 games/.test(pfDom.text) && pfTitles.length === 2 && /64 LP/.test(pfTitles[1]) && /\+21 LP/.test(pfTitles[1]) && !/RR/.test(pfTitles.join(' ')) && !pfDom.poster && !pfDom.habits, JSON.stringify({ text: pfDom.text.slice(0, 260), titles: pfTitles }));
 
   await page.evaluate(() => document.getElementById('tab-settings').click()); await page.waitForTimeout(500);
   const st = await page.evaluate(() => ({ set: !document.getElementById('pane-settings').hidden, lolHidden: document.getElementById('pane-lol-profile').hidden }));
