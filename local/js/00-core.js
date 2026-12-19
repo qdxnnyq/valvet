@@ -75,6 +75,9 @@
           const req = new XMLHttpRequest();
           req.open("POST", "/api/prefs", false);
           req.setRequestHeader("Content-Type", "application/json");
+          // The server only accepts writes that carry the page token.
+          const meta = document.querySelector('meta[name="valvet-token"]');
+          if (meta && meta.content) req.setRequestHeader("X-Valvet-Token", meta.content);
           req.send(text);
         } catch {}
       }
