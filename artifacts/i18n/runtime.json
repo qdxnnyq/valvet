@@ -263,6 +263,14 @@
   "el": "Ελεγκτής",
   "pl": "Kontroler"
  },
+ "Copied": {
+  "es": "Copiado",
+  "fr": "Copié",
+  "de": "Kopiert",
+  "pt-BR": "Copiado",
+  "el": "Αντιγράφηκε",
+  "pl": "Skopiowano"
+ },
  "Copy CSV": {
   "es": "Copiar CSV",
   "fr": "Copier CSV",
@@ -375,6 +383,14 @@
   "el": "Όλοι οι ρόλοι καλύπτονται.",
   "pl": "Wszystkie role są obsadzone."
  },
+ "Exit preview": {
+  "es": "Salir de la vista previa",
+  "fr": "Quitter l'aperçu",
+  "de": "Vorschau beenden",
+  "pt-BR": "Sair da prévia",
+  "el": "Έξοδος από την προεπισκόπηση",
+  "pl": "Zamknij podgląd"
+ },
  "Export CSV": {
   "es": "Exportar CSV",
   "fr": "Exporter CSV",
@@ -390,6 +406,22 @@
   "pt-BR": "Exportar JSON",
   "el": "Εξαγωγή JSON",
   "pl": "Eksportuj JSON"
+ },
+ "Filter by agent": {
+  "es": "Filtrar por agente",
+  "fr": "Filtrer par agent",
+  "de": "Nach Agent filtern",
+  "pt-BR": "Filtrar por agente",
+  "el": "Φίλτρο κατά agent",
+  "pl": "Filtruj według agenta"
+ },
+ "Filter by map": {
+  "es": "Filtrar por mapa",
+  "fr": "Filtrer par carte",
+  "de": "Nach Karte filtern",
+  "pt-BR": "Filtrar por mapa",
+  "el": "Φίλτρο κατά χάρτη",
+  "pl": "Filtruj według mapy"
  },
  "Find": {
   "es": "Buscar",
@@ -414,6 +446,14 @@
   "pt-BR": "Primeira bala",
   "el": "Πρώτη σφαίρα",
   "pl": "Pierwsza kula"
+ },
+ "First time here": {
+  "es": "Primera vez aquí",
+  "fr": "Première visite",
+  "de": "Zum ersten Mal hier",
+  "pt-BR": "Primeira vez aqui",
+  "el": "Πρώτη φορά εδώ",
+  "pl": "Pierwszy raz tutaj"
  },
  "For you": {
   "es": "Para ti",
@@ -527,6 +567,14 @@
   "el": "Αναδεικνύει σε αυτή τη σελίδα εκδηλώσεις που γίνονται τώρα ή ξεκινούν μέσα σε δύο μέρες. Ανενεργό μέχρι να τσεκάρεις το κουτί.",
   "pl": "Wyróżnia na tej stronie wydarzenia, które trwają teraz lub zaczynają się w ciągu dwóch dni. Wyłączone, dopóki nie zaznaczysz pola."
  },
+ "History, stats and Coach fill in on their own when the match ends.": {
+  "es": "El historial, las estadísticas y Coach se rellenan solos al terminar la partida.",
+  "fr": "L'historique, les statistiques et Coach se remplissent seuls à la fin de la partie.",
+  "de": "Verlauf, Statistiken und Coach füllen sich am Spielende von selbst.",
+  "pt-BR": "O histórico, as estatísticas e o Coach se preenchem sozinhos quando a partida termina.",
+  "el": "Το ιστορικό, τα στατιστικά και το Coach συμπληρώνονται μόνα τους όταν τελειώσει το match.",
+  "pl": "Historia, statystyki i Coach uzupełniają się same po zakończeniu meczu."
+ },
  "How your rounds open and close, read from the kill-by-kill timeline of your recent saved games.": {
   "es": "Cómo se abren y cierran tus rondas, según la línea de tiempo kill a kill de tus partidas guardadas recientes.",
   "fr": "Comment vos manches s'ouvrent et se ferment, d'après la chronologie élimination par élimination de vos parties enregistrées récentes.",
@@ -550,6 +598,14 @@
   "pt-BR": "Diário",
   "el": "Ημερολόγιο",
   "pl": "Dziennik"
+ },
+ "Journal note": {
+  "es": "Nota del diario",
+  "fr": "Note du journal",
+  "de": "Journal-Notiz",
+  "pt-BR": "Nota do diário",
+  "el": "Σημείωση ημερολογίου",
+  "pl": "Notatka w dzienniku"
  },
  "K/D": {
   "es": "K/D",
@@ -582,6 +638,14 @@
   "pt-BR": "Mantenha os headshots em 25% ou mais",
   "el": "Κράτα τα headshot στο 25% ή παραπάνω",
   "pl": "Utrzymuj headshoty na poziomie 25% lub więcej"
+ },
+ "Keep the Riot Client open": {
+  "es": "Mantén abierto el cliente de Riot",
+  "fr": "Garde le client Riot ouvert",
+  "de": "Lass den Riot Client geöffnet",
+  "pt-BR": "Mantenha o cliente da Riot aberto",
+  "el": "Κράτα ανοιχτό τον Riot Client",
+  "pl": "Trzymaj Riot Client otwarty"
  },
  "Kills per game": {
   "es": "Bajas por partida",
@@ -671,6 +735,14 @@
   "el": "Loadout",
   "pl": "Loadout"
  },
+ "Look back after the game": {
+  "es": "Repasa después de la partida",
+  "fr": "Revois après la partie",
+  "de": "Schau nach dem Spiel zurück",
+  "pt-BR": "Reveja depois da partida",
+  "el": "Δες τα πίσω μετά το παιχνίδι",
+  "pl": "Spójrz wstecz po grze"
+ },
  "Loss": {
   "es": "Derrota",
   "fr": "Défaite",
@@ -702,6 +774,14 @@
   "pt-BR": "Encontrado",
   "el": "Συνάντηση",
   "pl": "Spotkania"
+ },
+ "Mode": {
+  "es": "Modo",
+  "fr": "Mode",
+  "de": "Modus",
+  "pt-BR": "Modo",
+  "el": "Λειτουργία",
+  "pl": "Tryb"
  },
  "Mon": {
   "es": "Lun",
@@ -775,6 +855,14 @@
   "el": "Καμία ανακοίνωση ακόμη.",
   "pl": "Jeszcze brak ogłoszeń."
  },
+ "No clear pattern in your saved games yet.": {
+  "es": "Aún no hay un patrón claro en tus partidas guardadas.",
+  "fr": "Pas encore de tendance claire dans tes parties enregistrées.",
+  "de": "Noch kein klares Muster in deinen gespeicherten Spielen.",
+  "pt-BR": "Ainda não há um padrão claro nas suas partidas salvas.",
+  "el": "Δεν υπάρχει ακόμη σαφές μοτίβο στα αποθηκευμένα παιχνίδια σου.",
+  "pl": "Brak jeszcze wyraźnego wzorca w zapisanych meczach."
+ },
  "No featured bundle right now. Open Valorant once to load it.": {
   "es": "No hay paquete destacado ahora mismo. Abre Valorant una vez para cargarlo.",
   "fr": "Aucun pack à la une pour l'instant. Ouvrez Valorant une fois pour le charger.",
@@ -798,6 +886,14 @@
   "pt-BR": "Nenhuma partida hoje",
   "el": "Κανένα παιχνίδι σήμερα",
   "pl": "Brak gier dzisiaj"
+ },
+ "No games yet": {
+  "es": "Aún no hay partidas",
+  "fr": "Pas encore de parties",
+  "de": "Noch keine Spiele",
+  "pt-BR": "Ainda sem partidas",
+  "el": "Δεν υπάρχουν ακόμη παιχνίδια",
+  "pl": "Brak jeszcze gier"
  },
  "No night-market skin has come back twice yet.": {
   "es": "Ninguna skin del mercado nocturno ha vuelto dos veces aún.",
@@ -983,6 +1079,22 @@
   "el": "Κερδισμένες μονομαχίες ανοίγματος",
   "pl": "Wygrane pojedynki otwierające"
  },
+ "Party": {
+  "es": "Grupo",
+  "fr": "Équipe",
+  "de": "Gruppe",
+  "pt-BR": "Grupo",
+  "el": "Παρέα",
+  "pl": "Drużyna"
+ },
+ "Patterns": {
+  "es": "Patrones",
+  "fr": "Tendances",
+  "de": "Muster",
+  "pt-BR": "Padrões",
+  "el": "Μοτίβα",
+  "pl": "Wzorce"
+ },
  "Pick a slot, then a spray or flex.": {
   "es": "Elige un hueco y luego un spray o flex.",
   "fr": "Choisissez un emplacement, puis un spray ou un flex.",
@@ -1031,6 +1143,22 @@
   "el": "Παίξε μερικά παιχνίδια ή διάλεξε τους πράκτορές σου στους Πράκτορές μου για να δεις τις γραμμές που τους αναφέρουν.",
   "pl": "Zagraj kilka gier lub wybierz swoich agentów w Moich agentach, aby zobaczyć wiersze, które o nich wspominają."
  },
+ "Plays against you": {
+  "es": "Juega en tu contra",
+  "fr": "Joue contre toi",
+  "de": "Spricht gegen dich",
+  "pt-BR": "Joga contra você",
+  "el": "Παίζει εναντίον σου",
+  "pl": "Gra przeciwko Tobie"
+ },
+ "Plays for you": {
+  "es": "Juega a tu favor",
+  "fr": "Joue pour toi",
+  "de": "Spricht für dich",
+  "pt-BR": "Joga a seu favor",
+  "el": "Παίζει υπέρ σου",
+  "pl": "Gra na Twoją korzyść"
+ },
  "Press the keys you want": {
   "es": "Pulsa las teclas que quieras",
   "fr": "Appuie sur les touches souhaitées",
@@ -1038,6 +1166,22 @@
   "pt-BR": "Pressione as teclas que quiser",
   "el": "Πάτησε τα πλήκτρα που θέλεις",
   "pl": "Naciśnij wybrane klawisze"
+ },
+ "Preview with sample data": {
+  "es": "Vista previa con datos de ejemplo",
+  "fr": "Aperçu avec des données d'exemple",
+  "de": "Vorschau mit Beispieldaten",
+  "pt-BR": "Prévia com dados de exemplo",
+  "el": "Προεπισκόπηση με δείγμα δεδομένων",
+  "pl": "Podgląd na przykładowych danych"
+ },
+ "Queue any mode": {
+  "es": "Haz cola en cualquier modo",
+  "fr": "Lance n'importe quel mode",
+  "de": "Warteschlange in jedem Modus",
+  "pt-BR": "Entre em qualquer modo",
+  "el": "Μπες σε ουρά σε οποιοδήποτε mode",
+  "pl": "Ustaw się w kolejce w dowolnym trybie"
  },
  "Queue pops will land here after a few games.": {
   "es": "Las colas que entren aparecerán aquí tras unas cuantas partidas.",
@@ -1207,6 +1351,14 @@
   "el": "Γύροι όπου πέθανες πρώτος",
   "pl": "Rundy, w których zginąłeś pierwszy"
  },
+ "Sample data from made-up players": {
+  "es": "Datos de ejemplo con jugadores inventados",
+  "fr": "Données d'exemple avec des joueurs fictifs",
+  "de": "Beispieldaten mit ausgedachten Spielern",
+  "pt-BR": "Dados de exemplo com jogadores inventados",
+  "el": "Δείγμα δεδομένων από επινοημένους παίκτες",
+  "pl": "Przykładowe dane z wymyślonych graczy"
+ },
  "Sat": {
   "es": "Sáb",
   "fr": "Sam",
@@ -1271,6 +1423,14 @@
   "el": "Φύλλο σκάουτινγκ",
   "pl": "Arkusz skautingu"
  },
+ "Search collection": {
+  "es": "Buscar en la colección",
+  "fr": "Rechercher dans la collection",
+  "de": "Sammlung durchsuchen",
+  "pt-BR": "Buscar na coleção",
+  "el": "Αναζήτηση στη συλλογή",
+  "pl": "Szukaj w kolekcji"
+ },
  "Sentinel": {
   "es": "Centinela",
   "fr": "Sentinelle",
@@ -1278,6 +1438,14 @@
   "pt-BR": "Sentinela",
   "el": "Φρουρός",
   "pl": "Strażnik"
+ },
+ "Share card": {
+  "es": "Compartir tarjeta",
+  "fr": "Partager la carte",
+  "de": "Karte teilen",
+  "pt-BR": "Compartilhar card",
+  "el": "Κοινοποίηση κάρτας",
+  "pl": "Udostępnij kartę"
  },
  "Sharpest aim": {
   "es": "Mejor puntería",
@@ -1342,6 +1510,22 @@
   "pt-BR": "Lados",
   "el": "Πλευρές",
   "pl": "Strony"
+ },
+ "Skip": {
+  "es": "Omitir",
+  "fr": "Passer",
+  "de": "Überspringen",
+  "pt-BR": "Pular",
+  "el": "Παράλειψη",
+  "pl": "Pomiń"
+ },
+ "Skip to content": {
+  "es": "Saltar al contenido",
+  "fr": "Aller au contenu",
+  "de": "Zum Inhalt springen",
+  "pt-BR": "Pular para o conteúdo",
+  "el": "Μετάβαση στο περιεχόμενο",
+  "pl": "Przejdź do treści"
  },
  "Solid duo": {
   "es": "Buen dúo",
@@ -1463,6 +1647,14 @@
   "el": "Η νυχτερινή αγορά δεν έχει ανοίξει ακόμη.",
   "pl": "Nocny targ nie jest jeszcze otwarty."
  },
+ "The preview uses made-up players. Nothing leaves this PC.": {
+  "es": "La vista previa usa jugadores inventados. Nada sale de este PC.",
+  "fr": "L'aperçu utilise des joueurs fictifs. Rien ne quitte ce PC.",
+  "de": "Die Vorschau nutzt ausgedachte Spieler. Nichts verlässt diesen PC.",
+  "pt-BR": "A prévia usa jogadores inventados. Nada sai deste PC.",
+  "el": "Η προεπισκόπηση χρησιμοποιεί επινοημένους παίκτες. Τίποτα δεν φεύγει από αυτόν τον υπολογιστή.",
+  "pl": "Podgląd używa wymyślonych graczy. Nic nie opuszcza tego komputera."
+ },
  "This act": {
   "es": "Este acto",
   "fr": "Cet acte",
@@ -1486,6 +1678,14 @@
   "pt-BR": "Três derrotas seguidas hoje. Levante, alongue, beba água — entre na fila de novo quando estiver pronto.",
   "el": "Τρεις ήττες στη σειρά σήμερα. Σηκώσου, τεντώσου, πιες νερό — μπες ξανά σε ουρά όταν είσαι έτοιμος.",
   "pl": "Dziś trzy porażki z rzędu. Wstań, przeciągnij się, napij się wody — wróć do kolejki, gdy będziesz gotowy."
+ },
+ "Three steps and Valvet is live": {
+  "es": "Tres pasos y Valvet está en marcha",
+  "fr": "Trois étapes et Valvet est lancé",
+  "de": "Drei Schritte und Valvet läuft",
+  "pt-BR": "Três passos e o Valvet está no ar",
+  "el": "Τρία βήματα και το Valvet είναι έτοιμο",
+  "pl": "Trzy kroki i Valvet działa"
  },
  "Thu": {
   "es": "Jue",
@@ -1575,6 +1775,22 @@
   "el": "Το Valvet κρατά σημείωση για τις καθημερινές προσφορές του καταστήματος και τη νυχτερινή αγορά όσο είναι ανοιχτό. Τα skins της λίστας επιθυμιών δείχνουν πόσες φορές εμφανίστηκαν.",
   "pl": "Valvet zapisuje codzienne oferty sklepu i nocny rynek, dopóki jest otwarty. Skórki z listy życzeń pokazują, ile razy się pojawiły."
  },
+ "Valvet reads your games from the client on this PC. It never asks for your password.": {
+  "es": "Valvet lee tus partidas del cliente en este PC. Nunca te pide la contraseña.",
+  "fr": "Valvet lit tes parties depuis le client sur ce PC. Il ne demande jamais ton mot de passe.",
+  "de": "Valvet liest deine Spiele vom Client auf diesem PC. Es fragt nie nach deinem Passwort.",
+  "pt-BR": "O Valvet lê suas partidas do cliente neste PC. Nunca pede sua senha.",
+  "el": "Το Valvet διαβάζει τα παιχνίδια σου από τον client σε αυτόν τον υπολογιστή. Δεν ζητά ποτέ τον κωδικό σου.",
+  "pl": "Valvet czyta Twoje mecze z klienta na tym komputerze. Nigdy nie prosi o hasło."
+ },
+ "Valvet shows the lobby, the map and the score as soon as the match starts.": {
+  "es": "Valvet muestra la sala, el mapa y el marcador en cuanto empieza la partida.",
+  "fr": "Valvet affiche le salon, la carte et le score dès que la partie commence.",
+  "de": "Valvet zeigt Lobby, Karte und Spielstand, sobald das Match beginnt.",
+  "pt-BR": "O Valvet mostra o lobby, o mapa e o placar assim que a partida começa.",
+  "el": "Το Valvet δείχνει το lobby, τον χάρτη και το σκορ μόλις ξεκινήσει το match.",
+  "pl": "Valvet pokazuje lobby, mapę i wynik, gdy tylko zacznie się mecz."
+ },
  "Waiting for agents to lock in.": {
   "es": "Esperando a que los agentes se confirmen.",
   "fr": "En attente des agents.",
@@ -1614,6 +1830,14 @@
   "pt-BR": "No que trabalhar",
   "el": "Τι να δουλέψεις",
   "pl": "Nad czym pracować"
+ },
+ "Why you lose, and what works": {
+  "es": "Por qué pierdes y qué te funciona",
+  "fr": "Pourquoi tu perds, et ce qui marche",
+  "de": "Warum du verlierst und was funktioniert",
+  "pt-BR": "Por que você perde e o que funciona",
+  "el": "Γιατί χάνεις και τι δουλεύει",
+  "pl": "Dlaczego przegrywasz i co działa"
  },
  "Win": {
   "es": "Victoria",
@@ -1734,6 +1958,14 @@
   "pt-BR": "Seus flex",
   "el": "Τα flex σου",
   "pl": "Twoje flex"
+ },
+ "Your profile": {
+  "es": "Tu perfil",
+  "fr": "Ton profil",
+  "de": "Dein Profil",
+  "pt-BR": "Seu perfil",
+  "el": "Το προφίλ σου",
+  "pl": "Twój profil"
  },
  "Your record here · ranked": {
   "es": "Tu historial aquí · clasificatoria",

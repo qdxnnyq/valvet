@@ -293,6 +293,35 @@ const I18N = (() => {
       "Wishlist hits": "Wishlist hits",
       "Night market skins": "Night market skins",
       "Repeats": "Repeats",
+      "First time here": "First time here",
+      "Three steps and Valvet is live": "Three steps and Valvet is live",
+      "Keep the Riot Client open": "Keep the Riot Client open",
+      "Valvet reads your games from the client on this PC. It never asks for your password.": "Valvet reads your games from the client on this PC. It never asks for your password.",
+      "Queue any mode": "Queue any mode",
+      "Valvet shows the lobby, the map and the score as soon as the match starts.": "Valvet shows the lobby, the map and the score as soon as the match starts.",
+      "Look back after the game": "Look back after the game",
+      "History, stats and Coach fill in on their own when the match ends.": "History, stats and Coach fill in on their own when the match ends.",
+      "Preview with sample data": "Preview with sample data",
+      "Skip": "Skip",
+      "The preview uses made-up players. Nothing leaves this PC.": "The preview uses made-up players. Nothing leaves this PC.",
+      "Sample data from made-up players": "Sample data from made-up players",
+      "Exit preview": "Exit preview",
+      "Patterns": "Patterns",
+      "Why you lose, and what works": "Why you lose, and what works",
+      "Plays against you": "Plays against you",
+      "Plays for you": "Plays for you",
+      "No clear pattern in your saved games yet.": "No clear pattern in your saved games yet.",
+      "Share card": "Share card",
+      "No games yet": "No games yet",
+      "Copied": "Copied",
+      "Mode": "Mode",
+      "Party": "Party",
+      "Filter by map": "Filter by map",
+      "Filter by agent": "Filter by agent",
+      "Journal note": "Journal note",
+      "Search collection": "Search collection",
+      "Skip to content": "Skip to content",
+      "Your profile": "Your profile",
       "Window controls": "Window controls",
       "Minimize": "Minimize",
       "Maximize": "Maximize",
@@ -959,6 +988,35 @@ const I18N = (() => {
       "Wishlist hits": "Wishlist hits",
       "Night market skins": "Night market skins",
       "Repeats": "Repeats",
+      "First time here": "First time here",
+      "Three steps and Valvet is live": "Three steps and Valvet is live",
+      "Keep the Riot Client open": "Keep the Riot Client open",
+      "Valvet reads your games from the client on this PC. It never asks for your password.": "Valvet reads your games from the client on this PC. It never asks for your password.",
+      "Queue any mode": "Queue any mode",
+      "Valvet shows the lobby, the map and the score as soon as the match starts.": "Valvet shows the lobby, the map and the score as soon as the match starts.",
+      "Look back after the game": "Look back after the game",
+      "History, stats and Coach fill in on their own when the match ends.": "History, stats and Coach fill in on their own when the match ends.",
+      "Preview with sample data": "Preview with sample data",
+      "Skip": "Skip",
+      "The preview uses made-up players. Nothing leaves this PC.": "The preview uses made-up players. Nothing leaves this PC.",
+      "Sample data from made-up players": "Sample data from made-up players",
+      "Exit preview": "Exit preview",
+      "Patterns": "Patterns",
+      "Why you lose, and what works": "Why you lose, and what works",
+      "Plays against you": "Plays against you",
+      "Plays for you": "Plays for you",
+      "No clear pattern in your saved games yet.": "No clear pattern in your saved games yet.",
+      "Share card": "Share card",
+      "No games yet": "No games yet",
+      "Copied": "Copied",
+      "Mode": "Mode",
+      "Party": "Party",
+      "Filter by map": "Filter by map",
+      "Filter by agent": "Filter by agent",
+      "Journal note": "Journal note",
+      "Search collection": "Search collection",
+      "Skip to content": "Skip to content",
+      "Your profile": "Your profile",
       "Window controls": "Window controls",
       "Minimize": "Minimize",
       "Maximize": "Maximize",
@@ -1625,6 +1683,35 @@ const I18N = (() => {
       "Wishlist hits": "Aciertos de la lista de deseos",
       "Night market skins": "Skins del mercado nocturno",
       "Repeats": "Repeticiones",
+      "First time here": "Primera vez aquí",
+      "Three steps and Valvet is live": "Tres pasos y Valvet está en marcha",
+      "Keep the Riot Client open": "Mantén abierto el cliente de Riot",
+      "Valvet reads your games from the client on this PC. It never asks for your password.": "Valvet lee tus partidas del cliente en este PC. Nunca te pide la contraseña.",
+      "Queue any mode": "Haz cola en cualquier modo",
+      "Valvet shows the lobby, the map and the score as soon as the match starts.": "Valvet muestra la sala, el mapa y el marcador en cuanto empieza la partida.",
+      "Look back after the game": "Repasa después de la partida",
+      "History, stats and Coach fill in on their own when the match ends.": "El historial, las estadísticas y Coach se rellenan solos al terminar la partida.",
+      "Preview with sample data": "Vista previa con datos de ejemplo",
+      "Skip": "Omitir",
+      "The preview uses made-up players. Nothing leaves this PC.": "La vista previa usa jugadores inventados. Nada sale de este PC.",
+      "Sample data from made-up players": "Datos de ejemplo con jugadores inventados",
+      "Exit preview": "Salir de la vista previa",
+      "Patterns": "Patrones",
+      "Why you lose, and what works": "Por qué pierdes y qué te funciona",
+      "Plays against you": "Juega en tu contra",
+      "Plays for you": "Juega a tu favor",
+      "No clear pattern in your saved games yet.": "Aún no hay un patrón claro en tus partidas guardadas.",
+      "Share card": "Compartir tarjeta",
+      "No games yet": "Aún no hay partidas",
+      "Copied": "Copiado",
+      "Mode": "Modo",
+      "Party": "Grupo",
+      "Filter by map": "Filtrar por mapa",
+      "Filter by agent": "Filtrar por agente",
+      "Journal note": "Nota del diario",
+      "Search collection": "Buscar en la colección",
+      "Skip to content": "Saltar al contenido",
+      "Your profile": "Tu perfil",
       "Window controls": "Controles de ventana",
       "Minimize": "Minimizar",
       "Maximize": "Maximizar",
@@ -2291,6 +2378,35 @@ const I18N = (() => {
       "Wishlist hits": "Trouvailles de la liste de souhaits",
       "Night market skins": "Skins du marché nocturne",
       "Repeats": "Répétitions",
+      "First time here": "Première visite",
+      "Three steps and Valvet is live": "Trois étapes et Valvet est lancé",
+      "Keep the Riot Client open": "Garde le client Riot ouvert",
+      "Valvet reads your games from the client on this PC. It never asks for your password.": "Valvet lit tes parties depuis le client sur ce PC. Il ne demande jamais ton mot de passe.",
+      "Queue any mode": "Lance n'importe quel mode",
+      "Valvet shows the lobby, the map and the score as soon as the match starts.": "Valvet affiche le salon, la carte et le score dès que la partie commence.",
+      "Look back after the game": "Revois après la partie",
+      "History, stats and Coach fill in on their own when the match ends.": "L'historique, les statistiques et Coach se remplissent seuls à la fin de la partie.",
+      "Preview with sample data": "Aperçu avec des données d'exemple",
+      "Skip": "Passer",
+      "The preview uses made-up players. Nothing leaves this PC.": "L'aperçu utilise des joueurs fictifs. Rien ne quitte ce PC.",
+      "Sample data from made-up players": "Données d'exemple avec des joueurs fictifs",
+      "Exit preview": "Quitter l'aperçu",
+      "Patterns": "Tendances",
+      "Why you lose, and what works": "Pourquoi tu perds, et ce qui marche",
+      "Plays against you": "Joue contre toi",
+      "Plays for you": "Joue pour toi",
+      "No clear pattern in your saved games yet.": "Pas encore de tendance claire dans tes parties enregistrées.",
+      "Share card": "Partager la carte",
+      "No games yet": "Pas encore de parties",
+      "Copied": "Copié",
+      "Mode": "Mode",
+      "Party": "Équipe",
+      "Filter by map": "Filtrer par carte",
+      "Filter by agent": "Filtrer par agent",
+      "Journal note": "Note du journal",
+      "Search collection": "Rechercher dans la collection",
+      "Skip to content": "Aller au contenu",
+      "Your profile": "Ton profil",
       "Window controls": "Contrôles de la fenêtre",
       "Minimize": "Réduire",
       "Maximize": "Agrandir",
@@ -2957,6 +3073,35 @@ const I18N = (() => {
       "Wishlist hits": "Wunschlisten-Treffer",
       "Night market skins": "Nachtmarkt-Skins",
       "Repeats": "Wiederholungen",
+      "First time here": "Zum ersten Mal hier",
+      "Three steps and Valvet is live": "Drei Schritte und Valvet läuft",
+      "Keep the Riot Client open": "Lass den Riot Client geöffnet",
+      "Valvet reads your games from the client on this PC. It never asks for your password.": "Valvet liest deine Spiele vom Client auf diesem PC. Es fragt nie nach deinem Passwort.",
+      "Queue any mode": "Warteschlange in jedem Modus",
+      "Valvet shows the lobby, the map and the score as soon as the match starts.": "Valvet zeigt Lobby, Karte und Spielstand, sobald das Match beginnt.",
+      "Look back after the game": "Schau nach dem Spiel zurück",
+      "History, stats and Coach fill in on their own when the match ends.": "Verlauf, Statistiken und Coach füllen sich am Spielende von selbst.",
+      "Preview with sample data": "Vorschau mit Beispieldaten",
+      "Skip": "Überspringen",
+      "The preview uses made-up players. Nothing leaves this PC.": "Die Vorschau nutzt ausgedachte Spieler. Nichts verlässt diesen PC.",
+      "Sample data from made-up players": "Beispieldaten mit ausgedachten Spielern",
+      "Exit preview": "Vorschau beenden",
+      "Patterns": "Muster",
+      "Why you lose, and what works": "Warum du verlierst und was funktioniert",
+      "Plays against you": "Spricht gegen dich",
+      "Plays for you": "Spricht für dich",
+      "No clear pattern in your saved games yet.": "Noch kein klares Muster in deinen gespeicherten Spielen.",
+      "Share card": "Karte teilen",
+      "No games yet": "Noch keine Spiele",
+      "Copied": "Kopiert",
+      "Mode": "Modus",
+      "Party": "Gruppe",
+      "Filter by map": "Nach Karte filtern",
+      "Filter by agent": "Nach Agent filtern",
+      "Journal note": "Journal-Notiz",
+      "Search collection": "Sammlung durchsuchen",
+      "Skip to content": "Zum Inhalt springen",
+      "Your profile": "Dein Profil",
       "Window controls": "Fenstersteuerung",
       "Minimize": "Minimieren",
       "Maximize": "Maximieren",
@@ -3623,6 +3768,35 @@ const I18N = (() => {
       "Wishlist hits": "Acertos da lista de desejos",
       "Night market skins": "Skins do mercado noturno",
       "Repeats": "Repetições",
+      "First time here": "Primeira vez aqui",
+      "Three steps and Valvet is live": "Três passos e o Valvet está no ar",
+      "Keep the Riot Client open": "Mantenha o cliente da Riot aberto",
+      "Valvet reads your games from the client on this PC. It never asks for your password.": "O Valvet lê suas partidas do cliente neste PC. Nunca pede sua senha.",
+      "Queue any mode": "Entre em qualquer modo",
+      "Valvet shows the lobby, the map and the score as soon as the match starts.": "O Valvet mostra o lobby, o mapa e o placar assim que a partida começa.",
+      "Look back after the game": "Reveja depois da partida",
+      "History, stats and Coach fill in on their own when the match ends.": "O histórico, as estatísticas e o Coach se preenchem sozinhos quando a partida termina.",
+      "Preview with sample data": "Prévia com dados de exemplo",
+      "Skip": "Pular",
+      "The preview uses made-up players. Nothing leaves this PC.": "A prévia usa jogadores inventados. Nada sai deste PC.",
+      "Sample data from made-up players": "Dados de exemplo com jogadores inventados",
+      "Exit preview": "Sair da prévia",
+      "Patterns": "Padrões",
+      "Why you lose, and what works": "Por que você perde e o que funciona",
+      "Plays against you": "Joga contra você",
+      "Plays for you": "Joga a seu favor",
+      "No clear pattern in your saved games yet.": "Ainda não há um padrão claro nas suas partidas salvas.",
+      "Share card": "Compartilhar card",
+      "No games yet": "Ainda sem partidas",
+      "Copied": "Copiado",
+      "Mode": "Modo",
+      "Party": "Grupo",
+      "Filter by map": "Filtrar por mapa",
+      "Filter by agent": "Filtrar por agente",
+      "Journal note": "Nota do diário",
+      "Search collection": "Buscar na coleção",
+      "Skip to content": "Pular para o conteúdo",
+      "Your profile": "Seu perfil",
       "Window controls": "Controles da janela",
       "Minimize": "Minimizar",
       "Maximize": "Maximizar",
@@ -4289,6 +4463,35 @@ const I18N = (() => {
       "Wishlist hits": "Επιτυχίες λίστας επιθυμιών",
       "Night market skins": "Σκινς νυχτερινής αγοράς",
       "Repeats": "Επαναλήψεις",
+      "First time here": "Πρώτη φορά εδώ",
+      "Three steps and Valvet is live": "Τρία βήματα και το Valvet είναι έτοιμο",
+      "Keep the Riot Client open": "Κράτα ανοιχτό τον Riot Client",
+      "Valvet reads your games from the client on this PC. It never asks for your password.": "Το Valvet διαβάζει τα παιχνίδια σου από τον client σε αυτόν τον υπολογιστή. Δεν ζητά ποτέ τον κωδικό σου.",
+      "Queue any mode": "Μπες σε ουρά σε οποιοδήποτε mode",
+      "Valvet shows the lobby, the map and the score as soon as the match starts.": "Το Valvet δείχνει το lobby, τον χάρτη και το σκορ μόλις ξεκινήσει το match.",
+      "Look back after the game": "Δες τα πίσω μετά το παιχνίδι",
+      "History, stats and Coach fill in on their own when the match ends.": "Το ιστορικό, τα στατιστικά και το Coach συμπληρώνονται μόνα τους όταν τελειώσει το match.",
+      "Preview with sample data": "Προεπισκόπηση με δείγμα δεδομένων",
+      "Skip": "Παράλειψη",
+      "The preview uses made-up players. Nothing leaves this PC.": "Η προεπισκόπηση χρησιμοποιεί επινοημένους παίκτες. Τίποτα δεν φεύγει από αυτόν τον υπολογιστή.",
+      "Sample data from made-up players": "Δείγμα δεδομένων από επινοημένους παίκτες",
+      "Exit preview": "Έξοδος από την προεπισκόπηση",
+      "Patterns": "Μοτίβα",
+      "Why you lose, and what works": "Γιατί χάνεις και τι δουλεύει",
+      "Plays against you": "Παίζει εναντίον σου",
+      "Plays for you": "Παίζει υπέρ σου",
+      "No clear pattern in your saved games yet.": "Δεν υπάρχει ακόμη σαφές μοτίβο στα αποθηκευμένα παιχνίδια σου.",
+      "Share card": "Κοινοποίηση κάρτας",
+      "No games yet": "Δεν υπάρχουν ακόμη παιχνίδια",
+      "Copied": "Αντιγράφηκε",
+      "Mode": "Λειτουργία",
+      "Party": "Παρέα",
+      "Filter by map": "Φίλτρο κατά χάρτη",
+      "Filter by agent": "Φίλτρο κατά agent",
+      "Journal note": "Σημείωση ημερολογίου",
+      "Search collection": "Αναζήτηση στη συλλογή",
+      "Skip to content": "Μετάβαση στο περιεχόμενο",
+      "Your profile": "Το προφίλ σου",
       "Window controls": "Χειριστήρια παραθύρου",
       "Minimize": "Ελαχιστοποίηση",
       "Maximize": "Μεγιστοποίηση",
@@ -4955,6 +5158,35 @@ const I18N = (() => {
       "Wishlist hits": "Trafienia z listy życzeń",
       "Night market skins": "Skiny z nocnego rynku",
       "Repeats": "Powtórki",
+      "First time here": "Pierwszy raz tutaj",
+      "Three steps and Valvet is live": "Trzy kroki i Valvet działa",
+      "Keep the Riot Client open": "Trzymaj Riot Client otwarty",
+      "Valvet reads your games from the client on this PC. It never asks for your password.": "Valvet czyta Twoje mecze z klienta na tym komputerze. Nigdy nie prosi o hasło.",
+      "Queue any mode": "Ustaw się w kolejce w dowolnym trybie",
+      "Valvet shows the lobby, the map and the score as soon as the match starts.": "Valvet pokazuje lobby, mapę i wynik, gdy tylko zacznie się mecz.",
+      "Look back after the game": "Spójrz wstecz po grze",
+      "History, stats and Coach fill in on their own when the match ends.": "Historia, statystyki i Coach uzupełniają się same po zakończeniu meczu.",
+      "Preview with sample data": "Podgląd na przykładowych danych",
+      "Skip": "Pomiń",
+      "The preview uses made-up players. Nothing leaves this PC.": "Podgląd używa wymyślonych graczy. Nic nie opuszcza tego komputera.",
+      "Sample data from made-up players": "Przykładowe dane z wymyślonych graczy",
+      "Exit preview": "Zamknij podgląd",
+      "Patterns": "Wzorce",
+      "Why you lose, and what works": "Dlaczego przegrywasz i co działa",
+      "Plays against you": "Gra przeciwko Tobie",
+      "Plays for you": "Gra na Twoją korzyść",
+      "No clear pattern in your saved games yet.": "Brak jeszcze wyraźnego wzorca w zapisanych meczach.",
+      "Share card": "Udostępnij kartę",
+      "No games yet": "Brak jeszcze gier",
+      "Copied": "Skopiowano",
+      "Mode": "Tryb",
+      "Party": "Drużyna",
+      "Filter by map": "Filtruj według mapy",
+      "Filter by agent": "Filtruj według agenta",
+      "Journal note": "Notatka w dzienniku",
+      "Search collection": "Szukaj w kolekcji",
+      "Skip to content": "Przejdź do treści",
+      "Your profile": "Twój profil",
       "Window controls": "Sterowanie oknem",
       "Minimize": "Minimalizuj",
       "Maximize": "Maksymalizuj",
@@ -5432,6 +5664,20 @@ const I18N = (() => {
     { re: "^(\\d+) online$", tr: { "es": "{1} en línea", "fr": "{1} en ligne", "de": "{1} online", "pt-BR": "{1} online", "el": "{1} συνδεδεμένοι", "pl": "{1} online" } },
     { re: "^(\\d+) · (\\d+) in game$", tr: { "es": "{1} · {2} en partida", "fr": "{1} · {2} en partie", "de": "{1} · {2} im Spiel", "pt-BR": "{1} · {2} em partida", "el": "{1} · {2} σε παιχνίδι", "pl": "{1} · {2} w grze" } },
     { re: "^(\\d+) · (\\d+) in game, (\\d+) online$", tr: { "es": "{1} · {2} en partida, {3} en línea", "fr": "{1} · {2} en partie, {3} en ligne", "de": "{1} · {2} im Spiel, {3} online", "pt-BR": "{1} · {2} em partida, {3} online", "el": "{1} · {2} σε παιχνίδι, {3} συνδεδεμένοι", "pl": "{1} · {2} w grze, {3} online" } },
+    { re: "^Your team wins (\\d+)% of rounds when you die first, (\\d+)% when you get the first kill$", tr: { "es": "Tu equipo gana el {1}% de las rondas cuando mueres primero y el {2}% cuando consigues la primera baja", "fr": "Ton équipe gagne {1}% des manches quand tu meurs en premier, {2}% quand tu fais le premier kill", "de": "Dein Team gewinnt {1}% der Runden, wenn du zuerst stirbst, und {2}%, wenn du den ersten Kill holst", "pt-BR": "Seu time vence {1}% dos rounds quando você morre primeiro e {2}% quando você pega o primeiro abate", "el": "Η ομάδα σου κερδίζει το {1}% των γύρων όταν πεθαίνεις πρώτος και {2}% όταν παίρνεις το πρώτο kill", "pl": "Twoja drużyna wygrywa {1}% rund, gdy giniesz pierwszy, i {2}%, gdy zdobywasz pierwszego kill'a" } },
+    { re: "^You had fewer kills than deaths in (\\d+) of your (\\d+) losses$", tr: { "es": "Tuviste menos bajas que muertes en {1} de tus {2} derrotas", "fr": "Tu as eu moins de kills que de morts dans {1} de tes {2} défaites", "de": "In {1} deiner {2} Niederlagen hattest du weniger Kills als Tode", "pt-BR": "Você teve menos abates que mortes em {1} das suas {2} derrotas", "el": "Είχες λιγότερα kills από θανάτους σε {1} από τις {2} ήττες σου", "pl": "W {1} z {2} przegranych miałeś mniej kill'i niż śmierci" } },
+    { re: "^You are on a (\\d+)-game losing streak$", tr: { "es": "Llevas una racha de {1} derrotas seguidas", "fr": "Tu es sur une série de {1} défaites", "de": "Du bist auf einer Serie von {1} Niederlagen", "pt-BR": "Você está em uma sequência de {1} derrotas", "el": "Είσαι σε σερί {1} ηττών", "pl": "Masz serię {1} przegranych z rzędu" } },
+    { re: "^You win (\\d+)% right after a loss \\((\\d+) games\\)$", tr: { "es": "Ganas el {1}% justo después de una derrota ({2} partidas)", "fr": "Tu gagnes {1}% juste après une défaite ({2} parties)", "de": "Du gewinnst {1}% direkt nach einer Niederlage ({2} Spiele)", "pt-BR": "Você vence {1}% logo após uma derrota ({2} partidas)", "el": "Κερδίζεις το {1}% αμέσως μετά από μια ήττα ({2} παιχνίδια)", "pl": "Wygrywasz {1}% od razu po przegranej ({2} gier)" } },
+    { re: "^(.+) is your hardest map at (\\d+)% \\((\\d+–\\d+)\\)$", tr: { "es": "{1} es tu mapa más difícil con un {2}% ({3})", "fr": "{1} est ta carte la plus difficile avec {2}% ({3})", "de": "{1} ist deine schwerste Karte mit {2}% ({3})", "pt-BR": "{1} é seu mapa mais difícil com {2}% ({3})", "el": "Το {1} είναι ο πιο δύσκολος χάρτης σου με {2}% ({3})", "pl": "{1} to Twoja najtrudniejsza mapa z {2}% ({3})" } },
+    { re: "^(.+) is below your average at (\\d+)% \\((\\d+–\\d+)\\)$", tr: { "es": "{1} está por debajo de tu media con un {2}% ({3})", "fr": "{1} est sous ta moyenne avec {2}% ({3})", "de": "{1} liegt mit {2}% unter deinem Schnitt ({3})", "pt-BR": "{1} está abaixo da sua média com {2}% ({3})", "el": "Το {1} είναι κάτω από τον μέσο όρο σου με {2}% ({3})", "pl": "{1} jest poniżej Twojej średniej z {2}% ({3})" } },
+    { re: "^You win (\\d+)% in your first three games of a day, (\\d+)% after that$", tr: { "es": "Ganas el {1}% en tus tres primeras partidas del día y el {2}% después", "fr": "Tu gagnes {1}% sur tes trois premières parties de la journée, {2}% ensuite", "de": "Du gewinnst {1}% in deinen ersten drei Spielen eines Tages, {2}% danach", "pt-BR": "Você vence {1}% nas suas três primeiras partidas do dia e {2}% depois", "el": "Κερδίζεις το {1}% στα πρώτα τρία παιχνίδια της ημέρας και {2}% μετά", "pl": "Wygrywasz {1}% w pierwszych trzech grach dnia, a {2}% później" } },
+    { re: "^(.+) is your best agent at (\\d+)% \\((\\d+–\\d+)\\)$", tr: { "es": "{1} es tu mejor agente con un {2}% ({3})", "fr": "{1} est ton meilleur agent avec {2}% ({3})", "de": "{1} ist dein bester Agent mit {2}% ({3})", "pt-BR": "{1} é seu melhor agente com {2}% ({3})", "el": "Το {1} είναι ο καλύτερος agent σου με {2}% ({3})", "pl": "{1} to Twój najlepszy agent z {2}% ({3})" } },
+    { re: "^(.+) is your best map at (\\d+)% \\((\\d+–\\d+)\\)$", tr: { "es": "{1} es tu mejor mapa con un {2}% ({3})", "fr": "{1} est ta meilleure carte avec {2}% ({3})", "de": "{1} ist deine beste Karte mit {2}% ({3})", "pt-BR": "{1} é seu melhor mapa com {2}% ({3})", "el": "Το {1} είναι ο καλύτερος χάρτης σου με {2}% ({3})", "pl": "{1} to Twoja najlepsza mapa z {2}% ({3})" } },
+    { re: "^You win (\\d+)% with (.+) \\((\\d+–\\d+)\\)$", tr: { "es": "Ganas el {1}% con {2} ({3})", "fr": "Tu gagnes {1}% avec {2} ({3})", "de": "Du gewinnst {1}% mit {2} ({3})", "pt-BR": "Você vence {1}% com {2} ({3})", "el": "Κερδίζεις το {1}% με {2} ({3})", "pl": "Wygrywasz {1}% z {2} ({3})" } },
+    { re: "^You are on a (\\d+)-game win streak$", tr: { "es": "Llevas una racha de {1} victorias seguidas", "fr": "Tu es sur une série de {1} victoires", "de": "Du bist auf einer Serie von {1} Siegen", "pt-BR": "Você está em uma sequência de {1} vitórias", "el": "Είσαι σε σερί {1} νικών", "pl": "Masz serię {1} wygranych z rzędu" } },
+    { re: "^(\\d+) of your (\\d+) losses were by three rounds or fewer$", tr: { "es": "{1} de tus {2} derrotas fueron por tres rondas o menos", "fr": "{1} de tes {2} défaites se sont jouées à trois manches ou moins", "de": "{1} deiner {2} Niederlagen gingen mit drei Runden oder weniger verloren", "pt-BR": "{1} das suas {2} derrotas foram por três rounds ou menos", "el": "{1} από τις {2} ήττες σου ήταν με τρεις γύρους ή λιγότερους", "pl": "{1} z {2} przegranych to porażki różnicą trzech rund lub mniej" } },
+    { re: "^Insights unlock after (\\d+) saved games with a clear result\\. You have (\\d+) so far\\.$", tr: { "es": "Los análisis se desbloquean tras {1} partidas guardadas con resultado claro. Llevas {2}.", "fr": "Les analyses se débloquent après {1} parties enregistrées avec un résultat clair. Tu en as {2} pour l'instant.", "de": "Einblicke werden nach {1} gespeicherten Spielen mit klarem Ergebnis freigeschaltet. Du hast bisher {2}.", "pt-BR": "As análises são liberadas após {1} partidas salvas com resultado claro. Você tem {2} até agora.", "el": "Οι αναλύσεις ξεκλειδώνουν μετά από {1} αποθηκευμένα παιχνίδια με σαφές αποτέλεσμα. Έχεις {2} μέχρι τώρα.", "pl": "Analizy odblokowują się po {1} zapisanych meczach z jasnym wynikiem. Masz na razie {2}." } },
+    { re: "^From (\\d+) saved games on this PC\\. Small samples can lie\\.$", tr: { "es": "Según {1} partidas guardadas en este PC. Las muestras pequeñas pueden engañar.", "fr": "D'après {1} parties enregistrées sur ce PC. Les petits échantillons peuvent tromper.", "de": "Aus {1} gespeicherten Spielen auf diesem PC. Kleine Stichproben können täuschen.", "pt-BR": "De {1} partidas salvas neste PC. Amostras pequenas podem enganar.", "el": "Από {1} αποθηκευμένα παιχνίδια σε αυτόν τον υπολογιστή. Τα μικρά δείγματα μπορεί να ξεγελάσουν.", "pl": "Na podstawie {1} zapisanych meczów na tym komputerze. Małe próbki mogą mylić." } },
   ];
   const state = { locale: DEFAULT_LOCALE };
 
@@ -8486,6 +8732,7 @@ function announce(text) {
         host.replaceChildren();
         const queue = document.createElement("select");
         queue.className = "hist-pick";
+        queue.setAttribute("aria-label", "Mode");
         for (const [label, id] of MODES) {
           const opt = document.createElement("option");
           opt.value = id;
@@ -8501,6 +8748,7 @@ function announce(text) {
         const pick = (label, current, list, apply) => {
           const select = document.createElement("select");
           select.className = "hist-pick";
+          select.setAttribute("aria-label", "Filter by " + label.toLowerCase());
           const any = document.createElement("option");
           any.value = "";
           any.textContent = label;
@@ -8520,6 +8768,7 @@ function announce(text) {
         pick("Agent", histAgent, agents, (value) => { histAgent = value; localStorage.setItem("valvet-hist-agent", value); redraw(); });
         const party = document.createElement("select");
         party.className = "hist-pick";
+        party.setAttribute("aria-label", "Party");
         for (const [value, label] of [["", "Party"], ["stack", "Stacked"], ["solo", "Solo"]]) {
           const opt = document.createElement("option");
           opt.value = value;
@@ -8764,6 +9013,12 @@ function announce(text) {
               drawRecent(modeQueue ? modeMatches || [] : history);
             };
             actions.append(filterBtn);
+          }
+          if (typeof ideasShareDuoCard === "function") {
+            const shareBtn = el("button", "tiny", "Share card");
+            shareBtn.type = "button";
+            shareBtn.onclick = () => ideasShareDuoCard({ name: pinned.name, tag: pinned.tag, puuid: pinned.puuid }, shareBtn);
+            actions.append(shareBtn);
           }
           const unpin = el("button", "tiny", "Unpin");
           unpin.type = "button";
@@ -9167,7 +9422,7 @@ function announce(text) {
         const pane = document.getElementById("pane-live");
         const inMatch = data.phase === "Agent select" || data.phase === "In game" || data.phase === "Loading lobby";
         const simmed = typeof simRunning === "function" && simRunning();
-        const demo = sampleLive && document.body.classList.contains("touring") && !inMatch;
+        const demo = sampleLive && !inMatch && (document.body.classList.contains("touring") || firstRunDemo);
         const party = (data.party || []).filter((person) => person && !isLeague(person));
         const stageWant = party.length >= 2 && !inMatch ? party.map((person) => [person.puuid, person.name, person.card, person.rank, person.state, person.partySize].join(":")).join("|") : "";
         if (stage && stageWant !== stageKey) {
@@ -9183,8 +9438,12 @@ function announce(text) {
           wait.classList.toggle("riot", !data.ok);
           const riotAsk = document.getElementById("riot-ask");
           const waitScene = wait.querySelector(".wait-scene");
-          if (riotAsk) riotAsk.hidden = !!data.ok;
-          if (waitScene) waitScene.hidden = !data.ok;
+          const firstRun = document.getElementById("first-run");
+          const showFirstRun = !inMatch && !demo && !firstRunSeen() && !document.body.classList.contains("touring");
+          if (firstRun) firstRun.hidden = !showFirstRun;
+          if (riotAsk) riotAsk.hidden = !!data.ok || showFirstRun;
+          if (waitScene) waitScene.hidden = !data.ok || showFirstRun;
+          if (inMatch && !firstRunSeen()) firstRunDone();
           if (wait.dataset.phase && wait.dataset.phase !== (data.phase || "") && !inMatch) {
             wait.classList.remove("phase");
             void wait.offsetWidth;
@@ -9207,6 +9466,8 @@ function announce(text) {
           if (board && boardKey) { boardKey = ""; board.replaceChildren(); }
         } else if (inMatch) {
           sampleLive = false;
+          firstRunDemo = false;
+          paintDemoExit();
           if (board) board.dataset.sample = "";
           if (status) status.hidden = false;
           if (note) note.hidden = true;
@@ -9263,7 +9524,7 @@ function announce(text) {
         } else if (demo) {
           if (status) status.hidden = false;
           if (note) note.hidden = true;
-          try { tourSampleLive(true); } catch (err) {}
+          try { tourSampleLive(true, true); } catch (err) {}
         } else {
           status.hidden = true;
           note.hidden = true;
@@ -9379,6 +9640,8 @@ function announce(text) {
         const find = el("div", "collect-find");
         const search = document.createElement("input");
         search.placeholder = "Weapon, skin, or buddy";
+        search.setAttribute("aria-label", "Search collection");
+        search.type = "search";
         search.value = collectQuery;
         search.oninput = () => { collectQuery = search.value; filterCollection(); };
         const count = el("span");
@@ -12417,6 +12680,12 @@ function announce(text) {
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.44", big: true, title: "Valvet", lines: [
+          "First launch walks you through three steps and lets you preview Valvet with sample data before your first real game.",
+          "Coach reads your saved games and points at what costs you rounds and what works, with the sample size shown.",
+          "The last-game card is a 1200x630 picture you can share in one click, and Friends gets a duo share card.",
+          "League friends on Live show as in game or in queue, tab switching is much faster, and the app is easier with a keyboard and screen reader.",
+        ] },
         { ver: "1.10.43", big: true, title: "Valvet", lines: [
           "Settings > Shortcuts is easier to use: a clear listening state with Cancel and Turn off buttons, per-row Reset, warnings that keep listening when a key is taken, and colour-coded notes.",
           "Store history now counts days, wishlist hits, night-market skins and repeats, and shows each day as a card of skin artwork chips with wishlist highlights.",
@@ -14732,8 +15001,20 @@ function announce(text) {
           if (on && freshSig[name]) localStorage.setItem("valvet-seen-" + name, freshSig[name]);
           if (on) {
             pane.classList.remove("enter");
-            void pane.offsetWidth;
-            pane.classList.add("enter");
+            // Page-in transition. Forcing a reflow with offsetWidth was the
+            // single most expensive step of a tab switch, so animate through
+            // the Web Animations API instead (no forced layout). Older engines
+            // keep the class-based animation, and reduced motion skips it.
+            if (typeof pane.animate === "function") {
+              if (!(typeof motionReduced === "function" && motionReduced())) {
+                try {
+                  pane.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.2,.7,.2,1)" });
+                } catch (err) { pane.classList.add("enter"); }
+              }
+            } else {
+              void pane.offsetWidth;
+              pane.classList.add("enter");
+            }
           }
         }
         const traceBtn = document.getElementById("tab-alerts");
@@ -15420,34 +15701,126 @@ function announce(text) {
         pushRoom(true);
       };
       paintLooking();
+      // Last-game share card: 1200x630 PNG with map, score, result, agent,
+      // K/D/A, HS, ACS, ADR, badges and the round-by-round strip. Built from the
+      // same postCard model the on-screen last-game card uses, so the picture
+      // always matches what the card shows.
       async function postCardBlob() {
         if (!postCard) return null;
         const canvas = document.createElement("canvas");
-        canvas.width = 960;
-        canvas.height = 420;
+        canvas.width = 1200;
+        canvas.height = 630;
         const pen = canvas.getContext("2d");
-        pen.fillStyle = "#12080d";
-        pen.fillRect(0, 0, 960, 420);
+        if (!pen) return null;
+        const won = postCard.won === true || postCard.won === false ? postCard.won : null;
+        const font = (weight, size) => weight + " " + size + "px 'Segoe UI', system-ui, sans-serif";
+        const fit = (text, max) => {
+          let out = String(text || "");
+          if (pen.measureText(out).width <= max) return out;
+          while (out.length > 1 && pen.measureText(out + "…").width > max) out = out.slice(0, -1);
+          return out + "…";
+        };
+        const pill = (x, y, w, h, fill) => {
+          pen.fillStyle = fill;
+          pen.beginPath();
+          if (typeof pen.roundRect === "function") pen.roundRect(x, y, w, h, h / 2); else pen.rect(x, y, w, h);
+          pen.fill();
+        };
+        const bg = pen.createLinearGradient(0, 0, 1200, 630);
+        bg.addColorStop(0, won === false ? "#1c0d13" : "#1a0c14");
+        bg.addColorStop(0.55, "#120910");
+        bg.addColorStop(1, won === false ? "#261019" : "#2a0f1e");
+        pen.fillStyle = bg;
+        pen.fillRect(0, 0, 1200, 630);
+        const glow = pen.createRadialGradient(1040, 72, 10, 1040, 72, 400);
+        glow.addColorStop(0, won === false ? "rgba(255,107,129,0.3)" : "rgba(255,95,162,0.42)");
+        glow.addColorStop(1, "rgba(255,95,162,0)");
+        pen.fillStyle = glow;
+        pen.fillRect(0, 0, 1200, 630);
         pen.fillStyle = "#ff5fa2";
-        pen.fillRect(0, 0, 12, 420);
-        pen.font = "700 22px Segoe UI";
-        pen.fillText("VALVET", 48, 64);
-        pen.fillStyle = "#fff7fa";
-        pen.font = "700 48px Segoe UI";
-        pen.fillText(String(postCard.title || "Match over").slice(0, 28), 48, 170);
-        pen.fillStyle = "#b89aaa";
-        pen.font = "28px Segoe UI";
-        pen.fillText(String(postCard.score || "").slice(0, 12), 48, 230);
-        pen.fillStyle = "#b89aaa";
-        pen.font = "28px Segoe UI";
-        pen.fillText(String(postCard.line || "").slice(0, 52), 48, 290);
-        const rounds = (postCard.rounds || []).slice(0, 30);
-        rounds.forEach((round, index) => {
-          const x = 48 + (index % 15) * 28;
-          const y = 330 + Math.floor(index / 15) * 28;
-          pen.fillStyle = round.you ? "#ff5fa2" : "#3a2a32";
-          pen.fillRect(x, y, 22, 18);
+        pen.fillRect(64, 56, 64, 6);
+        pen.fillStyle = "#ffd6e7";
+        pen.font = font(700, 30);
+        pen.fillText("VALVET", 64, 108);
+        pen.fillStyle = "#9b8794";
+        pen.font = font(600, 19);
+        pen.fillText(["LAST GAME", String(postCard.mode || "").toUpperCase()].filter(Boolean).join(" · "), 64, 142);
+        if (won !== null) {
+          const label = won ? "WIN" : "LOSS";
+          pen.font = font(800, 21);
+          const w = Math.max(104, pen.measureText(label).width + 44);
+          pill(1136 - w, 68, w, 42, won ? "rgba(95,208,138,0.2)" : "rgba(255,107,129,0.22)");
+          pen.fillStyle = won ? "#9ff0bf" : "#ffb3bf";
+          pen.textAlign = "center";
+          pen.fillText(label, 1136 - w / 2, 96);
+          pen.textAlign = "left";
+        }
+        pen.fillStyle = "#ffffff";
+        pen.font = font(800, 86);
+        pen.fillText(fit(postCard.title || "Match over", 700), 64, 250);
+        pen.fillStyle = "#ff8fbd";
+        pen.font = font(800, 64);
+        pen.fillText(fit(postCard.score || "—", 250), 64, 328);
+        if (postCard.agent || postCard.mvp || postCard.svp) {
+          const badge = postCard.mvp ? "MVP" : postCard.svp ? "SVP" : "";
+          const agent = String(postCard.agent || "").toUpperCase();
+          pen.font = font(700, 24);
+          let x = 344;
+          if (badge) {
+            const bw = pen.measureText(badge).width + 34;
+            pill(x, 290, bw, 36, "rgba(255,95,162,0.22)");
+            pen.fillStyle = "#ffb8d4";
+            pen.fillText(badge, x + 17, 316);
+            x += bw + 12;
+          }
+          if (agent) {
+            pen.fillStyle = "#ffd6e7";
+            pen.fillText(fit(agent, 1136 - x), x, 316);
+          }
+        }
+        pen.fillStyle = "#c9a8b6";
+        pen.font = font(600, 24);
+        if (postCard.line) pen.fillText(fit(postCard.line, 1072), 64, 374);
+        const stats = [
+          ["K / D / A", postCard.kda || "—"],
+          ["HS", postCard.hs || "—"],
+          ["ACS", postCard.acs || "—"],
+          ["ADR", postCard.adr || "—"],
+        ];
+        const cellW = 260;
+        const cellY = 404;
+        stats.forEach(([label, value], index) => {
+          const x = 64 + index * (cellW + 16);
+          pen.fillStyle = "rgba(255,255,255,0.05)";
+          pen.beginPath();
+          if (typeof pen.roundRect === "function") pen.roundRect(x, cellY, cellW, 100, 16); else pen.rect(x, cellY, cellW, 100);
+          pen.fill();
+          pen.fillStyle = "#ff5fa2";
+          pen.fillRect(x, cellY + 14, 3, 72);
+          pen.fillStyle = "#9b8794";
+          pen.font = font(600, 16);
+          pen.fillText(label, x + 22, cellY + 36);
+          pen.fillStyle = "#ffffff";
+          pen.font = font(700, 32);
+          pen.fillText(fit(value, cellW - 40), x + 22, cellY + 78);
         });
+        const rounds = (postCard.rounds || []).slice(0, 30);
+        if (rounds.length) {
+          rounds.forEach((round, index) => {
+            const mine = round && (round.you === true || round.won === true);
+            const x = 64 + (index % 15) * 27;
+            const y = 532 + Math.floor(index / 15) * 24;
+            pen.fillStyle = mine ? "#5fd08a" : "#3a2a32";
+            pen.beginPath();
+            if (typeof pen.roundRect === "function") pen.roundRect(x, y, 21, 17, 4); else pen.rect(x, y, 21, 17);
+            pen.fill();
+          });
+        }
+        pen.fillStyle = "rgba(255,255,255,0.34)";
+        pen.font = font(600, 17);
+        pen.textAlign = "right";
+        pen.fillText("Saved matches on this PC · Valvet", 1136, 600);
+        pen.textAlign = "left";
         return await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
       }
       const postCopy = document.getElementById("post-copy");
@@ -15477,6 +15850,38 @@ function announce(text) {
         setTimeout(() => URL.revokeObjectURL(link.href), 1500);
         postSave.textContent = "Saved";
         setTimeout(() => { postSave.textContent = "Save image"; }, 1200);
+      };
+      // Share: the OS share sheet when the webview offers file sharing, then
+      // the clipboard, then a plain download, so one of the three always works.
+      const postShare = document.getElementById("post-share");
+      if (postShare) postShare.onclick = async () => {
+        const blob = await postCardBlob();
+        if (!blob) return;
+        const label = postShare.textContent;
+        const flash = (text) => {
+          postShare.textContent = text;
+          setTimeout(() => { postShare.textContent = label; }, 1400);
+        };
+        try {
+          const file = typeof File === "function" ? new File([blob], "valvet-last-game.png", { type: "image/png" }) : null;
+          if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: "Valvet", text: "Last game" });
+            return;
+          }
+        } catch (error) {
+          if (error && error.name === "AbortError") return;
+        }
+        try {
+          await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+          flash("Copied");
+          return;
+        } catch (error) {}
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "valvet-last-game.png";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1500);
+        flash("Saved");
       };
       ensureCode();
       paintModes();
@@ -15632,6 +16037,17 @@ function announce(text) {
       loadSocial();
       const savedTab = localStorage.getItem("valvet-tab");
       if (localStorage.getItem("valvet-tour") === "done" && savedTab && savedTab !== "missions" && TABS.includes(savedTab) && savedTab !== "live") setTab(savedTab);
+      else if (localStorage.getItem("valvet-tour") === "done") {
+        // Nothing repaints on the default tab, so set its ARIA state here:
+        // screen readers need one selected tab and a single tab stop.
+        for (const name of TABS) {
+          const btn = document.getElementById("tab-" + name);
+          if (!btn) continue;
+          const on = name === "live";
+          btn.setAttribute("aria-selected", on ? "true" : "false");
+          btn.tabIndex = on ? 0 : -1;
+        }
+      }
       document.getElementById("scrim").onclick = (event) => { if (event.target.id === "scrim") event.currentTarget.hidden = true; };
 
       const XH_KEY = "valvet-crosshairs";
@@ -16991,6 +17407,13 @@ function announce(text) {
       if (youBox) {
         youBox.title = "Your profile";
         youBox.onclick = () => setTab("profile");
+        youBox.onkeydown = (event) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          event.preventDefault();
+          setTab("profile");
+          const active = document.getElementById("tab-profile");
+          if (active && !active.hidden) active.focus();
+        };
       }
       async function installUpdate(button) {
         rememberPrefs();
@@ -17213,15 +17636,62 @@ function announce(text) {
           row("Ivy", "Neon", "Defenders", false, true, "Diamond 2", "Ascendant 3", ""),
         ];
       }
-      function tourSampleLive(on) {
+      // First-run card in the Live wait area. "Preview with sample data" turns
+      // on the same made-up Agent-select board the tour uses, without needing
+      // the touring class, and the sample clears itself when a real match starts.
+      let firstRunDemo = false;
+      function firstRunSeen() {
+        try { return localStorage.getItem("valvet-first-run") === "done"; } catch (error) { return true; }
+      }
+      function firstRunDone() {
+        try { localStorage.setItem("valvet-first-run", "done"); } catch (error) {}
+      }
+      function firstRunRevealWait() {
+        const wait = document.getElementById("wait");
+        const panel = document.getElementById("first-run");
+        if (panel) panel.hidden = true;
+        if (wait) wait.hidden = false;
+        const ok = !!(latestState && latestState.ok);
+        const riotAsk = document.getElementById("riot-ask");
+        const waitScene = wait && wait.querySelector(".wait-scene");
+        if (riotAsk) riotAsk.hidden = ok;
+        if (waitScene) waitScene.hidden = !ok;
+      }
+      function firstRunPreview() {
+        firstRunDone();
+        firstRunDemo = true;
+        const panel = document.getElementById("first-run");
+        if (panel) panel.hidden = true;
+        const wait = document.getElementById("wait");
+        if (wait) wait.hidden = true;
+        const pane = document.getElementById("pane-live");
+        if (pane) pane.classList.add("match");
+        try { tourSampleLive(true, true); } catch (error) {}
+      }
+      function firstRunDismiss() {
+        firstRunDone();
+        firstRunRevealWait();
+      }
+      function firstRunExit() {
+        firstRunDemo = false;
+        try { tourSampleLive(false, true); } catch (error) {}
+        firstRunRevealWait();
+      }
+      function paintDemoExit() {
+        const bar = document.getElementById("demo-exit");
+        if (bar) bar.hidden = !(sampleLive && firstRunDemo && !document.body.classList.contains("touring"));
+      }
+      function tourSampleLive(on, force) {
         const real = latestState && (latestState.phase === "Agent select" || latestState.phase === "In game" || latestState.phase === "Loading lobby");
         const pane = document.getElementById("pane-live");
         const board = document.getElementById("board");
         const wait = document.getElementById("wait");
         const status = document.getElementById("status");
-        if (!on || real || !document.body.classList.contains("touring")) {
+        const allowed = !!force || document.body.classList.contains("touring");
+        if (!on || real || !allowed) {
           const was = sampleLive;
           sampleLive = false;
+          if (!document.body.classList.contains("touring")) firstRunDemo = false;
           if (was && !real) {
             if (pane) pane.classList.remove("match");
             if (wait) wait.hidden = false;
@@ -17233,6 +17703,7 @@ function announce(text) {
             if (typeof paintMapArt === "function") paintMapArt("");
             if (typeof applyLiveLayout === "function") applyLiveLayout("");
           }
+          paintDemoExit();
           return;
         }
         sampleLive = true;
@@ -17257,6 +17728,15 @@ function announce(text) {
           scoreEl.dataset.sample = "1";
           scoreEl.replaceChildren(tally(0, 0, "Attackers", "Defenders", "Attackers"));
         }
+        paintDemoExit();
+      }
+      {
+        const previewBtn = document.getElementById("first-run-preview");
+        if (previewBtn) previewBtn.onclick = firstRunPreview;
+        const skipBtn = document.getElementById("first-run-skip");
+        if (skipBtn) skipBtn.onclick = firstRunDismiss;
+        const exitBtn = document.getElementById("demo-exit-btn");
+        if (exitBtn) exitBtn.onclick = firstRunExit;
       }
       function tourChapterSteps(chapter) {
         const all = TOUR.filter((step) => step && !tabHidden(step.tab) && document.getElementById(step.mark));
@@ -17412,6 +17892,7 @@ function announce(text) {
       function closeTour() {
         const replay = tourDone();
         localStorage.setItem("valvet-tour", "seen");
+        firstRunDone();
         markNotes();
         document.body.classList.remove("touring");
         document.getElementById("tour").hidden = true;
@@ -19550,6 +20031,7 @@ function paintCoach() {
   area.className = "coach-note";
   area.rows = 3;
   area.placeholder = "e.g. stopped peeking long on defense and won 3 straight";
+  area.setAttribute("aria-label", "Journal note");
   area.value = bag[today] || "";
   let saveTimer = 0;
   area.oninput = () => {
@@ -21838,6 +22320,10 @@ var VALVET_EXTRA = (() => {
     const folded = foldedGroups();
     guard(() => { if (localStorage.getItem("valvet-nav-folded") != null) localStorage.removeItem("valvet-nav-folded"); });
     const kids = [...nav.children];
+    // Reordering below uses insertBefore, and moving a focused element drops
+    // focus to <body> in Chromium. Remember where keyboard focus was so arrow
+    // key tab switching keeps focus on the tab it landed on.
+    const focusWas = document.activeElement && nav.contains(document.activeElement) ? document.activeElement : null;
     for (const group of navGroups()) {
       // Find the fixed node that ends this group (the next label, or null to append).
       const labelAt = group.label ? kids.indexOf(group.label) : -1;
@@ -21895,6 +22381,9 @@ var VALVET_EXTRA = (() => {
       label.setAttribute("aria-expanded", isFolded ? "false" : "true");
       label.setAttribute("aria-label", isFolded ? "Show " + (hidden > 0 ? pages(hidden) + " hidden in " : "") + key : "Fold " + key + " (" + pages(avail.length) + ")");
       label.title = isFolded ? (hidden > 0 ? "Show " + pages(hidden) + " hidden in " + key : "Show " + key) : "Fold " + key + " (" + pages(avail.length) + ")";
+    }
+    if (focusWas && document.activeElement !== focusWas && nav.contains(focusWas) && !focusWas.hidden) {
+      try { focusWas.focus({ preventScroll: true }); } catch (err) { focusWas.focus(); }
     }
     guard(() => applyHiddenNav());
   }
@@ -24552,7 +25041,390 @@ function ideasCoachDigest() {
   return card;
 }
 
+// ---- Coach: pattern insights (why games are lost, and what works) ----
+//
+// Everything here is read from the saved matches only. Each line needs a
+// minimum amount of evidence before it is shown, and the card admits when the
+// sample is small instead of guessing from one or two games.
+
+function ideasInsightModel() {
+  const rows = [];
+  for (const match of history || []) {
+    if (!match) continue;
+    const me = ideasYou(match);
+    const won = ideasWon(match);
+    if (!me || (won !== true && won !== false)) continue;
+    rows.push({ match, me, won, when: Number(match.started) || Date.parse(match.when || "") || 0 });
+  }
+  rows.sort((a, b) => a.when - b.when);
+  const games = rows.length;
+  const wins = rows.filter((row) => row.won).length;
+  const losses = games - wins;
+  const rate = games ? wins / games : 0;
+  const model = { games, wins, losses, rate, min: 5, ready: games >= 5, lossReasons: [], strengths: [] };
+  if (!model.ready) return model;
+  const pct = (part, whole) => (whole ? Math.round((part / whole) * 100) : 0);
+
+  let fbRounds = 0, fbWon = 0, fdRounds = 0, fdWon = 0;
+  let lowKd = 0, scoredLosses = 0, closeLosses = 0, afterLossGames = 0, afterLossWins = 0;
+  const agents = new Map();
+  const maps = new Map();
+  const mates = new Map();
+  for (let index = 0; index < rows.length; index++) {
+    const match = rows[index].match;
+    const me = rows[index].me;
+    const won = rows[index].won;
+    const meId = String(me.puuid || "").toLowerCase();
+    const meName = String(me.name || "").toLowerCase();
+    const mine = (id, name) => {
+      const v = String(id || "").toLowerCase();
+      const t = String(name || "").toLowerCase();
+      if (meId && v && v === meId) return true;
+      if (meName && t && (t === meName || t.indexOf(meName + "#") === 0)) return true;
+      return /^you\b/.test(t);
+    };
+    // Opening duels: rounds won after my first kill vs rounds won after my
+    // first death. Only edges flagged as the round's opening kill count.
+    const rounds = match.rounds || [];
+    for (const edge of match.edges || []) {
+      if (!edge || !edge.first) continue;
+      const round = rounds.find((item) => item && item.n === edge.round);
+      const roundWon = round && typeof round.won === "boolean" ? round.won : null;
+      if (mine(edge.kid, edge.killer)) { fbRounds += 1; if (roundWon) fbWon += 1; }
+      else if (mine(edge.vid, edge.victim)) { fdRounds += 1; if (roundWon) fdWon += 1; }
+    }
+    const kills = Number(me.kills) || 0;
+    const deaths = Number(me.deaths) || 0;
+    if (!won && kills < deaths) lowKd += 1;
+    if (!won) {
+      const s1 = Number(match.score1);
+      const s2 = Number(match.score2);
+      if (Number.isFinite(s1) && Number.isFinite(s2) && (s1 || s2)) {
+        scoredLosses += 1;
+        if (Math.abs(s1 - s2) <= 3) closeLosses += 1;
+      }
+    }
+    if (index > 0 && !rows[index - 1].won) {
+      afterLossGames += 1;
+      if (won) afterLossWins += 1;
+    }
+    const agent = String(match.agent || me.agent || "").trim();
+    if (agent) {
+      const row = agents.get(agent) || { name: agent, games: 0, wins: 0 };
+      row.games += 1; if (won) row.wins += 1;
+      agents.set(agent, row);
+    }
+    const map = ideasMapOf(match);
+    if (map) {
+      const row = maps.get(map) || { name: map, games: 0, wins: 0 };
+      row.games += 1; if (won) row.wins += 1;
+      maps.set(map, row);
+    }
+    const myTeam = me.team || "";
+    for (const player of match.players || []) {
+      if (!player || player.you || player.enemy || player === me) continue;
+      const name = String(player.name || "").trim();
+      if (!name || /^you$/i.test(name)) continue;
+      if (myTeam && player.team && player.team !== myTeam) continue;
+      const key = String(player.puuid || (name + "#" + (player.tag || ""))).toLowerCase();
+      const row = mates.get(key) || { name, games: 0, wins: 0 };
+      row.games += 1; if (won) row.wins += 1;
+      mates.set(key, row);
+    }
+  }
+  let streak = 0;
+  for (let i = rows.length - 1; i >= 0 && !rows[i].won; i--) streak += 1;
+  let winStreak = 0;
+  for (let i = rows.length - 1; i >= 0 && rows[i].won; i--) winStreak += 1;
+
+  const ranked = (book, min) => [...book.values()]
+    .filter((row) => row.games >= min)
+    .sort((a, b) => (b.wins / b.games - a.wins / a.games) || (b.games - a.games) || a.name.localeCompare(b.name));
+  const spread = (row) => row.wins + "–" + (row.games - row.wins);
+  const pctOf = (row) => pct(row.wins, row.games);
+
+  // Why games are lost.
+  const reasons = [];
+  const addReason = (text, pill) => { if (reasons.length < 4) reasons.push({ text, pill }); };
+  if (fbRounds >= 3 && fdRounds >= 3 && fdWon / fdRounds <= fbWon / fbRounds - 0.12) {
+    addReason("Your team wins " + pct(fdWon, fdRounds) + "% of rounds when you die first, " + pct(fbWon, fbRounds) + "% when you get the first kill", pct(fdWon, fdRounds) + "%");
+  }
+  if (losses >= 4 && lowKd / losses >= 0.6) {
+    addReason("You had fewer kills than deaths in " + lowKd + " of your " + losses + " losses", lowKd + "/" + losses);
+  }
+  if (streak >= 2) {
+    addReason("You are on a " + streak + "-game losing streak", "×" + streak);
+  }
+  if (afterLossGames >= 4 && afterLossWins / afterLossGames <= 0.4 && rate - afterLossWins / afterLossGames >= 0.1) {
+    addReason("You win " + pct(afterLossWins, afterLossGames) + "% right after a loss (" + afterLossGames + " games)", pct(afterLossWins, afterLossGames) + "%");
+  }
+  const agentRows = ranked(agents, 3);
+  const mapRows = ranked(maps, 3);
+  const worstMap = mapRows.length ? mapRows[mapRows.length - 1] : null;
+  if (worstMap && worstMap.wins / worstMap.games <= 0.4 && worstMap.games - worstMap.wins >= 2) {
+    addReason(worstMap.name + " is your hardest map at " + pctOf(worstMap) + "% (" + spread(worstMap) + ")", pctOf(worstMap) + "%");
+  }
+  const worstAgent = agentRows.length ? agentRows[agentRows.length - 1] : null;
+  if (worstAgent && worstAgent.wins / worstAgent.games <= rate - 0.15 && worstAgent.games - worstAgent.wins >= 2) {
+    addReason(worstAgent.name + " is below your average at " + pctOf(worstAgent) + "% (" + spread(worstAgent) + ")", pctOf(worstAgent) + "%");
+  }
+  const early = { games: 0, wins: 0 };
+  const late = { games: 0, wins: 0 };
+  const dayIndex = new Map();
+  for (const row of rows) {
+    if (!row.when) continue;
+    const day = ideasDayKey(row.when);
+    const n = (dayIndex.get(day) || 0) + 1;
+    dayIndex.set(day, n);
+    const bucket = n <= 3 ? early : late;
+    bucket.games += 1; if (row.won) bucket.wins += 1;
+  }
+  if (early.games >= 4 && late.games >= 4 && early.wins / early.games - late.wins / late.games >= 0.15) {
+    addReason("You win " + pct(early.wins, early.games) + "% in your first three games of a day, " + pct(late.wins, late.games) + "% after that", pct(early.wins, early.games) + "% → " + pct(late.wins, late.games) + "%");
+  }
+  model.lossReasons = reasons;
+
+  // What works.
+  const good = [];
+  const addGood = (text, pill) => { if (good.length < 4) good.push({ text, pill }); };
+  const bestAgent = agentRows[0] || null;
+  if (bestAgent && bestAgent.wins / bestAgent.games >= Math.max(0.5, rate + 0.05)) {
+    addGood(bestAgent.name + " is your best agent at " + pctOf(bestAgent) + "% (" + spread(bestAgent) + ")", pctOf(bestAgent) + "%");
+  }
+  const bestMap = mapRows[0] || null;
+  if (bestMap && bestMap.wins / bestMap.games >= Math.max(0.5, rate + 0.05)) {
+    addGood(bestMap.name + " is your best map at " + pctOf(bestMap) + "% (" + spread(bestMap) + ")", pctOf(bestMap) + "%");
+  }
+  const bestMate = ranked(mates, 3)[0] || null;
+  if (bestMate && bestMate.wins / bestMate.games >= Math.max(0.6, rate + 0.05)) {
+    addGood("You win " + pctOf(bestMate) + "% with " + bestMate.name + " (" + spread(bestMate) + ")", pctOf(bestMate) + "%");
+  }
+  if (winStreak >= 3) {
+    addGood("You are on a " + winStreak + "-game win streak", "×" + winStreak);
+  }
+  if (scoredLosses >= 4 && closeLosses >= 2 && closeLosses / scoredLosses >= 0.5) {
+    addGood(closeLosses + " of your " + scoredLosses + " losses were by three rounds or fewer", closeLosses + "/" + scoredLosses);
+  }
+  model.strengths = good;
+  return model;
+}
+
+function ideasCoachInsights() {
+  if (!(history || []).length) return null;
+  const model = ideasInsightModel();
+  const card = el("section", "digest-card insight-card");
+  card.id = "coach-insights";
+  card.append(el("div", "eyebrow", "Patterns"));
+  card.append(el("h2", null, "Why you lose, and what works"));
+  if (!model.ready) {
+    card.append(el("p", "sub", "Insights unlock after " + model.min + " saved games with a clear result. You have " + model.games + " so far."));
+    return card;
+  }
+  const section = (title, rows, tone) => {
+    if (!rows.length) return;
+    const block = el("div", "insight-block " + tone);
+    block.append(el("h3", null, title));
+    const ul = el("ul", "insight-list");
+    for (const row of rows) {
+      const li = el("li", "insight-row " + tone);
+      if (row.pill) li.append(el("span", "insight-pill", row.pill));
+      li.append(el("p", null, row.text));
+      ul.append(li);
+    }
+    block.append(ul);
+    card.append(block);
+  };
+  section("Plays against you", model.lossReasons, "bad");
+  section("Plays for you", model.strengths, "good");
+  if (!model.lossReasons.length && !model.strengths.length) card.append(el("p", "sub", "No clear pattern in your saved games yet."));
+  card.append(el("p", "sub insight-foot", "From " + model.games + " saved games on this PC. Small samples can lie."));
+  return card;
+}
+
+// ---- Duo card: a shareable picture of your record with one teammate ----
+
+function ideasDuoModel(mate) {
+  const id = String((mate && mate.puuid) || "").toLowerCase();
+  const name = String((mate && mate.name) || "").toLowerCase();
+  const tag = String((mate && mate.tag) || "").toLowerCase();
+  const rows = [];
+  for (const match of history || []) {
+    if (!match) continue;
+    const players = match.players || [];
+    const them = players.find((player) => {
+      if (!player) return false;
+      const pid = String(player.puuid || "").toLowerCase();
+      if (id && pid && pid === id) return true;
+      if (!name) return false;
+      return String(player.name || "").toLowerCase() === name && (!tag || String(player.tag || "").toLowerCase() === tag);
+    });
+    const me = players.find((player) => player && player.you);
+    if (!them || !me) continue;
+    if (them.enemy || (me.team && them.team && me.team !== them.team)) continue;
+    const won = ideasWon(match);
+    if (won !== true && won !== false) continue;
+    rows.push({ match, won, when: Number(match.started) || Date.parse(match.when || "") || 0 });
+  }
+  rows.sort((a, b) => a.when - b.when);
+  const games = rows.length;
+  const wins = rows.filter((row) => row.won).length;
+  let rounds = 0;
+  let scored = 0;
+  for (const row of rows) {
+    const s1 = Number(row.match.score1);
+    const s2 = Number(row.match.score2);
+    if (Number.isFinite(s1) && Number.isFinite(s2) && (s1 || s2)) { rounds += s1 + s2; scored += 1; }
+  }
+  let streak = 0;
+  if (rows.length) {
+    const sign = rows[rows.length - 1].won ? 1 : -1;
+    for (let i = rows.length - 1; i >= 0 && (rows[i].won ? 1 : -1) === sign; i--) streak += sign;
+  }
+  const last = rows.length ? rows[rows.length - 1] : null;
+  return {
+    name: (mate && mate.name) || "Player",
+    tag: (mate && mate.tag) || "",
+    you: String((latestState && latestState.you) || "You").split("#")[0] || "You",
+    games, wins, losses: games - wins,
+    rate: games ? Math.round((wins / games) * 100) : 0,
+    rounds: scored ? rounds / scored : 0,
+    streak,
+    last: last ? {
+      map: ideasMapOf(last.match),
+      won: last.won,
+      score: Number.isFinite(Number(last.match.score1)) && Number.isFinite(Number(last.match.score2)) ? last.match.score1 + "–" + last.match.score2 : "",
+    } : null,
+  };
+}
+
+function ideasDuoCanvas(model) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1200;
+  canvas.height = 630;
+  const pen = canvas.getContext("2d");
+  if (!pen) return canvas;
+  const font = (weight, size) => weight + " " + size + "px 'Segoe UI', system-ui, sans-serif";
+  const fit = (text, max) => {
+    let out = String(text || "");
+    if (pen.measureText(out).width <= max) return out;
+    while (out.length > 1 && pen.measureText(out + "…").width > max) out = out.slice(0, -1);
+    return out + "…";
+  };
+  const grad = pen.createLinearGradient(0, 0, 1200, 630);
+  grad.addColorStop(0, "#1a0c14");
+  grad.addColorStop(0.55, "#120910");
+  grad.addColorStop(1, "#2a0f1e");
+  pen.fillStyle = grad;
+  pen.fillRect(0, 0, 1200, 630);
+  const glow = pen.createRadialGradient(1040, 80, 10, 1040, 80, 360);
+  glow.addColorStop(0, "rgba(255,95,162,0.42)");
+  glow.addColorStop(1, "rgba(255,95,162,0)");
+  pen.fillStyle = glow;
+  pen.fillRect(0, 0, 1200, 630);
+  pen.fillStyle = "#ff5fa2";
+  pen.fillRect(64, 62, 64, 6);
+  pen.fillStyle = "#ffd6e7";
+  pen.font = font(700, 30);
+  pen.fillText("VALVET", 64, 112);
+  pen.fillStyle = "#9b8794";
+  pen.font = font(600, 20);
+  pen.fillText("DUO CARD", 64, 146);
+  // Both names
+  pen.fillStyle = "#ffffff";
+  pen.font = font(800, 62);
+  pen.fillText(fit(model.you + "  +  " + model.name + (model.tag ? "#" + model.tag : ""), 1072), 64, 240);
+  // Record
+  pen.fillStyle = "#ffffff";
+  pen.font = font(800, 120);
+  pen.fillText(model.wins + "–" + model.losses, 64, 356);
+  pen.fillStyle = "#ff8fbd";
+  pen.font = font(600, 26);
+  pen.fillText(model.games ? model.games + " game" + (model.games === 1 ? "" : "s") + " together · " + model.rate + "% won" : "No saved games together yet", 64, 396);
+  // Stat strip
+  const streak = model.streak > 0 ? "W" + model.streak : model.streak < 0 ? "L" + Math.abs(model.streak) : "—";
+  const stats = [
+    ["Win rate", model.games ? model.rate + "%" : "—"],
+    ["Games", String(model.games)],
+    ["Avg rounds", model.rounds ? model.rounds.toFixed(1) : "—"],
+    ["Streak", streak],
+  ];
+  const cellW = 260;
+  const cellY = 428;
+  stats.forEach(([label, value], index) => {
+    const x = 64 + index * (cellW + 16);
+    pen.fillStyle = "rgba(255,255,255,0.06)";
+    pen.beginPath();
+    if (typeof pen.roundRect === "function") pen.roundRect(x, cellY, cellW, 108, 16); else pen.rect(x, cellY, cellW, 108);
+    pen.fill();
+    pen.fillStyle = "#ff5fa2";
+    pen.fillRect(x, cellY + 16, 3, 76);
+    pen.fillStyle = "#9b8794";
+    pen.font = font(600, 17);
+    pen.fillText(label.toUpperCase(), x + 22, cellY + 38);
+    pen.fillStyle = "#ffffff";
+    pen.font = font(700, 34);
+    pen.fillText(fit(value, cellW - 40), x + 22, cellY + 84);
+  });
+  if (model.last) {
+    pen.fillStyle = "#9b8794";
+    pen.font = font(600, 19);
+    pen.fillText("Last game together: " + (model.last.map || "—") + " · " + (model.last.won ? "Win" : "Loss") + (model.last.score ? " " + model.last.score : ""), 64, 592);
+  }
+  pen.textAlign = "right";
+  pen.fillStyle = "rgba(255,255,255,0.3)";
+  pen.font = font(600, 17);
+  pen.fillText("Saved matches on this PC · Valvet", 1136, 592);
+  pen.textAlign = "left";
+  return canvas;
+}
+
+function ideasShareDuoCard(mate, button) {
+  const model = ideasDuoModel(mate);
+  if (!model.games) {
+    if (button) { const old = button.textContent; button.textContent = "No games yet"; setTimeout(() => { button.textContent = old; }, 1400); }
+    return false;
+  }
+  let canvas = null;
+  try { canvas = ideasDuoCanvas(model); } catch (error) { return false; }
+  const safe = String(model.name || "duo").replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").toLowerCase() || "duo";
+  const name = "valvet-duo-" + safe + ".png";
+  try {
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      try {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = name; a.style.display = "none";
+        document.body.append(a); a.click(); a.remove();
+        setTimeout(() => { try { URL.revokeObjectURL(url); } catch (error) {} }, 4000);
+      } catch (error) {}
+    }, "image/png");
+  } catch (error) { return false; }
+  if (button) { const old = button.textContent; button.textContent = "Saved"; setTimeout(() => { button.textContent = old; }, 1400); }
+  return true;
+}
+
 // ---- Hooks ----
+
+var ideasBasePaintDuos = typeof paintDuos === "function" ? paintDuos : null;
+if (ideasBasePaintDuos) {
+  paintDuos = function (id, party, matches) {
+    ideasBasePaintDuos(id, party, matches);
+    if (id !== "duos") return;
+    const root = document.getElementById(id);
+    if (!root) return;
+    let lines = [];
+    try { lines = duoLines(party, matches); } catch (error) { lines = []; }
+    [...root.querySelectorAll(".duo")].forEach((row, index) => {
+      const line = lines[index];
+      if (!line || row.querySelector(".duo-share")) return;
+      const btn = el("button", "tiny duo-share", "Share card");
+      btn.type = "button";
+      btn.onclick = (event) => { event.preventDefault(); ideasShareDuoCard({ name: line.name, tag: line.tag }, btn); };
+      row.append(btn);
+    });
+  };
+}
 
 var ideasBasePaintRivals = typeof paintRivals === "function" ? paintRivals : null;
 if (ideasBasePaintRivals) {
@@ -24579,8 +25451,12 @@ if (ideasBasePaintCoach) {
     if (!root) return;
     const old = document.getElementById("coach-digest");
     if (old) old.remove();
+    const oldInsights = document.getElementById("coach-insights");
+    if (oldInsights) oldInsights.remove();
     const card = ideasCoachDigest();
     if (card) root.prepend(card);
+    const insights = ideasCoachInsights();
+    if (insights) { if (card) card.after(insights); else root.prepend(insights); }
   };
 }
 

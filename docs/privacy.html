@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Privacy policy — Valvet</title>
+  <meta name="description" content="How Valvet handles your data: no accounts, no analytics, no crash reporting. Settings and match history stay on your PC." />
+  <link rel="canonical" href="https://qdxnnyq.github.io/valvet/privacy.html" />
+  <meta name="theme-color" content="#0c070a" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2310080d'/%3E%3Cpath d='M16 18 L32 48 L48 18' fill='none' stroke='%23ff5fa2' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="site.css" />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="./" aria-label="Valvet home"><img src="assets/mark.svg" alt="" width="28" height="28" /><b>VAL<span>VET</span></b></a>
+      <nav class="nav" aria-label="Main">
+        <a href="./#live">Live</a>
+        <a href="./#history" class="opt">History &amp; Coach</a>
+        <a href="./#install">Install</a>
+        <a href="press.html">Press</a>
+      </nav>
+      <a class="dl" href="https://github.com/qdxnnyq/valvet/releases/latest/download/ValvetSetup.exe">Download</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="page-head">
+      <div class="wrap">
+        <a class="back" href="./">← Valvet</a>
+        <h1>Privacy policy</h1>
+        <p class="updated">Last updated: 19 December 2026 · Applies to Valvet 1.10 and later</p>
+      </div>
+    </div>
+
+    <article class="prose">
+      <div class="wrap">
+        <div class="summary">
+          <p><strong>The short version:</strong> Valvet has no accounts, no analytics, and no crash reporting. Your settings and saved matches live on your PC. Valvet only connects to the internet to load game data, check for updates, or when you switch on an optional feature that needs it.</p>
+        </div>
+
+        <h2>Who is responsible</h2>
+        <p>Valvet is a free, open source project written and maintained by an independent developer who publishes as <strong>Danny</strong> (<a href="https://x.com/qdxnnyq">@qdxnnyq</a> on X). The source code is public at <a href="https://github.com/qdxnnyq/valvet">github.com/qdxnnyq/valvet</a>, so everything described here can be checked. For any privacy question, open an issue on GitHub or send a message on X.</p>
+
+        <h2>What Valvet stores on your PC</h2>
+        <p>Valvet keeps its data in <strong>%LOCALAPPDATA%\Valvet</strong> on the computer where you run it:</p>
+        <ul>
+          <li>Settings: colours, theme, language, window size, shortcuts, alert sounds, and which pages are shown.</li>
+          <li>Match history saved from your account, plus the notes, tags, and stars you add to matches.</li>
+          <li>Your watch list, store wishes, crosshair codes, store history for the current session, and mission progress.</li>
+          <li>Up to 12 restore points (copies of your matches and settings) so you can undo a change.</li>
+          <li>Cached images and game data, so pages open quickly and offline.</li>
+        </ul>
+        <p>None of this is uploaded to the developer. You can delete all of it at any time by uninstalling Valvet and choosing to remove your data, or by deleting the folder above.</p>
+
+        <h2>What Valvet does not collect</h2>
+        <ul>
+          <li>No user account, email address, or password.</li>
+          <li>No analytics, usage statistics, or advertising identifiers.</li>
+          <li>No crash reports or diagnostic uploads. Valvet keeps a local event log for troubleshooting, and you can choose to send it to us yourself.</li>
+        </ul>
+
+        <h2>When Valvet connects to the internet</h2>
+        <p>These connections happen on their own while Valvet is running:</p>
+        <table>
+          <tr><th>Riot Games services</th><td>Valvet reads the local session that the Riot Client keeps on your PC and uses it to ask Riot's services for your live match, match history, store, battle pass, missions, and profile — the same information the game shows you. Those requests go to Riot Games, not to the developer, and are covered by <a href="https://www.riotgames.com/en/privacy-notice">Riot's privacy notice</a>. Valvet never asks for your Riot username or password.</td></tr>
+          <tr><th>valorant-api.com</th><td>A public, community-run game-data API that supplies agent portraits, weapon and skin artwork, rank icons, map images, and news links. Requests go to that service directly; no account information is sent with them.</td></tr>
+          <tr><th>GitHub</th><td>Checks for a newer version and downloads updates and release notes from the project's GitHub repository and releases. Like any download, GitHub receives your IP address.</td></tr>
+          <tr><th>News and esports</th><td>Loads headlines from playvalorant.com and event listings from vlr.orlandomm.net so the News and Esports pages have something to show. Links you click open in your own browser.</td></tr>
+        </table>
+
+        <h3>Optional features you turn on</h3>
+        <p>Nothing in this list runs unless you enable it:</p>
+        <table>
+          <tr><th>Discord alerts</th><td>When you add a Discord channel webhook, Valvet sends the messages you chose straight from your PC to Discord. The webhook URL is stored on your PC.</td></tr>
+          <tr><th>Outbound webhooks</th><td>Valvet posts the events you select to a URL you enter.</td></tr>
+          <tr><th>Share rooms</th><td>Sharing your queue state with a friend uses ntfy.sh, a public message relay. The room code is the only key: anyone who knows the code can read what is shared, so do not put anything private in it, and stop sharing when you are done.</td></tr>
+          <tr><th>Encrypted folder sync</th><td>Syncs an encrypted copy of your data through a folder you choose, such as a folder managed by your own cloud storage provider. The encryption key never leaves your devices.</td></tr>
+          <tr><th>Feedback and bug reports</th><td>When you press Send, Valvet delivers your message (and a Riot ID only if you enter one) through FormSubmit, an email relay, to the developer's inbox.</td></tr>
+        </table>
+
+        <h2>This website</h2>
+        <p>The Valvet website at <a href="https://qdxnnyq.github.io/valvet/">qdxnnyq.github.io/valvet</a> is a set of static pages hosted by GitHub Pages. It sets no cookies, runs no analytics, and loads no fonts or scripts from other companies; the typefaces are served from this site. GitHub may keep standard server logs, as described in the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a>.</p>
+
+        <h2>Children</h2>
+        <p>Valvet is a companion tool for a game rated for teenagers and older. It is not directed at children, and the developer does not knowingly collect personal information from anyone.</p>
+
+        <h2>Your choices</h2>
+        <ul>
+          <li>Uninstall Valvet and choose to remove your data, or delete <strong>%LOCALAPPDATA%\Valvet</strong>.</li>
+          <li>Leave optional features off, or remove their webhook URLs and room codes at any time.</li>
+          <li>Use <strong>Live only</strong> in Settings to pause background lookups while you play.</li>
+          <li>Ask a question or raise a concern through GitHub issues or X.</li>
+        </ul>
+
+        <h2>Changes to this policy</h2>
+        <p>If this policy changes, the date at the top of this page is updated and notable changes are mentioned in the app's release notes. Continuing to use Valvet after a change means you accept the updated policy.</p>
+
+        <div class="links" style="margin-top:28px">
+          <a href="terms.html">Terms of use</a> · <a href="third-party.html">Riot Games and third parties</a> · <a href="press.html">Press kit</a>
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site">
+    <div class="wrap">
+      <div class="row">
+        <strong>Valvet</strong>
+        <a href="./">Home</a>
+        <a href="https://github.com/qdxnnyq/valvet">GitHub</a>
+        <a href="press.html">Press kit</a>
+        <a href="terms.html">Terms</a>
+        <a href="third-party.html">Riot Games notice</a>
+      </div>
+      <p>Valvet is not affiliated with or endorsed by Riot Games. Valorant is a trademark of Riot Games, Inc.</p>
+    </div>
+  </footer>
+</body>
+</html>

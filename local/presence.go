@@ -115,7 +115,17 @@ func activity(priv map[string]any, availability, product string) (state, mode, m
 	}
 	ally := num(presencePick(priv, "partyOwnerMatchScoreAllyTeam", "PartyOwnerMatchScoreAllyTeam"))
 	enemy := num(presencePick(priv, "partyOwnerMatchScoreEnemyTeam", "PartyOwnerMatchScoreEnemyTeam"))
+	// League publishes gameStatus rather than the Valorant session loop, and
+	// champion select is already a game in progress. Use it for League rows so
+	// an in-game (or champ-select) friend is never shown as Agent select or
+	// plain online.
+	if leagueProduct(product) {
+		if label := leagueGameLabel(priv); label != "" {
+			state = label
+		}
+	}
 	switch {
+	case state != "":
 	case partyState == "MATCHMAKING" || loop == "MATCHMAKING" || loop == "INQUEUE" || loop == "QUEUE" || loop == "SEARCHING":
 		state = "In queue"
 	case loop == "PREGAME" || loop == "AGENTSELECT" || loop == "CHARACTERSELECT" || loop == "CHAMPIONSELECT":
@@ -148,6 +158,13 @@ func activity(priv map[string]any, availability, product string) (state, mode, m
 			mode = "Custom"
 		} else {
 			mode = ""
+		}
+	}
+	// League carries its queue in gameQueueType (Ranked Solo, ARAM, ...), not
+	// the Valorant queue id handled above.
+	if leagueProduct(product) {
+		if league := leagueMode(priv, product); league != "" {
+			mode = league
 		}
 	}
 	mapName = prettyMap(mapPath)
@@ -413,17 +430,30 @@ func leagueField(priv map[string]any) any {
 	if priv == nil {
 		return nil
 	}
-	if v := presencePick(priv, "gameStatus", "GameStatus", "championId", "ChampionId", "gameQueueType", "GameQueueType", "rankedLeagueTier", "RankedLeagueTier", "skinname", "SkinName"); v != nil {
+	if v := presencePick(priv, "gameStatus", "GameStatus", "gameStatusString", "GameStatusString", "championSelectState", "ChampionSelectState", "champSelect", "ChampSelect"); v != nil {
 		return v
 	}
 	for _, nest := range []string{"dat", "data", "body", "player", "private"} {
 		if m := asMap(priv[nest]); m != nil {
-			if v := presencePick(m, "gameStatus", "GameStatus", "championId", "ChampionId", "gameQueueType", "rankedLeagueTier"); v != nil {
+			if v := presencePick(m, "gameStatus", "GameStatus", "gameStatusString", "GameStatusString", "championSelectState", "ChampionSelectState"); v != nil {
 				return v
 			}
 		}
 	}
 	return nil
+}
+
+// leagueGameLabel turns the League game status into "In game" or "In queue".
+// Champion select counts as in game: the player is locked into a match.
+func leagueGameLabel(priv map[string]any) string {
+	status := strings.ToLower(strings.TrimSpace(str(leagueField(priv))))
+	switch status {
+	case "ingame", "in_game", "in-progress", "inprogress", "in_progress", "championselect", "champion_select", "champselect", "champ_select", "hosting", "gamestart", "spectating", "inchampionselect", "in_champion_select":
+		return "In game"
+	case "inqueue", "in_queue", "queue", "queued", "matchmaking", "checkedin", "searching":
+		return "In queue"
+	}
+	return ""
 }
 
 func presenceState(priv map[string]any) string {
@@ -488,7 +518,7 @@ func presenceRank(p map[string]any) int {
 	// person; otherwise a friend in a match is shown as plain online when
 	// their client lists more than one presence row.
 	if priv := presenceBlob(p); priv != nil {
-		if str(presencePick(priv, "sessionLoopState", "SessionLoopState", "partyOwnerSessionLoopState", "PartyOwnerSessionLoopState", "queueId", "queueID", "QueueID", "gameStatus", "GameStatus")) != "" {
+		if str(presencePick(priv, "sessionLoopState", "SessionLoopState", "partyOwnerSessionLoopState", "PartyOwnerSessionLoopState", "queueId", "queueID", "QueueID", "gameStatus", "GameStatus", "gameQueueType", "GameQueueType", "championId", "ChampionId")) != "" {
 			score += 12
 		} else if str(presencePick(priv, "matchMap", "MatchMap", "partyOwnerMatchMap", "PartyOwnerMatchMap")) != "" {
 			score += 4
@@ -593,15 +623,8 @@ func leagueStatus(p map[string]any) string {
 	if chat == "away" || idle {
 		return "AFK"
 	}
-	status := strings.ToLower(str(leagueField(priv)))
-	if status == "" {
-		status = strings.ToLower(str(presencePick(priv, "gameStatus", "GameStatus")))
-	}
-	switch status {
-	case "ingame", "in_game", "championselect", "champion_select", "hosting", "gamestart", "spectating", "inchampionselect":
-		return "In game"
-	case "inqueue", "in_queue", "checkedin", "searching":
-		return "In queue"
+	if label := leagueGameLabel(priv); label != "" {
+		return label
 	}
 	if chat == "dnd" {
 		return "Online"

@@ -716,6 +716,10 @@ var VALVET_EXTRA = (() => {
     const folded = foldedGroups();
     guard(() => { if (localStorage.getItem("valvet-nav-folded") != null) localStorage.removeItem("valvet-nav-folded"); });
     const kids = [...nav.children];
+    // Reordering below uses insertBefore, and moving a focused element drops
+    // focus to <body> in Chromium. Remember where keyboard focus was so arrow
+    // key tab switching keeps focus on the tab it landed on.
+    const focusWas = document.activeElement && nav.contains(document.activeElement) ? document.activeElement : null;
     for (const group of navGroups()) {
       // Find the fixed node that ends this group (the next label, or null to append).
       const labelAt = group.label ? kids.indexOf(group.label) : -1;
@@ -773,6 +777,9 @@ var VALVET_EXTRA = (() => {
       label.setAttribute("aria-expanded", isFolded ? "false" : "true");
       label.setAttribute("aria-label", isFolded ? "Show " + (hidden > 0 ? pages(hidden) + " hidden in " : "") + key : "Fold " + key + " (" + pages(avail.length) + ")");
       label.title = isFolded ? (hidden > 0 ? "Show " + pages(hidden) + " hidden in " + key : "Show " + key) : "Fold " + key + " (" + pages(avail.length) + ")";
+    }
+    if (focusWas && document.activeElement !== focusWas && nav.contains(focusWas) && !focusWas.hidden) {
+      try { focusWas.focus({ preventScroll: true }); } catch (err) { focusWas.focus(); }
     }
     guard(() => applyHiddenNav());
   }

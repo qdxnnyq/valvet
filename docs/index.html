@@ -3,186 +3,221 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Valvet — a Windows companion for Valorant</title>
-  <meta name="description" content="Valvet is a free Windows app for Valorant. See who you are playing with, how your matches went, your stats, store, battle pass, and esports in one clean window. No password needed. Not made by Riot Games." />
-  <meta property="og:title" content="Valvet" />
-  <meta property="og:description" content="A free Windows companion for Valorant. Live match board, match history, stats, store, battle pass, and esports in one clean window." />
-  <meta property="og:image" content="https://qdxnnyq.github.io/valvet/shots/live.png" />
+  <title>Valvet — a free Windows companion for Valorant</title>
+  <meta name="description" content="Valvet is a free Windows app for Valorant. See the lobby during agent select and the match, keep every finished match, turn them into coaching insights, and check your store, pass, and friends — all on your PC. Not made by Riot Games." />
+  <link rel="canonical" href="https://qdxnnyq.github.io/valvet/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Valvet — know the lobby before the round starts" />
+  <meta property="og:description" content="A free Windows companion for Valorant: live lobby board, saved match history, coach insights, profile, store, and friends. One window, no account, no Riot password." />
+  <meta property="og:url" content="https://qdxnnyq.github.io/valvet/" />
+  <meta property="og:image" content="https://qdxnnyq.github.io/valvet/og.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:image" content="https://qdxnnyq.github.io/valvet/shots/live.png" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23140c11'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='16' font-family='sans-serif' fill='%23ff5fa2'%3EV%3C/text%3E%3C/svg%3E" />
-  <style>
-    :root { color-scheme: dark; --accent: #ff5fa2; --ink: #fff4f8; --muted: #c9a8b6; --line: rgba(255,255,255,.1); --card: #140c11; }
-    * { box-sizing: border-box; }
-    body { margin: 0; font-family: "Segoe UI", sans-serif; color: var(--ink); background: #0c070a; }
-    a { color: inherit; }
-    .hero { min-height: 400px; display: grid; align-items: end; background: #0c070a url("banner.jpg") center/cover no-repeat; }
-    .hero-inner { width: min(1080px, calc(100% - 40px)); margin: 0 auto; padding: 64px 0 36px; }
-    .mark { font-size: 13px; letter-spacing: .22em; text-transform: uppercase; color: var(--accent); font-weight: 750; }
-    h1 { margin: 8px 0 0; font-size: clamp(48px, 8vw, 92px); letter-spacing: -.06em; line-height: .9; }
-    h1 span { color: var(--accent); }
-    .lead { max-width: 660px; color: var(--muted); font-size: 18px; line-height: 1.5; }
-    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
-    .btn { display: inline-flex; align-items: center; height: 46px; padding: 0 18px; border-radius: 999px; text-decoration: none; font-weight: 750; }
-    .btn.solid { background: var(--accent); color: #1a0610; }
-    .btn.ghost { border: 1px solid var(--line); background: rgba(12,7,10,.55); }
-    main { width: min(1080px, calc(100% - 40px)); margin: 0 auto; padding: 28px 0 80px; }
-    section { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 22px; margin-top: 14px; }
-    h2 { margin: 0 0 10px; font-size: 28px; letter-spacing: -.04em; }
-    h3 { margin: 18px 0 6px; font-size: 16px; letter-spacing: -.02em; }
-    p, li { color: var(--muted); line-height: 1.55; }
-    ul { padding-left: 18px; margin: 8px 0; }
-    strong { color: var(--ink); }
-    .shots { display: grid; gap: 14px; }
-    .shots.two { grid-template-columns: 1fr 1fr; }
-    figure { margin: 14px 0 0; }
-    figure img { width: 100%; height: auto; border-radius: 16px; border: 1px solid var(--line); display: block; background: #10080d; }
-    figcaption { color: var(--muted); font-size: 13px; margin-top: 8px; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 22px; margin-top: 12px; }
-    .grid div { border-top: 1px solid var(--line); padding-top: 10px; }
-    .grid b { display: block; color: var(--ink); margin-bottom: 2px; }
-    .grid span { color: var(--muted); font-size: 14px; line-height: 1.5; }
-    .note { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13px; }
-    .steps { counter-reset: step; list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 10px; }
-    .steps li { counter-increment: step; position: relative; padding-left: 40px; }
-    .steps li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #1a0610; font-weight: 800; display: grid; place-items: center; font-size: 13px; }
-    footer { text-align: center; color: var(--muted); font-size: 13px; padding: 10px 20px 50px; line-height: 1.7; }
-    footer a { color: var(--ink); }
-    @media (max-width: 800px) { .grid, .shots.two { grid-template-columns: 1fr; } .hero { min-height: 320px; } }
-  </style>
+  <meta name="twitter:image" content="https://qdxnnyq.github.io/valvet/og.jpg" />
+  <meta name="theme-color" content="#0c070a" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2310080d'/%3E%3Cpath d='M16 18 L32 48 L48 18' fill='none' stroke='%23ff5fa2' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preload" href="fonts/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="site.css" />
 </head>
 <body>
-  <header class="hero">
-    <div class="hero-inner">
-      <div class="mark">Windows 10 / 11 · Free</div>
-      <h1>VAL<span>VET</span></h1>
-      <p class="lead">A clean companion for Valorant. See who you are playing with, how your games went, and what is waiting in your store — all in one window on your PC.</p>
-      <div class="actions">
-        <a class="btn solid" href="https://github.com/qdxnnyq/valvet/releases/latest/download/ValvetSetup.exe">Download for Windows</a>
-        <a class="btn ghost" href="https://github.com/qdxnnyq/valvet">See on GitHub</a>
-      </div>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="./" aria-label="Valvet home"><img src="assets/mark.svg" alt="" width="28" height="28" /><b>VAL<span>VET</span></b></a>
+      <nav class="nav" aria-label="Main">
+        <a href="#live">Live</a>
+        <a href="#history" class="opt">History &amp; Coach</a>
+        <a href="#store" class="opt">Store &amp; friends</a>
+        <a href="#install">Install</a>
+        <a href="press.html">Press</a>
+      </nav>
+      <a class="dl" href="https://github.com/qdxnnyq/valvet/releases/latest/download/ValvetSetup.exe">Download</a>
     </div>
   </header>
 
-  <main>
-    <section>
-      <h2>Everything about your games, in one place</h2>
-      <p>Valvet sits next to Valorant and shows you the things the game does not make easy to see. It is built for everyday players: no setup, no account, no password.</p>
-      <div class="grid">
-        <div><b>Live match board</b><span>Both teams, agents, ranks, RR, peak rank, and parties while you are in agent select or in a match.</span></div>
-        <div><b>Match history</b><span>Every finished match saved on your PC, with full scoreboards, round history, notes, tags, and a smart filter.</span></div>
-        <div><b>Your profile and stats</b><span>Your calling card, this act's rank climb, best agents and maps, daily form, and your rivals.</span></div>
-        <div><b>Store and battle pass</b><span>Daily offers, night market, wishlist, featured bundle, missions, and a countdown to the end of the act.</span></div>
-        <div><b>Friends and session</b><span>Who is online, what they are playing, how long you played today, and when a friend was last seen.</span></div>
-        <div><b>Esports and patches</b><span>Live and upcoming VCT events with start and end times, news, and patch notes without leaving the app.</span></div>
-        <div><b>Records, maps, and more</b><span>Agent records, best moments, where you die and get kills, clutches, queues with friends, a coach page, and your Premier roster.</span></div>
-        <div><b>Watch list and Activity</b><span>Get a heads-up when someone you watch is in your lobby or match. Friends who unfriended you and name changes sit beside the list; Activity tracks your wallet and store wishlist.</span></div>
-      </div>
-      <p class="note">Valvet is not made by Riot Games. It does not ask for your Riot password and does not modify the game. It only works with the account signed in to the Riot Client on your PC.</p>
-    </section>
-
-    <section>
-      <h2>Live — know your lobby before the round starts</h2>
-      <p>During agent select and in a match, Valvet shows both teams side by side: agent, name, rank, RR, peak rank, and who is queuing together. In a match you also see KDA, headshot percentage, and damage, plus the average rank on each side.</p>
-      <p>Party and friend cards show each player's agent picture while they are in a lobby or a match. During agent select in <strong>Competitive</strong> and <strong>Unrated</strong>, a card above the board checks your team's composition — the roles you have, the role still missing, and which of your own agents fills it. In ranked it also shows your saved record on that map. Other modes and in-game play leave the card hidden.</p>
-      <p>The strip at the top of Live is your day at a glance: today's wins and losses, headshot share, K/D, RR gained today, your rank, the games you played today, and this week's summary. In ranked agent select, enemies you have faced before are flagged with the agent they play most and whether you have beaten them.</p>
-      <p>When a match ends, a last-game card lands on Live with the map artwork, the score, your agent, KDA, headshot share, ADR, and ACS, plus badges like MVP, aces, clutches, and a clean sweep. Details opens the round strip; Copy card and Save image turn it into a picture to share.</p>
-      <figure>
-        <img src="shots/live.png" alt="Valvet Live page showing a competitive match with both teams, agents, ranks, RR, and peak ranks" />
-        <figcaption>Live board: both teams, ranks, RR, peak ranks, and party groups at a glance.</figcaption>
-      </figure>
-    </section>
-
-    <section>
-      <h2>History — every match, saved on your PC</h2>
-      <p>Valvet remembers your finished matches so you can look back at any of them. Filter by mode, map, agent, party, or use the <strong>Smart filter</strong> to show wins, losses, close games, stomps, starred matches, tagged matches, or games with a friend.</p>
-      <p>Open a match for the full scoreboard sorted by KDA, with MVP and SVP marked and every round shown. Give matches a star or your own tags, write review notes, or copy a match as an image to share with friends. Set the filters you like and press Save view to bring the whole thing, search text included, back later. The toolbar exports every saved match as CSV or JSON, and <strong>Recap image</strong> saves a picture of today's games.</p>
-      <figure>
-        <img src="shots/history.png" alt="Valvet History page with match filters, ranks, scores, and past games" />
-        <figcaption>History: filter and search your games, see ranks and scores, and open any match for the full story.</figcaption>
-      </figure>
-    </section>
-
-    <section>
-      <h2>Profile — your record this act</h2>
-      <p>Your player card, level, and agent mastery sit at the top, followed by your results for the current act: your rank climb, your best agents and maps, and how your rounds tend to go, plus your daily form chart, how you do when queuing with Riot friends, and the rivals you keep running into. Copy your act poster as an image whenever you want to show it off.</p>
-      <figure>
-        <img src="shots/profile.png" alt="Valvet Profile page with player card, stats, and top agents" />
-        <figcaption>Profile: your card, current-act results, best agents, and rivals.</figcaption>
-      </figure>
-      <div class="grid">
-        <div><b>Friend win rate</b><span>Counts only Riot friends you have played at least two decided games with. Random teammates do not count.</span></div>
-        <div><b>Rivals</b><span>Players who have been on the enemy team against you more than once.</span></div>
-        <div><b>Daily form</b><span>Track your headshot percentage, combat score, and kills over time. A new day starts at local midnight.</span></div>
-        <div><b>Fresh each act</b><span>History, Profile, Session, Clutches, and Records all follow the current act and start fresh when a new one begins.</span></div>
+  <main id="main">
+    <section class="hero">
+      <div class="wrap">
+        <div>
+          <h1>Know the <em>lobby</em> before the round starts.</h1>
+          <p class="lead">Valvet is a free Windows companion for Valorant. It reads what the Riot Client on your PC already knows and lays it out plainly: who you are playing with and against, every match you have finished, your rank climb, your coach, and today's store.</p>
+          <div class="cta-row">
+            <a class="btn solid" href="https://github.com/qdxnnyq/valvet/releases/latest/download/ValvetSetup.exe">Download for Windows</a>
+            <a class="btn ghost" href="https://github.com/qdxnnyq/valvet">Read the source</a>
+          </div>
+          <p class="fine">Windows 10 and 11 · Free · MIT-licensed source · Never asks for your Riot password</p>
+        </div>
+        <div class="hero-shot">
+          <img src="shots/live.png" width="1440" height="900" alt="Valvet's Live page during a Competitive match on Ascent: both teams with agents, ranks, peak ranks, and party tags, and the score 7 to 5" />
+        </div>
       </div>
     </section>
 
-    <section>
-      <h2>Store, battle pass, and collection</h2>
-      <p>Check today's store offers without opening the game. Wish pins a skin to the top of the store, Hide owned tucks away what you already own, and the featured bundle sits right on the Store page under today's offers: click the poster to see what is inside. The Pass page shows the current battle pass with a live countdown to the end of the act and the rewards you have unlocked. Collection keeps track of everything you own, and Agents lets you study every agent's abilities. A second tab, <strong>Store history</strong>, remembers each day's offers and night market on your PC and counts how often wishlisted skins have shown up.</p>
-      <figure>
-        <img src="shots/pass.png" alt="Valvet Pass page with a countdown and battle pass reward tiles" />
-        <figcaption>Pass: time left in the act, your progress, and rewards.</figcaption>
-      </figure>
-      <p>Esports shows live and upcoming VCT events, with when each one starts or ends. Tick <strong>Show VCT reminders</strong> on the Esports page if you want a note on Live when an event is live or about to begin. It stays off unless you turn it on.</p>
-      <p>Watch has two pages. <strong>Watch list</strong> marks players you add whenever they are in your lobby or match, and lists friends who removed you and Riot ID changes right beside it. <strong>Activity</strong> keeps your VP, Kingdom Credits, and Radianite history and your store wishlist.</p>
-    </section>
-
-    <section>
-      <h2>Friends, session, and who is online</h2>
-      <p>Friends shows who is online and what they are playing, and lets you pin a duo so they appear first in your lobby and at the top of History. Session keeps track of how long you have played, shows a playtime calendar, and gives you a weekly digest comparing this week with last week. Seen tells you when a friend was last online, using only fresh sightings so the times mean something.</p>
-      <div class="shots two">
-        <figure>
-          <img src="shots/friends.png" alt="Valvet Friends page with online friends and what they are playing" />
-          <figcaption>Friends: online status, current game, and pinning a duo.</figcaption>
-        </figure>
-        <figure>
-          <img src="shots/seen.png" alt="Valvet Seen page showing when friends were last online" />
-          <figcaption>Seen: when each friend was last online.</figcaption>
-        </figure>
+    <section class="chapter" id="live">
+      <div class="wrap">
+        <div class="copy">
+          <h2>Both teams on one board, before the round starts.</h2>
+          <p>During agent select and through the match, Valvet shows the lobby the way you wish the game did.</p>
+          <ul class="points">
+            <li><b>Ranks, RR, and peak</b><span>Every player's current rank and RR, with their peak rank one click away. The average rank on each side sits above the team.</span></li>
+            <li><b>Parties, not strangers</b><span>Players queuing together share a tag, worked out from live match data, Riot presence, and your saved games. When there is no evidence, Valvet says so instead of guessing.</span></li>
+            <li><b>Pick advice while you choose</b><span>In Competitive and Unrated, Valvet names the role your team still needs and suggests one of your own agents. In ranked it adds how you have done on that agent.</span></li>
+            <li><b>A last-game card when it ends</b><span>Map, score, your line, KDA, headshot share, ACS and ADR, plus MVP, ace, and clutch badges. Share it as a picture in one click.</span></li>
+          </ul>
+        </div>
+        <div class="art">
+          <figure class="shot">
+            <img src="shots/live.png" width="1440" height="900" loading="lazy" alt="Valvet Live page showing a Competitive match on Ascent with both teams, ranks, and party tags" />
+            <figcaption>Live during a Competitive match on Ascent: score, side averages, ranks, and party tags.</figcaption>
+          </figure>
+        </div>
       </div>
     </section>
 
-    <section>
-      <h2>Made for your PC</h2>
-      <div class="grid">
-        <div><b>Install once</b><span>The installer puts Valvet in the folder you pick and adds Desktop and Start menu shortcuts. That is the only setup.</span></div>
-        <div><b>Updates built in</b><span>When a new version is ready, a pink bar appears in the app. Click it to update and restart. No need to download the installer again.</span></div>
-        <div><b>Everything stays on your PC</b><span>Your settings, saved matches, notes, tags, and custom sounds live in <strong>%LOCALAPPDATA%\Valvet</strong>. Nothing is uploaded to us.</span></div>
-        <div><b>Make it yours</b><span>Choose your colours or upload a picture, corner shape, motion, background, text size, and sounds. Valvet speaks English, Spanish, French, German, Portuguese (Brazil), Greek, and Polish. Turn on streamer mode, the OBS overlay, or encrypted folder sync if you use several PCs.</span></div>
-        <div><b>Live only</b><span>Want to focus on the match? Turn on Live only to hide every page except Live and Settings and pause background lookups. A Turn off button sits at the top of Live whenever it is on.</span></div>
-        <div><b>Quick search</b><span>Press Ctrl+K to jump to any page, player, map, match, or setting. Press ? to see every keyboard shortcut.</span></div>
+    <section class="chapter flip" id="history">
+      <div class="wrap">
+        <div class="copy">
+          <h2>Every finished match, kept on your PC.</h2>
+          <p>Valvet saves what the game forgets: full scoreboards, the round-by-round strip, and your own notes and tags on top.</p>
+          <ul class="points">
+            <li><b>Smart filter and saved views</b><span>Jump straight to wins, losses, close games, stomps, starred or tagged matches, or search by player, map, agent, or note.</span></li>
+            <li><b>How you really compare</b><span>History shows how your headshot share, ACS, K/D, and win rate sit against other players at your rank.</span></li>
+            <li><b>Coach insights that say something</b><span>After five saved games, Coach points at what costs you rounds and what wins them: first-death rounds, games after a loss, your hardest map, the agents you do best on.</span></li>
+            <li><b>Exports when you want them</b><span>Save every match as CSV or JSON, or turn today's games into a recap image. A duo card works the same way for you and a friend.</span></li>
+          </ul>
+        </div>
+        <div class="art">
+          <figure class="shot">
+            <img src="shots/history.png" width="1440" height="900" loading="lazy" alt="Valvet History page with the act's record, comparison against Diamond players, and saved matches with round strips" />
+            <figcaption>History: your act at a glance, how you compare at your rank, and each match with its round strip.</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="shots/coach.png" width="1440" height="900" loading="lazy" alt="Valvet Coach page with a weekly digest, patterns that explain losses, and strengths drawn from saved games" />
+            <figcaption>Coach turns saved games into the patterns behind your wins and losses, with the sample size shown.</figcaption>
+          </figure>
+        </div>
       </div>
-      <p class="note">Windows SmartScreen may warn the first time because the app is not signed with a paid certificate. Choose "More info" and "Run anyway" to continue. The file to trust is the installer on this project's releases page.</p>
     </section>
 
-    <section>
-      <h2>Install</h2>
-      <ol class="steps">
-        <li>Download <a href="https://github.com/qdxnnyq/valvet/releases/latest/download/ValvetSetup.exe"><strong>ValvetSetup.exe</strong></a> from the latest release.</li>
-        <li>Run it and pick a folder if you want a different one. It installs Valvet, adds shortcuts, and opens the app.</li>
-        <li>Keep the Riot Client open and signed in on the same PC. Valvet only sees the account signed in there.</li>
-      </ol>
-      <p>To uninstall, open Windows Settings → Apps and uninstall Valvet. It closes the app if needed, removes it and its shortcuts, and asks before deleting your saved matches and settings.</p>
+    <section class="chapter" id="profile">
+      <div class="wrap">
+        <div class="copy">
+          <h2>Your act, your climb, your rivals.</h2>
+          <p>Profile reads your saved games for the current act and shows where you are, how you got there, and who keeps ending up on the other side.</p>
+          <ul class="points">
+            <li><b>Rank climb and rank-up planner</b><span>A graph of your RR across the act, plus how many games it will likely take to reach the next rank at your pace.</span></li>
+            <li><b>Best agents and maps</b><span>Your winningest picks this act, with daily form charts for headshot share, combat score, and kills.</span></li>
+            <li><b>Rivals and duo stats</b><span>Players who keep meeting you on the enemy team, and friend win rates based only on friends you have actually played with.</span></li>
+            <li><b>Fresh every act</b><span>Profile, History, Session, Clutches, and Records follow the current act and start clean when a new one begins.</span></li>
+          </ul>
+        </div>
+        <div class="art">
+          <figure class="shot">
+            <img src="shots/profile.png" width="1440" height="900" loading="lazy" alt="Valvet Profile page with the player's calling card, act record, rank graph, and rank-up planner" />
+            <figcaption>Profile: your calling card, this act's rank climb, and the rank-up planner.</figcaption>
+          </figure>
+        </div>
+      </div>
     </section>
 
-    <section>
-      <h2>Questions</h2>
-      <h3>Is Valvet free?</h3>
-      <p>Yes. Download it from the releases page and use it as much as you like.</p>
-      <h3>Can I get banned for using it?</h3>
-      <p>Valvet does not modify the game, does not inject into it, and does not automate anything. It only displays information the Riot Client on your PC already has. That said, it is not made or endorsed by Riot Games, so use it at your own discretion.</p>
-      <h3>Does it work on Mac or Linux?</h3>
-      <p>No. Valvet is a Windows 10/11 app.</p>
-      <h3>How do I report a bug or share an idea?</h3>
-      <p>Use <strong>Settings → Backup and feedback → Report a bug or send feedback</strong> inside the app, or reach out on <a href="https://x.com/qdxnnyq">Twitter</a>.</p>
+    <section class="chapter flip" id="store">
+      <div class="wrap">
+        <div class="copy">
+          <h2>Today's store, the act's pass, and who is online.</h2>
+          <p>The things you would otherwise open the game to check, before you commit to a queue.</p>
+          <ul class="points">
+            <li><b>Store and wishlist</b><span>Today's offers and the night market, with wishlisted skins pinned to the top and ones you own tucked away. Store history keeps each day's offers while Valvet is open and counts the repeats.</span></li>
+            <li><b>Pass and missions</b><span>Time left in the act, your reward tiles, and mission progress, so an act never ends on you by surprise.</span></li>
+            <li><b>Friends, parties, and Seen</b><span>Who is online, what they are playing, and when a friend was last around. Pin a duo and they float to the top of Live and History.</span></li>
+          </ul>
+        </div>
+        <div class="art">
+          <figure class="shot">
+            <img src="shots/store.png" width="1440" height="900" loading="lazy" alt="Valvet Store page with today's four offers, the featured bundle, and the store history tab" />
+            <figcaption>Store: today's offers, wishlist pins, the featured bundle, and saved store history.</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="shots/friends.png" width="1440" height="900" loading="lazy" alt="Valvet Friends page with online friends, what they are playing, and pinned duo" />
+            <figcaption>Friends: online status, what each friend is playing, and your pinned duo.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="more" id="more">
+      <div class="wrap">
+        <h2>Small things you keep using.</h2>
+        <p class="intro">Not headline features. Just the parts people miss when they close Valvet.</p>
+        <dl>
+          <div><dt>Quick search</dt><dd>Press Ctrl+K to jump to any page, player, map, match, or setting. Press ? to see every shortcut.</dd></div>
+          <div><dt>A shortcut editor that behaves</dt><dd>Rebind anything in Settings. A key that is already taken keeps listening and tells you, and every row can be reset on its own.</dd></div>
+          <div><dt>Themes from a picture</dt><dd>Upload a photo and Valvet pulls its colours into the whole app, alongside corner shape, motion, glass, and text size.</dd></div>
+          <div><dt>Live only</dt><dd>Hides every page except Live and Settings and pauses background lookups while you play. Turn it off from the top of Live.</dd></div>
+          <div><dt>Streamer mode and broadcast overlay</dt><dd>Blurs Riot IDs and notes on screen and in an OBS-ready browser overlay. Ctrl+Shift+S toggles it.</dd></div>
+          <div><dt>Your own sounds</dt><dd>A sound for match found, a friend in your match, a win, a loss, or the night market. Use built-in clips or your own files.</dd></div>
+          <div><dt>Discord alerts and webhooks</dt><dd>A channel webhook that posts the moments you pick, with a Test button right beside it, plus outbound webhooks for your own tools.</dd></div>
+          <div><dt>Encrypted folder sync</dt><dd>Keep two PCs in step through a folder you already sync, with no account in between.</dd></div>
+          <div><dt>Restore points</dt><dd>Valvet keeps the newest 12 copies of your matches and settings, so a mistake is never final.</dd></div>
+          <div><dt>Seven languages</dt><dd>English (US and UK), Spanish, French, German, Portuguese (Brazil), Greek, and Polish, switched without a restart.</dd></div>
+          <div><dt>Keyboard and screen reader friendly</dt><dd>Every page is reachable from the keyboard, the tab list moves with the arrow keys, and motion can be set to Still.</dd></div>
+          <div><dt>Local API</dt><dd>A token-protected local HTTP API with documented endpoints for your own scripts and widgets. <a href="api.md">Developer notes</a></dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="install" id="install">
+      <div class="wrap">
+        <div>
+          <h2>Three steps and Valvet is live.</h2>
+          <ol class="steps">
+            <li><div><b>Download the installer</b><span>Grab <a href="https://github.com/qdxnnyq/valvet/releases/latest/download/ValvetSetup.exe">ValvetSetup.exe</a> from the latest release.</span></div></li>
+            <li><div><b>Run it</b><span>Pick a folder if you want a different one. It installs Valvet, adds Desktop and Start menu shortcuts, and opens the app.</span></div></li>
+            <li><div><b>Keep the Riot Client signed in</b><span>Valvet only sees the account signed in there, on this PC. Queue any mode and the lobby appears.</span></div></li>
+          </ol>
+          <div class="cta-row">
+            <a class="btn solid" href="https://github.com/qdxnnyq/valvet/releases/latest/download/ValvetSetup.exe">Download ValvetSetup.exe</a>
+          </div>
+        </div>
+        <div class="side-notes">
+          <div><b>New here? Try it with sample data</b><span>On first launch Valvet offers a short tour and a preview with made-up players, so you can see every page before your first real match.</span></div>
+          <div><b>Updates happen inside the app</b><span>When a new version is ready, a bar appears at the top. Click it to update and restart. Your settings and saved matches stay.</span></div>
+          <div><b>About the SmartScreen warning</b><span>The installer is not signed with a commercial certificate, so Windows may say it does not recognise the app the first time. Choose More info, then Run anyway. The file to trust is the one on this project's releases page.</span></div>
+          <div><b>Uninstalling</b><span>Remove Valvet from Windows Settings → Apps. It closes the app, removes its shortcuts, and asks before deleting your saved matches and settings.</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="trust" id="privacy">
+      <div class="wrap">
+        <h2>Your data stays on your PC.</h2>
+        <div>
+          <p>Settings, saved matches, notes, tags, and custom sounds live in <strong>%LOCALAPPDATA%\Valvet</strong>. Valvet has no account, no analytics, and no crash reporting.</p>
+          <p>It talks to the internet only to load game data, check for updates, or when you switch on an optional feature such as Discord alerts or folder sync.</p>
+          <p>Valvet is not made by Riot Games. It does not ask for your Riot password, does not modify the game, and only works with the account signed in to the Riot Client on your PC.</p>
+          <div class="links">
+            <a href="privacy.html">Privacy policy</a>
+            <a href="terms.html">Terms of use</a>
+            <a href="third-party.html">Riot Games and third parties</a>
+          </div>
+        </div>
+      </div>
     </section>
   </main>
 
-  <footer>
-    Valvet is not affiliated with or endorsed by Riot Games. Valorant is a trademark of Riot Games, Inc.<br />
-    <a href="https://github.com/qdxnnyq/valvet">GitHub</a> · <a href="https://x.com/qdxnnyq">Twitter</a> · <a href="api.md">Developer API notes</a>
+  <footer class="site">
+    <div class="wrap">
+      <div class="row">
+        <strong>Valvet</strong>
+        <a href="https://github.com/qdxnnyq/valvet">GitHub</a>
+        <a href="press.html">Press kit</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="terms.html">Terms</a>
+        <a href="third-party.html">Riot Games notice</a>
+        <a href="https://x.com/qdxnnyq" rel="me">Twitter</a>
+      </div>
+      <p>Valvet is not affiliated with or endorsed by Riot Games. Valorant is a trademark of Riot Games, Inc. Game names, artwork, and other assets belong to their respective owners; screenshots show sample data.</p>
+      <p>MIT-licensed source. Typefaces: Bricolage Grotesque and Instrument Sans (SIL Open Font License).</p>
+    </div>
   </footer>
 </body>
 </html>

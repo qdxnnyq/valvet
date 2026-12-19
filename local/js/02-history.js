@@ -82,6 +82,7 @@
         host.replaceChildren();
         const queue = document.createElement("select");
         queue.className = "hist-pick";
+        queue.setAttribute("aria-label", "Mode");
         for (const [label, id] of MODES) {
           const opt = document.createElement("option");
           opt.value = id;
@@ -97,6 +98,7 @@
         const pick = (label, current, list, apply) => {
           const select = document.createElement("select");
           select.className = "hist-pick";
+          select.setAttribute("aria-label", "Filter by " + label.toLowerCase());
           const any = document.createElement("option");
           any.value = "";
           any.textContent = label;
@@ -116,6 +118,7 @@
         pick("Agent", histAgent, agents, (value) => { histAgent = value; localStorage.setItem("valvet-hist-agent", value); redraw(); });
         const party = document.createElement("select");
         party.className = "hist-pick";
+        party.setAttribute("aria-label", "Party");
         for (const [value, label] of [["", "Party"], ["stack", "Stacked"], ["solo", "Solo"]]) {
           const opt = document.createElement("option");
           opt.value = value;
@@ -360,6 +363,12 @@
               drawRecent(modeQueue ? modeMatches || [] : history);
             };
             actions.append(filterBtn);
+          }
+          if (typeof ideasShareDuoCard === "function") {
+            const shareBtn = el("button", "tiny", "Share card");
+            shareBtn.type = "button";
+            shareBtn.onclick = () => ideasShareDuoCard({ name: pinned.name, tag: pinned.tag, puuid: pinned.puuid }, shareBtn);
+            actions.append(shareBtn);
           }
           const unpin = el("button", "tiny", "Unpin");
           unpin.type = "button";
@@ -763,7 +772,7 @@
         const pane = document.getElementById("pane-live");
         const inMatch = data.phase === "Agent select" || data.phase === "In game" || data.phase === "Loading lobby";
         const simmed = typeof simRunning === "function" && simRunning();
-        const demo = sampleLive && document.body.classList.contains("touring") && !inMatch;
+        const demo = sampleLive && !inMatch && (document.body.classList.contains("touring") || firstRunDemo);
         const party = (data.party || []).filter((person) => person && !isLeague(person));
         const stageWant = party.length >= 2 && !inMatch ? party.map((person) => [person.puuid, person.name, person.card, person.rank, person.state, person.partySize].join(":")).join("|") : "";
         if (stage && stageWant !== stageKey) {
@@ -779,8 +788,12 @@
           wait.classList.toggle("riot", !data.ok);
           const riotAsk = document.getElementById("riot-ask");
           const waitScene = wait.querySelector(".wait-scene");
-          if (riotAsk) riotAsk.hidden = !!data.ok;
-          if (waitScene) waitScene.hidden = !data.ok;
+          const firstRun = document.getElementById("first-run");
+          const showFirstRun = !inMatch && !demo && !firstRunSeen() && !document.body.classList.contains("touring");
+          if (firstRun) firstRun.hidden = !showFirstRun;
+          if (riotAsk) riotAsk.hidden = !!data.ok || showFirstRun;
+          if (waitScene) waitScene.hidden = !data.ok || showFirstRun;
+          if (inMatch && !firstRunSeen()) firstRunDone();
           if (wait.dataset.phase && wait.dataset.phase !== (data.phase || "") && !inMatch) {
             wait.classList.remove("phase");
             void wait.offsetWidth;
@@ -803,6 +816,8 @@
           if (board && boardKey) { boardKey = ""; board.replaceChildren(); }
         } else if (inMatch) {
           sampleLive = false;
+          firstRunDemo = false;
+          paintDemoExit();
           if (board) board.dataset.sample = "";
           if (status) status.hidden = false;
           if (note) note.hidden = true;
@@ -859,7 +874,7 @@
         } else if (demo) {
           if (status) status.hidden = false;
           if (note) note.hidden = true;
-          try { tourSampleLive(true); } catch (err) {}
+          try { tourSampleLive(true, true); } catch (err) {}
         } else {
           status.hidden = true;
           note.hidden = true;
@@ -975,6 +990,8 @@
         const find = el("div", "collect-find");
         const search = document.createElement("input");
         search.placeholder = "Weapon, skin, or buddy";
+        search.setAttribute("aria-label", "Search collection");
+        search.type = "search";
         search.value = collectQuery;
         search.oninput = () => { collectQuery = search.value; filterCollection(); };
         const count = el("span");

@@ -365,6 +365,7 @@ function paintCoach() {
   area.className = "coach-note";
   area.rows = 3;
   area.placeholder = "e.g. stopped peeking long on defense and won 3 straight";
+  area.setAttribute("aria-label", "Journal note");
   area.value = bag[today] || "";
   let saveTimer = 0;
   area.oninput = () => {

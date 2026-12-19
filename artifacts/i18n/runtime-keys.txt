@@ -222,3 +222,32 @@ Days saved
 Wishlist hits
 Night market skins
 Repeats
+First time here
+Three steps and Valvet is live
+Keep the Riot Client open
+Valvet reads your games from the client on this PC. It never asks for your password.
+Queue any mode
+Valvet shows the lobby, the map and the score as soon as the match starts.
+Look back after the game
+History, stats and Coach fill in on their own when the match ends.
+Preview with sample data
+Skip
+The preview uses made-up players. Nothing leaves this PC.
+Sample data from made-up players
+Exit preview
+Patterns
+Why you lose, and what works
+Plays against you
+Plays for you
+No clear pattern in your saved games yet.
+Share card
+No games yet
+Copied
+Mode
+Party
+Filter by map
+Filter by agent
+Journal note
+Search collection
+Skip to content
+Your profile

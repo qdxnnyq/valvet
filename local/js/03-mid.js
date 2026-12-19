@@ -905,6 +905,12 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.44", big: true, title: "Valvet", lines: [
+          "First launch walks you through three steps and lets you preview Valvet with sample data before your first real game.",
+          "Coach reads your saved games and points at what costs you rounds and what works, with the sample size shown.",
+          "The last-game card is a 1200x630 picture you can share in one click, and Friends gets a duo share card.",
+          "League friends on Live show as in game or in queue, tab switching is much faster, and the app is easier with a keyboard and screen reader.",
+        ] },
         { ver: "1.10.43", big: true, title: "Valvet", lines: [
           "Settings > Shortcuts is easier to use: a clear listening state with Cancel and Turn off buttons, per-row Reset, warnings that keep listening when a key is taken, and colour-coded notes.",
           "Store history now counts days, wishlist hits, night-market skins and repeats, and shows each day as a card of skin artwork chips with wishlist highlights.",

@@ -22,6 +22,8 @@ You do not need to download the installer again. When a new version is ready, a 
 
 ## What you can do with Valvet
 
+On first launch, a short card explains the three steps to get going and offers a preview with made-up players, so you can look around before your first real match.
+
 ### Live — during agent select and matches
 
 See both teams at a glance: agent, name, rank, rank progress (RR), peak rank, and who is queuing together in a party. During a match you also get KDA, headshot percentage, and damage, plus the average rank on each side. Party and friend cards show each player's agent picture while they are in a lobby or a match.
@@ -41,6 +43,8 @@ Valvet saves your finished matches on your PC so you can look back at them. Filt
 Open a match to see the full scoreboard sorted by KDA, with MVP and SVP marked, each round's result, and a review sheet where you can write notes and export a summary. You can also copy a finished match as an image to share.
 
 ![Match history with filters, ranks, and past games](docs/shots/history.png)
+
+![Coach insights drawn from saved games](docs/shots/coach.png)
 
 ### Profile — your record this act
 
@@ -126,3 +130,10 @@ Valvet is not affiliated with or endorsed by Riot Games.
 Found a bug or have an idea? Use **Settings → About → Report a bug or send feedback**, or reach out on [Twitter](https://x.com/qdxnnyq).
 
 Developers looking for the local API and build notes can check [docs/api.md](docs/api.md).
+
+## Links
+
+- Website and screenshots: <https://qdxnnyq.github.io/valvet/>
+- Press kit: <https://qdxnnyq.github.io/valvet/press.html>
+- [Privacy policy](https://qdxnnyq.github.io/valvet/privacy.html) · [Terms of use](https://qdxnnyq.github.io/valvet/terms.html) · [Riot Games and third parties](https://qdxnnyq.github.io/valvet/third-party.html)
+- Changelog: [CHANGELOG.md](CHANGELOG.md)

@@ -1314,8 +1314,20 @@
           if (on && freshSig[name]) localStorage.setItem("valvet-seen-" + name, freshSig[name]);
           if (on) {
             pane.classList.remove("enter");
-            void pane.offsetWidth;
-            pane.classList.add("enter");
+            // Page-in transition. Forcing a reflow with offsetWidth was the
+            // single most expensive step of a tab switch, so animate through
+            // the Web Animations API instead (no forced layout). Older engines
+            // keep the class-based animation, and reduced motion skips it.
+            if (typeof pane.animate === "function") {
+              if (!(typeof motionReduced === "function" && motionReduced())) {
+                try {
+                  pane.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.2,.7,.2,1)" });
+                } catch (err) { pane.classList.add("enter"); }
+              }
+            } else {
+              void pane.offsetWidth;
+              pane.classList.add("enter");
+            }
           }
         }
         const traceBtn = document.getElementById("tab-alerts");
@@ -2002,34 +2014,126 @@
         pushRoom(true);
       };
       paintLooking();
+      // Last-game share card: 1200x630 PNG with map, score, result, agent,
+      // K/D/A, HS, ACS, ADR, badges and the round-by-round strip. Built from the
+      // same postCard model the on-screen last-game card uses, so the picture
+      // always matches what the card shows.
       async function postCardBlob() {
         if (!postCard) return null;
         const canvas = document.createElement("canvas");
-        canvas.width = 960;
-        canvas.height = 420;
+        canvas.width = 1200;
+        canvas.height = 630;
         const pen = canvas.getContext("2d");
-        pen.fillStyle = "#12080d";
-        pen.fillRect(0, 0, 960, 420);
+        if (!pen) return null;
+        const won = postCard.won === true || postCard.won === false ? postCard.won : null;
+        const font = (weight, size) => weight + " " + size + "px 'Segoe UI', system-ui, sans-serif";
+        const fit = (text, max) => {
+          let out = String(text || "");
+          if (pen.measureText(out).width <= max) return out;
+          while (out.length > 1 && pen.measureText(out + "…").width > max) out = out.slice(0, -1);
+          return out + "…";
+        };
+        const pill = (x, y, w, h, fill) => {
+          pen.fillStyle = fill;
+          pen.beginPath();
+          if (typeof pen.roundRect === "function") pen.roundRect(x, y, w, h, h / 2); else pen.rect(x, y, w, h);
+          pen.fill();
+        };
+        const bg = pen.createLinearGradient(0, 0, 1200, 630);
+        bg.addColorStop(0, won === false ? "#1c0d13" : "#1a0c14");
+        bg.addColorStop(0.55, "#120910");
+        bg.addColorStop(1, won === false ? "#261019" : "#2a0f1e");
+        pen.fillStyle = bg;
+        pen.fillRect(0, 0, 1200, 630);
+        const glow = pen.createRadialGradient(1040, 72, 10, 1040, 72, 400);
+        glow.addColorStop(0, won === false ? "rgba(255,107,129,0.3)" : "rgba(255,95,162,0.42)");
+        glow.addColorStop(1, "rgba(255,95,162,0)");
+        pen.fillStyle = glow;
+        pen.fillRect(0, 0, 1200, 630);
         pen.fillStyle = "#ff5fa2";
-        pen.fillRect(0, 0, 12, 420);
-        pen.font = "700 22px Segoe UI";
-        pen.fillText("VALVET", 48, 64);
-        pen.fillStyle = "#fff7fa";
-        pen.font = "700 48px Segoe UI";
-        pen.fillText(String(postCard.title || "Match over").slice(0, 28), 48, 170);
-        pen.fillStyle = "#b89aaa";
-        pen.font = "28px Segoe UI";
-        pen.fillText(String(postCard.score || "").slice(0, 12), 48, 230);
-        pen.fillStyle = "#b89aaa";
-        pen.font = "28px Segoe UI";
-        pen.fillText(String(postCard.line || "").slice(0, 52), 48, 290);
-        const rounds = (postCard.rounds || []).slice(0, 30);
-        rounds.forEach((round, index) => {
-          const x = 48 + (index % 15) * 28;
-          const y = 330 + Math.floor(index / 15) * 28;
-          pen.fillStyle = round.you ? "#ff5fa2" : "#3a2a32";
-          pen.fillRect(x, y, 22, 18);
+        pen.fillRect(64, 56, 64, 6);
+        pen.fillStyle = "#ffd6e7";
+        pen.font = font(700, 30);
+        pen.fillText("VALVET", 64, 108);
+        pen.fillStyle = "#9b8794";
+        pen.font = font(600, 19);
+        pen.fillText(["LAST GAME", String(postCard.mode || "").toUpperCase()].filter(Boolean).join(" · "), 64, 142);
+        if (won !== null) {
+          const label = won ? "WIN" : "LOSS";
+          pen.font = font(800, 21);
+          const w = Math.max(104, pen.measureText(label).width + 44);
+          pill(1136 - w, 68, w, 42, won ? "rgba(95,208,138,0.2)" : "rgba(255,107,129,0.22)");
+          pen.fillStyle = won ? "#9ff0bf" : "#ffb3bf";
+          pen.textAlign = "center";
+          pen.fillText(label, 1136 - w / 2, 96);
+          pen.textAlign = "left";
+        }
+        pen.fillStyle = "#ffffff";
+        pen.font = font(800, 86);
+        pen.fillText(fit(postCard.title || "Match over", 700), 64, 250);
+        pen.fillStyle = "#ff8fbd";
+        pen.font = font(800, 64);
+        pen.fillText(fit(postCard.score || "—", 250), 64, 328);
+        if (postCard.agent || postCard.mvp || postCard.svp) {
+          const badge = postCard.mvp ? "MVP" : postCard.svp ? "SVP" : "";
+          const agent = String(postCard.agent || "").toUpperCase();
+          pen.font = font(700, 24);
+          let x = 344;
+          if (badge) {
+            const bw = pen.measureText(badge).width + 34;
+            pill(x, 290, bw, 36, "rgba(255,95,162,0.22)");
+            pen.fillStyle = "#ffb8d4";
+            pen.fillText(badge, x + 17, 316);
+            x += bw + 12;
+          }
+          if (agent) {
+            pen.fillStyle = "#ffd6e7";
+            pen.fillText(fit(agent, 1136 - x), x, 316);
+          }
+        }
+        pen.fillStyle = "#c9a8b6";
+        pen.font = font(600, 24);
+        if (postCard.line) pen.fillText(fit(postCard.line, 1072), 64, 374);
+        const stats = [
+          ["K / D / A", postCard.kda || "—"],
+          ["HS", postCard.hs || "—"],
+          ["ACS", postCard.acs || "—"],
+          ["ADR", postCard.adr || "—"],
+        ];
+        const cellW = 260;
+        const cellY = 404;
+        stats.forEach(([label, value], index) => {
+          const x = 64 + index * (cellW + 16);
+          pen.fillStyle = "rgba(255,255,255,0.05)";
+          pen.beginPath();
+          if (typeof pen.roundRect === "function") pen.roundRect(x, cellY, cellW, 100, 16); else pen.rect(x, cellY, cellW, 100);
+          pen.fill();
+          pen.fillStyle = "#ff5fa2";
+          pen.fillRect(x, cellY + 14, 3, 72);
+          pen.fillStyle = "#9b8794";
+          pen.font = font(600, 16);
+          pen.fillText(label, x + 22, cellY + 36);
+          pen.fillStyle = "#ffffff";
+          pen.font = font(700, 32);
+          pen.fillText(fit(value, cellW - 40), x + 22, cellY + 78);
         });
+        const rounds = (postCard.rounds || []).slice(0, 30);
+        if (rounds.length) {
+          rounds.forEach((round, index) => {
+            const mine = round && (round.you === true || round.won === true);
+            const x = 64 + (index % 15) * 27;
+            const y = 532 + Math.floor(index / 15) * 24;
+            pen.fillStyle = mine ? "#5fd08a" : "#3a2a32";
+            pen.beginPath();
+            if (typeof pen.roundRect === "function") pen.roundRect(x, y, 21, 17, 4); else pen.rect(x, y, 21, 17);
+            pen.fill();
+          });
+        }
+        pen.fillStyle = "rgba(255,255,255,0.34)";
+        pen.font = font(600, 17);
+        pen.textAlign = "right";
+        pen.fillText("Saved matches on this PC · Valvet", 1136, 600);
+        pen.textAlign = "left";
         return await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
       }
       const postCopy = document.getElementById("post-copy");
@@ -2059,6 +2163,38 @@
         setTimeout(() => URL.revokeObjectURL(link.href), 1500);
         postSave.textContent = "Saved";
         setTimeout(() => { postSave.textContent = "Save image"; }, 1200);
+      };
+      // Share: the OS share sheet when the webview offers file sharing, then
+      // the clipboard, then a plain download, so one of the three always works.
+      const postShare = document.getElementById("post-share");
+      if (postShare) postShare.onclick = async () => {
+        const blob = await postCardBlob();
+        if (!blob) return;
+        const label = postShare.textContent;
+        const flash = (text) => {
+          postShare.textContent = text;
+          setTimeout(() => { postShare.textContent = label; }, 1400);
+        };
+        try {
+          const file = typeof File === "function" ? new File([blob], "valvet-last-game.png", { type: "image/png" }) : null;
+          if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: "Valvet", text: "Last game" });
+            return;
+          }
+        } catch (error) {
+          if (error && error.name === "AbortError") return;
+        }
+        try {
+          await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+          flash("Copied");
+          return;
+        } catch (error) {}
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "valvet-last-game.png";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1500);
+        flash("Saved");
       };
       ensureCode();
       paintModes();
@@ -2214,6 +2350,17 @@
       loadSocial();
       const savedTab = localStorage.getItem("valvet-tab");
       if (localStorage.getItem("valvet-tour") === "done" && savedTab && savedTab !== "missions" && TABS.includes(savedTab) && savedTab !== "live") setTab(savedTab);
+      else if (localStorage.getItem("valvet-tour") === "done") {
+        // Nothing repaints on the default tab, so set its ARIA state here:
+        // screen readers need one selected tab and a single tab stop.
+        for (const name of TABS) {
+          const btn = document.getElementById("tab-" + name);
+          if (!btn) continue;
+          const on = name === "live";
+          btn.setAttribute("aria-selected", on ? "true" : "false");
+          btn.tabIndex = on ? 0 : -1;
+        }
+      }
       document.getElementById("scrim").onclick = (event) => { if (event.target.id === "scrim") event.currentTarget.hidden = true; };
 
       const XH_KEY = "valvet-crosshairs";

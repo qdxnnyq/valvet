@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.10.44
+
+- First-launch tour, Coach insights from your saved games, shareable last-game and duo cards, League presence fixes, and an accessibility and speed pass across the whole app.
+- First launch: a three-step card explains how Valvet reads the Riot Client, with a Preview with sample data button that fills Live with made-up players and a bar to leave the preview. History and Coach fill in on their own after real games.
+- Coach: after five saved games, an insights panel names what is costing you rounds and what is working, such as first-death rounds, games after a loss, losing streaks, your hardest map, below-average agents, and long sessions. Every insight shows the sample size behind it.
+- Share cards: the last-game card is now a 1200x630 picture with map, score, agent, KDA, headshot share, ACS, ADR, and a round strip, with a Share button beside Copy card. Pairs with a pinned duo get a duo share card from Friends and from the pinned duo card.
+- League friends on Live: friends in a League game no longer look idle. Champion select counts as in game, and the queue is used for the mode.
+- Accessibility: a Skip to content link, every page labelled for screen readers, arrow-key tab switching that keeps focus, a keyboard-operable profile block, and labels on the history filters, Coach note, and collection search. The page-in animation follows the Still motion setting.
+- Performance: switching tabs no longer forces a layout pass, so warm tab changes take a few milliseconds instead of up to a tenth of a second, and idle long tasks stay at zero.
+- Project: new website with press kit, privacy policy, terms, and a Riot Games and third parties notice.
+
 ## 1.10.43
 
 - Settings > Shortcuts: changing a shortcut now shows a clear listening state with its own Cancel and Turn off buttons, plus Esc and Backspace hints. A key that is already taken keeps listening and warns instead of dropping out, changed rows get a Reset button of their own, and status notes are colour-coded.

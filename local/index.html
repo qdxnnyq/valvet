@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="/app-maps.css" />
   </head>
   <body>
+  <a class="skip-link" href="#main"><span data-i18n="Skip to content">Skip to content</span></a>
     <div class="app-frame" id="app-frame">
       <div class="frame-brand"><img src="/pack/mark.svg" alt="" /><b class="word">VAL<span>VET</span></b><span class="frame-ver">__VALVET__</span></div>
       <div class="frame-acts" aria-label="Window controls" data-i18n-aria="Window controls">
@@ -40,7 +41,7 @@
           <div class="logo" id="dev-unlock" aria-label="Valvet" data-i18n-aria="Valvet"><img src="/pack/mark.svg" alt="" /><span class="word">VAL<span>VET</span></span></div>
           <button id="search-open" class="side-icon" type="button" aria-label="Search everything" data-i18n-aria="Search everything" title="Search everything (Ctrl+K)" data-i18n-title="Search everything (Ctrl+K)"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m15.6 15.6 4.4 4.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
         </div>
-        <div class="you" id="you"><b id="you-name">—</b><span id="you-level"></span><div id="you-streak" class="streak"></div></div>
+        <div class="you" id="you" role="button" tabindex="0" aria-label="Your profile" data-i18n-aria="Your profile"><b id="you-name">—</b><span id="you-level"></span><div id="you-streak" class="streak"></div></div>
         <form class="find" id="find-player">
           <input id="find-q" aria-label="Find a player" data-i18n-aria="Find a player" placeholder="Name#Tag" data-i18n-placeholder="Name#Tag" maxlength="32" autocomplete="off" spellcheck="false" />
           <button type="submit" data-i18n="Find">Find</button>
@@ -89,9 +90,9 @@
           <button type="button" class="credit" id="credit"><i></i><span>by <b>Danny</b></span></button>
         </div>
       </aside>
-      <main>
+      <main id="main" tabindex="-1">
         <div id="live-only-bar" class="live-only-bar" hidden></div>
-        <section id="pane-live" role="tabpanel">
+        <section id="pane-live" role="tabpanel" aria-labelledby="tab-live">
           <div class="map-wash" id="map-wash"></div>
           <div class="map-tint" id="map-tint" aria-hidden="true"></div>
           <div class="live-top" id="live-top">
@@ -120,6 +121,7 @@
                   <div class="post-stats" id="post-stats"></div>
                   <div class="post-flair" id="post-flair"></div>
                   <div class="post-actions">
+                    <button type="button" class="tiny" id="post-share"><span data-i18n="Share">Share</span></button>
                     <button type="button" class="tiny" id="post-copy"><span data-i18n="Copy card">Copy card</span></button>
                     <button type="button" class="tiny" id="post-save"><span data-i18n="Save image">Save image</span></button>
                   </div>
@@ -153,6 +155,23 @@
                 <p class="sub" data-i18n="Valvet reads your account from the Riot Client on this PC. It never asks for your password.">Valvet reads your account from the Riot Client on this PC. It never asks for your password.</p>
               </div>
             </div>
+            <div id="first-run" class="first-run" hidden>
+              <div class="first-run-art"><img src="/pack/mark.svg" alt="" /></div>
+              <div class="first-run-body">
+                <div class="eyebrow" data-i18n="First time here">First time here</div>
+                <h2 data-i18n="Three steps and Valvet is live">Three steps and Valvet is live</h2>
+                <ol class="first-run-steps">
+                  <li><b>1</b><div><strong data-i18n="Keep the Riot Client open">Keep the Riot Client open</strong><span data-i18n="Valvet reads your games from the client on this PC. It never asks for your password.">Valvet reads your games from the client on this PC. It never asks for your password.</span></div></li>
+                  <li><b>2</b><div><strong data-i18n="Queue any mode">Queue any mode</strong><span data-i18n="Valvet shows the lobby, the map and the score as soon as the match starts.">Valvet shows the lobby, the map and the score as soon as the match starts.</span></div></li>
+                  <li><b>3</b><div><strong data-i18n="Look back after the game">Look back after the game</strong><span data-i18n="History, stats and Coach fill in on their own when the match ends.">History, stats and Coach fill in on their own when the match ends.</span></div></li>
+                </ol>
+                <div class="first-run-actions">
+                  <button type="button" class="tiny first-run-go" id="first-run-preview"><span data-i18n="Preview with sample data">Preview with sample data</span></button>
+                  <button type="button" class="tiny" id="first-run-skip"><span data-i18n="Skip">Skip</span></button>
+                  <span class="sub" data-i18n="The preview uses made-up players. Nothing leaves this PC.">The preview uses made-up players. Nothing leaves this PC.</span>
+                </div>
+              </div>
+            </div>
             <div class="wait-scene">
               <div class="wait-cat"><img src="/wait.gif" alt="" /></div>
               <div>
@@ -180,9 +199,10 @@
           <div id="avoid-live" class="played-live" hidden></div>
           <div id="penalty-live" class="played-live" hidden></div>
           <div id="played-live" class="played-live" hidden></div>
+          <div id="demo-exit" class="demo-exit" hidden><span data-i18n="Sample data from made-up players">Sample data from made-up players</span><button type="button" class="tiny" id="demo-exit-btn" data-i18n="Exit preview">Exit preview</button></div>
           <div id="board"></div>
         </section>
-        <section id="pane-friends" role="tabpanel" hidden>
+        <section id="pane-friends" role="tabpanel" aria-labelledby="tab-friends" hidden>
           <header class="page-hero">
             <div>
               <div class="eyebrow" data-i18n="People">People</div>
@@ -218,7 +238,7 @@
             </section>
           </div>
         </section>
-        <section id="pane-history" role="tabpanel" hidden>
+        <section id="pane-history" role="tabpanel" aria-labelledby="tab-history" hidden>
           <header class="page-hero">
             <div>
               <div class="eyebrow" data-i18n="Matches">Matches</div>
@@ -251,7 +271,7 @@
           <div id="bench-card" class="bench-card"></div>
           <div id="recent"></div>
         </section>
-        <section id="pane-loadout" role="tabpanel" hidden>
+        <section id="pane-loadout" role="tabpanel" aria-labelledby="tab-loadout" hidden>
           <header class="page-hero">
             <div>
               <div class="eyebrow" data-i18n="Equipped">Equipped</div>
@@ -261,7 +281,7 @@
           </header>
           <div id="loadout" class="empty"><span data-i18n="Equipped skins show up here.">Equipped skins show up here.</span></div>
         </section>
-        <section id="pane-store" role="tabpanel" hidden>
+        <section id="pane-store" role="tabpanel" aria-labelledby="tab-store" hidden>
           <header class="page-hero">
             <div>
               <div class="eyebrow" data-i18n="Today">Today</div>
@@ -277,7 +297,7 @@
             <div id="bundle" class="empty"><span data-i18n="The featured bundle shows up here.">The featured bundle shows up here.</span></div>
           </section>
         </section>
-        <section id="pane-patches" role="tabpanel" hidden>
+        <section id="pane-patches" role="tabpanel" aria-labelledby="tab-patches" hidden>
           <header class="page-hero">
             <div>
               <div class="eyebrow" data-i18n="Game">Game</div>
@@ -287,7 +307,7 @@
           </header>
           <div id="patches" class="empty"><span data-i18n="Patch notes show up here.">Patch notes show up here.</span></div>
         </section>
-        <section id="pane-esports" role="tabpanel" hidden>
+        <section id="pane-esports" role="tabpanel" aria-labelledby="tab-esports" hidden>
           <header class="page-hero">
             <div>
               <div class="eyebrow" data-i18n="VCT">VCT</div>
@@ -297,7 +317,7 @@
           </header>
           <div id="esports" class="empty"><span data-i18n="Events show up here.">Events show up here.</span></div>
         </section>
-        <section id="pane-agents" role="tabpanel" hidden>
+        <section id="pane-agents" role="tabpanel" aria-labelledby="tab-agents" hidden>
           <header class="page-hero">
             <div>
               <div class="eyebrow" data-i18n="Roster">Roster</div>
@@ -307,7 +327,7 @@
           </header>
           <div id="agents" class="empty"><span data-i18n="Agents and abilities show up here.">Agents and abilities show up here.</span></div>
         </section>
-        <section id="pane-profile" role="tabpanel" hidden>
+        <section id="pane-profile" role="tabpanel" aria-labelledby="tab-profile" hidden>
           <header class="page-hero">
             <div>
               <div class="eyebrow" data-i18n="You">You</div>
@@ -317,7 +337,7 @@
           </header>
           <div id="profile" class="empty"><span data-i18n="Your card shows up here.">Your card shows up here.</span></div>
         </section>
-        <section id="pane-pass" role="tabpanel" hidden>
+        <section id="pane-pass" role="tabpanel" aria-labelledby="tab-pass" hidden>
           <header class="page-hero">
             <div>
               <div class="eyebrow" data-i18n="Act">Act</div>
@@ -327,7 +347,7 @@
           </header>
           <div id="pass" class="empty"><span data-i18n="No battle pass loaded yet. Open Valorant once to load it.">No battle pass loaded yet. Open Valorant once to load it.</span></div>
         </section>
-        <section id="pane-alerts" role="tabpanel" hidden>
+        <section id="pane-alerts" role="tabpanel" aria-labelledby="tab-alerts" hidden>
           <header class="page-hero">
             <div>
               <div class="eyebrow" data-i18n="Trail">Trail</div>
@@ -376,7 +396,7 @@
             </div>
           </div>
         </section>
-        <section id="pane-game" role="tabpanel" hidden>
+        <section id="pane-game" role="tabpanel" aria-labelledby="tab-game" hidden>
           <header class="page-hero">
             <div>
               <div class="eyebrow" data-i18n="This PC">This PC</div>
@@ -387,7 +407,7 @@
           </header>
           <div id="game" class="empty"><span data-i18n="Reading the local Valorant config…">Reading the local Valorant config…</span></div>
         </section>
-        <section id="pane-crosshairs" role="tabpanel" hidden>
+        <section id="pane-crosshairs" role="tabpanel" aria-labelledby="tab-crosshairs" hidden>
           <header class="page-hero">
             <div>
               <div class="eyebrow" data-i18n="Aim">Aim</div>
@@ -409,15 +429,15 @@
             <div id="crosshairs" class="xh-grid"></div>
           </div>
         </section>
-        <section id="pane-records" role="tabpanel" hidden>
+        <section id="pane-records" role="tabpanel" aria-labelledby="tab-records" hidden>
           <header class="page-hero"><div><div class="eyebrow" data-i18n="Saved games">Saved games</div><h1 data-i18n="Records">Records</h1><p class="sub" data-i18n="How you do on each agent, built from your saved games.">How you do on each agent, built from your saved games.</p></div></header>
           <div id="records" class="empty"><span data-i18n="Records show up after games are saved.">Records show up after games are saved.</span></div>
         </section>
-        <section id="pane-maps" role="tabpanel" hidden>
+        <section id="pane-maps" role="tabpanel" aria-labelledby="tab-maps" hidden>
           <header class="page-hero"><div><div class="eyebrow" data-i18n="Notebook">Notebook</div><h1 data-i18n="Maps">Maps</h1><p class="sub" data-i18n="Minimap for each map. Bigger opens the full map.">Minimap for each map. Bigger opens the full map.</p></div></header>
           <div id="maps" class="empty"><span data-i18n="Maps show up here.">Maps show up here.</span></div>
         </section>
-        <section id="pane-lineups" role="tabpanel" hidden>
+        <section id="pane-lineups" role="tabpanel" aria-labelledby="tab-lineups" hidden>
           <header class="page-hero"><div><div class="eyebrow" data-i18n="Utility">Utility</div><h1 data-i18n="Lineups">Lineups</h1><p class="sub" data-i18n="Pick a map and agent to open lineups for, inside or outside a game.">Pick a map and agent to open lineups for, inside or outside a game.</p></div></header>
           <div class="desk-card lineup-pick">
             <label class="field"><span data-i18n="Map">Map</span><select id="lineup-map" aria-label="Map" data-i18n-aria="Map"></select></label>
@@ -426,48 +446,48 @@
           </div>
           <p class="sub lineup-note" id="lineup-note" role="status"></p>
         </section>
-        <section id="pane-deaths" role="tabpanel" hidden>
+        <section id="pane-deaths" role="tabpanel" aria-labelledby="tab-deaths" hidden>
           <header class="page-hero"><div><div class="eyebrow" data-i18n="Positions">Positions</div><h1 data-i18n="Spots">Spots</h1><p class="sub" data-i18n="Where your kills and deaths happened on each map, drawn on the minimap.">Where your kills and deaths happened on each map, drawn on the minimap.</p></div></header>
           <div id="deaths" class="empty"><span data-i18n="Death spots show up after the next games.">Death spots show up after the next games.</span></div>
         </section>
-        <section id="pane-clutches" role="tabpanel" hidden>
+        <section id="pane-clutches" role="tabpanel" aria-labelledby="tab-clutches" hidden>
           <header class="page-hero"><div><div class="eyebrow" data-i18n="1vX">1vX</div><h1 data-i18n="Clutches">Clutches</h1><p class="sub" data-i18n="Rounds where you were the last player alive, held or lost.">Rounds where you were the last player alive, held or lost.</p></div></header>
           <div id="clutches" class="empty"><span data-i18n="Clutches show up after the next games.">Clutches show up after the next games.</span></div>
         </section>
-        <section id="pane-highlights" role="tabpanel" hidden>
+        <section id="pane-highlights" role="tabpanel" aria-labelledby="tab-highlights" hidden>
           <header class="page-hero"><div><div class="eyebrow" data-i18n="Best of">Best of</div><h1 data-i18n="Highlights">Highlights</h1><p class="sub" data-i18n="Your best games, aces, clutches, and streaks from the matches saved on this PC.">Your best games, aces, clutches, and streaks from the matches saved on this PC.</p></div></header>
           <div id="highlights" class="empty"></div>
         </section>
-        <section id="pane-queues" role="tabpanel" hidden>
+        <section id="pane-queues" role="tabpanel" aria-labelledby="tab-queues" hidden>
           <header class="page-hero"><div><div class="eyebrow" data-i18n="Together">Together</div><h1 data-i18n="Queues">Queues</h1><p class="sub" data-i18n="Friends you queued with, and how long you played.">Friends you queued with, and how long you played.</p></div></header>
           <div id="queues" class="empty"><span data-i18n="Duo history shows up after saved games.">Duo history shows up after saved games.</span></div>
         </section>
-        <section id="pane-coach" role="tabpanel" hidden>
+        <section id="pane-coach" role="tabpanel" aria-labelledby="tab-coach" hidden>
           <header class="page-hero"><div><div class="eyebrow" data-i18n="Improve">Improve</div><h1 data-i18n="Coach">Coach</h1><p class="sub" data-i18n="Weekly goals, a one-line journal, and what to work on next from your saved games.">What to work on next, built from your saved games. Weekly goals and a small journal live here too.</p></div></header>
           <div id="coach"></div>
         </section>
-        <section id="pane-rivals" role="tabpanel" hidden>
+        <section id="pane-rivals" role="tabpanel" aria-labelledby="tab-rivals" hidden>
           <header class="page-hero"><div><div class="eyebrow" data-i18n="Head to head">Head to head</div><h1 data-i18n="Rivals">Rivals</h1><p class="sub" data-i18n="Players you keep meeting in your saved games, and how you do against them.">Players you keep meeting in your saved games, and how you do against them.</p></div></header>
           <div id="rivals"></div>
         </section>
-        <section id="pane-team" role="tabpanel" hidden>
+        <section id="pane-team" role="tabpanel" aria-labelledby="tab-team" hidden>
           <header class="page-hero"><div><div class="eyebrow" data-i18n="Roster">Roster</div><h1 data-i18n="Premier">Premier</h1><p class="sub" data-i18n="Your Premier team and matches from the client on this PC. You can also type a roster when the client isn't showing Premier.">Your Premier team and matches from the client on this PC. You can also type a roster when the client isn't showing Premier.</p></div></header>
           <div id="team" class="empty"><span data-i18n="Name the team and add Name#Tag.">Name the team and add Name#Tag.</span></div>
         </section>
-        <section id="pane-session" role="tabpanel" hidden>
+        <section id="pane-session" role="tabpanel" aria-labelledby="tab-session" hidden>
           <header class="page-hero"><div><div class="eyebrow" data-i18n="Today">Today</div><h1 data-i18n="Session">Session</h1><p class="sub" data-i18n="Playtime calendar, saved matches, and recent trends. Select a day to see its details.">Playtime calendar, saved matches, and recent trends. Select a day to see its details.</p><p class="sub" id="queue-clock"></p></div></header>
           <div id="session" class="empty"><span data-i18n="A session starts when a game is found.">A session starts when a game is found.</span></div>
         </section>
-        <section id="pane-seen" role="tabpanel" hidden>
+        <section id="pane-seen" role="tabpanel" aria-labelledby="tab-seen" hidden>
           <header class="page-hero"><div><div class="eyebrow" data-i18n="Friends">Friends</div><h1 data-i18n="Seen">Seen</h1><p class="sub" data-i18n="A history of when each friend was last online, and where. Riot Mobile is left out on purpose: it would keep showing people as seen.">A history of when each friend was last online, and where. Riot Mobile is left out on purpose: it would keep showing people as seen.</p></div></header>
           <p class="sub" id="seen-feed-state" hidden></p>
           <div id="seen" class="empty"><span data-i18n="Open the client. Friends show up as they come online.">Open the client. Friends show up as they come online.</span></div>
         </section>
-        <section id="pane-news" role="tabpanel" hidden>
+        <section id="pane-news" role="tabpanel" aria-labelledby="tab-news" hidden>
           <header class="page-hero"><div><div class="eyebrow" data-i18n="Official">Official</div><h1 data-i18n="News">News</h1><p class="sub" data-i18n="Announcements and upcoming bundles.">Announcements and upcoming bundles.</p></div></header>
           <div id="news" class="empty"><span data-i18n="News shows up here.">News shows up here.</span></div>
         </section>
-        <section id="pane-settings" role="tabpanel" hidden>
+        <section id="pane-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
           <div class="settings-scroll">
             <header class="set-hero">
               <div>

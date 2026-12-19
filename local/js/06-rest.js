@@ -90,6 +90,13 @@
       if (youBox) {
         youBox.title = "Your profile";
         youBox.onclick = () => setTab("profile");
+        youBox.onkeydown = (event) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          event.preventDefault();
+          setTab("profile");
+          const active = document.getElementById("tab-profile");
+          if (active && !active.hidden) active.focus();
+        };
       }
       async function installUpdate(button) {
         rememberPrefs();
@@ -312,15 +319,62 @@
           row("Ivy", "Neon", "Defenders", false, true, "Diamond 2", "Ascendant 3", ""),
         ];
       }
-      function tourSampleLive(on) {
+      // First-run card in the Live wait area. "Preview with sample data" turns
+      // on the same made-up Agent-select board the tour uses, without needing
+      // the touring class, and the sample clears itself when a real match starts.
+      let firstRunDemo = false;
+      function firstRunSeen() {
+        try { return localStorage.getItem("valvet-first-run") === "done"; } catch (error) { return true; }
+      }
+      function firstRunDone() {
+        try { localStorage.setItem("valvet-first-run", "done"); } catch (error) {}
+      }
+      function firstRunRevealWait() {
+        const wait = document.getElementById("wait");
+        const panel = document.getElementById("first-run");
+        if (panel) panel.hidden = true;
+        if (wait) wait.hidden = false;
+        const ok = !!(latestState && latestState.ok);
+        const riotAsk = document.getElementById("riot-ask");
+        const waitScene = wait && wait.querySelector(".wait-scene");
+        if (riotAsk) riotAsk.hidden = ok;
+        if (waitScene) waitScene.hidden = !ok;
+      }
+      function firstRunPreview() {
+        firstRunDone();
+        firstRunDemo = true;
+        const panel = document.getElementById("first-run");
+        if (panel) panel.hidden = true;
+        const wait = document.getElementById("wait");
+        if (wait) wait.hidden = true;
+        const pane = document.getElementById("pane-live");
+        if (pane) pane.classList.add("match");
+        try { tourSampleLive(true, true); } catch (error) {}
+      }
+      function firstRunDismiss() {
+        firstRunDone();
+        firstRunRevealWait();
+      }
+      function firstRunExit() {
+        firstRunDemo = false;
+        try { tourSampleLive(false, true); } catch (error) {}
+        firstRunRevealWait();
+      }
+      function paintDemoExit() {
+        const bar = document.getElementById("demo-exit");
+        if (bar) bar.hidden = !(sampleLive && firstRunDemo && !document.body.classList.contains("touring"));
+      }
+      function tourSampleLive(on, force) {
         const real = latestState && (latestState.phase === "Agent select" || latestState.phase === "In game" || latestState.phase === "Loading lobby");
         const pane = document.getElementById("pane-live");
         const board = document.getElementById("board");
         const wait = document.getElementById("wait");
         const status = document.getElementById("status");
-        if (!on || real || !document.body.classList.contains("touring")) {
+        const allowed = !!force || document.body.classList.contains("touring");
+        if (!on || real || !allowed) {
           const was = sampleLive;
           sampleLive = false;
+          if (!document.body.classList.contains("touring")) firstRunDemo = false;
           if (was && !real) {
             if (pane) pane.classList.remove("match");
             if (wait) wait.hidden = false;
@@ -332,6 +386,7 @@
             if (typeof paintMapArt === "function") paintMapArt("");
             if (typeof applyLiveLayout === "function") applyLiveLayout("");
           }
+          paintDemoExit();
           return;
         }
         sampleLive = true;
@@ -356,6 +411,15 @@
           scoreEl.dataset.sample = "1";
           scoreEl.replaceChildren(tally(0, 0, "Attackers", "Defenders", "Attackers"));
         }
+        paintDemoExit();
+      }
+      {
+        const previewBtn = document.getElementById("first-run-preview");
+        if (previewBtn) previewBtn.onclick = firstRunPreview;
+        const skipBtn = document.getElementById("first-run-skip");
+        if (skipBtn) skipBtn.onclick = firstRunDismiss;
+        const exitBtn = document.getElementById("demo-exit-btn");
+        if (exitBtn) exitBtn.onclick = firstRunExit;
       }
       function tourChapterSteps(chapter) {
         const all = TOUR.filter((step) => step && !tabHidden(step.tab) && document.getElementById(step.mark));
@@ -511,6 +575,7 @@
       function closeTour() {
         const replay = tourDone();
         localStorage.setItem("valvet-tour", "seen");
+        firstRunDone();
         markNotes();
         document.body.classList.remove("touring");
         document.getElementById("tour").hidden = true;

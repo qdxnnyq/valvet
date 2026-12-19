@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Riot Games and third parties — Valvet</title>
+  <meta name="description" content="Valvet is an independent project. It is not made by, sponsored by, or endorsed by Riot Games. How Valvet works with the Riot Client, and which third-party services it uses." />
+  <link rel="canonical" href="https://qdxnnyq.github.io/valvet/third-party.html" />
+  <meta name="theme-color" content="#0c070a" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2310080d'/%3E%3Cpath d='M16 18 L32 48 L48 18' fill='none' stroke='%23ff5fa2' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="site.css" />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="./" aria-label="Valvet home"><img src="assets/mark.svg" alt="" width="28" height="28" /><b>VAL<span>VET</span></b></a>
+      <nav class="nav" aria-label="Main">
+        <a href="./#live">Live</a>
+        <a href="./#history" class="opt">History &amp; Coach</a>
+        <a href="./#install">Install</a>
+        <a href="press.html">Press</a>
+      </nav>
+      <a class="dl" href="https://github.com/qdxnnyq/valvet/releases/latest/download/ValvetSetup.exe">Download</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="page-head">
+      <div class="wrap">
+        <a class="back" href="./">← Valvet</a>
+        <h1>Riot Games and third parties</h1>
+        <p class="updated">Last updated: 19 December 2026</p>
+      </div>
+    </div>
+
+    <article class="prose">
+      <div class="wrap">
+        <div class="summary">
+          <p><strong>Valvet is an independent project.</strong> It is not made, endorsed, sponsored, or approved by Riot Games, and it is not associated with Riot Games in any way.</p>
+        </div>
+
+        <h2>Trademarks and game artwork</h2>
+        <p>VALORANT, Riot Games, Riot Client, and related names, logos, and artwork are trademarks or registered trademarks of Riot Games, Inc. Valvet uses these names only to describe what the app works with — a normal, descriptive mention. Game artwork that appears inside Valvet (agent portraits, rank icons, map images, weapon and skin art) belongs to Riot Games and is shown because Valvet displays the same in-game information the game itself shows you. Valvet does not claim any rights to it.</p>
+        <p>A small amount of artwork is missing or substituted when a public image is not available. Screenshots on this website show invented sample data.</p>
+
+        <h2>How Valvet works with the Riot Client</h2>
+        <ul>
+          <li><strong>It reads, it does not change.</strong> Valvet reads the local session that the Riot Client keeps on your PC and uses it to ask Riot's services for your own live match, match history, store, battle pass, missions, and profile.</li>
+          <li><strong>No password.</strong> Valvet never asks for your Riot username or password, and it only works with the account that is already signed in to the Riot Client on the same PC.</li>
+          <li><strong>No modification, no automation.</strong> Valvet does not edit game files, does not inject into the game process, does not play the game for you, and does not send inputs or simulate anything.</li>
+          <li><strong>Your risk.</strong> Running any third-party program alongside Valorant is your decision. Riot's terms and any anti-cheat system are between you and Riot Games; Valvet cannot promise how they will treat any particular software, and you should not use Valvet if you are not comfortable with that.</li>
+        </ul>
+
+        <h2>Third-party services Valvet uses</h2>
+        <table>
+          <tr><th>Riot Games</th><td>Your account and match data, fetched with the session from your Riot Client. Governed by <a href="https://www.riotgames.com/en/terms-of-service">Riot's Terms of Service</a> and <a href="https://www.riotgames.com/en/privacy-notice">Privacy Notice</a>.</td></tr>
+          <tr><th>valorant-api.com</th><td>A public, community-run game-data API used for agent portraits, weapon, skin, and rank artwork, map images, and news links. It is not operated by Riot Games or by Valvet's developer.</td></tr>
+          <tr><th>GitHub</th><td>Source code, releases, release notes, and update checks. Releases and the version file are served from GitHub under GitHub's terms.</td></tr>
+          <tr><th>playvalorant.com and vlr.orlandomm.net</th><td>Headlines for the News page and event listings for the Esports page. Links open in your own browser.</td></tr>
+          <tr><th>ntfy.sh</th><td>Used only when you turn on Share rooms. It is a public message relay; anyone with the room code can read what is shared.</td></tr>
+          <tr><th>Discord</th><td>Used only when you add your own channel webhook for Discord alerts.</td></tr>
+          <tr><th>FormSubmit</th><td>Used only when you send feedback or a bug report from inside the app, to deliver your message as an email to the developer.</td></tr>
+        </table>
+        <p>Links to other sites (such as VLR.gg, vtl.lol, or lineup guides) only open in your browser when you click them. Those sites have their own terms.</p>
+
+        <h2>Open source software</h2>
+        <ul>
+          <li>Valvet itself is released under the <a href="https://github.com/qdxnnyq/valvet/blob/main/LICENSE">MIT License</a>.</li>
+          <li>The app is written in Go and uses <a href="https://github.com/jchv/go-webview2">go-webview2</a> (MIT) to host its window in the Windows WebView2 runtime.</li>
+          <li>This website uses the typefaces Bricolage Grotesque (Mathieu Triay) and Instrument Sans (Rodrigo Fuenzalida), both under the SIL Open Font License 1.1.</li>
+        </ul>
+
+        <h2>Taking something down</h2>
+        <p>If you own a right in something shown here and believe Valvet uses it wrongly, open an issue at <a href="https://github.com/qdxnnyq/valvet/issues">github.com/qdxnnyq/valvet/issues</a> or send a message to <a href="https://x.com/qdxnnyq">@qdxnnyq</a> on X. Valid requests are handled quickly and in good faith.</p>
+
+        <div class="links" style="margin-top:28px">
+          <a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms of use</a> · <a href="press.html">Press kit</a>
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site">
+    <div class="wrap">
+      <div class="row">
+        <strong>Valvet</strong>
+        <a href="./">Home</a>
+        <a href="https://github.com/qdxnnyq/valvet">GitHub</a>
+        <a href="press.html">Press kit</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="terms.html">Terms</a>
+      </div>
+      <p>Valvet is not affiliated with or endorsed by Riot Games. Valorant is a trademark of Riot Games, Inc.</p>
+    </div>
+  </footer>
+</body>
+</html>

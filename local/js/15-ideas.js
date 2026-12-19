@@ -981,7 +981,390 @@ function ideasCoachDigest() {
   return card;
 }
 
+// ---- Coach: pattern insights (why games are lost, and what works) ----
+//
+// Everything here is read from the saved matches only. Each line needs a
+// minimum amount of evidence before it is shown, and the card admits when the
+// sample is small instead of guessing from one or two games.
+
+function ideasInsightModel() {
+  const rows = [];
+  for (const match of history || []) {
+    if (!match) continue;
+    const me = ideasYou(match);
+    const won = ideasWon(match);
+    if (!me || (won !== true && won !== false)) continue;
+    rows.push({ match, me, won, when: Number(match.started) || Date.parse(match.when || "") || 0 });
+  }
+  rows.sort((a, b) => a.when - b.when);
+  const games = rows.length;
+  const wins = rows.filter((row) => row.won).length;
+  const losses = games - wins;
+  const rate = games ? wins / games : 0;
+  const model = { games, wins, losses, rate, min: 5, ready: games >= 5, lossReasons: [], strengths: [] };
+  if (!model.ready) return model;
+  const pct = (part, whole) => (whole ? Math.round((part / whole) * 100) : 0);
+
+  let fbRounds = 0, fbWon = 0, fdRounds = 0, fdWon = 0;
+  let lowKd = 0, scoredLosses = 0, closeLosses = 0, afterLossGames = 0, afterLossWins = 0;
+  const agents = new Map();
+  const maps = new Map();
+  const mates = new Map();
+  for (let index = 0; index < rows.length; index++) {
+    const match = rows[index].match;
+    const me = rows[index].me;
+    const won = rows[index].won;
+    const meId = String(me.puuid || "").toLowerCase();
+    const meName = String(me.name || "").toLowerCase();
+    const mine = (id, name) => {
+      const v = String(id || "").toLowerCase();
+      const t = String(name || "").toLowerCase();
+      if (meId && v && v === meId) return true;
+      if (meName && t && (t === meName || t.indexOf(meName + "#") === 0)) return true;
+      return /^you\b/.test(t);
+    };
+    // Opening duels: rounds won after my first kill vs rounds won after my
+    // first death. Only edges flagged as the round's opening kill count.
+    const rounds = match.rounds || [];
+    for (const edge of match.edges || []) {
+      if (!edge || !edge.first) continue;
+      const round = rounds.find((item) => item && item.n === edge.round);
+      const roundWon = round && typeof round.won === "boolean" ? round.won : null;
+      if (mine(edge.kid, edge.killer)) { fbRounds += 1; if (roundWon) fbWon += 1; }
+      else if (mine(edge.vid, edge.victim)) { fdRounds += 1; if (roundWon) fdWon += 1; }
+    }
+    const kills = Number(me.kills) || 0;
+    const deaths = Number(me.deaths) || 0;
+    if (!won && kills < deaths) lowKd += 1;
+    if (!won) {
+      const s1 = Number(match.score1);
+      const s2 = Number(match.score2);
+      if (Number.isFinite(s1) && Number.isFinite(s2) && (s1 || s2)) {
+        scoredLosses += 1;
+        if (Math.abs(s1 - s2) <= 3) closeLosses += 1;
+      }
+    }
+    if (index > 0 && !rows[index - 1].won) {
+      afterLossGames += 1;
+      if (won) afterLossWins += 1;
+    }
+    const agent = String(match.agent || me.agent || "").trim();
+    if (agent) {
+      const row = agents.get(agent) || { name: agent, games: 0, wins: 0 };
+      row.games += 1; if (won) row.wins += 1;
+      agents.set(agent, row);
+    }
+    const map = ideasMapOf(match);
+    if (map) {
+      const row = maps.get(map) || { name: map, games: 0, wins: 0 };
+      row.games += 1; if (won) row.wins += 1;
+      maps.set(map, row);
+    }
+    const myTeam = me.team || "";
+    for (const player of match.players || []) {
+      if (!player || player.you || player.enemy || player === me) continue;
+      const name = String(player.name || "").trim();
+      if (!name || /^you$/i.test(name)) continue;
+      if (myTeam && player.team && player.team !== myTeam) continue;
+      const key = String(player.puuid || (name + "#" + (player.tag || ""))).toLowerCase();
+      const row = mates.get(key) || { name, games: 0, wins: 0 };
+      row.games += 1; if (won) row.wins += 1;
+      mates.set(key, row);
+    }
+  }
+  let streak = 0;
+  for (let i = rows.length - 1; i >= 0 && !rows[i].won; i--) streak += 1;
+  let winStreak = 0;
+  for (let i = rows.length - 1; i >= 0 && rows[i].won; i--) winStreak += 1;
+
+  const ranked = (book, min) => [...book.values()]
+    .filter((row) => row.games >= min)
+    .sort((a, b) => (b.wins / b.games - a.wins / a.games) || (b.games - a.games) || a.name.localeCompare(b.name));
+  const spread = (row) => row.wins + "–" + (row.games - row.wins);
+  const pctOf = (row) => pct(row.wins, row.games);
+
+  // Why games are lost.
+  const reasons = [];
+  const addReason = (text, pill) => { if (reasons.length < 4) reasons.push({ text, pill }); };
+  if (fbRounds >= 3 && fdRounds >= 3 && fdWon / fdRounds <= fbWon / fbRounds - 0.12) {
+    addReason("Your team wins " + pct(fdWon, fdRounds) + "% of rounds when you die first, " + pct(fbWon, fbRounds) + "% when you get the first kill", pct(fdWon, fdRounds) + "%");
+  }
+  if (losses >= 4 && lowKd / losses >= 0.6) {
+    addReason("You had fewer kills than deaths in " + lowKd + " of your " + losses + " losses", lowKd + "/" + losses);
+  }
+  if (streak >= 2) {
+    addReason("You are on a " + streak + "-game losing streak", "×" + streak);
+  }
+  if (afterLossGames >= 4 && afterLossWins / afterLossGames <= 0.4 && rate - afterLossWins / afterLossGames >= 0.1) {
+    addReason("You win " + pct(afterLossWins, afterLossGames) + "% right after a loss (" + afterLossGames + " games)", pct(afterLossWins, afterLossGames) + "%");
+  }
+  const agentRows = ranked(agents, 3);
+  const mapRows = ranked(maps, 3);
+  const worstMap = mapRows.length ? mapRows[mapRows.length - 1] : null;
+  if (worstMap && worstMap.wins / worstMap.games <= 0.4 && worstMap.games - worstMap.wins >= 2) {
+    addReason(worstMap.name + " is your hardest map at " + pctOf(worstMap) + "% (" + spread(worstMap) + ")", pctOf(worstMap) + "%");
+  }
+  const worstAgent = agentRows.length ? agentRows[agentRows.length - 1] : null;
+  if (worstAgent && worstAgent.wins / worstAgent.games <= rate - 0.15 && worstAgent.games - worstAgent.wins >= 2) {
+    addReason(worstAgent.name + " is below your average at " + pctOf(worstAgent) + "% (" + spread(worstAgent) + ")", pctOf(worstAgent) + "%");
+  }
+  const early = { games: 0, wins: 0 };
+  const late = { games: 0, wins: 0 };
+  const dayIndex = new Map();
+  for (const row of rows) {
+    if (!row.when) continue;
+    const day = ideasDayKey(row.when);
+    const n = (dayIndex.get(day) || 0) + 1;
+    dayIndex.set(day, n);
+    const bucket = n <= 3 ? early : late;
+    bucket.games += 1; if (row.won) bucket.wins += 1;
+  }
+  if (early.games >= 4 && late.games >= 4 && early.wins / early.games - late.wins / late.games >= 0.15) {
+    addReason("You win " + pct(early.wins, early.games) + "% in your first three games of a day, " + pct(late.wins, late.games) + "% after that", pct(early.wins, early.games) + "% → " + pct(late.wins, late.games) + "%");
+  }
+  model.lossReasons = reasons;
+
+  // What works.
+  const good = [];
+  const addGood = (text, pill) => { if (good.length < 4) good.push({ text, pill }); };
+  const bestAgent = agentRows[0] || null;
+  if (bestAgent && bestAgent.wins / bestAgent.games >= Math.max(0.5, rate + 0.05)) {
+    addGood(bestAgent.name + " is your best agent at " + pctOf(bestAgent) + "% (" + spread(bestAgent) + ")", pctOf(bestAgent) + "%");
+  }
+  const bestMap = mapRows[0] || null;
+  if (bestMap && bestMap.wins / bestMap.games >= Math.max(0.5, rate + 0.05)) {
+    addGood(bestMap.name + " is your best map at " + pctOf(bestMap) + "% (" + spread(bestMap) + ")", pctOf(bestMap) + "%");
+  }
+  const bestMate = ranked(mates, 3)[0] || null;
+  if (bestMate && bestMate.wins / bestMate.games >= Math.max(0.6, rate + 0.05)) {
+    addGood("You win " + pctOf(bestMate) + "% with " + bestMate.name + " (" + spread(bestMate) + ")", pctOf(bestMate) + "%");
+  }
+  if (winStreak >= 3) {
+    addGood("You are on a " + winStreak + "-game win streak", "×" + winStreak);
+  }
+  if (scoredLosses >= 4 && closeLosses >= 2 && closeLosses / scoredLosses >= 0.5) {
+    addGood(closeLosses + " of your " + scoredLosses + " losses were by three rounds or fewer", closeLosses + "/" + scoredLosses);
+  }
+  model.strengths = good;
+  return model;
+}
+
+function ideasCoachInsights() {
+  if (!(history || []).length) return null;
+  const model = ideasInsightModel();
+  const card = el("section", "digest-card insight-card");
+  card.id = "coach-insights";
+  card.append(el("div", "eyebrow", "Patterns"));
+  card.append(el("h2", null, "Why you lose, and what works"));
+  if (!model.ready) {
+    card.append(el("p", "sub", "Insights unlock after " + model.min + " saved games with a clear result. You have " + model.games + " so far."));
+    return card;
+  }
+  const section = (title, rows, tone) => {
+    if (!rows.length) return;
+    const block = el("div", "insight-block " + tone);
+    block.append(el("h3", null, title));
+    const ul = el("ul", "insight-list");
+    for (const row of rows) {
+      const li = el("li", "insight-row " + tone);
+      if (row.pill) li.append(el("span", "insight-pill", row.pill));
+      li.append(el("p", null, row.text));
+      ul.append(li);
+    }
+    block.append(ul);
+    card.append(block);
+  };
+  section("Plays against you", model.lossReasons, "bad");
+  section("Plays for you", model.strengths, "good");
+  if (!model.lossReasons.length && !model.strengths.length) card.append(el("p", "sub", "No clear pattern in your saved games yet."));
+  card.append(el("p", "sub insight-foot", "From " + model.games + " saved games on this PC. Small samples can lie."));
+  return card;
+}
+
+// ---- Duo card: a shareable picture of your record with one teammate ----
+
+function ideasDuoModel(mate) {
+  const id = String((mate && mate.puuid) || "").toLowerCase();
+  const name = String((mate && mate.name) || "").toLowerCase();
+  const tag = String((mate && mate.tag) || "").toLowerCase();
+  const rows = [];
+  for (const match of history || []) {
+    if (!match) continue;
+    const players = match.players || [];
+    const them = players.find((player) => {
+      if (!player) return false;
+      const pid = String(player.puuid || "").toLowerCase();
+      if (id && pid && pid === id) return true;
+      if (!name) return false;
+      return String(player.name || "").toLowerCase() === name && (!tag || String(player.tag || "").toLowerCase() === tag);
+    });
+    const me = players.find((player) => player && player.you);
+    if (!them || !me) continue;
+    if (them.enemy || (me.team && them.team && me.team !== them.team)) continue;
+    const won = ideasWon(match);
+    if (won !== true && won !== false) continue;
+    rows.push({ match, won, when: Number(match.started) || Date.parse(match.when || "") || 0 });
+  }
+  rows.sort((a, b) => a.when - b.when);
+  const games = rows.length;
+  const wins = rows.filter((row) => row.won).length;
+  let rounds = 0;
+  let scored = 0;
+  for (const row of rows) {
+    const s1 = Number(row.match.score1);
+    const s2 = Number(row.match.score2);
+    if (Number.isFinite(s1) && Number.isFinite(s2) && (s1 || s2)) { rounds += s1 + s2; scored += 1; }
+  }
+  let streak = 0;
+  if (rows.length) {
+    const sign = rows[rows.length - 1].won ? 1 : -1;
+    for (let i = rows.length - 1; i >= 0 && (rows[i].won ? 1 : -1) === sign; i--) streak += sign;
+  }
+  const last = rows.length ? rows[rows.length - 1] : null;
+  return {
+    name: (mate && mate.name) || "Player",
+    tag: (mate && mate.tag) || "",
+    you: String((latestState && latestState.you) || "You").split("#")[0] || "You",
+    games, wins, losses: games - wins,
+    rate: games ? Math.round((wins / games) * 100) : 0,
+    rounds: scored ? rounds / scored : 0,
+    streak,
+    last: last ? {
+      map: ideasMapOf(last.match),
+      won: last.won,
+      score: Number.isFinite(Number(last.match.score1)) && Number.isFinite(Number(last.match.score2)) ? last.match.score1 + "–" + last.match.score2 : "",
+    } : null,
+  };
+}
+
+function ideasDuoCanvas(model) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1200;
+  canvas.height = 630;
+  const pen = canvas.getContext("2d");
+  if (!pen) return canvas;
+  const font = (weight, size) => weight + " " + size + "px 'Segoe UI', system-ui, sans-serif";
+  const fit = (text, max) => {
+    let out = String(text || "");
+    if (pen.measureText(out).width <= max) return out;
+    while (out.length > 1 && pen.measureText(out + "…").width > max) out = out.slice(0, -1);
+    return out + "…";
+  };
+  const grad = pen.createLinearGradient(0, 0, 1200, 630);
+  grad.addColorStop(0, "#1a0c14");
+  grad.addColorStop(0.55, "#120910");
+  grad.addColorStop(1, "#2a0f1e");
+  pen.fillStyle = grad;
+  pen.fillRect(0, 0, 1200, 630);
+  const glow = pen.createRadialGradient(1040, 80, 10, 1040, 80, 360);
+  glow.addColorStop(0, "rgba(255,95,162,0.42)");
+  glow.addColorStop(1, "rgba(255,95,162,0)");
+  pen.fillStyle = glow;
+  pen.fillRect(0, 0, 1200, 630);
+  pen.fillStyle = "#ff5fa2";
+  pen.fillRect(64, 62, 64, 6);
+  pen.fillStyle = "#ffd6e7";
+  pen.font = font(700, 30);
+  pen.fillText("VALVET", 64, 112);
+  pen.fillStyle = "#9b8794";
+  pen.font = font(600, 20);
+  pen.fillText("DUO CARD", 64, 146);
+  // Both names
+  pen.fillStyle = "#ffffff";
+  pen.font = font(800, 62);
+  pen.fillText(fit(model.you + "  +  " + model.name + (model.tag ? "#" + model.tag : ""), 1072), 64, 240);
+  // Record
+  pen.fillStyle = "#ffffff";
+  pen.font = font(800, 120);
+  pen.fillText(model.wins + "–" + model.losses, 64, 356);
+  pen.fillStyle = "#ff8fbd";
+  pen.font = font(600, 26);
+  pen.fillText(model.games ? model.games + " game" + (model.games === 1 ? "" : "s") + " together · " + model.rate + "% won" : "No saved games together yet", 64, 396);
+  // Stat strip
+  const streak = model.streak > 0 ? "W" + model.streak : model.streak < 0 ? "L" + Math.abs(model.streak) : "—";
+  const stats = [
+    ["Win rate", model.games ? model.rate + "%" : "—"],
+    ["Games", String(model.games)],
+    ["Avg rounds", model.rounds ? model.rounds.toFixed(1) : "—"],
+    ["Streak", streak],
+  ];
+  const cellW = 260;
+  const cellY = 428;
+  stats.forEach(([label, value], index) => {
+    const x = 64 + index * (cellW + 16);
+    pen.fillStyle = "rgba(255,255,255,0.06)";
+    pen.beginPath();
+    if (typeof pen.roundRect === "function") pen.roundRect(x, cellY, cellW, 108, 16); else pen.rect(x, cellY, cellW, 108);
+    pen.fill();
+    pen.fillStyle = "#ff5fa2";
+    pen.fillRect(x, cellY + 16, 3, 76);
+    pen.fillStyle = "#9b8794";
+    pen.font = font(600, 17);
+    pen.fillText(label.toUpperCase(), x + 22, cellY + 38);
+    pen.fillStyle = "#ffffff";
+    pen.font = font(700, 34);
+    pen.fillText(fit(value, cellW - 40), x + 22, cellY + 84);
+  });
+  if (model.last) {
+    pen.fillStyle = "#9b8794";
+    pen.font = font(600, 19);
+    pen.fillText("Last game together: " + (model.last.map || "—") + " · " + (model.last.won ? "Win" : "Loss") + (model.last.score ? " " + model.last.score : ""), 64, 592);
+  }
+  pen.textAlign = "right";
+  pen.fillStyle = "rgba(255,255,255,0.3)";
+  pen.font = font(600, 17);
+  pen.fillText("Saved matches on this PC · Valvet", 1136, 592);
+  pen.textAlign = "left";
+  return canvas;
+}
+
+function ideasShareDuoCard(mate, button) {
+  const model = ideasDuoModel(mate);
+  if (!model.games) {
+    if (button) { const old = button.textContent; button.textContent = "No games yet"; setTimeout(() => { button.textContent = old; }, 1400); }
+    return false;
+  }
+  let canvas = null;
+  try { canvas = ideasDuoCanvas(model); } catch (error) { return false; }
+  const safe = String(model.name || "duo").replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").toLowerCase() || "duo";
+  const name = "valvet-duo-" + safe + ".png";
+  try {
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      try {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = name; a.style.display = "none";
+        document.body.append(a); a.click(); a.remove();
+        setTimeout(() => { try { URL.revokeObjectURL(url); } catch (error) {} }, 4000);
+      } catch (error) {}
+    }, "image/png");
+  } catch (error) { return false; }
+  if (button) { const old = button.textContent; button.textContent = "Saved"; setTimeout(() => { button.textContent = old; }, 1400); }
+  return true;
+}
+
 // ---- Hooks ----
+
+var ideasBasePaintDuos = typeof paintDuos === "function" ? paintDuos : null;
+if (ideasBasePaintDuos) {
+  paintDuos = function (id, party, matches) {
+    ideasBasePaintDuos(id, party, matches);
+    if (id !== "duos") return;
+    const root = document.getElementById(id);
+    if (!root) return;
+    let lines = [];
+    try { lines = duoLines(party, matches); } catch (error) { lines = []; }
+    [...root.querySelectorAll(".duo")].forEach((row, index) => {
+      const line = lines[index];
+      if (!line || row.querySelector(".duo-share")) return;
+      const btn = el("button", "tiny duo-share", "Share card");
+      btn.type = "button";
+      btn.onclick = (event) => { event.preventDefault(); ideasShareDuoCard({ name: line.name, tag: line.tag }, btn); };
+      row.append(btn);
+    });
+  };
+}
 
 var ideasBasePaintRivals = typeof paintRivals === "function" ? paintRivals : null;
 if (ideasBasePaintRivals) {
@@ -1008,8 +1391,12 @@ if (ideasBasePaintCoach) {
     if (!root) return;
     const old = document.getElementById("coach-digest");
     if (old) old.remove();
+    const oldInsights = document.getElementById("coach-insights");
+    if (oldInsights) oldInsights.remove();
     const card = ideasCoachDigest();
     if (card) root.prepend(card);
+    const insights = ideasCoachInsights();
+    if (insights) { if (card) card.after(insights); else root.prepend(insights); }
   };
 }
 
