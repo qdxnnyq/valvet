@@ -111,7 +111,7 @@ const mock = require('./fixture.cjs');
   check('viewer asks Valvet\'s own server for that map and agent', searches.length === 1 && searches[0].map === 'Ascent' && searches[0].agent === 'Sova' && searches[0].start === '0', JSON.stringify(searches));
   check('list: 24 tiles with title, position, map and ability; sub and head show 24 of 26', v1.tiles === 24 && /Reveal all of A Site/.test(v1.firstTile) && /From A Lobby to A Site/.test(v1.firstTile) && /Ascent/.test(v1.firstTile) && /Recon Bolt/.test(v1.firstTile) && v1.sub === 'Sova · Ascent · 24 of 26 lineups' && v1.head === 'Top Sova lineups on Ascent Showing 24 of 26' && v1.more, JSON.stringify({ sub: v1.sub, head: v1.head, first: v1.firstTile }));
   check('list: thumbnails, agent and ability icons load through /api/lineups/img', v1.tileImgs === 24 * 3 && v1.imgsOk === v1.tileImgs, JSON.stringify({ n: v1.tileImgs, ok: v1.imgsOk }));
-  check('viewer fits the window at 1366px with no sideways scroll', v1.rect && v1.rect.w <= 1140 && v1.rect.w >= 1000 && v1.rect.left >= 0 && v1.rect.right <= 1366 && v1.overflowX === 0 && v1.docOverflowX === 0, JSON.stringify(v1.rect));
+  check('viewer fits the window at 1366px with no sideways scroll', v1.rect && v1.rect.w <= 1366 && v1.rect.w >= 1000 && v1.rect.left >= 0 && v1.rect.right <= 1366 && v1.overflowX === 0 && v1.docOverflowX === 0, JSON.stringify(v1.rect));
   check('viewer takes focus on open (Close button)', v1.active === 'lineups-view-close', v1.active);
   const note1 = clean(await page.evaluate(() => document.getElementById('lineup-note').textContent));
   check('Lineups tab note says it opened inside Valvet', note1 === 'Showing Sova lineups for Ascent inside Valvet.', note1);

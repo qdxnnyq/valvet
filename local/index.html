@@ -90,6 +90,7 @@
           <div class="lol-label">Play</div>
           <button id="loltab-live" class="on" type="button" role="tab" aria-controls="pane-lol-live" aria-selected="true">Live</button>
           <button id="loltab-friends" type="button" role="tab" aria-controls="pane-lol-friends" aria-selected="false" tabindex="-1">Friends</button>
+          <button id="loltab-seen" type="button" role="tab" aria-controls="pane-lol-seen" aria-selected="false" tabindex="-1">Seen</button>
           <button id="loltab-history" type="button" role="tab" aria-controls="pane-lol-history" aria-selected="false" tabindex="-1">History</button>
           <button id="loltab-queues" type="button" role="tab" aria-controls="pane-lol-queues" aria-selected="false" tabindex="-1">Queues</button>
           <button id="loltab-champions" type="button" role="tab" aria-controls="pane-lol-champions" aria-selected="false" tabindex="-1">Champions</button>
@@ -124,6 +125,7 @@
         <div id="live-only-bar" class="live-only-bar" hidden></div>
         <section id="pane-lol-live" class="lol-pane" role="tabpanel" aria-labelledby="loltab-live" hidden><div class="lol-scroll" id="lol-live"></div></section>
         <section id="pane-lol-friends" class="lol-pane" role="tabpanel" aria-labelledby="loltab-friends" hidden><div class="lol-scroll" id="lol-friends"></div></section>
+        <section id="pane-lol-seen" class="lol-pane" role="tabpanel" aria-labelledby="loltab-seen" hidden><div class="lol-scroll" id="lol-seen"></div></section>
         <section id="pane-lol-history" class="lol-pane" role="tabpanel" aria-labelledby="loltab-history" hidden><div class="lol-scroll" id="lol-history"></div></section>
         <section id="pane-lol-queues" class="lol-pane" role="tabpanel" aria-labelledby="loltab-queues" hidden><div class="lol-scroll" id="lol-queues"></div></section>
         <section id="pane-lol-champions" class="lol-pane" role="tabpanel" aria-labelledby="loltab-champions" hidden><div class="lol-scroll" id="lol-champions"></div></section>
@@ -906,6 +908,15 @@
                     <button class="tiny" type="button" data-sim="ace" data-i18n="Post-game card (MVP, ace, clutch)">Post-game card (MVP, ace, clutch)</button>
                     <button class="tiny" type="button" data-sim="watch" data-i18n="Watch alerts and wallet">Watch alerts and wallet</button>
                     <button class="tiny" type="button" data-sim="closed" data-i18n="Riot Client closed">Riot Client closed</button>
+                  </div>
+                  <h2 style="margin-top:14px">LOLVET simulators</h2>
+                  <p class="sub">Fake League client states for LOLVET: champion select, a live Mayhem game, Friends moving between states, and the League client closed with only the Riot Client open. Nothing is sent to Riot.</p>
+                  <div class="sim-grid" id="lol-sim-grid" role="group" aria-label="Simulate League states">
+                    <button class="tiny" type="button" data-sim="lol-select">Champion select</button>
+                    <button class="tiny" type="button" data-sim="lol-live">Live Mayhem game</button>
+                    <button class="tiny" type="button" data-sim="lol-friends">League friend states</button>
+                    <button class="tiny" type="button" data-sim="lol-closed">League closed, Riot Client open</button>
+                    <button class="tiny" type="button" data-sim="lol-lobby">Lobby and queue</button>
                   </div>
                   <div class="set-actions">
                     <button class="tiny solid" type="button" id="sim-exit" hidden><span data-i18n="Exit simulator">Exit simulator</span></button>

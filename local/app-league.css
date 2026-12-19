@@ -2,8 +2,11 @@
    here is scoped to body[data-game="lol"] or to the .lol-* classes that only
    exist inside the League panes, so Valvet's own look is untouched. */
 
-body[data-game="lol"] {
-  --bg: #0a1017;
+/* The League palette lives on the League sidebar and League panes, not on
+   <body>. Settings is shared with Valvet, so it keeps whatever colours the
+   user picked there (Valvet's theme writes its variables on :root). */
+body[data-game="lol"] aside,
+body[data-game="lol"] main > section.lol-pane {
   --panel: #111b2b;
   --ink: #f0e6d2;
   --muted: #9fb0c3;
@@ -12,7 +15,8 @@ body[data-game="lol"] {
   --you: #3fa0ff;
   --enemy: #e0584c;
 }
-body[data-game="lol"] aside { background: #0b1220; border-right-color: #0b1220; }
+body[data-game="lol"] aside { --bg: #0a1017; background: #0b1220; border-right-color: #0b1220; }
+body[data-game="lol"] main > section.lol-pane { background: #0a1017; }
 body[data-game="lol"] nav.nav { display: none !important; }
 body[data-game="lol"] .find,
 body[data-game="lol"] .find-note { display: none !important; }
@@ -415,19 +419,58 @@ body[data-game="lol"] .lol-wait .wait-pips i:nth-child(4) { animation-delay: .36
 }
 
 /* ---------- Shared pages keep Valvet's own colours in League mode ---------- */
-/* Settings belongs to Valvet as much as to LOLVET, so its cards, swatches,
-   sockets and buttons use Valvet's pink palette instead of the League gold. */
-body[data-game="lol"]:has(#pane-settings:not([hidden])) { --bg: #10080d; }
-body[data-game="lol"] #pane-settings {
-  --bg: #10080d;
-  --panel: #1b1218;
-  --ink: #fff7fa;
-  --muted: #b89aaa;
-  --line: rgba(255, 95, 162, 0.28);
-  --accent: #ff5fa2;
-  --you: #c9a6ff;
-  --enemy: #ff5fa2;
-  color: var(--ink);
-}
-body[data-game="lol"] #pane-settings .set-card { border-color: var(--line); }
-body[data-game="lol"] #pane-settings .set-switch button.on { color: #1a0610; }
+/* Settings belongs to Valvet as much as to LOLVET and uses the theme chosen
+   there; no League palette is applied to it. */
+body[data-game="lol"] #pane-settings { color: var(--ink); }
+
+/* ---------- Valvet-style person cards, bands and champion grid ---------- */
+.lol-pane .friends { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 10px; }
+.lol-pane .pcard { position: relative; display: grid; grid-template-columns: 78px minmax(0, 1fr); min-height: 84px; padding: 0; overflow: hidden; text-align: left; cursor: default; }
+.lol-pane .pcard .art { width: 78px; height: 100%; min-height: 84px; object-fit: cover; display: block; background: #24141c; }
+.lol-pane .pcard.offline .art { filter: grayscale(1); opacity: .62; }
+.lol-pane .pcard .pill.mobile { background: color-mix(in srgb, #3fa0ff 30%, transparent); color: var(--ink); }
+.lol-pane .lol-band { margin: 0 0 14px; }
+.lol-pane .lol-band-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 0 8px; }
+.lol-pane .lol-band-head h2 { margin: 0; font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); }
+.lol-pane .lol-band-head span { font-size: 11.5px; color: var(--muted); }
+.lol-pane .lol-more { margin: 8px 0 0; }
+.lol-champ-search { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 0 0 12px; }
+.lol-champ-search input { flex: 1 1 220px; height: 36px; padding: 0 12px; border-radius: 11px; border: 1px solid rgba(200, 170, 110, .3); background: rgba(0, 0, 0, .25); color: var(--ink); font: inherit; font-size: 13px; }
+.lol-champ-search input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.lol-champ-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.lol-champ-cell { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 9px; padding: 7px 9px; border-radius: 12px; border: 1px solid rgba(200, 170, 110, .18); background: rgba(255, 255, 255, .028); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.lol-champ-cell:hover, .lol-champ-cell:focus-visible { border-color: var(--accent); outline: none; }
+.lol-champ-cell.on { border-color: var(--accent); background: rgba(200, 170, 110, .12); }
+.lol-champ-cell .lol-art, .lol-champ-cell .slot { width: 44px; height: 44px; border-radius: 10px; }
+.lol-champ-cell b { display: block; font-size: 13px; font-weight: 740; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lol-champ-cell span { display: block; font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lol-champ-hero { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 14px; align-items: center; margin-bottom: 10px; }
+.lol-champ-hero .lol-art, .lol-champ-hero .slot { width: 84px; height: 84px; border-radius: 14px; font-size: 26px; }
+.lol-champ-hero h3 { margin: 0; font-size: 22px; letter-spacing: -.02em; color: var(--ink); }
+.lol-champ-hero p { margin: 4px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+
+/* ---------- Champions (Valvet Agents-style grid) and the League Game tab ---------- */
+.lol-pane .lol-champ-agents .lol-champ-pick { position: relative; display: flex; flex-direction: column; width: 100%; font: inherit; color: var(--ink); }
+.lol-pane .lol-champ-agents .lol-champ-pick img { aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 18%; }
+.lol-pane .lol-champ-agents .lol-champ-pick .slot { width: 100%; aspect-ratio: 4 / 5; }
+.lol-pane .lol-champ-agents .lol-champ-pick .sub { margin-top: 2px; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lol-pane .lol-mastery { position: absolute; top: 6px; right: 6px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 999px; display: grid; place-items: center; font-size: 11px; font-weight: 820; font-style: normal; background: linear-gradient(160deg, #f3d489, #b98a3a); color: #221507; box-shadow: 0 2px 8px rgba(0, 0, 0, .4); }
+.lol-pane .lol-champ-panel { margin-top: 14px; }
+.lol-pane .lol-champ-fams { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.lol-pane .lol-champ-fams button { height: 30px; padding: 0 11px; border-radius: 999px; border: 1px solid rgba(200, 170, 110, .3); background: rgba(0, 0, 0, .2); color: var(--muted); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.lol-pane .lol-champ-fams button:hover { color: var(--ink); border-color: var(--accent); }
+.lol-pane .lol-champ-fams button.on { background: color-mix(in srgb, var(--accent) 24%, transparent); border-color: var(--accent); color: var(--ink); }
+.lol-pane .lol-champ-meta, .lol-pane .lol-champ-played { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+.lol-pane .lol-champ-panel .mastery-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid rgba(200, 170, 110, .14); }
+.lol-pane .lol-champ-panel .mastery-row:first-of-type { border-top: 0; }
+.lol-pane .lol-champ-panel .mastery-row .slot { position: relative; width: 40px; height: 40px; }
+.lol-pane .lol-champ-panel .mastery-row .slot .lol-mastery { position: absolute; top: -5px; right: -6px; min-width: 18px; height: 18px; font-size: 10px; }
+.lol-pane .lol-champ-panel .mastery-row .nm { min-width: 0; }
+.lol-pane .lol-champ-panel .mastery-row .nm b { display: block; font-size: 13px; }
+.lol-pane .lol-champ-panel .mastery-row .nm span { display: block; font-size: 11.5px; color: var(--muted); }
+.lol-game-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+.lol-game-head h2 { margin: 0; }
+.lol-game-cfg #game { margin-top: 6px; }
+.lol-pane .hl-game .tiny { margin-left: 8px; }
+.lol-pane .clutch-row .end { display: flex; align-items: center; gap: 8px; }
+.lol-pane .clutch-pick { font: inherit; color: inherit; }

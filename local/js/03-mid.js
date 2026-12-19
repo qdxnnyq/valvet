@@ -905,6 +905,13 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.47", big: true, title: "Valvet", lines: [
+          "LOLVET opens on Live with Valvet-style people bands, then champion select, the live game, the lobby or the Waiting for a live game scene.",
+          "Friends and Seen use Valvet's own person cards and orbs, and the Seen tab is back in the League nav.",
+          "Champions lists every champion from Riot's Data Dragon with a panel of recommended items that switches between game modes.",
+          "The League Game tab shows Valvet's Game page, and Settings has League simulators for champion select, a live game and friend states.",
+          "Lineups details now open as a full page with a clear way back to the list.",
+        ] },
         { ver: "1.10.46", big: true, title: "Valvet", lines: [
           "LOLVET friends now come from the Riot Client, so Friends works with League closed and only shows the League client when a League tab really needs it.",
           "League Live shows the same Waiting for a live game card as Valvet Live when no game is running.",

@@ -1376,6 +1376,9 @@
         if (typeof recordDevUITiming === "function") recordDevUITiming(next, performance.now() - tabStarted);
         if (typeof recordDevTab === "function") recordDevTab(next + (next === "settings" ? ":" + (localStorage.getItem("valvet-set-tab") || "look") : ""));
       }
+      // LOLVET's Game tab shows this same page (sensitivity, DPI and the local
+      // Riot config), so the loader is reachable from the League section.
+      try { window.__valvetLoadGame = loadGame; } catch (error) {}
       async function loadGame(live) {
         const root = document.getElementById("game");
         const key = "valvet-cache-game";

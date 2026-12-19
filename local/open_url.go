@@ -48,7 +48,7 @@ func allowedOpenURL(raw string) (string, bool) {
 		}
 	case "lineupsvalorant.com":
 		query := parsed.Query()
-		if path == "/" && onlyQueryKeys(query, "map", "agent") {
+		if path == "/" && onlyQueryKeys(query, "map", "agent", "setup", "id") && lineupsQueryOK(query) {
 			return parsed.String(), true
 		}
 	case "vlr.gg", "www.vlr.gg":
@@ -61,6 +61,22 @@ func allowedOpenURL(raw string) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+// lineupsQueryOK keeps the site's own query values sane: ids and setup
+// numbers are digits, map and agent names are short plain words.
+func lineupsQueryOK(query url.Values) bool {
+	for _, key := range []string{"id", "setup"} {
+		if v := query.Get(key); v != "" && !allDigits(v) {
+			return false
+		}
+	}
+	for _, key := range []string{"map", "agent"} {
+		if v := query.Get(key); len(v) > 40 || strings.ContainsAny(v, "/\\?#&=%") {
+			return false
+		}
+	}
+	return true
 }
 
 func onlyQueryKeys(values url.Values, keys ...string) bool {

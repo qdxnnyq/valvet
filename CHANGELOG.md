@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.10.47
+
+- LOLVET now opens on Live every time, with League, Valorant and Riot Mobile people in Valvet-style bands above the live card, champion select, lobby or the Waiting for a live game scene, plus your recent games and stats.
+- Friends and Seen are rebuilt on Valvet's own person cards and orbs: Mobile, AFK, In champ select, In queue, In lobby, In game, In Valorant and Offline each stay their own state, with an Online / Offline switch and search. The Seen tab is back in the League nav.
+- Champions is now an Agents-style page: every champion comes from Riot's Data Dragon through LOLVET's server, with portraits, roles, search, a played-only filter, your mastery and a champion panel whose recommended items switch between Summoner's Rift, ARAM, Arena, Brawl, Blitz, Swarm and TFT builds. A mode with no saved games says so instead of inventing items.
+- Records, Highlights and Clutches use Valvet's layouts: stat tiles, best-game rows with Show game, and a clutch board with win rate and kind filters.
+- The League Game tab shows Valvet's own Game page (sensitivity, DPI and local settings) inside the tab and hands the page back to Valvet when you leave it.
+- League dev simulators in Settings: champion select, a live Mayhem game, every friend state, and League closed with only the Riot Client open.
+- Lineups viewer: the detail view is a solid full page with a clear back-to-lineups button, and Open on site opens the lineup you are looking at.
+- Records: longest game and fastest win no longer show the same value.
+
 ## 1.10.46
 
 - LOLVET friends come from the Riot Client: the same presence Valvet uses, so Friends, Watch and the Live band fill in with League closed. Rank, mastery and the LP log still come from the League client when it is open.

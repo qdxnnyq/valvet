@@ -8,13 +8,13 @@
 (function () {
   const GAME_KEY = "valvet-game";
   const TAB_KEY = "valvet-lol-tab";
-  const TABS = ["live", "friends", "history", "queues", "champions", "records", "highlights", "clutches", "coach", "rivals", "profile", "news", "esports", "store", "collection", "watch", "clash", "game"];
+  const TABS = ["live", "friends", "seen", "history", "queues", "champions", "records", "highlights", "clutches", "coach", "rivals", "profile", "news", "esports", "store", "collection", "watch", "clash", "game"];
   const MARK_VAL = "/pack/mark.svg";
   const MARK_LOL = "/pack/mark-lol.svg";
   const BASE_TITLE = document.title || "Valvet";
   const TITLE_LOL = BASE_TITLE.replace(/^Valvet/, "LOLVET");
   const LABELS = {
-    live: "League, live", friends: "League friends", history: "Match history", queues: "Queues",
+    live: "League, live", friends: "League friends", seen: "Seen", history: "Match history", queues: "Queues",
     champions: "Champions and builds", records: "Personal records", highlights: "Highlight moments",
     clutches: "Clutch games", coach: "What your games say", rivals: "Rivals", profile: "Your League profile",
     news: "League news", esports: "League esports", store: "League store", collection: "Collection",
@@ -39,6 +39,18 @@
   let friendFilter = "all"; // friends tab: all, online, ingame, offline
   let collFilter = "all";   // collection tab: all, owned, mastery
   let buildFor = 0;         // champion id whose recommended items are open
+  let simState = null;      // dev simulator payload shown instead of the live read
+  let simKey = "";          // which League simulator is running
+  let champPick = 0;        // champion open in the Champions tab
+  let champFamily = "all";  // game-mode family for the build panel
+  let champQuery = "";
+  let champPoolOnly = false;
+  let champBook = null, champBookAt = 0, champBookErr = "", champBookBusy = false;
+  let lolFriendQuery = "";
+  let lolShowOffline = false;
+  let gameLoaded = false;   // Valvet's Game page loaded into the League Game tab
+  let clutchPick = "";
+  let clutchMore = false;
 
   // On-demand payloads (news, store, collection, Clash). Each is fetched when
   // its tab opens and re-fetched after EXTRA_TTL; failures keep the last copy.
@@ -63,23 +75,42 @@
     }
   }
   const extraTry = {};
-  async function fetchBuild(champId) {
-    const key = "build:" + champId;
-    if (!champId || EXTRA.builds[champId] || extraBusy[key]) return;
+  const buildKey = (champId, family) => "build:" + champId + ":" + (family || "all");
+  async function fetchBuild(champId, family) {
+    const fam = family || "all";
+    const key = buildKey(champId, fam);
+    if (!champId || EXTRA.builds[key] || extraBusy[key]) return;
     if (extraTry[key] && Date.now() - extraTry[key] < 30e3) return;
     extraTry[key] = Date.now();
     extraBusy[key] = true;
     try {
-      const res = await fetch("/api/league/build?champ=" + encodeURIComponent(champId), { cache: "no-store" });
-      if (res.ok) EXTRA.builds[champId] = await res.json();
+      const res = await fetch("/api/league/build?champ=" + encodeURIComponent(champId) + "&family=" + encodeURIComponent(fam), { cache: "no-store" });
+      if (res.ok) EXTRA.builds[key] = await res.json();
     } catch (e) {}
     extraBusy[key] = false;
     if (isLol()) paint(true);
   }
   async function loadBuild(champId) {
     buildFor = buildFor === champId ? 0 : champId;
-    if (!buildFor || EXTRA.builds[buildFor]) { paint(true); return; }
-    await fetchBuild(buildFor);
+    if (!buildFor || EXTRA.builds[buildKey(buildFor, "all")]) { paint(true); return; }
+    await fetchBuild(buildFor, "all");
+  }
+  // Every champion in the game comes from /api/league/champions (Riot's Data
+  // Dragon, fetched by the Go server, with portraits passed through it too).
+  async function loadChampBook(force) {
+    if (champBookBusy) return;
+    if (!force && champBook && Date.now() - champBookAt < 10 * 60e3) return;
+    champBookBusy = true;
+    try {
+      const res = await fetch("/api/league/champions", { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      champBook = await res.json();
+      champBookAt = Date.now(); champBookErr = "";
+    } catch (e) {
+      champBookErr = "LOLVET could not load the champion list right now.";
+    }
+    champBookBusy = false;
+    if (isLol()) paint(true);
   }
 
   // ---------- tiny DOM helpers ----------
@@ -116,11 +147,12 @@
 
   // Normalise whatever /api/league/state gave us into a safe shape.
   function snap() {
-    const raw = state && typeof state === "object" ? state : {};
+    const src = simState || state;
+    const raw = src && typeof src === "object" ? src : {};
     const stats = Object.assign({ games: 0, wins: 0, winRate: 0, kda: 0, streak: "", streakN: 0, form: "", champions: [], modes: [] }, raw.stats || {});
     if (!Array.isArray(stats.champions)) stats.champions = [];
     if (!Array.isArray(stats.modes)) stats.modes = [];
-    const pending = !state && !fetchError;
+    const pending = !src && !fetchError;
     return {
       pending, ok: !!raw.ok, riotClient: !!raw.riotClient, friendsFrom: raw.friendsFrom || "",
       error: raw.error || (fetchError ? "Valvet's League reader is not answering" : (pending ? "Checking the League client" : "League client is not open")),
@@ -144,11 +176,13 @@
   }
 
   // ---------- rendering ----------
+  // Same header as every Valvet page (eyebrow, big title, sub line), so the
+  // League tabs read as the same app with the League palette.
   function head(eyebrow, title, sub, pills) {
-    const hd = h("div", "lol-head");
+    const hd = h("header", "page-hero");
     const box = h("div");
-    box.append(h("div", "lol-eyebrow", eyebrow), h("h1", null, title));
-    if (sub) box.append(h("div", "lol-sub", sub));
+    box.append(h("div", "eyebrow", eyebrow), h("h1", null, title));
+    if (sub) box.append(h("p", "sub", sub));
     hd.append(box);
     if (pills && pills.length) { const wrap = h("div", "lol-pills"); pills.forEach((p) => { if (p) wrap.append(p); }); hd.append(wrap); }
     return hd;
@@ -302,19 +336,28 @@
     const pills = [];
     if (s.ok) {
       if (s.queue) pills.push(pill(s.queue, s.modeLabel === "Mayhem" ? "gold" : "blue"));
-      if (s.phaseLabel) pills.push(pill(s.phaseLabel, "live"));
+      if (s.phaseLabel && s.phaseLabel !== "None") pills.push(pill(s.phaseLabel, "live"));
       if (s.map) pills.push(pill(s.map));
     } else pills.push(pill(s.error, s.pending ? "" : "off"));
     const who = you.name ? you.name + (you.tag ? "#" + you.tag : "") + (you.level ? " · Level " + you.level : "") : "";
     root.append(head("LOLVET Live", "League, live", who || (s.ok ? "Signed in on the League client" : "Open the League client to go live"), pills));
 
-    if (s.champSelect) {
-      root.append(paintChampSelect(s));
-    } else if (s.live && s.live.ok) {
-      root.append(liveHero(s));
-    } else if (s.game) {
-      root.append(paintGame(s));
-    } else {
+    // People bands first, in Valvet's person cards: League, Valorant and Riot
+    // Mobile. One row each keeps the page to one screen; the rest is one
+    // click away on Friends.
+    const bands = friendBands(s.friends || []);
+    if (s.ok || s.friendsFrom || s.riotClient) {
+      const wrap = h("div", "lol-bands");
+      if (bands.league.length) wrap.append(peopleBand("League · " + bands.summary(bands.league), bands.league, 4, true));
+      if (bands.val.length) wrap.append(peopleBand("Valorant · " + bands.summary(bands.val), bands.val, 4, true));
+      if (bands.mob.length) wrap.append(peopleBand("Riot Mobile · " + bands.mob.length, bands.mob, 4, true));
+      if (wrap.childNodes.length) root.append(wrap);
+    }
+
+    if (s.champSelect) root.append(paintChampSelect(s));
+    else if (s.live && s.live.ok) root.append(liveHero(s));
+    else if (s.game) root.append(paintClientGame(s));
+    else {
       // Same "Waiting for a live game" scene as Valvet Live while no League
       // game is in progress. The lobby card sits under it once you are in one.
       root.append(lolWait(s));
@@ -324,7 +367,7 @@
     }
 
     // Saved games stay useful in every phase, including with the client closed.
-    const recent = s.history.slice(0, 4);
+    const recent = s.history.slice(0, 3);
     const side = h("div", "lol-grid");
     const left = h("div");
     const rc = card("Recent games");
@@ -332,8 +375,8 @@
       const list = h("div");
       recent.forEach((m) => list.append(matchRow(m)));
       rc.append(list);
-      const more = h("button", "tiny", "Open League history →");
-      more.type = "button"; more.style.marginTop = "10px";
+      const more = h("button", "tiny", "Open match history →");
+      more.type = "button"; more.style.marginTop = "8px";
       more.addEventListener("click", () => show("history"));
       rc.append(more);
     } else rc.append(h("p", "lol-empty-line", "No League games saved yet. Your first finished game lands here within a few seconds."));
@@ -383,8 +426,8 @@
     right.append(pickCard);
     const pickId = num(cs.myPickId, 0);
     if (pickId > 0) {
-      right.append(card("Recommended items · " + (cs.myPick || "your pick"), buildPanel(pickId)));
-      if (!EXTRA.builds[pickId]) fetchBuild(pickId);
+      right.append(card("Recommended items · " + (cs.myPick || "your pick"), buildPanel(pickId, "all")));
+      if (!EXTRA.builds[buildKey(pickId, "all")]) fetchBuild(pickId, "all");
     }
     const benchCard = card("Bench · " + bench.length);
     if (bench.length) { const b = h("div", "lol-bench"); bench.forEach((name) => b.append(h("span", null, name))); benchCard.append(b); }
@@ -395,7 +438,7 @@
     return wrap;
   }
 
-  function paintGame(s) {
+  function paintClientGame(s) {
     const g = s.game || {};
     const wrap = h("div");
     const hero = h("section", "lol-hero");
@@ -449,10 +492,17 @@
     });
   }
 
-  function buildPanel(champId) {
-    const b = EXTRA.builds[champId];
+  function buildPanel(champId, family) {
+    const fam = family || "all";
+    const famLabel = (CHAMP_FAMILIES.find((f) => f[0] === fam) || ["", "this mode"])[1];
+    const b = EXTRA.builds[buildKey(champId, fam)];
     const box = h("div", "lol-build");
     if (!b) { box.append(h("p", "lol-empty-line", "Reading your saved games for this champion…")); return box; }
+    if (!num(b.games, 0) && fam !== "all") {
+      box.append(h("p", "lol-empty-line", "No saved " + famLabel + " games on " + (b.champion || "this champion") + " yet. Pick another mode above to see builds from your other games."));
+      if (b.note) box.append(h("p", "lol-note lol-build-note", b.note));
+      return box;
+    }
     const games = num(b.games, 0);
     const group = (title, list) => {
       if (!Array.isArray(list) || !list.length) return;
@@ -477,6 +527,7 @@
       if (games) meta.push(games + (games === 1 ? " saved game" : " saved games") + " on " + (b.champion || "this champion"));
       if (b.winRate != null && games > 0) meta.push(b.winRate + "% won");
       if (num(b.coreCost, 0)) meta.push("Core build " + big(b.coreCost) + " gold");
+      if (fam !== "all") meta.push("Only " + famLabel + " games");
       meta.push("Built on this PC from the items your finished games bought most — no website needed");
       box.append(h("p", "lol-note lol-build-note", meta.join(" · ")));
       if (b.note) box.append(h("p", "lol-note lol-build-note", b.note));
@@ -484,51 +535,152 @@
     return box;
   }
 
+  // Every game mode a build can be shown for. The backend splits the
+  // recommended items by the same families.
+  const CHAMP_FAMILIES = [["all", "All modes"], ["rift", "Summoner's Rift"], ["aram", "ARAM"], ["arena", "Arena"], ["brawl", "Brawl"], ["blitz", "Nexus Blitz"], ["swarm", "Swarm"], ["tft", "Teamfight Tactics"]];
+  function champRoleText(roles) {
+    if (!Array.isArray(roles) || !roles.length) return "";
+    return roles.map((r) => String(r || "").trim()).filter(Boolean).join(" · ");
+  }
+  // Valvet's Agents page, for League: a grid of every champion (portrait,
+  // name, roles) fetched from Riot's Data Dragon by the Go server, and a
+  // panel for the chosen champion with recommended items for each game mode.
   function paintChampions(root, s) {
-    const champs = (s.stats.champions || []).slice().sort((a, b) => num(b.games, 0) - num(a.games, 0) || num(b.winRate, 0) - num(a.winRate, 0));
+    if (!champBook && !champBookBusy) loadChampBook(false);
+    const book = champBook;
+    const pool = s.stats.champions || [];
+    const poolById = new Map();
+    pool.forEach((c) => poolById.set(num(c.championId, 0), c));
     const mastery = new Map();
     (s.masteries || []).forEach((m) => mastery.set(num(m.championId, 0), m));
-    const pills = [pill(champs.length + (champs.length === 1 ? " champion" : " champions"), "blue")];
-    if ((s.masteries || []).length) pills.push(pill((s.masteries || []).length + " masteries read", "gold"));
-    root.append(head("LOLVET Champions", "Your champion pool", "Win rate, KDA and masteries · open a champion for items your saved games bought most", pills));
-    if (!champs.length && !(s.masteries || []).length) {
-      root.append(empty("No champion data yet", "Once a game is saved, every champion you played shows up here with win rate, KDA and masteries. With the League client open, your top masteries load too."));
+    const roster = book && Array.isArray(book.champions) ? book.champions : [];
+    const champs = roster.map((c) => {
+      const id = num(c.id, 0);
+      const p = poolById.get(id) || null;
+      const m = mastery.get(id) || null;
+      return Object.assign({}, c, {
+        roles: (Array.isArray(c.roles) && c.roles.length) ? c.roles : ((p && p.roles) || []),
+        played: p,
+        masteryLevel: Math.max(num(c.mastery, 0), m ? num(m.level, 0) : 0),
+        masteryPoints: m ? num(m.points, 0) : 0,
+        grade: m ? m.grade : "",
+      });
+    });
+    const playedCount = champs.filter((c) => c.played).length;
+    const pills = [];
+    if (champs.length) pills.push(pill(champs.length + (champs.length === 1 ? " champion" : " champions"), "blue"));
+    if (book && book.version) pills.push(pill("Data Dragon " + book.version, "gold"));
+    if (playedCount) pills.push(pill(playedCount + " played", "live"));
+    root.append(head("Roster", "Champions", "Every champion in the game, their roles, your mastery, and recommended items for each game mode", pills));
+
+    if (!book) {
+      if (champBookErr) {
+        const box = empty("Could not load the champion list", champBookErr + " Check your internet connection and try again.");
+        box.append(refreshBtn("champions"));
+        root.append(box);
+      } else root.append(pending("Fetching every champion from Riot's Data Dragon…"));
       return;
     }
-    if (champs.length) {
-      const c = card("From your saved games");
-      champs.forEach((x) => {
-        const m = mastery.get(num(x.championId, 0));
-        const row = h("div", "lol-champ");
-        const slot = slotFor(x.champion);
-        if (m && num(m.level, 0)) slot.append(h("i", "lol-mastery", String(m.level)));
-        row.append(slot);
-        const nm = h("div", "nm");
-        nm.append(h("b", null, x.champion || "Unknown"), h("span", null, [num(x.games, 0) + (num(x.games, 0) === 1 ? " game" : " games"), (x.roles || []).join(" · "), m && num(m.points, 0) ? big(m.points) + " mastery" : ""].filter(Boolean).join(" · ")));
-        row.append(nm);
-        const mid = h("div", "lol-champ-mid");
-        const bar = h("div", "bar"); const fill = h("i"); fill.style.width = Math.max(0, Math.min(100, num(x.winRate, 0))) + "%"; bar.append(fill);
-        bar.title = num(x.wins, 0) + " wins in " + num(x.games, 0) + (num(x.games, 0) === 1 ? " game" : " games");
-        mid.append(bar, h("span", "val", num(x.winRate, 0) + "%"));
-        row.append(mid);
-        const kd = h("div", "kda", num(x.kda, 0).toFixed(2) + " KDA");
-        kd.title = "Kills + assists per death";
-        row.append(kd);
-        const id = num(x.championId, 0);
-        if (id > 0) {
-          const open = h("button", "tiny lol-build-btn", buildFor === id ? "Hide items" : "Items");
-          open.type = "button"; open.setAttribute("aria-expanded", buildFor === id ? "true" : "false");
-          open.title = "Recommended items from your saved games on " + (x.champion || "this champion");
-          open.addEventListener("click", () => loadBuild(id));
-          row.append(open);
-          c.append(row);
-          if (buildFor === id) c.append(buildPanel(id));
-        } else c.append(row);
+
+    const bar = h("div", "lol-champ-search");
+    const input = document.createElement("input");
+    input.id = "lol-champ-query"; input.type = "text"; input.placeholder = "Search champions or roles"; input.spellcheck = false;
+    input.autocomplete = "off"; input.value = champQuery; input.setAttribute("aria-label", "Search champions");
+    input.addEventListener("input", () => { champQuery = input.value; paint(true); });
+    const poolBtn = h("button", "tiny" + (champPoolOnly ? " solid" : ""), "Played · " + playedCount);
+    poolBtn.type = "button"; poolBtn.id = "lol-champ-pool";
+    poolBtn.setAttribute("aria-pressed", champPoolOnly ? "true" : "false");
+    poolBtn.title = "Only champions from your saved games";
+    poolBtn.addEventListener("click", () => { champPoolOnly = !champPoolOnly; paint(true); });
+    const again = refreshBtn("champions");
+    again.addEventListener("click", () => loadChampBook(true));
+    bar.append(input, poolBtn, again);
+    root.append(bar);
+
+    const needle = champQuery.trim().toLowerCase();
+    let list = champs.filter((c) => (!champPoolOnly || c.played) && (!needle || (String(c.name || "") + " " + String(c.title || "") + " " + champRoleText(c.roles)).toLowerCase().indexOf(needle) >= 0));
+    if (!list.length) {
+      root.append(empty(champs.length ? "No champions match that" : "No champions in the list yet", champs.length ? "Try another name or clear the search." : (book.error || "Riot's champion list did not answer just now.")));
+    } else {
+      const grid = h("div", "agents lol-champ-agents");
+      list.forEach((c) => {
+        const on = champPick === c.id;
+        const card = h("button", "agent-pick lol-champ-pick" + (on ? " on" : ""));
+        card.type = "button"; card.dataset.champ = String(c.id);
+        card.setAttribute("aria-pressed", on ? "true" : "false");
+        card.title = (c.name || "Champion") + (c.title ? " — " + c.title : "");
+        if (c.image) {
+          const img = document.createElement("img");
+          img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.src = c.image;
+          img.addEventListener("error", () => { img.replaceWith(slotFor(c.name)); });
+          card.append(img);
+        } else card.append(slotFor(c.name));
+        card.append(h("b", null, c.name || "Champion"));
+        const subBits = [];
+        if (champRoleText(c.roles)) subBits.push(champRoleText(c.roles));
+        if (c.played) subBits.push(num(c.played.winRate, 0) + "% · " + num(c.played.games, 0) + (num(c.played.games, 0) === 1 ? " game" : " games"));
+        card.append(h("div", "sub", subBits.join(" · ") || "Champion"));
+        if (c.masteryLevel) { const fl = h("span", "lol-mastery", String(c.masteryLevel)); fl.title = "Mastery " + c.masteryLevel; card.append(fl); }
+        card.addEventListener("click", () => {
+          champPick = on ? 0 : c.id;
+          paint(true);
+          if (champPick) {
+            fetchBuild(champPick, champFamily);
+            const pan = document.querySelector("#lol-champions .lol-champ-panel");
+            if (pan && pan.scrollIntoView) { try { pan.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {} }
+          }
+        });
+        grid.append(card);
       });
-      root.append(c);
-      root.append(h("p", "lol-note lol-footnote", "KDA is (kills + assists) ÷ deaths across saved games. Recommended items are the items that showed up most in your finished games on that champion, grouped into core, boots, starting items and trinkets."));
+      root.append(grid);
     }
-    const top = (s.masteries || []).slice(0, 12);
+
+    const sel = champs.find((c) => c.id === champPick);
+    if (sel) {
+      const panel = h("section", "lol-card lol-champ-panel");
+      panel.dataset.champ = String(sel.id);
+      const hero = h("div", "lol-champ-hero");
+      if (sel.image) {
+        const art = document.createElement("img");
+        art.className = "lol-art"; art.alt = ""; art.src = sel.image;
+        art.addEventListener("error", () => { art.replaceWith(slotFor(sel.name)); });
+        hero.append(art);
+      } else hero.append(slotFor(sel.name));
+      const info = h("div");
+      info.append(h("h3", null, (sel.name || "Champion") + (sel.title ? " — " + sel.title : "")));
+      const meta = [];
+      if (champRoleText(sel.roles)) meta.push(champRoleText(sel.roles));
+      if (sel.masteryLevel) meta.push("Mastery " + sel.masteryLevel);
+      if (sel.masteryPoints) meta.push(big(sel.masteryPoints) + " mastery points");
+      if (sel.grade) meta.push("Best grade " + sel.grade);
+      if (sel.owned) meta.push("Owned");
+      else if (sel.freeToPlay) meta.push("Free rotation");
+      if (num(sel.difficulty, 0)) meta.push("Difficulty " + num(sel.difficulty, 0) + " / 10");
+      if (meta.length) info.append(h("p", "lol-champ-meta", meta.join(" · ")));
+      if (sel.blurb) info.append(h("p", null, sel.blurb));
+      if (sel.played) {
+        const pl = sel.played;
+        info.append(h("p", "lol-champ-played", "Your saved games: " + num(pl.games, 0) + (num(pl.games, 0) === 1 ? " game" : " games") + " · " + num(pl.winRate, 0) + "% won · " + num(pl.kda, 0).toFixed(2) + " KDA"));
+      } else info.append(h("p", "lol-champ-played", "You have not played this champion in your saved games yet."));
+      hero.append(info);
+      panel.append(hero);
+
+      const fams = h("div", "lol-filters lol-champ-fams");
+      fams.setAttribute("role", "group"); fams.setAttribute("aria-label", "Game mode for recommended items");
+      CHAMP_FAMILIES.forEach(([key, label]) => {
+        const chip = h("button", key === champFamily ? "on" : "", label);
+        chip.type = "button"; chip.dataset.family = key;
+        chip.setAttribute("aria-pressed", key === champFamily ? "true" : "false");
+        chip.addEventListener("click", () => { champFamily = key; paint(true); fetchBuild(sel.id, key); });
+        fams.append(chip);
+      });
+      panel.append(fams);
+      panel.append(buildPanel(sel.id, champFamily));
+      if (!EXTRA.builds[buildKey(sel.id, champFamily)]) fetchBuild(sel.id, champFamily);
+      root.append(panel);
+    }
+
+    const top = (s.masteries || []).slice(0, 8);
     if (top.length) {
       const mc = card("Top masteries");
       top.forEach((m) => {
@@ -537,15 +689,19 @@
         if (num(m.level, 0)) slot.append(h("i", "lol-mastery", String(m.level)));
         row.append(slot);
         const nm = h("div", "nm");
-        nm.append(h("b", null, m.champion || "Unknown"), h("span", null, ["Mastery " + num(m.level, 0), m.grade ? "Best grade " + m.grade : "", m.lastAt ? "Last played " + when(m.lastAt) : ""].filter(Boolean).join(" · ")));
+        nm.append(h("b", null, m.champion || "Unknown"), h("span", null, ["Mastery " + num(m.level, 0), m.grade ? "Best grade " + m.grade : "", big(m.points) + " pts", m.lastAt ? "Last played " + when(m.lastAt) : ""].filter(Boolean).join(" · ")));
         row.append(nm);
-        const mid = h("div", "lol-champ-mid");
-        mid.append(h("span", "val", big(m.points) + " pts"));
-        row.append(mid);
+        const btn = h("button", "tiny", "Open");
+        btn.type = "button";
+        btn.addEventListener("click", () => { champPick = num(m.championId, 0) || 0; if (champPick) fetchBuild(champPick, champFamily); paint(true); const pan = document.querySelector("#lol-champions .lol-champ-panel"); if (pan && pan.scrollIntoView) { try { pan.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {} } });
+        row.append(btn);
         mc.append(row);
       });
-      root.append(mc, h("p", "lol-note lol-footnote", "Masteries come from the League client and only load while it is open."));
+      root.append(mc);
     }
+    if (book.source === "saved") root.append(h("p", "lol-note lol-banner", "The full champion list needs an internet connection once — right now only the champions from your saved games are shown."));
+    else if (book.error) root.append(h("p", "lol-note lol-banner", book.error));
+    root.append(h("p", "lol-note lol-footnote", "Champions, roles and portraits come from Riot's official Data Dragon service, fetched by LOLVET's own server — the app window never contacts a third-party site. Recommended items are the items your finished games bought most on that champion, split by game mode, and nothing is invented when you have no saved games in a mode."));
   }
 
   function paintCoach(root, s) {
@@ -697,11 +853,16 @@
 
   function paint(force) {
     const s = snap();
-    const nextSig = [JSON.stringify(state), fetchError, tab, filter, openId].join("|");
+    const nextSig = [JSON.stringify(simState || state), fetchError, tab, filter, openId, simKey].join("|");
     if (!force && nextSig === sig) return;
     sig = nextSig;
     const root = document.getElementById("lol-" + tab);
-    if (root) { root.textContent = ""; (BUILDERS[tab] || paintLive)(root, s); }
+    if (tab !== "game" || !isLol()) restoreValvetGame();
+    if (root) {
+      if (tab === "game") rescueValvetGame(root);
+      root.textContent = "";
+      (BUILDERS[tab] || paintLive)(root, s);
+    }
     paintYou(s);
   }
 
@@ -713,6 +874,7 @@
   function show(name) {
     if (TABS.indexOf(name) < 0) name = "live";
     tab = name;
+    if (name !== "game") restoreValvetGame();
     hideValvetPanes();
     const pane = document.getElementById("pane-lol-" + name);
     if (pane) pane.hidden = false;
@@ -726,7 +888,8 @@
     });
     try { localStorage.setItem(TAB_KEY, name); } catch (e) {}
     paint(true);
-    if (name === "live") refresh(true);
+    if (name === "live" || name === "friends" || name === "seen") refresh(true);
+    if (name === "champions") loadChampBook(false);
     const ex = EXTRA_FOR[name];
     if (ex) loadExtra(ex, false);
   }
@@ -778,6 +941,7 @@
   }
 
   function restoreValvet() {
+    restoreValvetGame();
     // Valvet's own identity and streak dots come back straight away; the next
     // state poll refreshes them anyway.
     try {
@@ -978,48 +1142,274 @@
     return c;
   }
 
+  // ---------- Valvet person cards for League friends ----------
+  // Same state rules as Valvet: Mobile, AFK, In lobby, In queue, In champ
+  // select, In game, In Valorant and Offline are each their own state and
+  // never folded into Online.
+  function friendState(f) {
+    const given = String((f && f.state) || "").trim();
+    if (given) return given;
+    if (!f || !f.online) return "Offline";
+    if (f.mobile) return "Mobile";
+    if (f.game === "ingame") return "In game";
+    if (f.game === "championselect") return "In champ select";
+    if (f.game === "inqueue") return "In queue";
+    if (f.game === "lobby" || f.game === "hostinggame") return "In lobby";
+    if (f.game === "valorant") return "In Valorant";
+    if (f.away || /^afk$/i.test(String(f.gameLabel || ""))) return "AFK";
+    return "Online";
+  }
+  function friendToPerson(f) {
+    const state = friendState(f);
+    const bits = [];
+    if (f.queue && /^(ingame|championselect|inqueue|lobby|hostinggame)$/.test(String(f.game || ""))) bits.push(f.queue);
+    let champion = f.champion || "";
+    if (!champion && / · /.test(String(f.gameLabel || ""))) {
+      const parts = String(f.gameLabel).split(" · ");
+      if (parts.length >= 3) champion = parts[parts.length - 1];
+    }
+    if (champion) bits.push(champion);
+    const mode = bits.join(" · ");
+    void mode;
+    const rank = f.rank ? f.rank + (num(f.lp, 0) ? " · " + num(f.lp, 0) + " LP" : "") : "";
+    return {
+      puuid: f.puuid || "", name: f.name || "Player", tag: f.tag || "", state,
+      product: f.game === "valorant" ? "valorant" : "league",
+      level: num(f.level, 0) || 0, mode: bits.join(" · "), rank, map: "", score: "", you: false,
+    };
+  }
+  function plainPersonCard(person, note) {
+    const wrap = h("div", "pcard-wrap");
+    const offline = person.state === "Offline";
+    const card = h("button", "pcard" + (offline ? " offline" : ""));
+    card.type = "button";
+    const art = h("img", "art");
+    art.alt = ""; art.src = "/brand/riot"; art.onerror = () => art.remove();
+    card.append(art);
+    const body = h("div", "body");
+    const row = h("div", "who-row"); row.append(h("b", null, person.name + (person.tag ? "#" + person.tag : ""))); body.append(row);
+    const status = h("div", "status-line");
+    const cls = String(person.state || "").toLowerCase();
+    const pillCls = cls === "mobile" ? "mobile" : cls === "in game" ? "ingame" : cls === "in queue" ? "queue" : cls === "in champ select" ? "select" : cls === "in lobby" ? "inlobby" : cls === "afk" ? "afk" : offline ? "offline" : cls === "in valorant" ? "ingame" : "online";
+    status.append(h("span", "pill " + pillCls, person.state));
+    body.append(status);
+    const bits = [person.mode, person.level ? "Lv " + person.level : ""].filter(Boolean).join(" · ");
+    if (bits) body.append(h("div", "live-bits", bits));
+    const sub = [person.rank, note].filter(Boolean).join(" · ");
+    if (sub) body.append(h("div", "subline", sub));
+    card.append(body);
+    wrap.append(card);
+    return wrap;
+  }
+  // Uses Valvet's own personCard so the cards look and behave exactly like the
+  // ones on Valvet's Live and Friends pages, then adds the League-only details
+  // (queue and champion, last seen, status message).
+  function leaguePersonCard(f, note) {
+    const person = friendToPerson(f);
+    let node = null;
+    try { if (typeof personCard === "function") node = personCard(person); } catch (e) { node = null; }
+    if (!node) return plainPersonCard(person, note);
+    const dot = node.querySelector(".pill");
+    if (dot && String(person.state).toLowerCase() === "mobile") dot.className = "pill mobile";
+    if (dot && /^in valorant$/i.test(person.state)) dot.className = "pill ingame";
+    const body = node.querySelector(".body");
+    if (body) {
+      const nm = body.querySelector(".who-row b");
+      if (nm && f.tag) nm.textContent = (f.name || "Player") + "#" + f.tag;
+      if (person.mode) {
+        const bits = body.querySelector(".live-bits");
+        if (bits) bits.textContent = [person.mode, person.level ? "Lv " + person.level : ""].filter(Boolean).join(" · ");
+      }
+      if (note) {
+        const line = h("div", "subline", note);
+        const old = body.querySelector(".subline");
+        if (old) old.textContent = [old.textContent, note].filter(Boolean).join(" · "); else body.append(line);
+      }
+    }
+    return node;
+  }
+  function friendNoteLine(f) {
+    const state = friendState(f);
+    const bits = [];
+    if (f.status) bits.push(String(f.status));
+    if (state === "Offline" && num(f.lastSeen, 0)) bits.push("Last seen " + when(f.lastSeen));
+    if (state === "In lobby" && f.gameLabel && !/^in lobby/i.test(f.gameLabel)) bits.push(f.gameLabel);
+    return bits.filter(Boolean).join(" · ");
+  }
+  // One band of League friends: Valvet's desk-card with a head that counts
+  // people in game and online ("League · 4 · 3 in game, 1 online").
+  function peopleBand(title, friends, limit, liveBig) {
+    const sec = h("section", "desk-card lol-people-band");
+    sec.append(h("h2", null, title));
+    if (!friends.length) { sec.append(h("div", "empty", "No friends here right now.")); return sec; }
+    const grid = h("div", "friends" + (liveBig ? " live-friends" : ""));
+    const list = limit > 0 ? friends.slice(0, limit) : friends;
+    list.forEach((f) => grid.append(leaguePersonCard(f, friendNoteLine(f))));
+    sec.append(grid);
+    if (limit > 0 && friends.length > limit) {
+      const more = h("button", "tiny lol-more", "+" + (friends.length - limit) + " more on Friends →");
+      more.type = "button";
+      more.addEventListener("click", () => show("friends"));
+      sec.append(more);
+    }
+    return sec;
+  }
+  // Split the friend list the same way Valvet Live does: League, Valorant and
+  // Riot Mobile people, with the League band ordered in game → select → queue
+  // → lobby → the rest.
+  function friendBands(list) {
+    const online = list.filter((f) => friendState(f) !== "Offline");
+    const mob = online.filter((f) => friendState(f) === "Mobile");
+    const val = online.filter((f) => f.game === "valorant" && friendState(f) !== "Mobile");
+    const league = online.filter((f) => f.game !== "valorant" && friendState(f) !== "Mobile");
+    const rank = (f) => (typeof leagueStatusRank === "function" ? leagueStatusRank(friendToPerson(f)) : 4);
+    league.sort((a, b) => rank(a) - rank(b));
+    const offline = list.filter((f) => friendState(f) === "Offline");
+    const summary = (rows) => {
+      try { if (typeof friendBandSummary === "function") return friendBandSummary(rows.map(friendToPerson)); } catch (e) {}
+      return rows.length + " online";
+    };
+    return { league, val, mob, offline, summary };
+  }
+
   // ---------- Friends ----------
   function paintFriends(root, s) {
     const list = s.friends || [];
     const fromRiot = s.friendsFrom === "riot";
     const live = s.ok || s.friendsFrom !== "" || s.riotClient;
-    const pills = live ? [pill(s.friendsOnline + " online", "live"), pill(Math.max(0, list.length - s.friendsOnline) + " offline")] : [];
-    root.append(head("LOLVET Friends", "Friends", fromRiot ? "Read from the Riot Client on this PC — works with League closed · rank fills in while League is open" : "Read from the League client on this PC · in game, in champ select, then online", pills));
-    if (!live) { noClient(root, s, s.error + ". Open the Riot Client and your friends list loads here — League is not needed for this tab."); return; }
+    const bands = friendBands(list);
+    const total = bands.league.length + bands.val.length + bands.mob.length;
+    root.append(head("People", "Friends", fromRiot
+      ? "Friends online in League, Valorant and Riot, read from the Riot Client on this PC — League does not need to be open"
+      : "Friends online in League, Valorant and Riot, read from the League client on this PC",
+      live ? [pill(total + " online", "live"), pill(bands.offline.length + " offline", "off")] : []));
+    if (!live) {
+      root.append(empty(s.pending ? "Checking the Riot Client" : "Riot Client is not open", (s.error || "Riot Client is not open") + ". Sign in to the Riot Client and your friends list loads here — League is not needed for this tab."));
+      return;
+    }
     if (!list.length) { root.append(empty("No friends yet", "Friends added to your Riot account show up here with their queue, champion and status.")); return; }
-    const counts = { all: list.length, online: 0, ingame: 0, offline: 0 };
-    list.forEach((f) => { if (f.online) counts.online++; else counts.offline++; if (f.inGame) counts.ingame++; });
-    if (friendFilter !== "all" && !counts[friendFilter]) friendFilter = "all";
-    const filters = h("div", "lol-filters");
-    [["all", "All"], ["online", "Online"], ["ingame", "In game"], ["offline", "Offline"]].forEach(([key, label]) => {
-      const b = h("button", key === friendFilter ? "on" : "", label + " · " + counts[key]);
-      b.type = "button"; b.setAttribute("aria-pressed", key === friendFilter ? "true" : "false");
-      b.addEventListener("click", () => { friendFilter = key; paint(true); });
-      filters.append(b);
+    const hero = root.firstElementChild;
+    const box = hero && hero.firstElementChild ? hero.firstElementChild : null;
+    // Same Online / Offline switch and search box as Valvet's Friends page.
+    const sw = h("div", "friend-switch");
+    sw.id = "lol-friend-switch";
+    const onBtn = h("button", "tiny" + (lolShowOffline ? "" : " solid"), "Online · " + total);
+    onBtn.type = "button"; onBtn.id = "lol-fr-online";
+    onBtn.addEventListener("click", () => { lolShowOffline = false; paint(true); });
+    const offBtn = h("button", "tiny" + (lolShowOffline ? " solid" : ""), bands.offline.length ? "Offline · " + bands.offline.length : "Offline");
+    offBtn.type = "button"; offBtn.id = "lol-fr-offline"; offBtn.hidden = !bands.offline.length;
+    offBtn.addEventListener("click", () => { lolShowOffline = true; paint(true); });
+    sw.append(onBtn, offBtn);
+    const q = h("label", "query");
+    const input = document.createElement("input");
+    input.id = "lol-friend-query"; input.type = "text"; input.placeholder = "Search friends"; input.spellcheck = false;
+    input.autocomplete = "off"; input.value = lolFriendQuery;
+    input.setAttribute("aria-label", "Search friends");
+    input.addEventListener("input", () => { lolFriendQuery = input.value; paint(true); });
+    q.append(input);
+    if (box) box.append(sw, q);
+    const needle = lolFriendQuery.trim().toLowerCase();
+    const hit = (f) => !needle || (String(f.name || "") + " #" + String(f.tag || "") + " " + String(f.queue || "") + " " + String(f.champion || "") + " " + friendState(f)).toLowerCase().indexOf(needle) >= 0;
+    const desk = h("div", "desk");
+    const league = bands.league.filter(hit), val = bands.val.filter(hit), mob = bands.mob.filter(hit), off = bands.offline.filter(hit);
+    if (!lolShowOffline) {
+      if (league.length) desk.append(peopleBand("League · " + bands.summary(league), league, 0, false));
+      if (val.length) desk.append(peopleBand("Valorant · " + bands.summary(val), val, 0, false));
+      if (mob.length) desk.append(peopleBand("Riot Mobile · " + mob.length, mob, 0, false));
+    }
+    if (lolShowOffline && off.length) desk.append(peopleBand("Offline · " + off.length, off, 0, false));
+    if (!desk.childNodes.length) desk.append(h("div", "empty", needle ? "No friends match that." : "No friends here right now."));
+    root.append(desk);
+    root.append(h("p", "lol-note lol-footnote", fromRiot
+      ? "Friends come from the Riot Client, so they load with League closed. Queue, champion, rank and last seen fill in from the League client once it is open."
+      : "Friends stay in this list after they go offline — last seen and rank come from the League client, and rank is only shown when they share it."));
+  }
+
+  // ---------- Seen ----------
+  function seenClock(at) {
+    const t = num(at, 0);
+    if (!t) return "";
+    const d = new Date(t);
+    const time = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    const today = new Date();
+    const yest = new Date(today);
+    yest.setDate(today.getDate() - 1);
+    if (d.toDateString() === today.toDateString()) return time;
+    if (d.toDateString() === yest.toDateString()) return "Yesterday " + time;
+    try { return d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + " " + time; } catch (e) { return time; }
+  }
+  function seenWhere(f, state) {
+    switch (state) {
+      case "In Valorant": return "Valorant";
+      case "Mobile": return "Riot Mobile";
+      case "AFK": return "AFK";
+      case "In game": return ["League · in game", f.queue, f.champion].filter(Boolean).join(" · ");
+      case "In champ select": return ["League · champ select", f.queue].filter(Boolean).join(" · ");
+      case "In queue": return ["League · in queue", f.queue].filter(Boolean).join(" · ");
+      case "In lobby": return ["League · in lobby", f.queue].filter(Boolean).join(" · ");
+      case "Online": return "League";
+      default: return "League";
+    }
+  }
+  // Valvet's Seen page (orbs for Right now / AFK / Last seen), fed by the
+  // League friends list and the Watch list saved on this PC.
+  function paintSeen(root, s) {
+    const rows = [];
+    const seen = {};
+    (s.friends || []).forEach((f) => {
+      const state = friendState(f);
+      const online = state !== "Offline";
+      const at = online ? Date.now() : num(f.lastSeen, 0);
+      const key = String(f.puuid || "") + "|" + String(f.name || "").toLowerCase();
+      seen[key] = true;
+      if (!online && !at) return;
+      rows.push({ name: f.name, tag: f.tag, live: online, away: state === "AFK" || state === "Mobile", state, where: seenWhere(f, state), at, since: num(f.since, 0) });
     });
-    root.append(filters);
-    const shown = list.filter((f) => friendFilter === "all" || (friendFilter === "online" && f.online) || (friendFilter === "ingame" && f.inGame) || (friendFilter === "offline" && !f.online));
-    const c = card(null);
-    shown.forEach((f) => {
-      const row = h("div", "lol-row friend" + (f.online ? "" : " off") + (f.inGame ? " ingame" : ""));
-      const slot = slotFor(f.name);
-      slot.classList.add("dot", f.inGame ? "busy" : (f.online ? "on" : "off"));
-      row.append(slot);
-      const who = h("div", "who");
-      who.append(h("b", null, fullName(f, "Unknown friend")));
-      const parts = [];
-      if (f.status) parts.push(f.status);
-      if (!f.status || f.online) parts.push(f.gameLabel || (f.online ? "Online" : (f.lastSeen ? "Last seen " + when(f.lastSeen) : "Offline")));
-      who.append(h("span", null, parts.filter(Boolean).join(" · ")));
-      row.append(who);
-      const tags = h("span", "tag lol-friend-tags");
-      if (f.queue && (f.game === "ingame" || f.game === "championselect" || f.game === "lobby" || f.game === "inqueue")) tags.append(pill(f.queue, /mayhem/i.test(f.queue) ? "gold" : "blue"));
-      if (f.rank) tags.append(pill(f.rank + " · " + num(f.lp, 0) + " LP", "tier " + tierSlug(f.rank.split(" ")[0])));
-      if (!f.rank && f.level) tags.append(pill("Lv " + f.level));
-      row.append(tags);
-      c.append(row);
+    (s.watch || []).forEach((r) => {
+      const key = String(r.puuid || "") + "|" + String(r.name || "").toLowerCase();
+      if (seen[key]) return;
+      const at = num(r.lastAt, 0);
+      if (!r.online && !at) return;
+      const where = r.source === "unfriended" ? "League · no longer on your list" : (r.queue ? "League · " + r.queue : "League");
+      rows.push({ name: r.name, tag: r.tag, live: !!r.online, away: false, state: r.game || (r.online ? "Online" : "Offline"), where, at: r.online ? Date.now() : at, since: 0 });
     });
-    root.append(c, h("p", "lol-note lol-footnote", fromRiot ? "Friends come from the Riot Client, so they load with League closed. Last seen and rank come from the League client once it is open." : "Friends stay in this list after they go offline — last seen comes from the League client, and rank is only shown when they share it."));
+    const liveNow = rows.filter((r) => r.live && !r.away);
+    const away = rows.filter((r) => r.live && r.away);
+    const past = rows.filter((r) => !r.live).sort((a, b) => num(b.at, 0) - num(a.at, 0));
+    root.append(head("Friends", "Seen", "A history of when each friend was last online, and where — in a League game, in the client, or away", rows.length ? [pill(liveNow.length + " online now", "live"), pill(past.length + " last seen", "off")] : []));
+    if (!rows.length) {
+      root.append(h("div", "empty", "Shows when a friend is online, in a game or AFK in the Riot Client or League. Riot Mobile friends are listed as Mobile."));
+      return;
+    }
+    const orb = (row) => {
+      const age = row.at ? (Date.now() - row.at) / 3600000 : 48;
+      const tone = row.live && row.away ? "afk" : row.live ? "live" : age < 6 ? "recent" : "old";
+      const playing = row.live && !row.away && /in game|champ select|in queue/i.test(String(row.state || ""));
+      const art = h("article", "seen-orb " + tone + (playing ? " ingame" : ""));
+      const halo = h("div", "halo");
+      halo.append(h("div", "face", initial(row.name)));
+      art.append(halo, h("b", null, row.name || "Friend"));
+      if (row.live) art.append(h("span", "live-tag", row.away ? "AFK" : "Now"), h("span", "where", row.where));
+      else art.append(h("time", null, seenClock(row.at)), h("span", "where", "Was " + row.where));
+      const label = [fullName(row, "Friend"), row.live ? "Online now" : "Last seen " + seenClock(row.at), row.where].filter(Boolean).join(" · ");
+      art.title = label; art.setAttribute("aria-label", label);
+      return art;
+    };
+    const split = h("div", "seen-split");
+    const section = (title, list, cls) => {
+      if (!list.length) return;
+      const block = h("section", cls || "");
+      block.append(h("h2", null, title));
+      const grid = h("div", "seen-orbs");
+      list.forEach((row) => grid.append(orb(row)));
+      block.append(grid);
+      split.append(block);
+    };
+    section("Right now", liveNow, "now");
+    section("AFK", away, "away");
+    section("Last seen", past, "");
+    root.append(split);
+    root.append(h("p", "lol-note lol-footnote", "Online friends come from the Riot Client's presence (the same source as Valvet's Seen page). Last seen is saved on this PC each time LOLVET reads the client; friends on Riot Mobile are listed as Mobile."));
   }
 
   // ---------- Watch list ----------
@@ -1121,7 +1511,7 @@
     if (!recs.length) { root.append(empty("No records yet", "Play a game with the League client open and your first records land here.")); return; }
     const grid = h("div", "lol-recs");
     recs.forEach((r) => {
-      const cell = h("div", "lol-rec");
+      const cell = h("article", "rec-stat lol-rec");
       cell.append(h("span", null, r.label || "Record"), h("b", null, r.value || "—"));
       const sub = [r.champion, r.detail].filter(Boolean).join(" · ");
       if (sub) cell.append(h("small", null, sub));
@@ -1133,55 +1523,124 @@
   // ---------- Highlights ----------
   function paintHighlights(root, s) {
     const rows = s.highlights || [];
-    root.append(head("LOLVET Highlights", "Highlight moments", "Multi-kills, sprees, damage and farm pulled out of your saved games", rows.length ? [pill(rows.length + " moments", "gold")] : []));
+    const hist = s.history || [];
+    root.append(head("LOLVET Highlights", "Highlight moments", "Multi-kills, sprees, damage and farm pulled out of your saved games", rows.length ? [pill(rows.length + (rows.length === 1 ? " moment" : " moments"), "gold")] : []));
     if (!rows.length) {
-      root.append(empty("No highlights yet", "Pentakills, quadras, long sprees, 25k+ damage games and 8+ CS/min games show up here once they are in your saved history. LOLVET does not record video — these are the moments worth remembering, with the game they came from."));
+      root.append(empty("No highlights yet", "Pentakills, quadras, long sprees, 25k+ damage games and 8+ CS/min games show up here once they are in your saved history. LOLVET does not record video — these are the moments worth remembering."));
       return;
     }
-    const c = card(null);
-    rows.forEach((x) => {
-      const row = h("div", "lol-moment");
-      row.append(slotFor(x.champion));
-      const who = h("div", "who");
-      who.append(h("b", null, x.title || "Moment"), h("span", null, [x.champion, when(x.at), x.win ? "Won" : "Lost", x.detail].filter(Boolean).join(" · ")));
-      row.append(who);
-      row.append(pill(String(x.kind || "moment"), "kind " + (x.kind || "")));
+    const jump = (matchId) => { openId = String(matchId); filter = "all"; show("history"); };
+    const best = (fn, floor) => hist.reduce((top, m) => {
+      if (floor != null && fn(m) < floor) return top;
+      if (!top) return m;
+      return fn(m) > fn(top) ? m : top;
+    }, null);
+    const stats = h("div", "hl-stats");
+    const stat = (value, label, sub, match) => {
+      const tile = h(match && match.id ? "button" : "article", "hl-stat");
+      if (tile.tagName === "BUTTON") { tile.type = "button"; tile.onclick = () => jump(match.id); }
+      tile.append(h("b", null, value), h("span", "hl-label", label), h("small", null, sub));
+      stats.append(tile);
+    };
+    const topKills = best((m) => num(m.kills, 0), 1);
+    if (topKills) stat(String(num(topKills.kills, 0)), "Most kills in a game", [topKills.champion, topKills.win ? "Won" : "Lost", when(topKills.at)].filter(Boolean).join(" · "), topKills);
+    const kdaOf = (m) => (num(m.kills, 0) + num(m.assists, 0)) / Math.max(1, num(m.deaths, 0));
+    const topKda = best((m) => kdaOf(m), 5);
+    if (topKda) stat(kdaOf(topKda).toFixed(2), "Best KDA", topKda.champion + " · " + kdaLine(topKda), topKda);
+    const topDmg = best((m) => num(m.damage, 0), 1);
+    if (topDmg) stat(big(num(topDmg.damage, 0)), "Most damage to champions", [topDmg.champion, topDmg.win ? "Won" : "Lost"].filter(Boolean).join(" · "), topDmg);
+    const topCs = best((m) => num(m.cs, 0), 1);
+    if (topCs) stat(String(num(topCs.cs, 0)), "Most CS in a game", [topCs.champion, topCs.queue].filter(Boolean).join(" · "), topCs);
+    if (stats.childNodes.length) root.append(stats);
+
+    root.append(h("h2", null, "Moments"));
+    const games = h("div", "hl-games");
+    rows.forEach((x, index) => {
+      const item = h("div", "hl-game" + (x.win ? " w" : " l"));
+      item.append(h("span", "hl-rank", String(index + 1)));
+      const main = h("span", "hl-main");
+      main.append(h("b", null, x.title || "Moment"));
+      main.append(h("small", null, [x.champion, when(x.at), x.win ? "Won" : "Lost", x.detail].filter(Boolean).join(" · ")));
+      item.append(main);
+      const nums = h("span", "hl-nums");
+      nums.append(h("b", null, String(x.kind || "moment")));
+      item.append(nums);
       if (x.matchId) {
         const go = h("button", "tiny", "Show game");
         go.type = "button";
-        go.addEventListener("click", () => { openId = String(x.matchId); filter = "all"; show("history"); });
-        row.append(go);
+        go.addEventListener("click", () => jump(x.matchId));
+        item.append(go);
       }
-      c.append(row);
+      games.append(item);
     });
-    root.append(c, h("p", "lol-note lol-footnote", "League's local API does not keep video of your games, so these are data moments. \"Show game\" opens the full scoreboard in History."));
+    root.append(games);
+    root.append(h("p", "lol-note lol-footnote", "League's local API does not keep video of your games, so these are data moments. \"Show game\" opens the full scoreboard in History."));
   }
 
   // ---------- Clutches ----------
+  const CLUTCH_KINDS = [["perfect", "Perfect", "0 deaths"], ["carry", "Carry", "70%+"], ["clean", "Clean", "Low deaths"], ["unlucky", "Unlucky", "Big loss"], ["firstblood", "First blood", "FB"]];
   function paintClutches(root, s) {
     const rows = s.clutches || [];
-    root.append(head("LOLVET Clutches", "Clutch games", "Games you carried, stayed clean in, or nearly stole — the League take on a 1v3", rows.length ? [pill(rows.length + " games", "gold")] : []));
+    root.append(head("LOLVET Clutches", "Clutch games", "Games you carried, stayed clean in, or nearly stole — the League take on a 1v3", rows.length ? [pill(rows.length + (rows.length === 1 ? " game" : " games"), "gold")] : []));
     if (!rows.length) {
       root.append(empty("No clutch games yet", "Flawless wins, 70%+ kill-share carries, clean fighters and first-blood wins are flagged here from your saved history."));
       return;
     }
-    const c = card(null);
-    rows.forEach((x) => {
-      const row = h("div", "lol-moment clutch " + (x.win ? "win" : "loss"));
-      row.append(slotFor(x.champion));
-      const who = h("div", "who");
-      who.append(h("b", null, (x.title || "Clutch") + " · " + (x.champion || "Unknown")), h("span", null, [x.detail, when(x.at)].filter(Boolean).join(" · ")));
-      row.append(who);
-      row.append(pill(x.win ? "Won" : "Lost", x.win ? "live" : "neg"));
+    const won = rows.filter((x) => x.win).length;
+    const rate = Math.round(won * 100 / rows.length);
+    const board = h("div", "clutch-board");
+    const rateCard = h("article", "clutch-rate");
+    rateCard.append(h("b", null, rate + "%"), h("span", null, "Won in " + won + " of " + rows.length + " flagged " + (rows.length === 1 ? "game" : "games")));
+    board.append(rateCard);
+    const split = h("div", "clutch-split");
+    CLUTCH_KINDS.forEach(([key, label, short]) => {
+      const group = rows.filter((x) => x.kind === key);
+      if (!group.length) return;
+      const gwon = group.filter((x) => x.win).length;
+      const pct = Math.round(gwon * 100 / group.length);
+      const card = h("button", "clutch-pick" + (clutchPick === key ? " on" : ""));
+      card.type = "button"; card.dataset.kind = key;
+      card.setAttribute("aria-pressed", clutchPick === key ? "true" : "false");
+      card.append(h("div", "lab", label), h("b", null, pct + "%"), h("em", null, gwon + " won · " + (group.length - gwon) + " lost"));
+      const meter = h("div", "clutch-meter");
+      const fill = document.createElement("span"); fill.style.width = pct + "%"; meter.append(fill);
+      card.append(meter);
+      card.addEventListener("click", () => { clutchPick = clutchPick === key ? "" : key; paint(true); });
+      split.append(card);
+    });
+    board.append(split);
+    root.append(board);
+    const picked = clutchPick ? rows.filter((x) => x.kind === clutchPick) : rows;
+    const shown = clutchMore ? picked : picked.slice(0, 8);
+    const list = h("div", "clutch-list");
+    shown.forEach((x) => {
+      const card = h("article", "clutch-row " + (x.win ? "held" : "died"));
+      const short = (CLUTCH_KINDS.find((k) => k[0] === x.kind) || ["", "", "Clutch"])[2];
+      card.append(h("div", "vs", short));
+      const mid = h("div");
+      mid.append(h("b", null, (x.title || "Clutch") + " · " + (x.champion || "Unknown")));
+      mid.append(h("div", "sub", [x.detail, when(x.at)].filter(Boolean).join(" · ")));
+      card.append(mid);
+      const end = h("div", "end");
+      end.append(pill(x.win ? "Won" : "Lost", x.win ? "live" : "neg"));
       if (x.matchId) {
         const go = h("button", "tiny", "Show game");
         go.type = "button";
         go.addEventListener("click", () => { openId = String(x.matchId); filter = "all"; show("history"); });
-        row.append(go);
+        end.append(go);
       }
-      c.append(row);
+      card.append(end);
+      list.append(card);
     });
-    root.append(c, h("p", "lol-note lol-footnote", "Clutch games are scored from the scoreboard saved for each game: kill share (your kills + assists ÷ your team's kills), deaths, result and first blood."));
+    root.append(list);
+    if (picked.length > 8) {
+      const more = h("button", "tiny", clutchMore ? "Show fewer" : "Show all " + picked.length);
+      more.type = "button";
+      more.style.marginTop = "8px";
+      more.addEventListener("click", () => { clutchMore = !clutchMore; paint(true); });
+      root.append(more);
+    }
+    root.append(h("p", "lol-note lol-footnote", "Clutch games are scored from the scoreboard saved for each game: kill share (your kills + assists ÷ your team's kills), deaths, result and first blood."));
   }
 
   // ---------- Rivals ----------
@@ -1502,13 +1961,47 @@
     }
     return "Summoner's Rift rules: kills, turrets, dragons, Barons, Heralds, aces and first blood.";
   }
+  // Valvet's Game page (sensitivity, DPI and the local config) lives in
+  // #pane-game. LOLVET shows the exact same page inside its own Game tab: the
+  // real #game and #game-copy nodes are moved over while this tab is open and
+  // put back the moment you leave it, so there is only ever one of each.
+  let savedGameEl = null, savedCopyEl = null;
+  function restoreValvetGame() {
+    const pane = document.getElementById("pane-game");
+    if (!pane) return;
+    const g = savedGameEl || document.getElementById("game");
+    const c = savedCopyEl || document.getElementById("game-copy");
+    const hdr = pane.querySelector("header.page-hero");
+    if (g && g.parentElement !== pane) pane.append(g);
+    if (c && hdr && c.parentElement !== hdr) hdr.append(c);
+    savedGameEl = null; savedCopyEl = null;
+  }
+  function rescueValvetGame(root) {
+    if (!root) return;
+    const g = document.getElementById("game");
+    if (g && root.contains(g)) { g.remove(); savedGameEl = g; }
+    const c = document.getElementById("game-copy");
+    if (c && root.contains(c)) { c.remove(); savedCopyEl = c; }
+  }
+  function mountValvetGame(root) {
+    const cfg = h("section", "lol-card lol-game-cfg");
+    const top = h("div", "lol-game-head");
+    top.append(h("h2", null, "Sensitivity, DPI and video settings"));
+    cfg.append(top);
+    root.append(cfg);
+    const g = savedGameEl || document.getElementById("game");
+    const c = savedCopyEl || document.getElementById("game-copy");
+    if (c) { top.append(c); savedCopyEl = null; }
+    if (g) { cfg.append(g); savedGameEl = null; }
+    try { if (typeof window.__valvetLoadGame === "function") window.__valvetLoadGame("live"); } catch (e) {}
+  }
   function paintGame(root, s) {
     const live = s.live && s.live.ok ? s.live : null;
     const g = s.game || null;
     const pills = [];
     if (s.ok) { if (s.queue) pills.push(pill(s.queue, /mayhem/i.test(s.queue) ? "gold" : "blue")); if (s.map) pills.push(pill(s.map)); if (s.phaseLabel) pills.push(pill(s.phaseLabel, "live")); }
     else pills.push(pill(s.error, "off"));
-    root.append(head("LOLVET Game", "In game", live ? "Live from the game running on this PC" : "Both teams and the objective feed while a game is running", pills));
+    root.append(head("This PC", "Game", "Live League scoreboard while a game runs, plus the same sensitivity and DPI page as Valvet's Game tab", pills));
     if (live) {
       const hero = h("section", "lol-hero");
       const ph = h("div", "phase");
@@ -1519,21 +2012,19 @@
       root.append(card(null, liveBoard(live)));
       const events = Array.isArray(live.events) ? live.events.length : 0;
       root.append(card("Objective feed · " + events, liveFeed(live, 16)));
-      root.append(h("p", "lol-note lol-footnote", "Team boards and the feed come from the game's own live client on this PC (port 2999), which only exists while a game is running. Full scoreboards with damage and items land in History when the game ends."));
-      return;
-    }
-    if (g && (g.teamOne || g.teamTwo)) {
+    } else if (g && (g.teamOne || g.teamTwo)) {
       const wrap = h("div", "lol-grid");
       wrap.append(card("Your side", teamList(g.teamOne, { kda: true, empty: "Waiting for your team." })), card("Other side", teamList(g.teamTwo, { kda: true, empty: "Waiting for the other team." })));
       root.append(wrap);
       root.append(h("p", "lol-note lol-footnote", "The game is starting up or reconnecting, so the live feed is not answering yet. These boards come from the League client."));
-      return;
+    } else {
+      root.append(empty("No League game is running", "Start a game and this page switches to the live scoreboard, the objective feed and the game clock. What it shows depends on the mode — ARAM and Mayhem have no dragons, Baron or inhibitors, so the feed only lists what exists in that mode."));
+      const info = h("div", "lol-recs");
+      const cell = (label, value) => { const x = h("div", "rec-stat lol-rec"); x.append(h("span", null, label), h("b", null, value)); return x; };
+      info.append(cell("League client", s.ok ? "Connected" : "Closed"), cell("Phase", s.phaseLabel && s.phaseLabel !== "None" ? s.phaseLabel : "—"), cell("Map", s.map || "—"), cell("Saved games", String(num(s.stats.games, 0))), cell("Live client", "Waiting for a game"));
+      root.append(info);
     }
-    root.append(empty("No League game is running", "Start a game and this page switches to the live scoreboard, the objective feed and the game clock. What it shows depends on the mode — ARAM and Mayhem have no dragons, Baron or inhibitors, Brawl is one lane on Butcher's Bridge, and Arena has no turrets."));
-    const info = h("div", "lol-recs");
-    const cell = (label, value) => { const x = h("div", "lol-rec"); x.append(h("span", null, label), h("b", null, value)); return x; };
-    info.append(cell("League client", s.ok ? "Connected" : "Closed"), cell("Phase", s.phaseLabel || "—"), cell("Map", s.map || "—"), cell("Saved games", String(num(s.stats.games, 0))), cell("Live client", "Waiting for a game"));
-    root.append(info);
+    mountValvetGame(root);
   }
 
   // ---------- live / lobby heroes for the Live tab ----------
@@ -1571,7 +2062,7 @@
   }
 
   const BUILDERS = {
-    live: paintLive, friends: paintFriends, history: paintHistory, queues: paintQueues, champions: paintChampions,
+    live: paintLive, friends: paintFriends, seen: paintSeen, history: paintHistory, queues: paintQueues, champions: paintChampions,
     records: paintRecords, highlights: paintHighlights, clutches: paintClutches, coach: paintCoach, rivals: paintRivals,
     profile: paintProfile, news: paintNews, esports: paintEsports, store: paintStore, collection: paintCollection,
     watch: paintWatch, clash: paintClash, game: paintGame,
@@ -1581,9 +2072,9 @@
     if (typeof setTab !== "function") return;
     hook();
     bind();
-    let saved = "live";
-    try { saved = localStorage.getItem(TAB_KEY) || "live"; } catch (e) {}
-    tab = TABS.indexOf(saved) >= 0 ? saved : "live";
+    bindLolSims();
+    // LOLVET always opens on Live.
+    tab = "live";
     try { parkedTab = localStorage.getItem("valvet-tab") || "live"; } catch (e) {}
     let mode = "val";
     try { mode = localStorage.getItem(GAME_KEY) === "lol" ? "lol" : "val"; } catch (e) {}
@@ -1603,6 +2094,173 @@
     else init();
   }
 
+  // ---------- League dev simulators ----------
+  // Fake League client states for the Developer tab in Settings, built in the
+  // same shape the Go server's /api/league/state returns. Nothing is sent to
+  // Riot and the real state returns the moment the simulator is exited.
+  function simFriends() {
+    const now = Date.now();
+    const rows = [
+      ["Kai", "mid", "ingame", "ARAM: Mayhem", "Ornn", "Gold II", 42, 180],
+      ["Rin", "sup", "championselect", "Ranked Solo", "Nautilus", "Platinum IV", 12, 305],
+      ["Sol", "top", "inqueue", "Ranked Flex", "", "Gold I", 88, 150],
+      ["Mika", "adc", "lobby", "ARAM", "", "Silver II", 4, 96],
+      ["Ash", "jgl", "valorant", "", "", "Diamond I", 0, 210],
+      ["Nori", "mid", "afk", "ARAM: Mayhem", "", "", 0, 120],
+      ["Pip", "sup", "online", "", "", "Bronze III", 40, 45],
+      ["OldPal", "x", "offline", "", "", "Gold III", 0, 260],
+    ];
+    const label = { ingame: "In game", championselect: "In champ select", inqueue: "In queue", lobby: "In lobby", valorant: "In Valorant", afk: "AFK", online: "Online", offline: "Offline" };
+    return rows.map(([name, tag, game, queue, champion, rank, lp, level], i) => ({
+      name, tag, online: game !== "offline", inGame: game === "ingame", game,
+      gameLabel: game === "ingame" ? "In game · " + queue + (champion ? " · " + champion : "") : game === "offline" ? "Offline" : game === "online" ? "Online" : label[game],
+      status: game === "online" ? "back in a bit" : "", queue: queue || "", champion: champion || "",
+      rank: rank || "", lp, level, lastSeen: game === "offline" ? now - 26 * 3600e3 : 0, puuid: "sim-lol-f" + (i + 1),
+      mobile: false, away: game === "afk", state: label[game],
+    }));
+  }
+  function simRoster() {
+    return [
+      ["Ahri", 103, 7, 4, 15, 11], ["Ashe", 22, 3, 6, 9, 9], ["Ornn", 79, 2, 3, 18, 10], ["Sett", 875, 5, 5, 6, 12], ["Kai'Sa", 145, 9, 2, 4, 13],
+      ["Lux", 99, 4, 4, 12, 11], ["Garen", 86, 6, 5, 3, 12], ["Jinx", 222, 8, 3, 7, 13], ["Thresh", 412, 1, 7, 19, 8], ["Yasuo", 157, 4, 6, 5, 11],
+    ].map(([champion, championId, kills, deaths, assists, level], i) => ({ champion, championId, name: i === 0 ? "SimTester" : "Player " + (i + 1), local: i === 0, team: i < 5 ? 100 : 200, kills, deaths, assists, level, cs: 20 + i * 9, position: "" }));
+  }
+  function simQueues() {
+    return [
+      { id: 2400, name: "ARAM: Mayhem", description: "Chaos on the Howling Abyss.", availability: "Available", aramLike: true, map: "Howling Abyss", teamSize: 5, type: "KIWI", family: "aram" },
+      { id: 450, name: "ARAM", description: "One lane, no retreat.", availability: "Available", aramLike: true, map: "Howling Abyss", teamSize: 5, family: "aram" },
+      { id: 420, name: "Ranked Solo/Duo", description: "Climb the ladder.", availability: "Available", ranked: true, map: "Summoner's Rift", teamSize: 5, family: "rift" },
+      { id: 1700, name: "Arena", description: "Round-based fights.", availability: "Available", map: "Rings of Wuju", teamSize: 2, family: "arena" },
+    ];
+  }
+  function lolSimState(key) {
+    const base = (state && typeof state === "object") ? JSON.parse(JSON.stringify(state)) : {};
+    const now = Date.now();
+    const friends = simFriends();
+    const hist = Array.isArray(base.history) && base.history.length ? base.history : [
+      { id: 99001, at: now - 3600e3, duration: 1320, durationLabel: "22 min", queue: "ARAM: Mayhem", queueId: 2400, gameMode: "KIWI", map: "Howling Abyss", family: "aram", champion: "Ahri", championId: 103, kills: 7, deaths: 4, assists: 15, win: true, damage: 27800, cs: 42, vision: 19, tripleKills: 1, spree: 5, firstBlood: true, players: simRoster() },
+      { id: 99002, at: now - 7200e3, duration: 1100, durationLabel: "18 min", queue: "ARAM", queueId: 450, gameMode: "ARAM", map: "Howling Abyss", family: "aram", champion: "Ashe", championId: 22, kills: 2, deaths: 8, assists: 10, win: false, damage: 14100, cs: 31, players: [] },
+      { id: 99003, at: now - 10800e3, duration: 900, durationLabel: "15 min", queue: "Ranked Solo/Duo", queueId: 420, gameMode: "CLASSIC", map: "Summoner's Rift", family: "rift", champion: "Ornn", championId: 79, kills: 3, deaths: 1, assists: 14, win: true, damage: 19200, cs: 160, firstBlood: true, players: [] },
+    ];
+    const stats = Object.assign({ games: 3, wins: 2, winRate: 67, kda: 3.1, form: "LWW", streak: "W", streakN: 2, champions: [], modes: [] }, base.stats || {});
+    if (!Array.isArray(stats.champions) || !stats.champions.length) {
+      stats.champions = [
+        { championId: 103, champion: "Ahri", games: 1, wins: 1, winRate: 100, kda: 5.5, roles: ["MAGE"] },
+        { championId: 22, champion: "Ashe", games: 1, wins: 0, winRate: 0, kda: 1.5, roles: ["MARKSMAN"] },
+        { championId: 79, champion: "Ornn", games: 1, wins: 1, winRate: 100, kda: 17, roles: ["TANK"] },
+      ];
+    }
+    if (!Array.isArray(stats.modes) || !stats.modes.length) stats.modes = [{ mode: "ARAM: Mayhem", games: 1, wins: 1, winRate: 100 }, { mode: "ARAM", games: 1, wins: 0, winRate: 0 }, { mode: "Ranked Solo/Duo", games: 1, wins: 1, winRate: 100 }];
+    const you = { name: "SimTester", tag: "lol", level: 212, summoner: "SimTester", icon: 0 };
+    const queues = Array.isArray(base.queues) && base.queues.some((q) => q && /mayhem/i.test(q.name || "")) ? base.queues : simQueues();
+    const common = {
+      you, history: hist, stats, queues, friends, friendsOnline: 7,
+      ranked: base.ranked && base.ranked.entries && base.ranked.entries.length ? base.ranked : { entries: [{ queue: "RANKED_SOLO_5x5", label: "Solo/Duo", tier: "PLATINUM", division: "II", lp: 64, wins: 41, losses: 33, winRate: 55, hotStreak: true }], topQueue: "RANKED_SOLO_5x5", topTier: "PLATINUM", topDivision: "II", topLp: 64, peakTier: "DIAMOND", peakDivision: "IV" },
+      masteries: [{ championId: 103, champion: "Ahri", level: 9, points: 184300, grade: "S+" }],
+      rivals: [{ key: "puuid:sim-r1", name: "Nemesis", tag: "euw", games: 3, wins: 1, losses: 2, champion: "Yasuo", lastAt: now - 3600e3 }],
+      watch: [{ key: "puuid:sim-lol-f1", name: "Kai", tag: "mid", source: "friend", online: true, inGame: true, queue: "ARAM: Mayhem", game: "In game", rank: "Gold II", lp: 42, delta: 21, peakLp: 80, changes: [{ at: now - 300e3, kind: "lp", text: "Gained 21 LP (now 42)", delta: 21 }] }],
+      highlights: [{ id: "multi:99001", matchId: 99001, at: now - 3600e3, kind: "multi", title: "Triple kill on Ahri", detail: "Won · 22 min", champion: "Ahri", championId: 103, win: true, score: 45 }],
+      clutches: [{ matchId: 99001, at: now - 3600e3, champion: "Ahri", championId: 103, kind: "carry", title: "Carried the team", detail: "7/4/15 · 71% kill share · 22 min · Won", win: true, kills: 7, deaths: 4, assists: 15 }],
+      records: [{ label: "Most kills in a game", value: "7", detail: "7/4/15", champion: "Ahri", championId: 103 }],
+    };
+    if (key === "lol-closed") {
+      return Object.assign({}, common, { ok: false, riotClient: true, friendsFrom: "riot", error: "League client is not open", phase: "None", phaseLabel: "None", queue: "", map: "", champSelect: null, game: null, lobby: null, live: null, watch: [], friendsOnline: 2, friends: friends.slice(0, 3).map((f, i) => Object.assign({}, f, { online: i < 2, state: i < 2 ? f.state : "Offline", game: i < 2 ? f.game : "offline" })) });
+    }
+    if (key === "lol-friends") {
+      const all = friends.concat([
+        { name: "Mobile Mia", tag: "app", online: true, inGame: false, game: "mobile", gameLabel: "Riot Mobile", mobile: true, queue: "", rank: "Gold IV", lp: 10, level: 77, lastSeen: 0, puuid: "sim-lol-f9", state: "Mobile", away: false },
+      ]);
+      return Object.assign({}, common, { ok: false, riotClient: true, friendsFrom: "riot", error: "League client is not open", friends: all, friendsOnline: 8 });
+    }
+    if (key === "lol-select") {
+      return Object.assign({}, common, {
+        ok: true, phase: "ChampSelect", phaseLabel: "Champion select", queueId: 2400, queue: "ARAM: Mayhem", gameMode: "KIWI", map: "Howling Abyss", modeLabel: "Mayhem",
+        lobby: null, live: null, game: null,
+        champSelect: { localCell: 1, timer: 24, myPick: "Ahri", myPickId: 103, locked: false,
+          myTeam: [{ champion: "Ahri", championId: 103, name: "SimTester", position: "Mid", local: true, picking: true }, { champion: "", name: "Kai", picking: true }, { champion: "Ornn", championId: 79, name: "Rin" }, { champion: "Ashe", championId: 22, name: "Sol" }, { champion: "Sett", championId: 875, name: "Mika" }],
+          enemies: [], bench: ["Ashe", "Lux", "Jinx", "Thresh", "Yasuo"] },
+        insights: [{ title: "Best pick: Ahri", detail: "100% wins in 1 saved game", tone: "good" }],
+        suggest: [{ championId: 79, champion: "Ornn", reason: "Your team has no tank yet", winRate: 0, games: 0 }, { championId: 103, champion: "Ahri", reason: "Best win rate in your saved games", winRate: 100, games: 1 }],
+      });
+    }
+    if (key === "lol-live") {
+      const roster = simRoster();
+      const one = roster.filter((p) => p.team === 100).map((p, i) => i === 0 ? Object.assign({}, p, { local: true, kills: 5, deaths: 2, assists: 7, cs: 38, level: 11 }) : p);
+      const two = roster.filter((p) => p.team === 200);
+      return Object.assign({}, common, {
+        ok: true, phase: "InProgress", phaseLabel: "In game", queueId: 2400, queue: "ARAM: Mayhem", gameMode: "KIWI", map: "Howling Abyss", modeLabel: "Mayhem",
+        champSelect: null, lobby: null,
+        live: { ok: true, map: "Howling Abyss", mode: "KIWI", aramLike: true, family: "aram", duration: 734, teamOne: one, teamTwo: two,
+          events: [{ time: 120, kind: "kill", text: "First blood — SimTester on Ahri" }, { time: 310, kind: "ace", text: "Team ace" }, { time: 620, kind: "kill", text: "Double kill — SimTester on Ahri" }] },
+      });
+    }
+    if (key === "lol-lobby") {
+      return Object.assign({}, common, {
+        ok: true, phase: "Lobby", phaseLabel: "Lobby", queueId: 2400, queue: "ARAM: Mayhem", gameMode: "KIWI", map: "Howling Abyss", modeLabel: "Mayhem",
+        champSelect: null, live: null, game: null,
+        lobby: { queue: "ARAM: Mayhem", map: "Howling Abyss", maxSize: 5, isCustom: false,
+          members: [{ name: "SimTester", tag: "lol", local: true, level: 212 }, { name: "Kai", tag: "mid", level: 180 }, { name: "Rin", tag: "sup", level: 305 }] },
+      });
+    }
+    return Object.assign({}, common, {
+      ok: true, phase: "Lobby", phaseLabel: "In queue", queueId: 450, queue: "ARAM", gameMode: "ARAM", map: "Howling Abyss", modeLabel: "ARAM",
+      champSelect: null, live: null, game: null, lobby: { queue: "ARAM", map: "Howling Abyss", maxSize: 5, members: [{ name: "SimTester", tag: "lol", local: true, level: 212 }] },
+    });
+  }
+  function startSim(key) {
+    if (!key) return;
+    if (typeof window.devSimStop === "function") { try { window.devSimStop(); } catch (e) {} }
+    simKey = key;
+    simState = lolSimState(key);
+    sig = "";
+    const deckEl = document.getElementById("sim-deck");
+    if (deckEl) deckEl.querySelectorAll("button[data-sim]").forEach((b) => b.classList.toggle("on", b.dataset.sim === key));
+    const exit = document.getElementById("sim-exit"); if (exit) exit.hidden = false;
+    const pause = document.getElementById("sim-pause"); if (pause) pause.hidden = true;
+    const step = document.getElementById("sim-step"); if (step) step.hidden = true;
+    const status = document.getElementById("sim-status");
+    if (status) status.textContent = "LOLVET simulator running (" + key.replace(/^lol-/, "") + "). Nothing is sent to Riot. Exit the simulator to return to your real League client.";
+    if (isLol()) { show(tab); refresh(true); } else paint(true);
+  }
+  function stopSim(silent) {
+    if (!simKey && !simState) return;
+    simKey = ""; simState = null; sig = "";
+    const deckEl = document.getElementById("sim-deck");
+    if (deckEl) deckEl.querySelectorAll("button[data-sim]").forEach((b) => b.classList.remove("on"));
+    const exit = document.getElementById("sim-exit"); if (exit) exit.hidden = true;
+    const status = document.getElementById("sim-status");
+    if (status && !silent) status.textContent = "";
+    if (isLol()) { paint(true); refresh(true); }
+  }
+  function bindLolSims() {
+    const grid = document.getElementById("lol-sim-grid");
+    if (grid && !grid.dataset.bound) {
+      grid.dataset.bound = "1";
+      grid.addEventListener("click", (event) => {
+        const btn = event.target.closest("button[data-sim]");
+        if (!btn) return;
+        const key = btn.dataset.sim || "";
+        if (key.indexOf("lol-") !== 0) return;
+        if (simKey === key) { stopSim(false); return; }
+        startSim(key);
+      });
+    }
+    const deck = document.getElementById("sim-deck");
+    if (deck && !deck.dataset.lolBound) {
+      deck.dataset.lolBound = "1";
+      deck.addEventListener("click", (event) => {
+        const btn = event.target.closest("button[data-sim]");
+        if (!btn) return;
+        if (String(btn.dataset.sim || "").indexOf("lol-") !== 0) stopSim(true);
+      });
+    }
+    const exit = document.getElementById("sim-exit");
+    if (exit && !exit.dataset.lolBound) {
+      exit.dataset.lolBound = "1";
+      exit.addEventListener("click", () => stopSim(false));
+    }
+  }
+
   // Exposed for probes and for the command palette.
   window.LOLVET = {
     active: isLol,
@@ -1611,5 +2269,7 @@
     refresh: () => refresh(true),
     snapshot: snap,
     tab: () => tab,
+    sim: (key) => { if (key) startSim(key); else stopSim(false); },
+    simKey: () => simKey,
   };
 })();

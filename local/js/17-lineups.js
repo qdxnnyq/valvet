@@ -50,7 +50,10 @@
     return q.length ? base : SITE;
   }
   function openExternally(url) {
-    fetch("/api/open?url=" + encodeURIComponent(url)).catch(() => {});
+    // The Go server checks the address against its allow-list for
+    // lineupsvalorant.com and opens it in the default browser.
+    const target = String(url || "").trim() || siteUrl();
+    fetch("/api/open?url=" + encodeURIComponent(target), { cache: "no-store" }).catch(() => {});
   }
 
   function build() {
@@ -72,6 +75,13 @@
     sub.id = "lineups-view-sub";
     heading.append(kicker, title, sub);
     const actions = node("div", "lu-actions");
+    // One click back to the list from any lineup, without hunting for the
+    // small in-body back link.
+    const backBtn = node("button", "tiny lu-top-back", "← All lineups");
+    backBtn.type = "button";
+    backBtn.id = "lineups-view-back";
+    backBtn.title = "Back to the lineup list";
+    backBtn.addEventListener("click", () => { backToList(); });
     const siteBtn = node("button", "tiny", "Open on site ↗");
     siteBtn.type = "button";
     siteBtn.id = "lineups-view-site";
@@ -79,7 +89,7 @@
     const closeBtn = node("button", "tiny solid", "Close");
     closeBtn.type = "button";
     closeBtn.id = "lineups-view-close";
-    actions.append(siteBtn, closeBtn);
+    actions.append(backBtn, siteBtn, closeBtn);
     bar.append(heading, actions);
 
     const filters = node("div", "lu-filters");
@@ -133,7 +143,7 @@
     mapSel.addEventListener("change", () => { cur.map = mapSel.value || ""; cur.start = 0; load(); });
     agentSel.addEventListener("change", () => { cur.agent = agentSel.value || ""; cur.start = 0; load(); });
     go.addEventListener("click", () => { cur.map = mapSel.value || ""; cur.agent = agentSel.value || ""; cur.start = 0; load(); });
-    siteBtn.addEventListener("click", () => openExternally(cur.detail && cur.detail.id ? cur.detail.site : siteUrl()));
+    siteBtn.addEventListener("click", () => openExternally((cur.detail && cur.detail.id && cur.detail.site) || siteUrl()));
     closeBtn.addEventListener("click", close);
     root.addEventListener("mousedown", (e) => { if (e.target === root) close(); });
     root.__fillFilters = fillFilters;
@@ -154,8 +164,19 @@
     return parts.join(" · ");
   }
 
+  function backToList() {
+    cur.detail = null;
+    cur.detailSeq++;
+    render();
+    const b = view && view.querySelector("#lineups-view-body");
+    if (b) b.scrollTop = cur.scrollTop || 0;
+    const again = document.getElementById("lineups-view-back");
+    if (again && typeof again.focus === "function") { try { again.focus({ preventScroll: true }); } catch (e) {} }
+  }
+
   function render() {
     if (!view) return;
+    view.classList.toggle("in-detail", !!cur.detail);
     view.__fillFilters();
     const sub = view.querySelector("#lineups-view-sub");
     const body = view.querySelector("#lineups-view-body");

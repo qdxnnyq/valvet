@@ -13,6 +13,8 @@ func TestAllowedOpenURL(t *testing.T) {
 		"https://www.playvalorant.com/en-us/news/announcements/something",
 		"https://mail.google.com/mail/?view=cm&fs=1&to=user%40example.com&su=Valvet+backup&body=hello",
 		"https://lineupsvalorant.com/?map=Breeze&agent=Jett",
+		"https://lineupsvalorant.com/?setup=12345",
+		"https://lineupsvalorant.com/?id=67890",
 		"https://www.vlr.gg/event/1234",
 	}
 	for _, raw := range ok {
@@ -37,6 +39,8 @@ func TestAllowedOpenURL(t *testing.T) {
 		"https://mail.google.com/mail/u/0/?view=cm&fs=1&to=a@b.com",
 		"https://lineupsvalorant.com/other",
 		"https://lineupsvalorant.com/?map=x&next=https://evil.example",
+		"https://lineupsvalorant.com/?id=abc",
+		"https://lineupsvalorant.com/?setup=1%2F..%2Fevil",
 		"https://www.vlr.gg/event/abc",
 		"https://www.vlr.gg/event/12/extra",
 		"https://user@x.com/qdxnnyq",

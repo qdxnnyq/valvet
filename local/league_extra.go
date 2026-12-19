@@ -306,7 +306,11 @@ func leagueMatchLength(seconds int) string {
 	if seconds <= 0 {
 		return ""
 	}
-	return strconv.Itoa(seconds/60) + " min"
+	mins, secs := seconds/60, seconds%60
+	if secs == 0 {
+		return strconv.Itoa(mins) + " min"
+	}
+	return strconv.Itoa(mins) + " min " + strconv.Itoa(secs) + " sec"
 }
 
 func kdaLine(k, d, a int) string {
@@ -380,7 +384,7 @@ func leagueRecordsFrom(rows []leagueMatch) []leagueRecord {
 	bestKDA, bestKDAN := leagueRecord{Label: "Best KDA (5+ takedowns)", Value: "—"}, 0.0
 	longest := leagueRecord{Label: "Longest game", Value: "0 min"}
 	fastest := leagueRecord{Label: "Fastest win", Value: "—"}
-	fastestSec := 0
+	longestSec, fastestSec := 0, 0
 	setRec := func(dst *leagueRecord, value string, m leagueMatch, detail string) {
 		dst.Value = value
 		dst.Detail = detail
@@ -423,15 +427,18 @@ func leagueRecordsFrom(rows []leagueMatch) []leagueRecord {
 				setRec(&bestKDA, strconv.FormatFloat(v, 'f', 2, 64), m, line)
 			}
 		}
-		if m.Duration > atoiSafe(longest.Value) {
-			setRec(&longest, strconv.Itoa(m.Duration/60), m, line)
+		if m.Duration > longestSec {
+			longestSec = m.Duration
+			setRec(&longest, leagueMatchLength(m.Duration), m, line)
 		}
 		if m.Win && m.Duration > 0 && (fastestSec == 0 || m.Duration < fastestSec) {
 			fastestSec = m.Duration
-			setRec(&fastest, strconv.Itoa(m.Duration/60)+" min", m, line)
+			setRec(&fastest, leagueMatchLength(m.Duration), m, line)
 		}
 	}
-	longest.Value += " min"
+	if longestSec == 0 {
+		longest.Value = "—"
+	}
 	out = append(out, bestKills, bestDamage, bestCS, bestSpree, bestMulti, bestKDA, longest, fastest)
 	if streak > 1 {
 		out = append(out, leagueRecord{Label: "Longest win streak", Value: strconv.Itoa(streak)})

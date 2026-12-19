@@ -42,6 +42,7 @@ type leagueFriend struct {
 	LP           int    `json:"lp,omitempty"`
 	Level        int    `json:"level,omitempty"`
 	Mastery      int    `json:"mastery,omitempty"`
+	State        string `json:"state,omitempty"`
 	Online       bool   `json:"online"`
 	InGame       bool   `json:"inGame,omitempty"`
 	Away         bool   `json:"away,omitempty"`

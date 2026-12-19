@@ -1,7 +1,7 @@
       /* In-app lineups viewer: lineupsvalorant.com opened inside Valvet instead of the browser. */
-      .lu-view { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 20px; background: rgba(8, 2, 6, .8); backdrop-filter: blur(7px); }
+      .lu-view { position: fixed; inset: 0; z-index: 70; display: grid; place-items: stretch; padding: 0; background: var(--bg, #10080d); }
       .lu-view[hidden] { display: none !important; }
-      .lu-card { width: min(1140px, 100%); height: min(88vh, 880px); display: flex; flex-direction: column; overflow: hidden; border-radius: 22px; border: 1px solid color-mix(in srgb, var(--accent) 46%, var(--line)); background: linear-gradient(180deg, #2c1621, #150b11 68%); box-shadow: 0 30px 90px rgba(0, 0, 0, .55); color: var(--ink); }
+      .lu-card { width: 100%; height: 100%; display: flex; flex-direction: column; overflow: hidden; border-radius: 0; border-left: 0; border-right: 0; border: 1px solid color-mix(in srgb, var(--accent) 46%, var(--line)); background: linear-gradient(180deg, #2c1621, #150b11 68%); box-shadow: 0 30px 90px rgba(0, 0, 0, .55); color: var(--ink); }
       .lu-bar { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 16px 20px 12px; border-bottom: 1px solid var(--line); }
       .lu-heading { min-width: 0; }
       .lu-kicker { display: block; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; font-weight: 760; color: var(--accent); }
@@ -63,3 +63,17 @@
         .lu-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 9px; }
         .lu-actions .tiny { padding: 0 9px; }
       }
+
+/* Full-page viewer: the bar stays on top and the list/detail gets the rest. */
+.lu-actions .lu-top-back { display: none; }
+.lu-view.in-detail .lu-actions .lu-top-back { display: inline-flex; align-items: center; }
+.lu-actions .lu-top-back { height: 32px; padding: 0 12px; font-weight: 760; }
+.lu-bar { padding: 16px 26px 12px; }
+.lu-filters { padding: 12px 26px; }
+.lu-body { padding: 18px 26px 28px; }
+.lu-view.in-detail .lu-filters { display: none; }
+.lu-detail .lu-back { display: none; }
+@media (max-width: 560px) {
+  .lu-bar { padding: 12px 14px 10px; }
+  .lu-filters, .lu-body { padding-left: 14px; padding-right: 14px; }
+}

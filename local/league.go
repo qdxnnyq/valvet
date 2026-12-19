@@ -499,6 +499,10 @@ func leagueChampRoles(champs map[int]leagueChampion, id int) []string {
 // leagueQueueName turns Riot's queue id and internal game mode into the names
 // players see. Mayhem is queue 2400 / 3270 with the internal mode KIWI.
 func leagueQueueName(queueID int, gameMode string) string {
+	switch strings.ToUpper(strings.TrimSpace(gameMode)) {
+	case "KIWI":
+		return "ARAM: Mayhem"
+	}
 	switch queueID {
 	case 420:
 		return "Ranked Solo/Duo"
@@ -582,6 +586,10 @@ func leagueQueueName(queueID int, gameMode string) string {
 
 // leagueModeLabel is the shorter badge text: the game mode itself.
 func leagueModeLabel(queueID int, gameMode, queue string) string {
+	switch strings.ToUpper(strings.TrimSpace(gameMode)) {
+	case "KIWI":
+		return "Mayhem"
+	}
 	switch queueID {
 	case 2400, 2401, 2403, 2405, 2410, 2450, 3240, 3270, 3280:
 		return "Mayhem"
@@ -736,6 +744,12 @@ func writeLeagueHistory(rows []leagueMatch) {
 // mergeLeagueHistory adds newly seen matches (older ones are never rewritten)
 // and returns the full list, newest first.
 func mergeLeagueHistory(existing, fresh []leagueMatch) []leagueMatch {
+	freshByID := make(map[int64]leagueMatch, len(fresh))
+	for _, m := range fresh {
+		if m.ID != 0 {
+			freshByID[m.ID] = m
+		}
+	}
 	seen := make(map[int64]bool, len(existing))
 	out := make([]leagueMatch, 0, len(existing)+len(fresh))
 	for _, m := range existing {
@@ -743,6 +757,11 @@ func mergeLeagueHistory(existing, fresh []leagueMatch) []leagueMatch {
 			continue
 		}
 		seen[m.ID] = true
+		// Upgrades a saved game stored without a full scoreboard or with the
+		// old millisecond duration, without touching complete rows.
+		if f, ok := freshByID[m.ID]; ok && (len(f.Players) > len(m.Players) || (m.Duration > 100000 && f.Duration <= 100000)) {
+			m = f
+		}
 		out = append(out, m)
 	}
 	for _, m := range fresh {
@@ -775,15 +794,40 @@ func leagueParseMatches(games any, me leagueYou, accountID, puuid string, champs
 		}
 		participants := asList(g["participants"])
 		identities := asList(g["participantIdentities"])
-		if len(participants) == 0 || len(identities) == 0 {
+		if len(participants) == 0 || (len(identities) == 0 && len(participants) < 2) {
 			continue
 		}
 		names := map[int]string{}
 		puuids := map[int]string{}
 		mePID := 0
-		for _, rawID := range identities {
-			pid := asInt(asMap(rawID)["participantId"])
-			player := asMap(asMap(rawID)["player"])
+		// Some client versions put the player block inside each participant
+		// instead of a separate participantIdentities list.
+		identityRows := identities
+		if len(identityRows) == 0 {
+			for _, rawP := range participants {
+				p := asMap(rawP)
+				if p == nil {
+					continue
+				}
+				player := asMap(p["player"])
+				if player == nil {
+					player = asMap(p["identity"])
+				}
+				if player != nil {
+					identityRows = append(identityRows, map[string]any{"participantId": p["participantId"], "player": player})
+				}
+			}
+		}
+		for _, rawID := range identityRows {
+			idRow := asMap(rawID)
+			if idRow == nil {
+				continue
+			}
+			pid := asInt(idRow["participantId"])
+			player := asMap(idRow["player"])
+			if player == nil {
+				player = asMap(idRow["identity"])
+			}
 			if player == nil {
 				continue
 			}
@@ -834,10 +878,15 @@ func leagueParseMatches(games any, me leagueYou, accountID, puuid string, champs
 		qid := asInt(g["queueId"])
 		mode := str(g["gameMode"])
 		queue := leagueQueueName(qid, mode)
+		dur := asInt(g["gameDuration"])
+		if dur > 100000 {
+			// Newer clients report gameDuration in milliseconds.
+			dur = dur / 1000
+		}
 		m := leagueMatch{
 			ID:       id,
 			At:       int64(asFloat(g["gameCreation"])),
-			Duration: asInt(g["gameDuration"]),
+			Duration: dur,
 			Queue:    queue,
 			GameMode: strings.ToUpper(mode),
 			QueueID:  qid,
@@ -967,9 +1016,14 @@ func (s *leagueStore) fetchHistory(ctx context.Context, port, password string, m
 	}
 	rows := leagueParseMatches(all, me, accountID, puuid, champs)
 	have := map[int64]bool{}
+	kept := rows[:0]
 	for _, r := range rows {
-		have[r.ID] = true
+		if len(r.Players) >= 2 {
+			have[r.ID] = true
+			kept = append(kept, r)
+		}
 	}
+	rows = kept
 	// Newer clients can list games without participants. Fetch the full
 	// record for those few instead of dropping them, newest first and capped
 	// so one sync stays quick; the rest are picked up on the next sync.

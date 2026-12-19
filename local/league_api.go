@@ -139,14 +139,32 @@ func leagueStoreRead(ctx context.Context) leagueStoreInfo {
 	}
 	champs := lolStore.championsSnapshot()
 	catalog := lolStore.skinCatalog(ctx, port, password, champs)
-	if w, err := lolStore.getMap(ctx, port, password, "/lol-store/v1/wallet"); err == nil {
+	var wallet map[string]any
+	for _, path := range []string{"/lol-store/v1/wallet", "/lol-inventory/v1/wallet"} {
+		if w, err := lolStore.getMap(ctx, port, password, path); err == nil && w != nil {
+			wallet = w
+			break
+		}
+	}
+	if wallet != nil {
 		out.OK = true
-		out.RP = asInt(w["rp"])
-		out.BlueEssence = asInt(w["ip"])
+		out.RP = asInt(wallet["rp"])
+		out.BlueEssence = asInt(wallet["ip"])
+		if out.BlueEssence == 0 {
+			out.BlueEssence = asInt(wallet["lol_blue_essence"])
+		}
 	} else {
 		out.Error = "Store wallet is not available right now"
 	}
-	if v, err := lolStore.get(ctx, port, password, "/lol-store/v1/catalog/sales"); err == nil {
+	var salesList any
+	for _, path := range []string{"/lol-store/v1/catalog/sales", "/lol-sales/v1/sales"} {
+		if v, err := lolStore.get(ctx, port, password, path); err == nil {
+			salesList = v
+			break
+		}
+	}
+	if v := salesList; v != nil {
+		out.OK = true
 		for _, raw := range asList(v) {
 			row := asMap(raw)
 			if row == nil || row["active"] == false {
@@ -188,6 +206,7 @@ func leagueStoreRead(ctx context.Context) leagueStoreInfo {
 		}
 	}
 	if v, err := lolStore.get(ctx, port, password, "/lol-loot/v1/player-loot"); err == nil {
+		out.OK = true
 		for _, raw := range asList(v) {
 			m := asMap(raw)
 			if m == nil || asInt(m["count"]) <= 0 {
@@ -427,11 +446,18 @@ func leagueReplaysRead() leagueReplays {
 	return out
 }
 
-func leagueBuildFor(champID int, rows []leagueMatch, items map[int]leagueItem, champs map[int]leagueChampion) leagueBuild {
+// leagueBuildForFamily builds the recommended items for one champion, limited
+// to one mode family (rift, aram, arena, brawl...) so the items can be shown
+// per game mode. An empty family or "all" uses every saved game.
+func leagueBuildForFamily(champID int, family string, rows []leagueMatch, items map[int]leagueItem, champs map[int]leagueChampion) leagueBuild {
+	family = strings.ToLower(strings.TrimSpace(family))
 	out := leagueBuild{ChampionID: champID, Champion: leagueChampName(champs, champID), Core: []leagueBuildItem{}, Starters: []leagueBuildItem{}, Boots: []leagueBuildItem{}, Trinkets: []leagueBuildItem{}}
 	counts := map[int]int{}
 	for _, m := range rows {
 		if m.ChampID != champID {
+			continue
+		}
+		if family != "" && family != "all" && leagueModeFamily(m.QueueID, m.GameMode, "", m.Queue) != family {
 			continue
 		}
 		out.Games++
@@ -539,6 +565,7 @@ func registerLeagueExtraRoutes(mux *http.ServeMux) {
 		ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
 		defer cancel()
 		champID := asInt(r.URL.Query().Get("champ"))
+		family := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("family")))
 		rows := readLeagueHistory()
 		champs := lolStore.championsSnapshot()
 		items := map[int]leagueItem{}
@@ -546,8 +573,9 @@ func registerLeagueExtraRoutes(mux *http.ServeMux) {
 			champs = lolStore.champions(ctx, port, password)
 			items = lolStore.items(ctx, port, password)
 		}
-		writeJSON(w, leagueBuildFor(champID, rows, items, champs))
+		writeJSON(w, leagueBuildForFamily(champID, family, rows, items, champs))
 	})
+	registerLeagueChampRoutes(mux)
 	mux.HandleFunc("/api/league/asset", func(w http.ResponseWriter, r *http.Request) {
 		path := r.URL.Query().Get("p")
 		if !strings.HasPrefix(path, "/lol-game-data/assets/") || strings.Contains(path, "..") || len(path) > 300 {
