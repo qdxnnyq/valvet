@@ -586,8 +586,10 @@
         root.replaceChildren();
         savedBar(root, "valvet-cache-patches", () => loadPatches("force"));
         const bar = el("div", "modes");
+        const lolMode = typeof window.valvetIsLol === "function" && window.valvetIsLol();
+        const pickNames = lolMode ? ((typeof window.valvetChampionNames === "function" && window.valvetChampionNames()) || []) : Object.keys(AGENT_LIGHT);
         const all = el("button", patchMine ? "" : "on", "All");
-        const mine = el("button", patchMine ? "on" : "", "My agents");
+        const mine = el("button", patchMine ? "on" : "", lolMode ? "My champions" : "My agents");
         all.type = "button";
         mine.type = "button";
         all.onclick = () => { patchMine = false; paintPatchList(allNotes); };
@@ -598,7 +600,7 @@
         if (patchMine) {
           const pick = el("div", "agent-picks");
           const chosen = new Set(agents);
-          for (const name of Object.keys(AGENT_LIGHT)) {
+          for (const name of pickNames) {
             const button = el("button", chosen.has(name) ? "on" : "", name);
             button.type = "button";
             button.onclick = () => {
@@ -613,9 +615,9 @@
           root.append(pick);
         }
         const rows = patchMine ? allNotes.filter((note) => agents.some((name) => String((note.title || "") + " " + (note.blurb || "") + " " + (note.body || "")).toLowerCase().includes(name.toLowerCase()))) : allNotes;
-        root.append(el("h2", null, (patchMine ? "Your agents · " : "Patch notes · ") + rows.length));
+        root.append(el("h2", null, (patchMine ? (lolMode ? "Your champions · " : "Your agents · ") : "Patch notes · ") + rows.length));
         if (patchMine && !agents.length) {
-          root.append(el("div", "empty", "Pick the agents you play."));
+          root.append(el("div", "empty", lolMode ? "Pick the champions you play." : "Pick the agents you play."));
           return;
         }
         if (!rows.length) {
@@ -653,9 +655,10 @@
           const back = el("button", "tiny", "All patches");
           back.type = "button";
           back.onclick = () => { root.dataset.ready = ""; loadPatches(true); };
-          const link = el("button", "tiny", "Open on playvalorant.com");
+          const noteURL = note.url || ("https://playvalorant.com" + note.path);
+          const link = el("button", "tiny", note.url ? "Open on leagueoflegends.com" : "Open on playvalorant.com");
           link.type = "button";
-          link.onclick = () => fetch("/api/open?url=" + encodeURIComponent("https://playvalorant.com" + note.path)).catch(() => {});
+          link.onclick = () => fetch("/api/open?url=" + encodeURIComponent(noteURL)).catch(() => {});
           top.append(back, link);
           root.append(top);
           const read = el("div", "patch-read");
@@ -854,6 +857,12 @@
             root.append(el("h2", null, "Events"));
             root.append(el("div", "empty", "No active or upcoming events."));
           }
+          const lolOnly = typeof window.valvetIsLol === "function" && window.valvetIsLol();
+          if (lolOnly && !offers.length && !catalog.length) {
+            if (!events.length) root.append(el("div", "empty", "No esports news right now."));
+            root.dataset.sig = esportKey(data);
+            return;
+          }
           root.append(el("h2", null, "In the store"));
           root.append(el("p", "sub", "Team capsules and esports bundles you can buy right now."));
           if (!offers.length) root.append(el("div", "empty", "Nothing is for sale in the esports store right now."));
@@ -905,6 +914,14 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.48", big: true, title: "Valvet", lines: [
+          "LOLVET's News, Patches and Esports tabs now run on Valvet's own pages with League data: Riot's League news, League patch notes with a full reader and a My champions filter, and League esports news and events.",
+          "Champions opens Valvet's Agents page with League champions: passive and Q/W/E/R explained from Riot's Data Dragon, search, roles and the ability sheet.",
+          "Profile, Collection and Watch use Valvet's pages too: your League card and ranked climb, the champions and skins you own, and the watch list with add and remove.",
+          "The Lineups tab in LOLVET uses Valvet's Lineups page, and the Store and Clash tabs keep the League wallet, sales, loot and Clash standing read from the League client.",
+          "Valvet now logs its start, normal exits and any crash with a stack to valvet.log, so a sudden close can be traced next time.",
+          "The after-game card stays for five minutes or until your next game, and pick advice no longer pops up while a Swiftplay or other non-ranked queue is filling.",
+        ] },
         { ver: "1.10.47", big: true, title: "Valvet", lines: [
           "LOLVET opens on Live with Valvet-style people bands, then champion select, the live game, the lobby or the Waiting for a live game scene.",
           "Friends and Seen use Valvet's own person cards and orbs, and the Seen tab is back in the League nav.",

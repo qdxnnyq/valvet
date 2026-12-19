@@ -63,6 +63,7 @@ func startUninstall() string {
 	}
 	go func() {
 		time.Sleep(900 * time.Millisecond)
+		exitLog("uninstall", "handing over to the uninstaller")
 		os.Exit(0)
 	}()
 	return "ok"

@@ -2,8 +2,10 @@ package main
 
 import (
 	"fmt"
+	"log"
 	"net"
 	"net/http"
+	"os"
 	"time"
 )
 
@@ -27,6 +29,13 @@ func validPUUID(id string) bool {
 }
 
 func main() {
+	startLog()
+	defer func() {
+		if r := recover(); r != nil {
+			crashLog("main", r)
+			os.Exit(3)
+		}
+	}()
 	if wantsUninstall() {
 		uninstallValvet()
 		return
@@ -51,6 +60,9 @@ func main() {
 	registerToolsRoutes(mux, app, token)
 	registerExtraRoutes(mux)
 	registerLineupsRoutes(mux)
+	registerLeagueTabRoutes(mux)
+	registerLeagueSocialRoutes(mux)
+	registerLeaguePaneRoutes(mux)
 	startBackupLoop()
 	port := 47823
 	var listener net.Listener
@@ -69,10 +81,17 @@ func main() {
 	}
 	url := fmt.Sprintf("http://127.0.0.1:%d/", port)
 	go func() {
-		guard := newLocalGuard(token, port)
-		setActiveGuard(guard)
-		server := &http.Server{Handler: guard.middleware(diagnosticMiddleware(mux)), ReadHeaderTimeout: 5 * time.Second}
-		_ = server.Serve(listener)
+		active := newLocalGuard(token, port)
+		setActiveGuard(active)
+		server := &http.Server{Handler: active.middleware(diagnosticMiddleware(mux)), ReadHeaderTimeout: 5 * time.Second, ErrorLog: log.New(crashLogWriter{}, "", 0)}
+		defer func() {
+			if r := recover(); r != nil {
+				crashLog("http serve", r)
+			}
+		}()
+		if err := server.Serve(listener); err != nil {
+			appLog("http server stopped: " + err.Error())
+		}
 	}()
 	maybeWaitForRiot()
 	openApp(url)

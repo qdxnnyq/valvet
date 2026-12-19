@@ -61,7 +61,14 @@ func artHost(host string) bool {
 	if host == "owcdn.net" || host == "www.owcdn.net" {
 		return true
 	}
-	return host == "media.valorant-api.com" || host == "valorant-api.com" || strings.HasSuffix(host, ".valorant-api.com")
+	if host == "media.valorant-api.com" || host == "valorant-api.com" || strings.HasSuffix(host, ".valorant-api.com") {
+		return true
+	}
+	// League news artwork (Riot's CMS) for the League news, patch and esports pages.
+	if host == "rgpub.io" || strings.HasSuffix(host, ".rgpub.io") {
+		return true
+	}
+	return host == "leagueoflegends.com" || strings.HasSuffix(host, ".leagueoflegends.com")
 }
 
 // artPath turns an allowlisted remote image URL into a local proxy path so

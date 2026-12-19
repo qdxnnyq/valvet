@@ -84,7 +84,9 @@ func openApp(url string) {
 	_ = window.Bind("valvetUninstall", startUninstall)
 	window.Navigate(url)
 	trackWindow()
+	appLog("window opened")
 	window.Run()
+	exitLog("window", "window.Run returned (window closed or WebView2 ended)")
 	os.Exit(0)
 }
 

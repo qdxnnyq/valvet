@@ -317,8 +317,12 @@
         if (tab !== "lineups") return;
         const names = [];
         const seen = new Set();
+        const apiNames = new Set(Object.keys(api || {}).map((n) => mapName(n)));
         for (const row of mapRows()) {
           const name = mapName(row.name);
+          // Only maps the lineup source knows about (League queues such as
+          // ARAM are not lineups maps).
+          if (name && apiNames.size && !apiNames.has(name)) continue;
           if (name && !seen.has(name)) { seen.add(name); names.push(name); }
         }
         for (const name of Object.keys(api || {})) {
@@ -342,17 +346,68 @@
           const liveMap = live && live.map ? mapName(live.map) : "";
           const you = live ? (live.players || []).find((player) => player && player.you) : null;
           const liveAgent = you && you.agent && you.agent !== "Picking" && you.agent !== "Locked" ? you.agent : "";
-          if (!prevMap && liveMap && names.includes(liveMap)) mapSel.value = liveMap;
-          if (!prevAgent && liveAgent && agents.includes(liveAgent)) agentSel.value = liveAgent;
+          // With no stored pick, default to what you actually play: the live
+          // agent/map when in a game, otherwise your most played ones.
+          const mostPlayed = (pick) => {
+            const book = new Map();
+            for (const match of history || []) {
+              const key = pick(match);
+              if (key) book.set(key, (book.get(key) || 0) + 1);
+            }
+            const top = [...book.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+            return top ? top[0] : "";
+          };
+          const topAgent = mostPlayed((match) => {
+            const you = (match.players || []).find((player) => player && player.you) || {};
+            const name = you.agent && you.agent !== "Picking" && you.agent !== "Locked" ? String(you.agent) : "";
+            return name;
+          });
+          const topMap = mostPlayed((match) => mapName(match.map || "") || "");
+          // Always open on something useful: the live pick, then your most
+          // played one, then a common default, so the list is never blank.
+          const pickFrom = (list, wanted, preferred) => {
+            for (const want of wanted) if (want && list.includes(want)) return want;
+            if (preferred && list.includes(preferred)) return preferred;
+            return list[0] || "";
+          };
+          if (!prevMap) mapSel.value = pickFrom(names, [liveMap, topMap], "Ascent");
+          if (!prevAgent) agentSel.value = pickFrom(agents, [liveAgent, topAgent], "Jett");
           lineupFilled = sig;
         }
-        open.onclick = (event) => {
-          event.preventDefault();
+        const listEl = document.getElementById("lineup-list");
+        const say = () => {
           const map = mapSel.value || "";
           const agent = agentSel.value || "";
+          if (note) note.textContent = "Showing " + (agent || "all agents") + " lineups for " + (map || "all maps") + " inside Valvet.";
+          return { map, agent };
+        };
+        const embed = (force) => {
+          if (!listEl) return;
+          const map = mapSel.value || "";
+          const agent = agentSel.value || "";
+          const pick = map + "|" + agent;
+          if (!force && listEl.dataset.pick === pick) return;
+          listEl.dataset.pick = pick;
+          if (typeof window.valvetLineupsEmbed === "function") window.valvetLineupsEmbed(listEl, map, agent);
+        };
+        open.onclick = (event) => {
+          event.preventDefault();
+          const { map, agent } = say();
           localStorage.setItem("valvet-lineup-map", map);
           localStorage.setItem("valvet-lineup-agent", agent);
-          if (note) note.textContent = "Showing " + (agent || "all agents") + " lineups for " + (map || "all maps") + " inside Valvet.";
           if (typeof openLineups === "function") openLineups(map, agent);
         };
+        if (!mapSel.dataset.embedBound) {
+          mapSel.dataset.embedBound = "1";
+          const onPick = () => {
+            const { map, agent } = say();
+            localStorage.setItem("valvet-lineup-map", map);
+            localStorage.setItem("valvet-lineup-agent", agent);
+            embed(false);
+          };
+          mapSel.addEventListener("change", onPick);
+          agentSel.addEventListener("change", onPick);
+        }
+        if (note && note.textContent && !listEl.dataset.pick) say();
+        embed(false);
       }

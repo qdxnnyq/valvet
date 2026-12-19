@@ -50,6 +50,7 @@ func registerToolsRoutes(mux *http.ServeMux, app *riotClient, token string) {
 		_ = json.NewEncoder(w).Encode(map[string]any{"ok": true})
 		go func() {
 			time.Sleep(400 * time.Millisecond)
+			exitLog("update", "restarting into the downloaded update")
 			os.Exit(0)
 		}()
 	})

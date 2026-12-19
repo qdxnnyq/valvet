@@ -651,7 +651,9 @@
       let postUntil = 0;
       let postTimer = 0;
       let postTimerUntil = 0;
-      const POST_LINGER_MS = 20000;
+      // The last-game card stays up until the next game starts (the pane gets
+      // .match then) or, when nothing follows, for five minutes.
+      const POST_LINGER_MS = 5 * 60 * 1000;
       let wasLive = false;
       let heldLive = null;
       function hsLabel(you) {
@@ -1631,16 +1633,18 @@
       }
       function paintRR(slot) {
         if (!slot) return;
+        const lolMode = typeof window.valvetIsLol === "function" && window.valvetIsLol();
+        const unit = lolMode ? " LP" : " RR";
         slot.replaceChildren();
-        slot.append(el("h2", null, "Rank this act"));
+        slot.append(el("h2", null, lolMode ? "Ranked climb" : "Rank this act"));
         if (rrPoints.length < 2) {
-          slot.append(el("div", "empty", "Ranked games show up here after a competitive match."));
+          slot.append(el("div", "empty", lolMode ? "Ranked games show up here after a ranked match." : "Ranked games show up here after a competitive match."));
           return;
         }
         const last = rrPoints[rrPoints.length - 1];
         const first = rrPoints[0];
         const delta = (last.tier * 100 + last.rr) - (first.tier * 100 + first.rr);
-        slot.append(el("p", "sub", last.rank + " " + last.rr + " RR · " + (delta >= 0 ? "+" : "") + delta + " across " + rrPoints.length + " games"));
+        slot.append(el("p", "sub", last.rank + " " + last.rr + unit + " · " + (delta >= 0 ? "+" : "") + delta + " across " + rrPoints.length + " games"));
         slot.append(rrGraph(rrPoints));
         const goal = Number(localStorage.getItem("valvet-rr-goal") || 0);
         const weekStart = Date.now() - 7 * 86400000;

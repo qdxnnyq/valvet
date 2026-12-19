@@ -463,6 +463,41 @@
     if (back && typeof back.focus === "function") { try { back.focus({ preventScroll: true }); } catch (e) {} }
   }
 
+  // The Lineups page keeps its own list on the page, so it never looks blank:
+  // it asks for lineups for the chosen map and agent (defaulting to the most
+  // played ones) and draws the same tiles the pop-up uses.
+  let embedSeq = 0;
+  async function embedInto(root, map, agent) {
+    if (!root) return;
+    const seq = ++embedSeq;
+    root.replaceChildren(node("div", "lu-loading", "Fetching lineups…"));
+    const q = ["start=0"];
+    if (map) q.push("map=" + encodeURIComponent(map));
+    if (agent) q.push("agent=" + encodeURIComponent(agent));
+    let data = null;
+    try {
+      const res = await fetch("/api/lineups/search?" + q.join("&"), { cache: "no-store" });
+      if (res.ok) data = await res.json();
+    } catch (e) { data = null; }
+    if (seq !== embedSeq) return;
+    root.replaceChildren();
+    const head = node("div", "lu-head");
+    head.append(node("b", null, agent ? agent + " lineups" + (map ? " on " + map : "") : "Top lineups" + (map ? " on " + map : "")));
+    const items = data && data.ok && Array.isArray(data.items) ? data.items : [];
+    const total = data && data.ok ? n0(data.total) : 0;
+    if (items.length) head.append(node("span", null, total > items.length ? "Showing " + items.length + " of " + compact(total) : String(total || items.length) + (total === 1 ? " lineup" : " lineups")));
+    root.append(head);
+    if (!items.length) {
+      root.append(node("p", "lu-note", data && data.ok ? "No lineups for this pick yet. Try another map or agent above." : "Lineups could not be loaded right now. Try again in a moment."));
+      return;
+    }
+    const grid = node("div", "lu-grid");
+    for (const item of items) grid.append(tile(item));
+    root.append(grid);
+    root.append(node("p", "lu-src", "Lineups and pictures come from lineupsvalorant.com. Pick a tile to read it here."));
+  }
+  window.valvetLineupsEmbed = embedInto;
+
   window.openLineups = openLineups;
   window.closeLineups = close;
 })();

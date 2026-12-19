@@ -77,3 +77,10 @@
   .lu-bar { padding: 12px 14px 10px; }
   .lu-filters, .lu-body { padding-left: 14px; padding-right: 14px; }
 }
+/* Lineups page: the list lives on the page itself, not only in the pop-up. */
+.lineup-list { margin: 16px 0 0; max-width: 1180px; }
+.lineup-list .lu-grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.lineup-list .lu-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 0 10px; }
+.lineup-list .lu-head b { font-size: 15px; color: var(--ink); }
+.lineup-list .lu-head span { font-size: 12px; color: var(--muted); }
+.lineup-list .lu-empty-note { margin: 8px 0 0; color: var(--muted); font-size: 13px; }

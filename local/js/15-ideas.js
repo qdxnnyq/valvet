@@ -21,7 +21,11 @@ function ideasRanked(mode) {
 }
 
 function ideasNormal(mode) {
-  return /unrated|^normal$/.test(ideasMode(mode));
+  // Only Unrated-style games: Swiftplay, Spike Rush, Premier and the rest of
+  // the short modes pop the pick card for a second and should not show it.
+  const m = ideasMode(mode);
+  if (/swiftplay|spike|premier|deathmatch|escalation|team deathmatch|replication|snowball|skirmish|custom/.test(m)) return false;
+  return /unrated|^normal$/.test(m);
 }
 
 function ideasYou(match) {
@@ -602,8 +606,9 @@ function ideasPatchForYou(notes) {
   card.id = "patch-for-you";
   card.append(el("div", "eyebrow", "For you"));
   card.append(el("h2", null, "What changed for you in " + (newest.title || "the latest patch")));
+  const lolMode = typeof window.valvetIsLol === "function" && window.valvetIsLol();
   if (!agents.length) {
-    card.append(el("p", "sub", "Play a few games or pick your agents under My agents to see the lines that mention them."));
+    card.append(el("p", "sub", lolMode ? "Play a few games or pick your champions under My champions to see the lines that mention them." : "Play a few games or pick your agents under My agents to see the lines that mention them."));
     root.prepend(card);
     return;
   }
@@ -612,7 +617,7 @@ function ideasPatchForYou(notes) {
   card.append(chips);
   const lines = ideasPatchLines(newest, agents);
   if (!lines.length) {
-    card.append(el("p", "sub", "Nothing in this patch mentions " + agents.join(", ") + " by name. Check My agents for older notes."));
+    card.append(el("p", "sub", "Nothing in this patch mentions " + agents.join(", ") + " by name. Check " + (lolMode ? "My champions" : "My agents") + " for older notes."));
   } else {
     const ul = el("ul", "pick-list");
     for (const row of lines) {

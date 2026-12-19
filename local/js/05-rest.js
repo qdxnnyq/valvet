@@ -1186,7 +1186,8 @@
         const force = live === "force";
         const need = force || !ok || !cacheFresh(key, 6 * 60 * 60 * 1000);
         if (!need) return;
-        if (!ok) root.replaceChildren(el("div", "empty", "Loading Valorant news…"));
+        const lolNews = typeof window.valvetIsLol === "function" && window.valvetIsLol();
+        if (!ok) root.replaceChildren(el("div", "empty", lolNews ? "Loading League news…" : "Loading Valorant news…"));
         try {
           const data = await (await fetch("/api/news", { cache: "no-store" })).json();
           const notes = data.notes || [];
@@ -1202,7 +1203,7 @@
             root.dataset.sig = nextSig;
           }
         } catch {
-          if (!ok) root.replaceChildren(el("div", "empty", "Couldn't load Valorant news."));
+          if (!ok) root.replaceChildren(el("div", "empty", lolNews ? "Couldn't load League news." : "Couldn't load Valorant news."));
         }
       }
       function paintNews(notes) {
@@ -1232,7 +1233,8 @@
             if (note.blurb) body.append(el("div", "sub", note.blurb));
             card.append(body);
             card.onclick = () => {
-              if (note.path) fetch("/api/open?url=" + encodeURIComponent("https://playvalorant.com" + note.path)).catch(() => {});
+              const target = note.url || (note.path ? "https://playvalorant.com" + note.path : "");
+              if (target) fetch("/api/open?url=" + encodeURIComponent(target)).catch(() => {});
             };
             grid.append(card);
           }
@@ -1722,7 +1724,7 @@
           const when = item.when ? new Date(item.when) : null;
           copy.append(el("div", "sub", when && !Number.isNaN(when.getTime()) ? fmtStamp(when) : "Removed"));
           row.append(copy);
-          if (item.puuid) {
+          if (item.puuid && !(typeof window.valvetIsLol === "function" && window.valvetIsLol())) {
             const open = el("button", "tiny", "Profile");
             open.type = "button";
             open.onclick = () => openPlayer({ puuid: item.puuid, name: item.name, tag: item.tag });
@@ -2684,7 +2686,7 @@
             button.onclick = () => { expressionSlot = index; fillExpressions(); };
             slots.append(button);
           });
-          if (!slots.childElementCount) slots.append(el("div", "empty", "No sprays or flex slots saved yet. Open Valorant once to load them."));
+          if (!slots.childElementCount) slots.append(el("div", "empty", (typeof window.valvetIsLol === "function" && window.valvetIsLol()) ? "League has no spray slots." : "No sprays or flex slots saved yet. Open Valorant once to load them."));
           root.append(scroller(slots));
           const paint = (title, rows, kind) => {
             root.append(el("h2", null, title));

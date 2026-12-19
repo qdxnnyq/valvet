@@ -88,26 +88,28 @@
         </nav>
         <div id="lol-nav" class="lol-nav" role="tablist" aria-label="LOLVET sections" hidden>
           <div class="lol-label">Play</div>
-          <button id="loltab-live" class="on" type="button" role="tab" aria-controls="pane-lol-live" aria-selected="true">Live</button>
-          <button id="loltab-friends" type="button" role="tab" aria-controls="pane-lol-friends" aria-selected="false" tabindex="-1">Friends</button>
-          <button id="loltab-seen" type="button" role="tab" aria-controls="pane-lol-seen" aria-selected="false" tabindex="-1">Seen</button>
-          <button id="loltab-history" type="button" role="tab" aria-controls="pane-lol-history" aria-selected="false" tabindex="-1">History</button>
-          <button id="loltab-queues" type="button" role="tab" aria-controls="pane-lol-queues" aria-selected="false" tabindex="-1">Queues</button>
-          <button id="loltab-champions" type="button" role="tab" aria-controls="pane-lol-champions" aria-selected="false" tabindex="-1">Champions</button>
+          <button id="loltab-live" class="on" type="button" role="tab" aria-controls="pane-live" aria-selected="true">Live</button>
+          <button id="loltab-friends" type="button" role="tab" aria-controls="pane-friends" aria-selected="false" tabindex="-1">Friends</button>
+          <button id="loltab-seen" type="button" role="tab" aria-controls="pane-seen" aria-selected="false" tabindex="-1">Seen</button>
+          <button id="loltab-history" type="button" role="tab" aria-controls="pane-history" aria-selected="false" tabindex="-1">History</button>
+          <button id="loltab-queues" type="button" role="tab" aria-controls="pane-queues" aria-selected="false" tabindex="-1">Queues</button>
+          <button id="loltab-lineups" type="button" role="tab" aria-controls="pane-lineups" aria-selected="false" tabindex="-1">Lineups</button>
+          <button id="loltab-champions" type="button" role="tab" aria-controls="pane-agents" aria-selected="false" tabindex="-1">Champions</button>
           <div class="lol-label">Results</div>
-          <button id="loltab-records" type="button" role="tab" aria-controls="pane-lol-records" aria-selected="false" tabindex="-1">Records</button>
-          <button id="loltab-highlights" type="button" role="tab" aria-controls="pane-lol-highlights" aria-selected="false" tabindex="-1">Highlights</button>
-          <button id="loltab-clutches" type="button" role="tab" aria-controls="pane-lol-clutches" aria-selected="false" tabindex="-1">Clutches</button>
-          <button id="loltab-coach" type="button" role="tab" aria-controls="pane-lol-coach" aria-selected="false" tabindex="-1">Coach</button>
-          <button id="loltab-rivals" type="button" role="tab" aria-controls="pane-lol-rivals" aria-selected="false" tabindex="-1">Rivals</button>
-          <button id="loltab-profile" type="button" role="tab" aria-controls="pane-lol-profile" aria-selected="false" tabindex="-1">Profile</button>
+          <button id="loltab-records" type="button" role="tab" aria-controls="pane-records" aria-selected="false" tabindex="-1">Records</button>
+          <button id="loltab-highlights" type="button" role="tab" aria-controls="pane-highlights" aria-selected="false" tabindex="-1">Highlights</button>
+          <button id="loltab-clutches" type="button" role="tab" aria-controls="pane-clutches" aria-selected="false" tabindex="-1">Clutches</button>
+          <button id="loltab-coach" type="button" role="tab" aria-controls="pane-coach" aria-selected="false" tabindex="-1">Coach</button>
+          <button id="loltab-rivals" type="button" role="tab" aria-controls="pane-rivals" aria-selected="false" tabindex="-1">Rivals</button>
+          <button id="loltab-profile" type="button" role="tab" aria-controls="pane-profile" aria-selected="false" tabindex="-1">Profile</button>
           <div class="lol-label">Feeds</div>
-          <button id="loltab-news" type="button" role="tab" aria-controls="pane-lol-news" aria-selected="false" tabindex="-1">News</button>
-          <button id="loltab-esports" type="button" role="tab" aria-controls="pane-lol-esports" aria-selected="false" tabindex="-1">Esports</button>
+          <button id="loltab-news" type="button" role="tab" aria-controls="pane-news" aria-selected="false" tabindex="-1">News</button>
+          <button id="loltab-patches" type="button" role="tab" aria-controls="pane-patches" aria-selected="false" tabindex="-1">Patches</button>
+          <button id="loltab-esports" type="button" role="tab" aria-controls="pane-esports" aria-selected="false" tabindex="-1">Esports</button>
           <button id="loltab-store" type="button" role="tab" aria-controls="pane-lol-store" aria-selected="false" tabindex="-1">Store</button>
-          <button id="loltab-collection" type="button" role="tab" aria-controls="pane-lol-collection" aria-selected="false" tabindex="-1">Collection</button>
+          <button id="loltab-collection" type="button" role="tab" aria-controls="pane-loadout" aria-selected="false" tabindex="-1">Collection</button>
           <div class="lol-label">Tools</div>
-          <button id="loltab-watch" type="button" role="tab" aria-controls="pane-lol-watch" aria-selected="false" tabindex="-1">Watch</button>
+          <button id="loltab-watch" type="button" role="tab" aria-controls="pane-alerts" aria-selected="false" tabindex="-1">Watch</button>
           <button id="loltab-clash" type="button" role="tab" aria-controls="pane-lol-clash" aria-selected="false" tabindex="-1">Clash</button>
           <button id="loltab-game" type="button" role="tab" aria-controls="pane-lol-game" aria-selected="false" tabindex="-1">Game</button>
         </div>
@@ -123,17 +125,7 @@
       </aside>
       <main id="main" tabindex="-1">
         <div id="live-only-bar" class="live-only-bar" hidden></div>
-        <section id="pane-lol-live" class="lol-pane" role="tabpanel" aria-labelledby="loltab-live" hidden><div class="lol-scroll" id="lol-live"></div></section>
-        <section id="pane-lol-friends" class="lol-pane" role="tabpanel" aria-labelledby="loltab-friends" hidden><div class="lol-scroll" id="lol-friends"></div></section>
-        <section id="pane-lol-seen" class="lol-pane" role="tabpanel" aria-labelledby="loltab-seen" hidden><div class="lol-scroll" id="lol-seen"></div></section>
-        <section id="pane-lol-history" class="lol-pane" role="tabpanel" aria-labelledby="loltab-history" hidden><div class="lol-scroll" id="lol-history"></div></section>
-        <section id="pane-lol-queues" class="lol-pane" role="tabpanel" aria-labelledby="loltab-queues" hidden><div class="lol-scroll" id="lol-queues"></div></section>
         <section id="pane-lol-champions" class="lol-pane" role="tabpanel" aria-labelledby="loltab-champions" hidden><div class="lol-scroll" id="lol-champions"></div></section>
-        <section id="pane-lol-records" class="lol-pane" role="tabpanel" aria-labelledby="loltab-records" hidden><div class="lol-scroll" id="lol-records"></div></section>
-        <section id="pane-lol-highlights" class="lol-pane" role="tabpanel" aria-labelledby="loltab-highlights" hidden><div class="lol-scroll" id="lol-highlights"></div></section>
-        <section id="pane-lol-clutches" class="lol-pane" role="tabpanel" aria-labelledby="loltab-clutches" hidden><div class="lol-scroll" id="lol-clutches"></div></section>
-        <section id="pane-lol-coach" class="lol-pane" role="tabpanel" aria-labelledby="loltab-coach" hidden><div class="lol-scroll" id="lol-coach"></div></section>
-        <section id="pane-lol-rivals" class="lol-pane" role="tabpanel" aria-labelledby="loltab-rivals" hidden><div class="lol-scroll" id="lol-rivals"></div></section>
         <section id="pane-lol-profile" class="lol-pane" role="tabpanel" aria-labelledby="loltab-profile" hidden><div class="lol-scroll" id="lol-profile"></div></section>
         <section id="pane-lol-news" class="lol-pane" role="tabpanel" aria-labelledby="loltab-news" hidden><div class="lol-scroll" id="lol-news"></div></section>
         <section id="pane-lol-esports" class="lol-pane" role="tabpanel" aria-labelledby="loltab-esports" hidden><div class="lol-scroll" id="lol-esports"></div></section>
@@ -495,6 +487,7 @@
             <button type="button" class="tiny" id="lineup-open"><span data-i18n="Open lineups">Open lineups</span></button>
           </div>
           <p class="sub lineup-note" id="lineup-note" role="status"></p>
+          <div id="lineup-list" class="lineup-list" aria-live="polite"></div>
         </section>
         <section id="pane-deaths" role="tabpanel" aria-labelledby="tab-deaths" hidden>
           <header class="page-hero"><div><div class="eyebrow" data-i18n="Positions">Positions</div><h1 data-i18n="Spots">Spots</h1><p class="sub" data-i18n="Where your kills and deaths happened on each map, drawn on the minimap.">Where your kills and deaths happened on each map, drawn on the minimap.</p></div></header>

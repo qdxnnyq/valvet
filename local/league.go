@@ -168,25 +168,29 @@ type leaguePick struct {
 }
 
 type leagueSnapshot struct {
-	OK          bool               `json:"ok"`
-	Error       string             `json:"error,omitempty"`
-	RiotClient  bool               `json:"riotClient,omitempty"`
-	FriendsFrom string             `json:"friendsFrom,omitempty"`
-	Phase       string             `json:"phase"`
-	PhaseLabel  string             `json:"phaseLabel,omitempty"`
-	QueueID     int                `json:"queueId,omitempty"`
-	Queue       string             `json:"queue,omitempty"`
-	GameMode    string             `json:"gameMode,omitempty"`
-	Map         string             `json:"map,omitempty"`
-	ModeLabel   string             `json:"modeLabel,omitempty"`
-	You         leagueYou          `json:"you"`
-	ChampSelect *leagueChampSelect `json:"champSelect,omitempty"`
-	Game        *leagueGame        `json:"game,omitempty"`
-	History     []leagueMatch      `json:"history"`
-	Stats       leagueStats        `json:"stats"`
-	Insights    []leagueInsight    `json:"insights,omitempty"`
-	Suggest     []leaguePick       `json:"suggest,omitempty"`
-	ReadAt      string             `json:"readAt,omitempty"`
+	OK          bool   `json:"ok"`
+	Error       string `json:"error,omitempty"`
+	RiotClient  bool   `json:"riotClient,omitempty"`
+	FriendsFrom string `json:"friendsFrom,omitempty"`
+	// PresenceAt/PresenceFresh mirror Valvet's snapshot so the Seen page can
+	// tell a fresh friends read from cached data (session-logic.js).
+	PresenceAt    string             `json:"presenceAt,omitempty"`
+	PresenceFresh bool               `json:"presenceFresh,omitempty"`
+	Phase         string             `json:"phase"`
+	PhaseLabel    string             `json:"phaseLabel,omitempty"`
+	QueueID       int                `json:"queueId,omitempty"`
+	Queue         string             `json:"queue,omitempty"`
+	GameMode      string             `json:"gameMode,omitempty"`
+	Map           string             `json:"map,omitempty"`
+	ModeLabel     string             `json:"modeLabel,omitempty"`
+	You           leagueYou          `json:"you"`
+	ChampSelect   *leagueChampSelect `json:"champSelect,omitempty"`
+	Game          *leagueGame        `json:"game,omitempty"`
+	History       []leagueMatch      `json:"history"`
+	Stats         leagueStats        `json:"stats"`
+	Insights      []leagueInsight    `json:"insights,omitempty"`
+	Suggest       []leaguePick       `json:"suggest,omitempty"`
+	ReadAt        string             `json:"readAt,omitempty"`
 
 	Friends       []leagueFriend    `json:"friends"`
 	FriendsOnline int               `json:"friendsOnline"`
@@ -1350,7 +1354,8 @@ func leagueRead(ctx context.Context) leagueSnapshot {
 	snap := leagueSnapshot{
 		History: []leagueMatch{},
 		Friends: []leagueFriend{}, Ranked: leagueRanked{Entries: []leagueRankEntry{}}, Now: time.Now().UnixMilli(),
-		ReadAt: time.Now().UTC().Format(time.RFC3339),
+		ReadAt:     time.Now().UTC().Format(time.RFC3339),
+		PresenceAt: time.Now().UTC().Format(time.RFC3339),
 	}
 	port, password, ok := leagueLockfile()
 	champs := lolStore.championsSnapshot()
@@ -1458,6 +1463,7 @@ func leagueRead(ctx context.Context) leagueSnapshot {
 		if list, err := lolStore.get(ctx, port, password, "/lol-chat/v1/friends"); err == nil {
 			snap.Friends = leagueFriendsFrom(list, champs)
 			snap.FriendsFrom = "league"
+			snap.PresenceFresh = true
 			for _, f := range snap.Friends {
 				if f.Online {
 					snap.FriendsOnline++
@@ -1476,6 +1482,7 @@ func leagueRead(ctx context.Context) leagueSnapshot {
 			snap.RiotClient = true
 			snap.Friends = rf
 			snap.FriendsFrom = "riot"
+			snap.PresenceFresh = true
 			snap.FriendsOnline = 0
 			for _, f := range rf {
 				if f.Online {

@@ -564,9 +564,11 @@ func showValvet(settings bool) {
 func closeValvet() {
 	hwnd := findValvet()
 	if hwnd != 0 {
+		exitLog("tray", "close requested with the window open")
 		user32.NewProc("PostMessageW").Call(hwnd, 0x0010, 0, 0)
 		return
 	}
+	exitLog("tray", "close requested with no window")
 	os.Exit(0)
 }
 

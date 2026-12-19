@@ -26,6 +26,35 @@ func rotateAppLog(path string, maxBytes int64) {
 	_ = os.Rename(path, path+".1")
 }
 
+func logFilePath() string {
+	dir := valvetBase()
+	if dir == "" {
+		return ""
+	}
+	return filepath.Join(dir, "valvet.log")
+}
+
+// appendAppLog writes one line to valvet.log with no repeat filtering.
+func appendAppLog(msg string) {
+	msg = strings.TrimSpace(msg)
+	if msg == "" {
+		return
+	}
+	logPath := logFilePath()
+	if logPath == "" {
+		return
+	}
+	logMu.Lock()
+	defer logMu.Unlock()
+	rotateAppLog(logPath, appLogMaxBytes)
+	file, err := os.OpenFile(logPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+	if err != nil {
+		return
+	}
+	defer file.Close()
+	_, _ = file.WriteString(time.Now().Format(time.RFC3339) + " " + msg + "\n")
+}
+
 func appLog(msg string) {
 	msg = strings.TrimSpace(msg)
 	if msg == "" {
@@ -38,18 +67,7 @@ func appLog(msg string) {
 	}
 	logLast[msg] = time.Now()
 	logMu.Unlock()
-	dir := valvetBase()
-	if dir == "" {
-		return
-	}
-	logPath := filepath.Join(dir, "valvet.log")
-	rotateAppLog(logPath, appLogMaxBytes)
-	file, err := os.OpenFile(logPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
-	if err != nil {
-		return
-	}
-	defer file.Close()
-	_, _ = file.WriteString(time.Now().Format(time.RFC3339) + " " + msg + "\n")
+	appendAppLog(msg)
 }
 
 func readAppLog() string {

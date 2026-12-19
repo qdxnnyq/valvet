@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.10.48
+
+- LOLVET's News, Patches and Esports tabs now run on Valvet's own pages with League data: League news and announcements from Riot's site, League patch notes with My champions filter and the full patch reader, and League esports news and events.
+- Champions opens Valvet's Agents page with League champions: passive and Q/W/E/R explained from Riot's Data Dragon, portraits, roles, search and the ability sheet.
+- Profile, Collection and Watch use Valvet's own pages: your League card with this season's ranked climb, the champions and skins owned on the account, and the watch list with add and remove.
+- LOLVET's Lineups tab uses Valvet's Lineups page, fed the live game or your most played map and champion. Store and Clash keep the League wallet, sales, loot and Clash standing read from the League client.
+- Crash logging: Valvet writes start, normal exit and crash lines (with a stack trace) to valvet.log, so a sudden close can be traced from the log next time.
+- The after-game card now stays until your next game or five minutes, and pick advice no longer appears while a Swiftplay or other non-ranked queue is filling.
+
 ## 1.10.47
 
 - LOLVET now opens on Live every time, with League, Valorant and Riot Mobile people in Valvet-style bands above the live card, champion select, lobby or the Waiting for a live game scene, plus your recent games and stats.

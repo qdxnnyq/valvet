@@ -569,7 +569,35 @@ func readLeagueWatch() leagueWatchState {
 		return st
 	}
 	_ = json.Unmarshal(b, &st)
+	// Older builds compared a bare name with "Name#Tag" and saved a rename
+	// that only added the tag. Drop those entries so the list stays clean.
+	for i := range st.Rows {
+		kept := st.Rows[i].Changes[:0]
+		for _, c := range st.Rows[i].Changes {
+			if leagueBogusRename(c.Text) {
+				continue
+			}
+			kept = append(kept, c)
+		}
+		st.Rows[i].Changes = kept
+	}
 	return st
+}
+
+// leagueBogusRename reports whether a "Name changed from A to B" note is just
+// the same name with its tag added (A == B before the #).
+func leagueBogusRename(text string) bool {
+	const prefix = "Name changed from "
+	if !strings.HasPrefix(text, prefix) {
+		return false
+	}
+	rest := strings.TrimPrefix(text, prefix)
+	from, to, ok := strings.Cut(rest, " to ")
+	if !ok {
+		return false
+	}
+	base, _, hasTag := strings.Cut(strings.TrimSpace(to), "#")
+	return hasTag && strings.EqualFold(strings.TrimSpace(from), base)
 }
 
 // leagueWatchTick folds the current friends list into the watch list: LP and
@@ -595,6 +623,11 @@ func leagueWatchTick(friends []leagueFriend, rivals []leagueRival, now time.Time
 			key = "name:" + strings.ToLower(f.Name) + "#" + strings.ToLower(f.Tag)
 		}
 		idx, ok := byKey[key]
+		// Hidden rows were removed from the watch list by hand; keep them out
+		// of the list until they are added again.
+		if ok && st.Rows[idx].Source == "hidden" {
+			continue
+		}
 		if !ok {
 			st.Rows = append(st.Rows, leagueWatchRow{Key: key, Source: "friend", Name: f.Name, Tag: f.Tag, Puuid: f.Puuid})
 			idx = len(st.Rows) - 1
@@ -612,8 +645,14 @@ func leagueWatchTick(friends []leagueFriend, rivals []leagueRival, now time.Time
 			full += "#" + f.Tag
 		}
 		oldName := strings.TrimSpace(row.Name)
-		if oldName != "" && full != "" && !strings.EqualFold(oldName, full) {
-			push(row, leagueWatchChange{At: now.UnixMilli(), Kind: "name", Text: "Name changed from " + oldName + " to " + full})
+		oldFull := oldName
+		if oldName != "" && row.Tag != "" {
+			oldFull += "#" + row.Tag
+		}
+		// Compare like with like: both sides carry the tag when there is one,
+		// so a Riot ID never looks "renamed" to the same name with its tag.
+		if oldName != "" && full != "" && !strings.EqualFold(oldFull, full) {
+			push(row, leagueWatchChange{At: now.UnixMilli(), Kind: "name", Text: "Name changed from " + oldFull + " to " + full})
 		}
 		if f.Name != "" {
 			row.Name, row.Tag = f.Name, f.Tag

@@ -2,11 +2,11 @@
    here is scoped to body[data-game="lol"] or to the .lol-* classes that only
    exist inside the League panes, so Valvet's own look is untouched. */
 
-/* The League palette lives on the League sidebar and League panes, not on
-   <body>. Settings is shared with Valvet, so it keeps whatever colours the
-   user picked there (Valvet's theme writes its variables on :root). */
-body[data-game="lol"] aside,
-body[data-game="lol"] main > section.lol-pane {
+
+/* League palette for every Valvet colour that used to be a hardcoded hex.
+   Scoped to <body> in League mode; Settings resets to Valvet below. */
+body[data-game="lol"] {
+  --bg: #0a1017;
   --panel: #111b2b;
   --ink: #f0e6d2;
   --muted: #9fb0c3;
@@ -14,9 +14,82 @@ body[data-game="lol"] main > section.lol-pane {
   --accent: #c8aa6e;
   --you: #3fa0ff;
   --enemy: #e0584c;
+  --val-pink-rgb: 200, 170, 110;
+  --val-loss: #e0584c;
+  --val-well: #0f1a2b;
+  --val-track: #1d3350;
+  --val-deep: #0a1017;
+  --val-shade3: #1b3352;
+  --val-slab: #0c1524;
+  --val-bg0: #0a1017;
+  --val-field: #172841;
+  --val-plum: #16233a;
+  --val-night2: #0a1017;
+  --val-ink2: #0d1728;
+  --val-night: #0a1017;
+  --val-card2: #101a2b;
+  --val-pinkpale: #f6ead0;
+  --val-pinksoft: #e6d6b0;
+  --val-pink: #c8aa6e;
+  --val-raised: #16233a;
+  --val-night3: #0a1017;
+  --val-shade4: #16233a;
+  --val-panel2: #111b2b;
+  --val-night7: #0a1017;
+  --val-pitch3: #070d17;
+  --val-night5: #0a1017;
+  --val-pitch1: #070d17;
+  --val-pitch2: #070d17;
+  --val-card3: #101b2c;
+  --val-night4: #0a1017;
+  --val-pitch5: #070d17;
+  --val-pitch6: #070d17;
+  --val-shade5: #0e1828;
+  --val-shade6: #0e1828;
+  --val-card10: #101b2c;
+  --val-pitch7: #070d17;
+  --val-pitch4: #070d17;
+  --val-card4: #101b2c;
+  --val-edge: #2a4260;
+  --val-field2: #172841;
+  --val-shade1: #0c1524;
+  --val-card11: #101b2c;
+  --val-card5: #101b2c;
+  --val-shade7: #0e1828;
+  --val-shade12: #0e1828;
+  --val-shade13: #0e1828;
+  --val-card12: #101b2c;
+  --val-night8: #0a1017;
+  --val-card6: #101b2c;
+  --val-shade2: #0b1422;
+  --val-card7: #101b2c;
+  --val-card8: #101b2c;
+  --val-shade8: #0e1828;
+  --val-card9: #101b2c;
+  --val-night6: #0a1017;
+  --val-shade9: #0e1828;
+  --val-shade10: #16233a;
+  --val-shade11: #0e1828;
+}
+/* Valvet's theme picker writes its colours as inline variables on <html>.
+   In League mode the League palette wins there too, so the page behind the
+   body (and anything that reads the root) is navy and gold, never plum. */
+html:has(body[data-game="lol"]) {
+  --val-bg0: #0a1017 !important;
+  --bg: #0a1017 !important;
+  --panel: #111b2b !important;
+  --accent: #c8aa6e !important;
+  --you: #3fa0ff !important;
+  --enemy: #e0584c !important;
+  --val-pink-rgb: 200, 170, 110 !important;
+  --val-pink: #c8aa6e !important;
+  --val-pinksoft: #e6d6b0 !important;
+  --val-pinkpale: #f6ead0 !important;
+  --val-loss: #e0584c !important;
+  background-color: #0a1017;
 }
 body[data-game="lol"] aside { --bg: #0a1017; background: #0b1220; border-right-color: #0b1220; }
-body[data-game="lol"] main > section.lol-pane { background: #0a1017; }
+body[data-game="lol"] main > section { background: #0a1017; }
 body[data-game="lol"] nav.nav { display: none !important; }
 body[data-game="lol"] .find,
 body[data-game="lol"] .find-note { display: none !important; }
@@ -418,10 +491,9 @@ body[data-game="lol"] .lol-wait .wait-pips i:nth-child(4) { animation-delay: .36
   body[data-game="lol"] .lol-wait .wait-pips i { animation: none; }
 }
 
-/* ---------- Shared pages keep Valvet's own colours in League mode ---------- */
-/* Settings belongs to Valvet as much as to LOLVET and uses the theme chosen
-   there; no League palette is applied to it. */
+/* ---------- Settings uses the League palette in League mode ---------- */
 body[data-game="lol"] #pane-settings { color: var(--ink); }
+body[data-game="lol"] #pane-settings .set-card { background: linear-gradient(180deg, rgba(22, 38, 62, .82), rgba(11, 20, 34, .88)); border-color: rgba(200, 170, 110, .2); }
 
 /* ---------- Valvet-style person cards, bands and champion grid ---------- */
 .lol-pane .friends { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 10px; }
@@ -474,3 +546,25 @@ body[data-game="lol"] #pane-settings { color: var(--ink); }
 .lol-pane .hl-game .tiny { margin-left: 8px; }
 .lol-pane .clutch-row .end { display: flex; align-items: center; gap: 8px; }
 .lol-pane .clutch-pick { font: inherit; color: inherit; }
+
+/* Live on Valvet's own #pane-live: League-only bits. */
+.lol-setup-steps { margin: 14px 0 0; max-width: 860px; }
+.lol-setup { flex: 1 1 auto; min-width: 0; }
+.lol-setup h2 { margin: 2px 0 6px; }
+.lol-setup .sub { max-width: 70ch; }
+.lol-setup-note { margin: 0 0 0 4px; font-size: 12px; color: var(--muted); }
+.lol-cs-extra { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; align-items: start; }
+@media (max-width: 640px) {
+  .lol-setup { display: flex; flex-direction: column; }
+  .riot-ask { align-items: flex-start; }
+}
+
+/* History on Valvet's own #pane-history: League-only bits. Valvet's act
+   button and Valorant mode list mean nothing in League, so they stay out. */
+body[data-game="lol"] #hist-act,
+body[data-game="lol"] #hist-picks select[aria-label="Mode"] { display: none !important; }
+
+/* lolvet: expected win on the live board (Valvet's banner, League colours). */
+#pane-live.match .expect { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: center; gap: 8px; margin: 0 0 4px; cursor: help; }
+#pane-live.match .expect b { font-size: 42px; line-height: .9; letter-spacing: -0.05em; color: var(--accent); }
+#pane-live.match .expect span { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint, var(--muted)); font-weight: 750; }

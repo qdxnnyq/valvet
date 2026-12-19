@@ -988,7 +988,8 @@
         root.replaceChildren();
         const find = el("div", "collect-find");
         const search = document.createElement("input");
-        search.placeholder = "Weapon, skin, or buddy";
+        const lolColl = typeof window.valvetIsLol === "function" && window.valvetIsLol();
+        search.placeholder = lolColl ? "Champion or skin" : "Weapon, skin, or buddy";
         search.setAttribute("aria-label", "Search collection");
         search.type = "search";
         search.value = collectQuery;
@@ -1068,7 +1069,7 @@
         }
         const need = force || !ok || !cacheFresh(key, 6 * 60 * 60 * 1000);
         if (!need) return;
-        if (!ok) {
+        if (!ok && !root.querySelector(".collect-find, .identity, h1")) {
           root.className = "";
           root.replaceChildren(el("div", "empty", "Loading loadout…"));
         }
@@ -1078,7 +1079,7 @@
             writeJSON(key, data);
             stampCache(key);
           }
-          const nextSig = JSON.stringify([((data.guns) || []).map((gun) => gun.name), data.title, data.card]);
+          const nextSig = JSON.stringify([((data.guns) || []).map((gun) => gun.name), data.title, data.card, data.error || ""]);
           if (force || root.dataset.sig !== nextSig) {
             paintLoadout(data);
             root.dataset.sig = nextSig;
@@ -1697,16 +1698,20 @@
         if (data.level) card.append(el("b", "acct", String(data.level)));
         card.append(id);
         root.append(card);
-        const poster = el("button", "tiny poster-act", "Act poster");
-        poster.type = "button";
-        poster.title = "Copy your Act poster image to the clipboard";
-        poster.onclick = () => copyActPoster(poster);
-        card.append(poster);
+        const lolMode = typeof window.valvetIsLol === "function" && window.valvetIsLol();
+        if (!lolMode) {
+          const poster = el("button", "tiny poster-act", "Act poster");
+          poster.type = "button";
+          poster.title = "Copy your Act poster image to the clipboard";
+          poster.onclick = () => copyActPoster(poster);
+          card.append(poster);
+        }
         const rrSlot = el("div");
         rrSlot.id = "rr-slot";
         root.append(rrSlot);
         paintActCompare(root);
         paintRR(rrSlot);
+        if (lolMode) return;
         const board = el("div", "profile-board");
         board.id = "insight-slot";
         root.append(board);

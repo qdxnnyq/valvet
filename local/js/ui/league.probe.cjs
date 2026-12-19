@@ -36,10 +36,11 @@ const mock = require('./fixture.cjs');
   const ago = (ms) => Date.now() - ms;
   Object.assign(lol, {
     friendsOnline: 2,
+    presenceAt: new Date().toISOString(), presenceFresh: true,
     friends: [
-      { name: 'Kai', tag: 'mid', online: true, inGame: true, game: 'ingame', gameLabel: 'In game · ARAM: Mayhem · Ornn', status: 'climbing', queue: 'ARAM: Mayhem', rank: 'Gold II', lp: 42, level: 180, lastSeen: 0 },
-      { name: 'Rin', tag: 'sup', online: true, game: 'lobby', gameLabel: 'In lobby · ARAM', status: '', level: 305 },
-      { name: 'OldPal', tag: 'x', online: false, lastSeen: ago(86400000), status: 'back later' },
+      { puuid: 'p-40', name: 'Kai', tag: 'mid', online: true, inGame: true, game: 'ingame', gameLabel: 'In game · ARAM: Mayhem · Ornn', status: 'climbing', queue: 'ARAM: Mayhem', rank: 'Gold II', lp: 42, level: 180, lastSeen: 0 },
+      { puuid: 'p-41', name: 'Rin', tag: 'sup', online: true, game: 'lobby', gameLabel: 'In lobby · ARAM', status: '', level: 305 },
+      { puuid: 'p-42', name: 'OldPal', tag: 'x', online: false, lastSeen: ago(86400000), status: 'back later' },
     ],
     ranked: { entries: [{ queue: 'RANKED_SOLO_5x5', label: 'Solo/Duo', tier: 'PLATINUM', division: 'II', lp: 64, wins: 41, losses: 33, winRate: 55, hotStreak: true }], topQueue: 'RANKED_SOLO_5x5', topTier: 'PLATINUM', topDivision: 'II', topLp: 64, peakTier: 'DIAMOND', peakDivision: 'IV' },
     lpLog: [{ at: ago(600000), queue: 'RANKED_SOLO_5x5', label: 'Solo/Duo', tier: 'PLATINUM', division: 'II', lp: 64, delta: 21, text: '+21 LP' }],
@@ -58,6 +59,7 @@ const mock = require('./fixture.cjs');
       { id: 420, name: 'Ranked Solo/Duo', description: 'Climb the ladder.', availability: 'Available', ranked: true, map: "Summoner's Rift", teamSize: 5 },
     ],
   });
+  lol.history[0].players.push({ champion: 'Yasuo', name: 'Nemesis', tag: 'euw', team: 200, kills: 5, deaths: 6, assists: 4 }, { champion: 'Lux', name: 'FoeTwo', team: 200, kills: 2, deaths: 5, assists: 7 });
   lol.history[0].queueId = 2400; lol.history[0].damage = 27800; lol.history[0].cs = 42; lol.history[0].vision = 19; lol.history[0].tripleKills = 1; lol.history[0].spree = 5; lol.history[0].firstBlood = true;
   const feeds = {
     patches: [{ title: 'League of Legends Patch 26.24 Notes', blurb: 'Balance changes and fixes.', date: 'Dec 9, 2026', category: 'Game Updates', url: 'https://www.leagueoflegends.com/en-us/news/game-updates/patch-26-24-notes/', kind: 'patch' }],
@@ -95,9 +97,9 @@ const mock = require('./fixture.cjs');
     history: lol.history, stats: lol.stats, you: {},
     friendsOnline: 2,
     friends: [
-      { name: 'Kai', tag: 'mid', online: true, inGame: true, game: 'ingame', gameLabel: 'In game · Ranked Solo · Ahri', queue: 'Ranked Solo', level: 180, lastSeen: 0 },
-      { name: 'Rin', tag: 'sup', online: true, game: 'outofgame', gameLabel: 'Online', lastSeen: 0 },
-      { name: 'OldPal', tag: 'x', online: false, lastSeen: ago(86400000) },
+      { puuid: 'p-98', name: 'Kai', tag: 'mid', online: true, inGame: true, game: 'ingame', gameLabel: 'In game · Ranked Solo · Ahri', queue: 'Ranked Solo', level: 180, lastSeen: 0 },
+      { puuid: 'p-99', name: 'Rin', tag: 'sup', online: true, game: 'outofgame', gameLabel: 'Online', lastSeen: 0 },
+      { puuid: 'p-100', name: 'OldPal', tag: 'x', online: false, lastSeen: ago(86400000) },
     ],
     watch: [], rivals: [], ranked: { entries: [] }, queues: [],
   };
@@ -148,16 +150,16 @@ const mock = require('./fixture.cjs');
   const after = await page.evaluate(() => ({
     game: document.body.getAttribute('data-game'), word: clean(document.querySelector('.logo .word').textContent), img: document.querySelector('.logo img').getAttribute('src'),
     lolNavHidden: document.getElementById('lol-nav').hidden, valNavShown: getComputedStyle(document.querySelector('nav.nav')).display,
-    pane: !document.getElementById('pane-lol-live').hidden, live: clean(document.getElementById('lol-live').textContent).slice(0, 500),
+    pane: !document.getElementById('pane-live').hidden, live: clean(document.getElementById('status').textContent + ' ' + document.getElementById('board').textContent).slice(0, 500), match: document.getElementById('pane-live').classList.contains('match'),
     you: clean(document.getElementById('you-name').textContent), title: document.title,
   }));
   check('click flips branding to LOLVET', after.game === 'lol' && after.word === 'LOLVET' && /mark-lol\.svg/.test(after.img) && after.title.startsWith('LOLVET'), JSON.stringify({ w: after.word, img: after.img, t: after.title }));
   check('League nav shown, Valvet nav hidden, League pane shown', after.lolNavHidden === false && after.valNavShown === 'none' && after.pane === true);
-  check('live shows Mayhem, champion select, pick helper', /Mayhem/.test(after.live) && /Champion select/.test(after.live) && /Ornn/.test(after.live) && /no tank/.test(after.live), after.live.slice(0, 200));
+  check('live shows Mayhem, champion select, pick helper', after.match && /Mayhem/.test(after.live) && /Champion select/.test(after.live) && /Your pick: Ahri/.test(after.live) && /Ornn/.test(after.live) && /no tank/.test(after.live), after.live.slice(0, 260));
   check('sidebar identity is the summoner', /Mira#cat/.test(after.you), after.you);
 
-  // Settings is shared between modes: in League mode its panels keep Valvet's
-  // own pink palette instead of the League gold.
+  // Settings follows the active game: in League mode it uses the League
+  // palette, while Valvet mode keeps Valvet's own pink.
   await page.evaluate(() => document.getElementById('tab-settings').click());
   await page.waitForTimeout(500);
   const palLol = await page.evaluate(() => {
@@ -169,67 +171,91 @@ const mock = require('./fixture.cjs');
     const sw = document.querySelector('#pane-settings .set-switch button.on');
     return { n: cards.length, swColor: sw ? getComputedStyle(sw).backgroundColor : '', panel: cards[0] ? getComputedStyle(cards[0]).backgroundColor : '' };
   });
-  check('Settings keeps Valvet colours in League mode', palLol.accent === before.pal.accent && palLol.accent === '#ff5fa2' && palLol.panel === before.pal.panel && palLol.bodyBg === before.pal.bodyBg && setCards.n > 0, JSON.stringify({ before: before.pal, lol: palLol, sw: setCards.swColor, panel: setCards.panel }));
-  if (setCards.swColor && !/255, 95, 162/.test(setCards.swColor)) check('Settings switches use the Valvet accent in League mode', false, setCards.swColor);
+  check('Settings uses the League palette in League mode', before.pal.accent === '#ff5fa2' && palLol.accent === '#c8aa6e' && palLol.bodyBg === 'rgb(10, 16, 23)' && setCards.n > 0, JSON.stringify({ before: before.pal, lol: palLol, sw: setCards.swColor, panel: setCards.panel }));
+  if (setCards.swColor && /255, 95, 162/.test(setCards.swColor)) check('Settings switches use the League accent in League mode', false, setCards.swColor);
   await page.evaluate(() => window.LOLVET.show('live'));
   await page.waitForTimeout(500);
 
   await page.evaluate(() => document.getElementById('loltab-history').click());
-  await page.waitForTimeout(500);
-  const hist = await page.evaluate(() => ({ shown: !document.getElementById('pane-lol-history').hidden, text: clean(document.getElementById('lol-history').textContent).slice(0, 600) }));
-  check('history lists saved games with a filter', hist.shown && /Ahri/.test(hist.text) && /Ashe/.test(hist.text) && /All · 2/.test(hist.text), hist.text.slice(0, 200));
-  await page.evaluate(() => document.querySelector('#lol-history .lol-match').click());
-  await page.waitForTimeout(400);
-  const det = await page.evaluate(() => clean(document.querySelector('.lol-match-detail').textContent));
-  check('match expands to a scoreboard', /Kai/.test(det) && /Your team/.test(det), det.slice(0, 160));
-  const ar = await page.evaluate(() => clean(document.querySelector('#lol-history .lol-detail-outer').textContent));
-  check('ARAM match detail is mode-aware: no vision, ARAM rules note, multi-kill shown', /ARAM-family game: there are no dragons, Baron, Herald or inhibitors/.test(ar) && /Damage to champs/.test(ar) && !/Vision score/.test(ar) && /Triple kill/.test(ar) && /First blood/.test(ar) && /27\.8k/.test(ar), ar.slice(0, 260));
+  await page.waitForTimeout(600);
+  // History is Valvet's own #pane-history with its own match cards.
+  const hist = await page.evaluate(() => {
+    const pane = document.getElementById('pane-history');
+    return { shown: !pane.hidden, cards: pane.querySelectorAll('#recent .game').length, text: clean(pane.querySelector('#recent').textContent).slice(0, 600), score: clean((pane.querySelector('#recent .game .score, #recent .game .line') || {}).textContent), wl: [...pane.querySelectorAll('#recent .game .wl')].map((n) => clean(n.textContent)) };
+  });
+  check('history lists saved games with Valvet\'s own History page', hist.shown && hist.cards === 2 && /Mira/.test(hist.text) && /Kai/.test(hist.text) && /Ahri/.test(hist.text) && hist.wl.join(',') === 'Win,Loss' && hist.score === '10Blue–7Red', hist.text.slice(0, 200) + ' | ' + hist.score);
+  await page.evaluate(() => document.querySelector('#recent .game .match').click());
+  await page.waitForTimeout(450);
+  const det = await page.evaluate(() => { const d = document.querySelector('#recent .game.expanded .game-details'); return { open: !!d, text: clean(d ? d.textContent : ''), rows: d ? d.querySelectorAll('.boardline:not(.head)').length : 0, faces: d ? d.querySelectorAll('.boardline:not(.head) img').length : 0 }; });
+  check('history card expands to Valvet\'s scoreboard', det.open && det.rows === 4 && det.faces === 4 && /Nemesis/.test(det.text) && /Kai/.test(det.text) && /KDA/.test(det.text) && /Mira/.test(det.text), det.text.slice(0, 200));
 
   await page.evaluate(() => document.getElementById('loltab-champions').click()); await page.waitForTimeout(700);
   const ch = await page.evaluate(() => ({ text: clean(document.getElementById('lol-champions').textContent), cards: document.querySelectorAll('#lol-champions .lol-champ-pick').length, img: !!document.querySelector('#lol-champions .lol-champ-pick[data-champ="103"] img') }));
   check('champions: every champion from Data Dragon as Agents-style cards with the pool numbers', ch.cards === 3 && /Ahri/.test(ch.text) && /Ashe/.test(ch.text) && /Ornn/.test(ch.text) && /100%/.test(ch.text) && /MAGE · ASSASSIN/.test(ch.text) && ch.img, ch.text.slice(0, 200));
   await page.evaluate(() => document.getElementById('loltab-coach').click()); await page.waitForTimeout(400);
-  const co = await page.evaluate(() => clean(document.getElementById('lol-coach').textContent));
-  check('coach shows insights and modes', /Best pick: Ahri/.test(co) && /ARAM: Mayhem/.test(co), co.slice(0, 160));
+  const co = await page.evaluate(() => ({ shown: !document.getElementById('pane-coach').hidden, text: clean(document.getElementById('pane-coach').textContent), goals: document.querySelectorAll('#coach .goal, #coach .coach-goal, #coach li').length }));
+  check('coach is Valvet\'s own Coach page with League games', co.shown && /Coach/.test(co.text) && /Your week at a glance/.test(co.text) && /Best game: 7 kills/.test(co.text) && /as Ahri/.test(co.text) && /Goals/.test(co.text) && /Win 5 games/.test(co.text) && /Journal/.test(co.text), co.text.slice(0, 260));
   await page.evaluate(() => document.getElementById('loltab-profile').click()); await page.waitForTimeout(400);
   const pr = await page.evaluate(() => clean(document.getElementById('lol-profile').textContent));
   check('profile shows summoner and stats', /Mira#cat/.test(pr) && /Summoner level 212/.test(pr) && /Most played champion/.test(pr), pr.slice(0, 160));
 
   // ---- the extra League tabs ----
-  const tabText = async (name, wait) => { await page.evaluate((t) => document.getElementById('loltab-' + t).click(), name); await page.waitForTimeout(wait || 450); return page.evaluate((t) => ({ shown: !document.getElementById('pane-lol-' + t).hidden, text: clean(document.getElementById('lol-' + t).textContent), html: document.getElementById('lol-' + t).innerHTML }), name); };
+  const SHARED = { live: 'pane-live', friends: 'pane-friends', seen: 'pane-seen', history: 'pane-history', records: 'pane-records', highlights: 'pane-highlights', clutches: 'pane-clutches', coach: 'pane-coach', rivals: 'pane-rivals', queues: 'pane-queues' };
+  const tabText = async (name, wait) => { await page.evaluate((t) => document.getElementById('loltab-' + t).click(), name); await page.waitForTimeout(wait || 450); return page.evaluate(([t, sharedId]) => { const pane = document.getElementById(sharedId || ('pane-lol-' + t)); const body = sharedId ? pane : document.getElementById('lol-' + t); return { shown: !pane.hidden, text: clean(body.textContent), html: body.innerHTML }; }, [name, SHARED[name] || '']); };
 
-  const fr = await tabText('friends');
-  const frCards = await page.evaluate(() => ({ cards: document.querySelectorAll('#lol-friends .pcard').length, pills: [...document.querySelectorAll('#lol-friends .pcard .pill')].map((n) => clean(n.textContent)), bands: [...document.querySelectorAll('#lol-friends .desk-card h2')].map((n) => clean(n.textContent)) }));
-  check('friends: Valvet person cards, in-game with queue and champion, rank, online count', fr.shown && /Kai#mid/.test(fr.text) && /In game/.test(fr.text) && /ARAM: Mayhem · Ornn/.test(fr.text) && /Gold II · 42 LP/.test(fr.text) && /2 online/.test(fr.text) && frCards.cards === 2 && frCards.pills.includes('In game') && frCards.pills.includes('In lobby') && frCards.bands.some((b) => /^League · /.test(b)) && /Online · 2/.test(fr.text), JSON.stringify(frCards) + fr.text.slice(0, 200));
-  await page.evaluate(() => document.getElementById('lol-fr-offline').click());
+  await page.evaluate(() => document.getElementById('loltab-friends').click());
+  await page.waitForTimeout(450);
+  const fr = await page.evaluate(() => ({
+    shown: !document.getElementById('pane-friends').hidden,
+    liveHidden: document.getElementById('pane-live').hidden,
+    text: clean(document.getElementById('pane-friends').textContent),
+    cards: document.querySelectorAll('#pane-friends .desk-card:not([hidden]) .pcard').length,
+    pills: [...document.querySelectorAll('#pane-friends .desk-card:not([hidden]) .pcard .pill')].map((n) => clean(n.textContent)),
+    bands: [...document.querySelectorAll('#pane-friends .desk-card:not([hidden]) h2')].map((n) => clean(n.textContent)),
+    titles: [...document.querySelectorAll('#pane-friends .desk-card:not([hidden]) .pcard b')].map((n) => n.title),
+  }));
+  check('friends: Valvet Friends page, League card with in-game queue, champion and rank', fr.shown && fr.liveHidden && /In game/.test(fr.text) && /ARAM: Mayhem · Ornn/.test(fr.text) && /Gold II · 42 LP/.test(fr.text) && fr.cards === 2 && fr.pills.includes('In game') && fr.pills.includes('In lobby') && fr.bands.some((b) => /^League · 2 · /.test(b)) && fr.titles.includes('Kai#mid') && /Online/.test(fr.text), JSON.stringify({ cards: fr.cards, pills: fr.pills, bands: fr.bands, titles: fr.titles }).slice(0, 300));
+  await page.evaluate(() => document.getElementById('friends-offline').click());
   await page.waitForTimeout(300);
-  const frOff = await page.evaluate(() => clean(document.getElementById('lol-friends').textContent));
-  check('friends: Offline switch narrows to offline people', /OldPal#x/.test(frOff) && !/Kai#mid/.test(frOff) && /Offline · 1/.test(frOff), frOff.slice(0, 200));
-  await page.evaluate(() => document.getElementById('lol-fr-online').click());
+  const frOff = await page.evaluate(() => ({ text: clean(document.getElementById('pane-friends').textContent), titles: [...document.querySelectorAll('#pane-friends .desk-card:not([hidden]) .pcard b')].map((n) => n.title) }));
+  check('friends: Offline switch narrows to offline people', frOff.titles.includes('OldPal#x') && !frOff.titles.includes('Kai#mid') && /Offline · 1/.test(frOff.text), JSON.stringify(frOff).slice(0, 200));
+  await page.evaluate(() => document.getElementById('friends-online').click());
   await page.waitForTimeout(250);
 
-  // Seen tab: Valvet's orbs (Right now / Last seen) fed by friends and Watch.
-  const sn = await tabText('seen');
-  const snDom = await page.evaluate(() => ({ orbs: document.querySelectorAll('#lol-seen .seen-orb').length, heads: [...document.querySelectorAll('#lol-seen .seen-split h2')].map((n) => clean(n.textContent)), live: document.querySelectorAll('#lol-seen .seen-orb.live').length }));
-  check('seen: Valvet-style orbs for right now and last seen', sn.shown && /Seen/.test(sn.text) && /Right now/.test(sn.text) && /Last seen/.test(sn.text) && /Kai/.test(sn.text) && /OldPal/.test(sn.text) && snDom.orbs >= 3 && snDom.heads.includes('Right now') && snDom.heads.includes('Last seen'), JSON.stringify(snDom) + sn.text.slice(0, 200));
+  // Seen tab: Valvet's own Seen page (orbs for Right now / AFK / Last seen)
+  // fed by League presence and the last-seen book it stamps.
+  await page.evaluate(() => document.getElementById('loltab-seen').click());
+  await page.waitForTimeout(450);
+  const sn = await page.evaluate(() => ({ shown: !document.getElementById('pane-seen').hidden, text: clean(document.getElementById('pane-seen').textContent), orbs: document.querySelectorAll('#pane-seen .seen-orb').length, heads: [...document.querySelectorAll('#pane-seen .seen-split h2')].map((n) => clean(n.textContent)), live: document.querySelectorAll('#pane-seen .seen-orb.live').length }));
+  check('seen: Valvet Seen page with orbs for right now and a fresh presence note', sn.shown && /Seen/.test(sn.text) && /Right now/.test(sn.text) && /Kai/.test(sn.text) && /Client presence updated/.test(sn.text) && sn.orbs >= 2 && sn.heads.includes('Right now') && !/Mobile Mia/.test(sn.text), JSON.stringify({ orbs: sn.orbs, heads: sn.heads, live: sn.live }) + sn.text.slice(0, 200));
+
+  // Rin goes offline: the next fresh presence read moves her to Last seen.
+  await page.evaluate(() => window.LOLVET.show('friends')); await page.waitForTimeout(300);
+  lol.friends[1].online = false; lol.friends[1].game = 'outofgame'; lol.friends[1].state = 'Offline';
+  lol.presenceAt = new Date().toISOString();
+  await page.evaluate(() => window.LOLVET.show('seen')); await page.waitForTimeout(600);
+  const snOff = await page.evaluate(() => ({ text: clean(document.getElementById('pane-seen').textContent), heads: [...document.querySelectorAll('#pane-seen .seen-split h2')].map((n) => clean(n.textContent)), last: clean((document.querySelector('#pane-seen .seen-split section:last-child') || {}).textContent || '') }));
+  check('seen: a friend who goes offline moves to Last seen', snOff.heads.includes('Last seen') && /Rin/.test(snOff.last) && /Was League/.test(snOff.last), JSON.stringify(snOff.heads) + ' | ' + snOff.last.slice(0, 120));
+  lol.friends[1].online = true; lol.friends[1].game = 'lobby'; delete lol.friends[1].state;
+  await page.evaluate(() => window.LOLVET.show('friends')); await page.waitForTimeout(300);
 
   const wt = await tabText('watch');
   check('watch: LP change, name change and unfriended note', wt.shown && /Kai#mid/.test(wt.text) && /Gained 21 LP \(now 42\)/.test(wt.text) && /Name changed from OldKai#mid to Kai#mid/.test(wt.text) && /Unfriended — still watched/.test(wt.text) && /\+21 LP/.test(wt.text), wt.text.slice(0, 260));
 
   const qu = await tabText('queues');
-  check('queues: LCU queue list with ARAM rules and your record', qu.shown && /ARAM: Mayhem/.test(qu.text) && /no dragons, Baron or inhibitors/.test(qu.text) && /You: 1 saved game · 100% won/.test(qu.text) && /3 queues on this client/.test(qu.text), qu.text.slice(0, 240));
+  check('queues: Valvet\'s own Queues page lists the friends you queued with', qu.shown && /duo-card/.test(qu.html) && /Most games together/.test(qu.text) && /Kai/.test(qu.text) && /1 game together|1 game/.test(qu.text), qu.text.slice(0, 240));
 
   const rc = await tabText('records');
-  check('records: personal bests with champion and line', rc.shown && /Most kills in a game/.test(rc.text) && /Ahri/.test(rc.text) && /7\/4\/15/.test(rc.text), rc.text.slice(0, 200));
+  check('records: Valvet\'s own Records page from League games', rc.shown && /Record/.test(rc.text) && /Best game/.test(rc.text) && /1–0/.test(rc.text) && /Ahri/.test(rc.text) && /1 game · 1W · 0L/.test(rc.text) && /Your agent and map splits/.test(rc.text), rc.text.slice(0, 240));
 
   const hl = await tabText('highlights');
-  check('highlights: data moments with a jump to the game', hl.shown && /Triple kill on Ahri/.test(hl.text) && /Show game/.test(hl.text) && /does not keep video/.test(hl.text), hl.text.slice(0, 220));
+  check('highlights: Valvet\'s own Highlights page from League games', hl.shown && /Best games/.test(hl.text) && /Most kills in a game/.test(hl.text) && /Ahri/.test(hl.text) && /7\/4/.test(hl.text) && /1.75 K\/D/.test(hl.text) && /Best win streak/.test(hl.text), hl.text.slice(0, 240));
 
   const cl = await tabText('clutches');
-  check('clutches: carried game flagged with kill share', cl.shown && /Carried the team/.test(cl.text) && /71% kill share/.test(cl.text) && /Won/.test(cl.text), cl.text.slice(0, 220));
+  check('clutches: Valvet\'s own Clutches page (round-based, empty state without round details)', cl.shown && /Clutches/.test(cl.text) && (/clutch-row/.test(cl.html) || /1vX rounds show up after the next games/.test(cl.text)), cl.text.slice(0, 220));
 
   const rv = await tabText('rivals');
-  check('rivals: head-to-head against you', rv.shown && /Nemesis#euw/.test(rv.text) && /Enemy 3 times · you 1–2/.test(rv.text) && /They lead 2–1/.test(rv.text) && /On Yasuo/.test(rv.text), rv.text.slice(0, 220));
+  check('rivals: Valvet\'s own Rivals page, opponents read from League games', rv.shown && /rival-card/.test(rv.html) && /Nemesis/.test(rv.text) && /FoeTwo/.test(rv.text) && /100%/.test(rv.text) && /1–0/.test(rv.text) && /Usually Yasuo/.test(rv.text), rv.text.slice(0, 240));
 
   const nw = await tabText('news', 800);
   check('news: patch notes and news with outbound links', nw.shown && /League of Legends Patch 26\.24 Notes/.test(nw.text) && /Dev: Ranked Rush/.test(nw.text) && /Latest: League of Legends Patch 26\.24/.test(nw.text) && /target="_blank"/.test(nw.html) && /rel="noopener noreferrer"/.test(nw.html), nw.text.slice(0, 240));
@@ -270,12 +296,12 @@ const mock = require('./fixture.cjs');
   check('champions: mastery on the row and top masteries card', /184k mastery/.test(ch2) && /Top masteries/.test(ch2) && /184k pts/.test(ch2) && /Best grade S\+/.test(ch2), ch2.slice(-240));
 
   const gm = await tabText('game', 700);
-  const gmDom = await page.evaluate(() => ({ valInside: !!document.querySelector('#lol-game #game'), copyInside: !!document.querySelector('#lol-game #game-copy'), gamePane: !!document.querySelector('#pane-game #game') }));
+  const gmDom = await page.evaluate(() => ({ valInside: !!document.querySelector('#lol-game #game'), copyInside: !!document.querySelector('#lol-game #game-copy'), gamePane: !!document.querySelector('#pane-game #game'), copyPane: !!document.querySelector('#pane-game #game-copy') }));
   check('game tab: idle state explains mode-aware live view', gm.shown && /No League game is running/.test(gm.text) && /ARAM and Mayhem have no dragons, Baron or inhibitors/.test(gm.text) && /Connected/.test(gm.text), gm.text.slice(0, 240));
-  check('game tab: shows Valvet\'s own Game page (sensitivity, DPI) inside the League tab', gmDom.valInside && gmDom.copyInside && !gmDom.gamePane, JSON.stringify(gmDom));
+  check('game tab: never shows Valvet\'s Valorant sensitivity/DPI page in League mode', !gmDom.valInside && !gmDom.copyInside && gmDom.gamePane && gmDom.copyPane && !/sensitivity|DPI/i.test(gm.text), JSON.stringify(gmDom) + ' | ' + gm.text.slice(0, 160));
   await page.evaluate(() => document.getElementById('loltab-live').click()); await page.waitForTimeout(400);
   const gmBack = await page.evaluate(() => ({ gamePane: !!document.querySelector('#pane-game #game'), copy: !!document.querySelector('#pane-game #game-copy'), lolGame: !!document.querySelector('#lol-game #game') }));
-  check('game tab: Valvet\'s Game page is put back when leaving the League tab', gmBack.gamePane && gmBack.copy && !gmBack.lolGame, JSON.stringify(gmBack));
+  check('game tab: Valvet\'s Game node stays in its own pane', gmBack.gamePane && gmBack.copy && !gmBack.lolGame, JSON.stringify(gmBack));
 
   const pf = await tabText('profile');
   check('profile: ranked standing, LP log and masteries', /Solo\/Duo · Platinum II/.test(pf.text) && /64 LP/.test(pf.text) && /55% · 41W 33L/.test(pf.text) && /Previous season peak: Diamond IV/.test(pf.text) && /\+21 LP/.test(pf.text) && /Highest masteries/.test(pf.text), pf.text.slice(0, 300));
@@ -285,7 +311,7 @@ const mock = require('./fixture.cjs');
   check('Settings is shared in League mode', st.set && st.lolHidden);
 
   await page.evaluate(() => document.getElementById('game-switch').click()); await page.waitForTimeout(900);
-  const back = await page.evaluate(() => ({ game: document.body.getAttribute('data-game'), word: clean(document.querySelector('.logo .word').textContent), img: document.querySelector('.logo img').getAttribute('src'), lolNav: document.getElementById('lol-nav').hidden, lolPane: document.getElementById('pane-lol-live').hidden, anyVal: [...document.querySelectorAll('#main > section')].some((s) => !s.hidden && !s.id.startsWith('pane-lol-')) }));
+  const back = await page.evaluate(() => ({ game: document.body.getAttribute('data-game'), word: clean(document.querySelector('.logo .word').textContent), img: document.querySelector('.logo img').getAttribute('src'), lolNav: document.getElementById('lol-nav').hidden, lolPane: [...document.querySelectorAll('[id^="pane-lol-"]')].every((s) => s.hidden), anyVal: [...document.querySelectorAll('#main > section')].some((s) => !s.hidden && !s.id.startsWith('pane-lol-')) }));
   check('switch back restores VALVET', back.game === 'val' && back.word === 'VALVET' && /mark\.svg$/.test(back.img) && back.lolNav === true && back.lolPane === true && back.anyVal, JSON.stringify(back));
 
   // League mode and the last League tab survive a reload.
@@ -295,7 +321,7 @@ const mock = require('./fixture.cjs');
   await page.waitForTimeout(400);
   await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(2200);
   await page.evaluate(() => { for (const id of ['whats-new', 'tour', 'thanks']) { const n = document.getElementById(id); if (n) { n.hidden = true; n.style.display = 'none'; } } });
-  const rel = await page.evaluate(() => ({ game: document.body.getAttribute('data-game'), word: clean(document.querySelector('.logo .word').textContent), live: !document.getElementById('pane-lol-live').hidden, hist: !document.getElementById('pane-lol-history').hidden }));
+  const rel = await page.evaluate(() => ({ game: document.body.getAttribute('data-game'), word: clean(document.querySelector('.logo .word').textContent), live: !document.getElementById('pane-live').hidden, hist: !document.getElementById('pane-history').hidden }));
   check('League mode survives a reload and LOLVET opens on Live', rel.game === 'lol' && rel.word === 'LOLVET' && rel.live && !rel.hist, JSON.stringify(rel));
 
   // ---- more mode families: Brawl, Arena, TFT and the queue list ----
@@ -317,80 +343,101 @@ const mock = require('./fixture.cjs');
   await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(2200);
   await page.evaluate(() => { for (const id of ['whats-new', 'tour', 'thanks']) { const n = document.getElementById(id); if (n) { n.hidden = true; n.style.display = 'none'; } } });
 
-  await page.evaluate(() => document.getElementById('loltab-history').click()); await page.waitForTimeout(500);
-  const h2 = await page.evaluate(() => clean(document.getElementById('lol-history').textContent));
-  check('history covers Brawl, Arena and TFT with their own filters', /All · 5/.test(h2) && /Brawl · 1/.test(h2) && /Arena · 1/.test(h2) && /Teamfight Tactics · 1/.test(h2) && /Veigar/.test(h2) && /Sett/.test(h2), h2.slice(0, 260));
+  await page.evaluate(() => document.getElementById('loltab-history').click()); await page.waitForTimeout(600);
+  // History is Valvet's own #pane-history and its own match cards, fed League games.
+  const h2 = await page.evaluate(() => {
+    const pane = document.getElementById('pane-history');
+    const pick = (re) => [...pane.querySelectorAll('#hist-picks select')].find((sel) => re.test(sel.getAttribute('aria-label') || ''));
+    const queue = pick(/queue/i);
+    return {
+      shown: !pane.hidden, valHidden: [...document.querySelectorAll('#main > section')].every((x) => x.hidden || x.id === 'pane-history'),
+      hero: clean(pane.querySelector('.page-hero .sub').textContent),
+      cards: [...pane.querySelectorAll('#recent .game')].map((g) => ({ cls: g.className, map: clean(g.querySelector('.mapname').textContent), sub: clean((g.querySelector('.sub') || {}).textContent), wl: clean(g.querySelector('.wl').textContent), score: clean((g.querySelector('.score, .line') || {}).textContent), persons: g.querySelectorAll('img').length })),
+      queueOpts: queue ? [...queue.options].map((o) => o.textContent) : [], queueFirst: queue ? clean(queue.options[0].textContent) : '',
+      champFirst: (() => { const c = pick(/champion/i); return c ? clean(c.options[0].textContent) : ''; })(),
+      modeShown: (() => { const m = pick(/^Mode$/); return !!m && getComputedStyle(m).display !== 'none'; })(),
+      actShown: getComputedStyle(document.getElementById('hist-act')).display !== 'none',
+      smart: [...document.getElementById('hist-smart').options].filter((o) => !o.hidden).map((o) => o.textContent),
+      ph: document.getElementById('match-query').placeholder,
+    };
+  });
+  check('history is Valvet\'s own History page with League games', h2.shown && h2.valHidden && /League games saved on this PC/.test(h2.hero) && h2.cards.length === 5 && h2.cards[0].map === 'ARAM: Mayhem' && /Ahri/.test(h2.cards[0].sub) && /win/.test(h2.cards[0].cls) && /loss/.test(h2.cards[1].cls) && h2.ph === 'Player, queue, champion, or tag', JSON.stringify({ cards: h2.cards.map((c) => c.map + '|' + c.wl + '|' + c.sub + '|' + c.cls + '|' + c.persons), hero: h2.hero.slice(0, 60), shown: h2.shown, val: h2.valHidden, ph: h2.ph }));
+  check('history cards carry Brawl, Arena and TFT games too', h2.cards.some((c) => c.map === 'Brawl' && /Butcher's Bridge/.test(c.sub)) && h2.cards.some((c) => c.map === 'Arena' && /Rings of Wuju/.test(c.sub)) && h2.cards.some((c) => c.map === 'Teamfight Tactics'), JSON.stringify(h2.cards.map((c) => c.map + '|' + c.sub)));
+  check('history filters are League worded, Valorant picks hidden', h2.queueFirst === 'Queue' && h2.queueOpts.includes('ARAM: Mayhem') && h2.queueOpts.includes('Brawl') && h2.queueOpts.includes('Arena') && h2.champFirst === 'Champion' && !h2.modeShown && !h2.actShown && h2.smart.includes('Wins') && h2.smart.includes('Big carry games (15+ kills, 1.5+ K/D)') && !h2.smart.some((t) => /13-11|HS|aim/i.test(t)), JSON.stringify({ q: h2.queueOpts, c: h2.champFirst, smart: h2.smart }));
 
-  const openMatch = async (name) => {
-    await page.evaluate((champ) => {
-      const row = [...document.querySelectorAll('#lol-history .lol-match')].find((n) => { const b = n.querySelector('.meta b'); return !!b && String(b.textContent).split(' \u00b7 ')[0].trim() === champ; });
-      if (row) row.click();
-    }, name);
-    await page.waitForTimeout(450);
-    return page.evaluate(() => {
-      const out = document.querySelector('#lol-history .lol-detail-outer');
-      if (!out) return { text: '', labels: [], note: '', family: '' };
-      const note = out.querySelector('.lol-mode-note');
-      return {
-        text: clean(out.textContent),
-        labels: [...out.querySelectorAll('.lol-detail-stats small')].map((n) => clean(n.textContent)),
-        note: note ? clean(note.textContent) : '',
-        family: note && note.dataset ? (note.dataset.family || '') : '',
-      };
-    });
-  };
-  const bd2 = await openMatch('Veigar');
-  check('Brawl detail: one lane on Butcher\'s Bridge, CS kept, vision left out', bd2.family === 'brawl' && /Brawl game on Butcher's Bridge: one lane, no dragons, Baron, Herald or inhibitors/.test(bd2.note) && bd2.labels.includes('CS') && !bd2.labels.includes('Vision score'), JSON.stringify({ labels: bd2.labels, family: bd2.family }));
-  const ad2 = await openMatch('Sett');
-  check('Arena detail: no turrets or objectives, CS and vision left out, spree kept', ad2.family === 'arena' && /Arena game: round-based fights with no turrets, inhibitors, dragons, Baron or Herald/.test(ad2.note) && !ad2.labels.includes('CS') && !ad2.labels.includes('Vision score') && ad2.labels.includes('Best spree'), JSON.stringify({ labels: ad2.labels, family: ad2.family }));
-  const td2 = await openMatch('Jinx');
-  check('TFT entry: its own game, no scoreboard stats', td2.family === 'tft' && /Teamfight Tactics is its own game/.test(td2.note) && !td2.labels.includes('CS') && !td2.labels.includes('Vision score'), JSON.stringify({ labels: td2.labels, note: td2.note.slice(0, 60) }));
+  // Opening a card expands Valvet's own details: the player board with KDA.
+  await page.evaluate(() => { const b = document.querySelector('#recent .game .match'); if (b) b.click(); });
+  await page.waitForTimeout(450);
+  const hd = await page.evaluate(() => {
+    const d = document.querySelector('#recent .game.expanded .game-details');
+    return d ? { open: true, heads: [...d.querySelectorAll('.boardline.head span')].map((n) => clean(n.textContent)), rows: d.querySelectorAll('.boardline:not(.head)').length, text: clean(d.textContent).slice(0, 300), faces: d.querySelectorAll('.boardline:not(.head) img').length } : { open: false };
+  });
+  check('history card opens Valvet\'s own details board with champion faces', hd.open && hd.rows === 4 && hd.faces === 4 && hd.heads.includes('KDA') && /Mira/.test(hd.text) && /Kai/.test(hd.text), JSON.stringify(hd).slice(0, 260));
+
+  // Smart filter and queue filter act on the League games through Valvet's code.
+  await page.evaluate(() => { const sm = document.getElementById('hist-smart'); sm.value = 'losses'; sm.dispatchEvent(new Event('change', { bubbles: true })); });
+  await page.waitForTimeout(450);
+  const hLoss = await page.evaluate(() => ({ n: document.querySelectorAll('#recent .game').length, wl: [...document.querySelectorAll('#recent .game .wl')].map((n) => clean(n.textContent)) }));
+  check('smart filter narrows League history (losses)', hLoss.n >= 1 && hLoss.wl.every((t) => t === 'Loss'), JSON.stringify(hLoss));
+  await page.evaluate(() => { const sm = document.getElementById('hist-smart'); sm.value = ''; sm.dispatchEvent(new Event('change', { bubbles: true })); const sel = [...document.querySelectorAll('#hist-picks select')].find((s) => /queue/i.test(s.getAttribute('aria-label') || '')); sel.value = 'Arena'; sel.dispatchEvent(new Event('change', { bubbles: true })); });
+  await page.waitForTimeout(450);
+  const hArena = await page.evaluate(() => [...document.querySelectorAll('#recent .game .mapname')].map((n) => n.textContent));
+  check('queue filter narrows League history (Arena)', hArena.length === 1 && hArena[0] === 'Arena', JSON.stringify(hArena));
+  await page.evaluate(() => { const sel = [...document.querySelectorAll('#hist-picks select')].find((s) => /queue/i.test(s.getAttribute('aria-label') || '')); sel.value = ''; sel.dispatchEvent(new Event('change', { bubbles: true })); });
+  await page.waitForTimeout(350);
 
   const qu2 = await tabText('queues', 700);
-  const qrows = await page.evaluate(() => [...document.querySelectorAll('#lol-queues .lol-queue')].map((n) => ({ cls: n.className, text: clean(n.textContent).slice(0, 120) })));
-  const qr = (name) => qrows.find((r) => r.text.indexOf(name) === 0 || r.text.indexOf(name) >= 0);
-  check('queues: Brawl, Arena and TFT rows carry their own mode rules tag', qu2.shown && /fam-brawl/.test((qr('Brawl') || {}).cls || '') && /Brawl rules · one lane/.test((qr('Brawl') || {}).text || '') && /fam-arena/.test((qr('Arena') || {}).cls || '') && /Arena rules · no turrets/.test((qr('Arena') || {}).text || '') && /fam-tft/.test((qr('Teamfight Tactics (Normal)') || {}).cls || '') && /Teamfight Tactics · its own game/.test((qr('Teamfight Tactics (Normal)') || {}).text || ''), JSON.stringify(qrows.map((r) => r.text.slice(0, 40))));
-  check('queues: rotating Rift modes are marked as rotating rules', /Rotating rules · Rift map, own rules/.test((qr('URF') || {}).text || '') && /Rotating rules · Rift map, own rules/.test((qr('Swiftplay') || {}).text || ''), (qr('URF') || {}).text || '');
+  check('queues is Valvet\'s own pane, not the old bespoke list', qu2.shown && !/lol-queue/.test(qu2.html) && /duo-card|duo-empty|No Riot friends/.test(qu2.html), qu2.text.slice(0, 160));
 
   await page.evaluate(() => document.getElementById('loltab-live').click()); await page.waitForTimeout(900);
   const lv2 = await page.evaluate(() => {
-    const box = document.querySelector('#lol-live');
+    const box = document.querySelector('#pane-live.match #board .lol-cs-extra');
     const b = box ? box.querySelector('.lol-build') : null;
-    return { text: clean(box ? box.textContent : ''), build: clean(b ? b.textContent : ''), hasCard: !!(box && /Recommended items/.test(box.textContent)) };
+    return { text: clean(document.getElementById('pane-live').textContent), build: clean(b ? b.textContent : ''), hasCard: !!(box && /Recommended items/.test(box.textContent)) };
   });
   check('champ select: recommended items card for your pick, built on this PC', lv2.hasCard && /Recommended items · Ahri/.test(lv2.text) && /Luden's Companion/.test(lv2.build) && /saved game on Ahri/.test(lv2.build) && /100% won/.test(lv2.build) && /Core build 2,750 gold/.test(lv2.build) && /no website needed/.test(lv2.build) && /Ability power and mana/.test(lv2.build), lv2.build.slice(0, 260));
 
-  // League open, no game running: the Live tab shows the same waiting card
-  // as Valvet Live (cat, sweep, four pips, "Waiting for a live game").
+  // League open, no game running: the Live tab shows Valvet's own waiting card
+  // (cat, sweep, four pips, "Waiting for a live game") and nothing of the setup card.
   idleNow = true;
   await page.evaluate(() => window.LOLVET.show('live')); await page.waitForTimeout(900);
   const idl = await page.evaluate(() => {
-    const box = document.querySelector('#lol-live .lol-wait');
-    const val = document.querySelector('#pane-live > .wait');
+    const wait = document.querySelector('#pane-live > .wait');
+    const sub = document.getElementById('wait-sub');
     return {
-      wait: !!box, text: clean(box ? box.textContent : ''),
-      gif: !!(box && box.querySelector('.wait-cat img[src="/wait.gif"]')),
-      pips: box ? box.querySelectorAll('.wait-pips i').length : 0, scan: !!(box && box.querySelector('.wait-scan')),
-      val: val ? { cat: !!val.querySelector('.wait-cat img[src="/wait.gif"]'), pips: val.querySelectorAll('.wait-pips i').length, scan: !!val.querySelector('.wait-scan'), h1: clean((val.querySelector('h1') || {}).textContent || '') } : null,
+      wait: !!wait && !wait.hidden && !wait.classList.contains('riot'),
+      gif: !!(wait && wait.querySelector('.wait-cat img[src="/wait.gif"]')),
+      pips: wait ? wait.querySelectorAll('.wait-pips i').length : 0, scan: !!(wait && wait.querySelector('.wait-scan')),
+      h1: clean((wait && wait.querySelector('h1') || {}).textContent || ''),
+      askHidden: document.getElementById('riot-ask').hidden, sub: clean(sub ? sub.textContent : ''), subHidden: !sub || sub.hidden,
+      match: document.getElementById('pane-live').classList.contains('match'), status: document.getElementById('status').hidden,
     };
   });
-  check('idle League Live shows the same waiting-for-a-live-game scene as Valvet Live', idl.wait && idl.gif && idl.scan && idl.pips === 4 && /Waiting for a live game/.test(idl.text) && !!idl.val && idl.val.cat && idl.val.scan && idl.val.pips === 4 && idl.val.h1 === 'Waiting for a live game', JSON.stringify({ text: idl.text.slice(0, 120), val: idl.val, pips: idl.pips }));
+  check('idle League Live shows Valvet\'s waiting-for-a-live-game scene', idl.wait && idl.gif && idl.scan && idl.pips === 4 && idl.h1 === 'Waiting for a live game' && idl.askHidden && !idl.subHidden && /League/.test(idl.sub) && !idl.match && idl.status, JSON.stringify(idl));
   idleNow = false;
 
   closedNow = true;
   await page.evaluate(() => window.LOLVET.show('live')); await page.waitForTimeout(800);
-  const shut = await page.evaluate(() => clean(document.getElementById('lol-live').textContent));
-  check('closed client falls back gracefully', /League client is not open/.test(shut) && /Waiting for a live game/.test(shut), shut.slice(0, 240));
+  const shut = await page.evaluate(() => {
+    const wait = document.getElementById('wait'), ask = document.getElementById('riot-ask');
+    return {
+      riot: wait.classList.contains('riot'), askShown: !ask.hidden, sceneHidden: document.querySelector('#wait .wait-scene').hidden,
+      subHidden: document.getElementById('wait-sub').hidden,
+      ask: clean(ask.textContent), note: clean((ask.querySelector('.lol-setup-note') || {}).textContent || ''),
+      steps: ask.querySelectorAll('.lol-setup-steps li').length,
+    };
+  });
+  check('closed client falls back to the League setup card', shut.riot && shut.askShown && shut.sceneHidden && shut.subHidden && /Open the League client to sign in/.test(shut.ask) && /League client is not open/.test(shut.note) && shut.steps === 3, JSON.stringify(shut).slice(0, 300));
 
   // Only the Riot Client open: friends and presence work without League.
   riotNow = true;
   await page.evaluate(() => window.LOLVET.show('live')); await page.waitForTimeout(800);
   await page.evaluate(() => window.LOLVET.show('friends')); await page.waitForTimeout(600);
-  const rf = await page.evaluate(() => ({ text: clean(document.getElementById('lol-friends').textContent), rows: document.querySelectorAll('#lol-friends .pcard').length, empty: !!document.querySelector('#lol-friends .lol-empty') }));
-  check('Riot Client alone fills Friends without the League client', rf.rows === 2 && /Kai#mid/.test(rf.text) && /In game/.test(rf.text) && /Ranked Solo · Ahri/.test(rf.text) && /Riot Client/.test(rf.text) && !/League client is not open/.test(rf.text) && /2 online/.test(rf.text), rf.text.slice(0, 260));
+  const rf = await page.evaluate(() => ({ text: clean(document.getElementById('pane-friends').textContent), rows: document.querySelectorAll('#pane-friends .desk-card:not([hidden]) .pcard').length, titles: [...document.querySelectorAll('#pane-friends .desk-card:not([hidden]) .pcard b')].map((n) => n.title), shown: !document.getElementById('pane-friends').hidden }));
+  check('Riot Client alone fills Friends without the League client', rf.shown && rf.rows === 2 && rf.titles.includes('Kai#mid') && /In game/.test(rf.text) && /Ranked Solo · Ahri/.test(rf.text) && !/League client is not open/.test(rf.text), rf.text.slice(0, 260));
   await page.evaluate(() => window.LOLVET.show('live')); await page.waitForTimeout(800);
-  const rl = await page.evaluate(() => { const box = document.querySelector('#lol-live .lol-wait'); return { wait: !!box, text: clean(document.getElementById('lol-live').textContent), gif: !!(box && box.querySelector('.wait-cat img[src="/wait.gif"]')), pips: box ? box.querySelectorAll('.wait-pips i').length : 0 }; });
-  check('Riot-only Live keeps the waiting scene and says League is not open', rl.wait && rl.gif && rl.pips === 4 && /Waiting for a live game/.test(rl.text) && /League client is not open/.test(rl.text), rl.text.slice(0, 200));
+  const rl = await page.evaluate(() => { const wait = document.getElementById('wait'), ask = document.getElementById('riot-ask'); return { riot: wait.classList.contains('riot'), askShown: !ask.hidden, text: clean(ask.textContent), note: clean((ask.querySelector('.lol-setup-note') || {}).textContent || '') }; });
+  check('Riot-only Live shows the League setup card and says League is not open', rl.riot && rl.askShown && /Open the League client to sign in/.test(rl.text) && /League client is not open/.test(rl.note), rl.text.slice(0, 200) + ' | ' + rl.note);
   riotNow = false; closedNow = false;
 
   // League dev simulators (Settings > Developer): fake League states, exit restores the real read.
@@ -398,17 +445,20 @@ const mock = require('./fixture.cjs');
   await page.evaluate(() => document.querySelector('#lol-sim-grid button[data-sim="lol-select"]').click());
   await page.waitForTimeout(500);
   await page.evaluate(() => window.LOLVET.show('live')); await page.waitForTimeout(500);
-  const simSel = await page.evaluate(() => ({ key: window.LOLVET.simKey(), on: !!document.querySelector('#lol-sim-grid button[data-sim="lol-select"].on'), exit: !document.getElementById('sim-exit').hidden, text: clean(document.getElementById('lol-live').textContent) }));
+  const simSel = await page.evaluate(() => ({ key: window.LOLVET.simKey(), on: !!document.querySelector('#lol-sim-grid button[data-sim="lol-select"].on'), exit: !document.getElementById('sim-exit').hidden, text: clean(document.getElementById('pane-live').textContent) }));
   check('simulator: champion select shows a fake League pick phase', simSel.key === 'lol-select' && simSel.on && simSel.exit && /SimTester/.test(simSel.text) && /Champion select/.test(simSel.text) && /Recommended items · Ahri/.test(simSel.text), JSON.stringify({ key: simSel.key, on: simSel.on, exit: simSel.exit }) + simSel.text.slice(0, 160));
   await page.evaluate(() => document.querySelector('#lol-sim-grid button[data-sim="lol-live"]').click());
   await page.waitForTimeout(500);
-  const simLive = await page.evaluate(() => clean(document.getElementById('lol-live').textContent));
-  check('simulator: live Mayhem game shows the live scoreboard', /Live game/.test(simLive) && /Howling Abyss/.test(simLive) && /Blue side/.test(simLive) && /Objective feed/.test(simLive), simLive.slice(0, 200));
+  const simLive = await page.evaluate(() => {
+    const pane = document.getElementById('pane-live');
+    return { text: clean(pane.textContent), match: pane.classList.contains('match'), phase: clean(document.getElementById('phase').textContent), score: clean(document.getElementById('score').textContent), teams: [...pane.querySelectorAll('#board .team .eyebrow')].map((n) => clean(n.textContent)) };
+  });
+  check('simulator: live Mayhem game shows the live scoreboard', simLive.match && /In game/.test(simLive.phase) && /Howling Abyss/.test(simLive.text) && /ARAM: Mayhem/.test(simLive.text) && simLive.teams.join('|') === 'Your side|Enemy' && /18/.test(simLive.score) && /12/.test(simLive.score) && /SimTester/.test(simLive.text) && /Ahri/.test(simLive.text), JSON.stringify({ phase: simLive.phase, teams: simLive.teams, score: simLive.score }) + simLive.text.slice(0, 160));
   await page.evaluate(() => document.querySelector('#lol-sim-grid button[data-sim="lol-friends"]').click());
   await page.waitForTimeout(500);
   await page.evaluate(() => window.LOLVET.show('friends')); await page.waitForTimeout(500);
-  const simFr = await page.evaluate(() => ({ pills: [...document.querySelectorAll('#lol-friends .pcard .pill')].map((n) => clean(n.textContent)), text: clean(document.getElementById('lol-friends').textContent) }));
-  check('simulator: friend states are each their own pill (Mobile, AFK, select, queue, lobby, Valorant)', ['Mobile', 'AFK', 'In champ select', 'In queue', 'In lobby', 'In Valorant'].every((x) => simFr.pills.includes(x)) && /Mobile Mia/.test(simFr.text), JSON.stringify(simFr.pills));
+  const simFr = await page.evaluate(() => ({ pills: [...document.querySelectorAll('#pane-friends .desk-card:not([hidden]) .pcard .pill')].map((n) => clean(n.textContent)), all: [...document.querySelectorAll('#pane-friends .pcard .pill')].map((n) => clean(n.textContent)), text: clean(document.getElementById('pane-friends').textContent), bands: [...document.querySelectorAll('#pane-friends .desk-card:not([hidden]) h2')].map((n) => clean(n.textContent)) }));
+  check('simulator: friend states are each their own pill (Mobile, AFK, select, queue, lobby, Valorant)', ['In game', 'In champ select', 'In queue', 'In lobby', 'In Valorant'].every((x) => simFr.pills.includes(x)) && simFr.all.includes('Mobile') && simFr.bands.some((b) => /^Riot Mobile · 1/.test(b)) && /Mobile Mia/.test(simFr.text), JSON.stringify(simFr.pills) + ' | ' + JSON.stringify(simFr.bands));
   await page.evaluate(() => document.getElementById('sim-exit').click());
   await page.waitForTimeout(500);
   const simOff = await page.evaluate(() => ({ key: window.LOLVET.simKey(), exit: document.getElementById('sim-exit').hidden, on: document.querySelectorAll('#lol-sim-grid button.on').length }));
