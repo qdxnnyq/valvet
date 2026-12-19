@@ -2,3 +2,6 @@ public/*.exe
 *.exe
 *.webm
 /local/valvet
+.freecode-source-ready
+.freecode/
+uploads/

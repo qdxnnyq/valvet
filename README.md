@@ -137,3 +137,12 @@ Developers looking for the local API and build notes can check [docs/api.md](doc
 - Press kit: <https://qdxnnyq.github.io/valvet/press.html>
 - [Privacy policy](https://qdxnnyq.github.io/valvet/privacy.html) · [Terms of use](https://qdxnnyq.github.io/valvet/terms.html) · [Riot Games and third parties](https://qdxnnyq.github.io/valvet/third-party.html)
 - Changelog: [CHANGELOG.md](CHANGELOG.md)
+
+## Contributing and security
+
+- Want to help or report something? Read [CONTRIBUTING.md](CONTRIBUTING.md) and open an issue. Bug and idea templates are there to make it quick.
+- Found a security problem? Report it privately as described in [SECURITY.md](SECURITY.md). Please do not open a public issue for it.
+
+## License
+
+Valvet is released under the [MIT License](LICENSE). The name, logo, and Riot's game artwork are not covered by it; see the [Riot Games and third parties notice](https://qdxnnyq.github.io/valvet/third-party.html).

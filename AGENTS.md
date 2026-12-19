@@ -4,7 +4,7 @@ Valvet is a Windows-only Go + WebView2 desktop app (`local/`, module `valvet`). 
 
 ## Checks
 
-From `local/` (Go 1.25+; on this VM the toolchain can live in `~/.cache/freecode-deps/go/bin`):
+From `local/` (Go 1.26 or newer, Node 24; see `.github/workflows/ci.yml` for the exact checks CI runs):
 
 ```sh
 go test ./...

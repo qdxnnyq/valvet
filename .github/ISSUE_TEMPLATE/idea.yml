@@ -1,0 +1,34 @@
+name: Idea
+description: Suggest a feature or a change to how something works.
+title: "[Idea] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is hard or missing today?
+      description: Describe the situation, not only the feature. What are you trying to do when Valvet gets in the way?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to happen
+      description: Optional. A sketch is fine; it does not have to be a finished design.
+    validations:
+      required: false
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part of Valvet is this about?
+      multiple: true
+      options:
+        - Live
+        - History or Coach
+        - Profile
+        - Store, Pass or Collection
+        - Friends or Seen
+        - Settings
+        - Installer or update
+        - Website
+        - Something new

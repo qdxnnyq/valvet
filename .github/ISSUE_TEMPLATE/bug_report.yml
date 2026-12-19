@@ -1,0 +1,65 @@
+name: Bug report
+description: Something in Valvet is broken or looks wrong.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please do not paste your Riot password, your Riot session, or `api.token`. For security problems, use the Security tab instead of a public issue.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What went wrong, and what you expected instead.
+      placeholder: Live showed everyone as online during agent select...
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: What you clicked or did, in order, and how often it happens.
+      placeholder: |
+        1. Open Valvet while the Riot Client is signed in
+        2. Queue a Competitive game
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Valvet version
+      description: Shown in Settings -> About.
+      placeholder: 1.10.44
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: Windows 11 24H2, Windows 10 22H2
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Where did it happen?
+      multiple: true
+      options:
+        - Live
+        - History or Coach
+        - Profile
+        - Store, Pass or Collection
+        - Friends or Seen
+        - Settings
+        - Installer or update
+        - Website
+        - Somewhere else
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or other details
+      description: Drag an image in here. Blur player names if you would rather not share them.
+    validations:
+      required: false

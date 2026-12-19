@@ -76,6 +76,8 @@ jobs:
           print(section)
           print()
           print("SHA-256 (Valvet.exe): `" + sha + "`")
+          print()
+          print("The installer is not code-signed, so Windows SmartScreen may warn on first run: choose More info, then Run anyway. Valvet never asks for your Riot password and is not made by or endorsed by Riot Games.")
           print("__RELEASE_NOTES__")
           PY
       - name: Publish GitHub release
