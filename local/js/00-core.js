@@ -1664,3 +1664,25 @@
         if (!player || !player.puuid) return;
         await fetch("/api/rank?id=" + encodeURIComponent(player.puuid));
       }
+      // Page errors go to valvet.log too: an uncaught script error or a
+      // rejected promise can be the last thing before the window disappears.
+      (function valvetClientLog() {
+        let sent = 0;
+        const post = (payload) => {
+          if (sent >= 25) return;
+          sent++;
+          try {
+            fetch("/api/client-log", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), keepalive: true }).catch(() => {});
+          } catch (e) {}
+        };
+        window.addEventListener("error", (e) => {
+          if (!e || !e.message) return;
+          post({ kind: "error", message: String(e.message).slice(0, 400), source: String(e.filename || "").slice(0, 200), line: Number(e.lineno) || 0, col: Number(e.colno) || 0, stack: String((e.error && e.error.stack) || "").slice(0, 1200) });
+        });
+        window.addEventListener("unhandledrejection", (e) => {
+          const reason = e && e.reason;
+          if (!reason) return;
+          const message = typeof reason === "string" ? reason : (reason.message || String(reason));
+          post({ kind: "rejection", message: String(message).slice(0, 400), stack: String((reason && reason.stack) || "").slice(0, 1200) });
+        });
+      })();

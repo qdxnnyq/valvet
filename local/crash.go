@@ -34,8 +34,13 @@ func crashLog(where string, r any) {
 	appendAppLog(fmt.Sprintf("crash in %s: %v\n%s", where, r, debug.Stack()))
 }
 
-// exitLog records why the process is ending.
+// exitLog records why the process is ending, together with the last window
+// messages and the state of the WebView2 processes so a "window closed or
+// WebView2 ended" line can be told apart from an engine crash.
 func exitLog(where, why string) {
+	if extra := exitContext(); extra != "" {
+		why += " [" + extra + "]"
+	}
 	appendAppLog("exit (" + where + " after " + time.Since(runStarted).Round(time.Second).String() + "): " + why)
 }
 

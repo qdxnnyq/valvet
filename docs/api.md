@@ -68,6 +68,9 @@ LOLVET reads the League client through the existing `/api/league/*` routes; mode
 | GET, POST, DELETE | `/api/media?kind=...` | Read, upload (2 MB, 6 MB for `background`) or delete custom media. |
 | POST | `/api/feedback` | Send feedback. |
 | GET | `/api/log` | Tail of `valvet.log` (rotates at 256 KiB, keeps one previous file). |
+| GET | `/api/report` | Full crash report as JSON `{text}`: system details, exit context, tail of `valvet.log` and `valvet.log.1`, recent Windows Application event log crash entries for Valvet / WebView2 (Windows only). |
+| POST | `/api/report` | Writes the crash report to `%LOCALAPPDATA%\Valvet\reports\valvet-report-YYYYMMDD-HHMMSS.txt`, logs `crash report saved: <path>`, returns `{ok, path}` (or `{ok:false, error}`). |
+| POST | `/api/client-log` | Page error from the UI: `{kind, message, source, line, col, stack}`; logged as `client error: … @ source:line:col · at <top frame>`, capped at 40 lines per run. |
 
 ### Static assets
 

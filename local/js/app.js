@@ -7628,6 +7628,28 @@ function announce(text) {
         if (!player || !player.puuid) return;
         await fetch("/api/rank?id=" + encodeURIComponent(player.puuid));
       }
+      // Page errors go to valvet.log too: an uncaught script error or a
+      // rejected promise can be the last thing before the window disappears.
+      (function valvetClientLog() {
+        let sent = 0;
+        const post = (payload) => {
+          if (sent >= 25) return;
+          sent++;
+          try {
+            fetch("/api/client-log", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), keepalive: true }).catch(() => {});
+          } catch (e) {}
+        };
+        window.addEventListener("error", (e) => {
+          if (!e || !e.message) return;
+          post({ kind: "error", message: String(e.message).slice(0, 400), source: String(e.filename || "").slice(0, 200), line: Number(e.lineno) || 0, col: Number(e.colno) || 0, stack: String((e.error && e.error.stack) || "").slice(0, 1200) });
+        });
+        window.addEventListener("unhandledrejection", (e) => {
+          const reason = e && e.reason;
+          if (!reason) return;
+          const message = typeof reason === "string" ? reason : (reason.message || String(reason));
+          post({ kind: "rejection", message: String(message).slice(0, 400), stack: String((reason && reason.stack) || "").slice(0, 1200) });
+        });
+      })();
 
       function isRankedSelect(mode) {
         return latestState && latestState.phase === "Agent select" && /competitive/.test(String(mode || "").toLowerCase());
@@ -12683,6 +12705,11 @@ function announce(text) {
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.49", big: true, title: "Valvet", lines: [
+          "Crash logging is much more detailed now. valvet.log records which window message closed the window (close button, tray, Alt+F4, Windows shutdown), tracks Valvet's WebView2 processes from start to exit with their exit codes such as access violation 0xC0000005, and writes a heartbeat every minute with memory and handle use.",
+          "At startup Valvet logs the Windows build, WebView2 runtime version and RAM, copies recent Valvet or WebView2 crash entries from the Windows event log into the log, and page errors are logged too.",
+          "Settings → Log has a new Save crash report button. It writes one text file with the system details, the current and previous log and the recent Windows crash events, ready to send to the developer next time Valvet closes on its own.",
+        ] },
         { ver: "1.10.48", big: true, title: "Valvet", lines: [
           "LOLVET's News, Patches and Esports tabs now run on Valvet's own pages with League data: Riot's League news, League patch notes with a full reader and a My champions filter, and League esports news and events.",
           "Champions opens Valvet's Agents page with League champions: passive and Q/W/E/R explained from Riot's Data Dragon, search, roles and the ability sheet.",
@@ -18409,6 +18436,31 @@ function announce(text) {
           logCopy.textContent = "Couldn't copy";
         }
         setTimeout(() => { logCopy.textContent = "Copy"; }, 1500);
+      };
+      const reportBtn = document.getElementById("set-log-report");
+      const reportNote = document.getElementById("set-log-note");
+      if (reportBtn) reportBtn.onclick = async () => {
+        const label = reportBtn.textContent || "Save crash report";
+        reportBtn.disabled = true;
+        reportBtn.textContent = "Saving…";
+        try {
+          const res = await fetch("/api/report", { method: "POST" });
+          const data = await res.json();
+          if (reportNote) {
+            reportNote.hidden = false;
+            reportNote.textContent = data && data.ok
+              ? "Crash report saved to " + data.path + " — attach that file next time Valvet closes on its own."
+              : "Couldn't save the crash report" + (data && data.error ? ": " + data.error : ".");
+          }
+          paintLogButtons();
+        } catch (e) {
+          if (reportNote) {
+            reportNote.hidden = false;
+            reportNote.textContent = "Couldn't save the crash report. Is Valvet still running?";
+          }
+        }
+        reportBtn.textContent = label;
+        reportBtn.disabled = false;
       };
       paintLogButtons();
       const uninstallBtn = document.getElementById("set-uninstall");

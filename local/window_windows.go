@@ -37,6 +37,10 @@ var (
 const titleHeight = 36
 
 func frameHit(hwnd, msg, wp, lp uintptr) uintptr {
+	switch msg {
+	case 0x0002, 0x0010, 0x0011, 0x0016, 0x0082:
+		noteWindowMsg(msg)
+	}
 	if msg == 0x0084 && prevWndProc != 0 {
 		x := int32(int16(lp & 0xffff))
 		y := int32(int16((lp >> 16) & 0xffff))
@@ -564,6 +568,7 @@ func showValvet(settings bool) {
 func closeValvet() {
 	hwnd := findValvet()
 	if hwnd != 0 {
+		noteClose("tray", "close from the tray menu")
 		exitLog("tray", "close requested with the window open")
 		user32.NewProc("PostMessageW").Call(hwnd, 0x0010, 0, 0)
 		return
@@ -865,6 +870,7 @@ func windowCommand(hwnd uintptr, cmd string) {
 			show.Call(hwnd, 3)
 		}
 	case "close":
+		noteClose("inapp", "close from the in-app title bar button")
 		user32.NewProc("PostMessageW").Call(hwnd, 0x0010, 0, 0)
 	}
 }

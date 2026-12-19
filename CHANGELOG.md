@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.49
+
+- Crash logging is much more detailed so a sudden close can be traced next time. valvet.log now records which window message closed the window (close button, tray, Alt+F4, Windows shutdown), tracks Valvet's WebView2 processes from start to exit with their exit codes (for example access violation 0xC0000005), writes a heartbeat line every minute with memory and handle use, logs the Windows build, WebView2 runtime version and RAM at startup, copies any Valvet or WebView2 crash entries from the Windows event log into the log, and records uncaught page errors.
+- Settings → Log has a new Save crash report button. It writes one text file to %LOCALAPPDATA%\Valvet\reports\ with the system details, the current and previous log, and the recent Windows crash events, ready to send to the developer.
+
 ## 1.10.48
 
 - LOLVET's News, Patches and Esports tabs now run on Valvet's own pages with League data: League news and announcements from Riot's site, League patch notes with My champions filter and the full patch reader, and League esports news and events.

@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"syscall"
 
 	"github.com/jchv/go-webview2"
@@ -82,11 +83,18 @@ func openApp(url string) {
 		window.Dispatch(func() { paintThemeFrame(uintptr(window.Window()), bg, accent) })
 	})
 	_ = window.Bind("valvetUninstall", startUninstall)
+	startWebviewWatch(data)
 	window.Navigate(url)
 	trackWindow()
 	appLog("window opened")
 	window.Run()
-	exitLog("window", "window.Run returned (window closed or WebView2 ended)")
+	reason := "window.Run returned (window closed or WebView2 ended)"
+	if note := lastCloseNote(); note != "" {
+		reason = "window.Run returned after " + note
+	} else if strings.Contains(webviewNowLine(), "exited") {
+		reason = "window.Run returned after the WebView2 browser process exited"
+	}
+	exitLog("window", reason)
 	os.Exit(0)
 }
 

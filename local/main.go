@@ -50,6 +50,7 @@ func main() {
 	mux := http.NewServeMux()
 	setCurrentAPIToken(token)
 	registerDiagnosticRoutes(mux)
+	registerCrashRoutes(mux)
 	registerSecurityRoutes(mux)
 	registerShellRoutes(mux, app, token)
 	registerLiveRoutes(mux, app, token)

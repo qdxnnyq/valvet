@@ -914,6 +914,11 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.49", big: true, title: "Valvet", lines: [
+          "Crash logging is much more detailed now. valvet.log records which window message closed the window (close button, tray, Alt+F4, Windows shutdown), tracks Valvet's WebView2 processes from start to exit with their exit codes such as access violation 0xC0000005, and writes a heartbeat every minute with memory and handle use.",
+          "At startup Valvet logs the Windows build, WebView2 runtime version and RAM, copies recent Valvet or WebView2 crash entries from the Windows event log into the log, and page errors are logged too.",
+          "Settings → Log has a new Save crash report button. It writes one text file with the system details, the current and previous log and the recent Windows crash events, ready to send to the developer next time Valvet closes on its own.",
+        ] },
         { ver: "1.10.48", big: true, title: "Valvet", lines: [
           "LOLVET's News, Patches and Esports tabs now run on Valvet's own pages with League data: Riot's League news, League patch notes with a full reader and a My champions filter, and League esports news and events.",
           "Champions opens Valvet's Agents page with League champions: passive and Q/W/E/R explained from Riot's Data Dragon, search, roles and the ability sheet.",

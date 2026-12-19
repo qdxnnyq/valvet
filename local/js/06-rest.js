@@ -1007,6 +1007,31 @@
         }
         setTimeout(() => { logCopy.textContent = "Copy"; }, 1500);
       };
+      const reportBtn = document.getElementById("set-log-report");
+      const reportNote = document.getElementById("set-log-note");
+      if (reportBtn) reportBtn.onclick = async () => {
+        const label = reportBtn.textContent || "Save crash report";
+        reportBtn.disabled = true;
+        reportBtn.textContent = "Saving…";
+        try {
+          const res = await fetch("/api/report", { method: "POST" });
+          const data = await res.json();
+          if (reportNote) {
+            reportNote.hidden = false;
+            reportNote.textContent = data && data.ok
+              ? "Crash report saved to " + data.path + " — attach that file next time Valvet closes on its own."
+              : "Couldn't save the crash report" + (data && data.error ? ": " + data.error : ".");
+          }
+          paintLogButtons();
+        } catch (e) {
+          if (reportNote) {
+            reportNote.hidden = false;
+            reportNote.textContent = "Couldn't save the crash report. Is Valvet still running?";
+          }
+        }
+        reportBtn.textContent = label;
+        reportBtn.disabled = false;
+      };
       paintLogButtons();
       const uninstallBtn = document.getElementById("set-uninstall");
       if (uninstallBtn) uninstallBtn.onclick = async () => {
