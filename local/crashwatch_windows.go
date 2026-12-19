@@ -94,6 +94,20 @@ func exitContext() string {
 	return strings.Join(parts, " · ")
 }
 
+// lastExitContext is for the crash report: only evidence that actually
+// happened in this run (a close message or a WebView2 process exit), nothing
+// while the app is simply running.
+func lastExitContext() string {
+	parts := []string{}
+	if n := lastCloseNote(); n != "" {
+		parts = append(parts, "window: "+n)
+	}
+	if w := webviewNowLine(); strings.Contains(w, "exited") {
+		parts = append(parts, "webview: "+w)
+	}
+	return strings.Join(parts, " · ")
+}
+
 // ---------- WebView2 process watch ----------
 
 func webviewDir() string {

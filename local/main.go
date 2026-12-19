@@ -29,6 +29,8 @@ func validPUUID(id string) bool {
 }
 
 func main() {
+	startStdioCapture()
+	notePreviousRun()
 	startLog()
 	defer func() {
 		if r := recover(); r != nil {
@@ -42,6 +44,7 @@ func main() {
 	}
 	migrateAppDirs()
 	if !claimSingleInstance() {
+		exitLog("main", "another Valvet is already running")
 		return
 	}
 	registerInstalled()
@@ -78,6 +81,7 @@ func main() {
 	if listener == nil {
 		maybeWaitForRiot()
 		openApp("http://127.0.0.1:47823/")
+		exitLog("main", "no free port, handed over to the running copy")
 		return
 	}
 	url := fmt.Sprintf("http://127.0.0.1:%d/", port)

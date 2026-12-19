@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"sync/atomic"
@@ -21,9 +22,184 @@ import (
 var clientLogCount atomic.Int32
 
 const (
-	reportLogTail  = 60000
-	reportPrevTail = 12000
+	reportLogTail   = 60000
+	reportPrevTail  = 12000
+	reportStdioTail = 16000
 )
+
+var (
+	logStartRe = regexp.MustCompile(`^(\S+) start v(\d+) (\S+) pid (\d+)$`)
+	logExitRe  = regexp.MustCompile(`^\S+ exit \(`)
+)
+
+// logRun is one launch found in valvet.log, from its "start" line to the
+// next "start" line or the end of the file.
+type logRun struct {
+	stamp, ver, label, pid string
+	exited                 bool
+	last                   string
+}
+
+func parseLogRuns(text string) []logRun {
+	runs := []logRun{}
+	for _, raw := range strings.Split(text, "\n") {
+		line := strings.TrimSpace(raw)
+		if line == "" {
+			continue
+		}
+		if m := logStartRe.FindStringSubmatch(line); m != nil {
+			runs = append(runs, logRun{stamp: m[1], ver: m[2], label: m[3], pid: m[4]})
+			continue
+		}
+		if len(runs) == 0 {
+			continue
+		}
+		r := &runs[len(runs)-1]
+		if logExitRe.MatchString(line) {
+			r.exited = true
+		}
+		r.last = line
+	}
+	return runs
+}
+
+// uncleanRun describes the last run before the current process that has no
+// exit line, or returns "" when the last run ended with an exit line. It is
+// what tells a silent death apart from a normal close on the next launch.
+func uncleanRun(text string, selfPid int) string {
+	runs := parseLogRuns(text)
+	if n := len(runs); n > 0 && selfPid > 0 && runs[n-1].pid == fmt.Sprint(selfPid) {
+		runs = runs[:n-1]
+	}
+	if len(runs) == 0 {
+		return ""
+	}
+	r := runs[len(runs)-1]
+	if r.exited {
+		return ""
+	}
+	out := fmt.Sprintf("run started %s (v%s %s pid %s) ended without an exit line", r.stamp, r.ver, r.label, r.pid)
+	if r.last != "" {
+		when, msg := r.last, ""
+		if i := strings.IndexByte(r.last, ' '); i > 0 {
+			when, msg = r.last[:i], strings.TrimSpace(r.last[i+1:])
+		}
+		if msg != "" {
+			out += fmt.Sprintf("; last log line %s: %s", when, oneLine(msg, 150))
+		} else {
+			out += "; last log line " + when
+		}
+	}
+	return out
+}
+
+// recentLogText returns the tail of the previous and current log joined, so a
+// run whose start line sits in valvet.log.1 is still seen whole.
+func recentLogText(max int) string {
+	p := logFilePath()
+	if p == "" {
+		return ""
+	}
+	prev, _ := os.ReadFile(p + ".1")
+	cur, _ := os.ReadFile(p)
+	text := string(prev) + string(cur)
+	if len(text) > max {
+		text = text[len(text)-max:]
+		if i := strings.IndexByte(text, '\n'); i >= 0 && i < len(text)-1 {
+			text = text[i+1:]
+		}
+	}
+	return text
+}
+
+// previousRunLine reports whether the run before this process ended without
+// an exit line.
+func previousRunLine() string {
+	if logFilePath() == "" {
+		return ""
+	}
+	return uncleanRun(recentLogText(200000), os.Getpid())
+}
+
+// notePreviousRun is written once at launch, before this run's start line:
+// if the previous run has no exit line, the log says so in plain words.
+func notePreviousRun() {
+	if s := previousRunLine(); s != "" {
+		appendAppLog("previous " + s + " — the process was ended from outside or died hard (a normal close and caught crashes write an exit line)")
+	}
+}
+
+// wevtBlock is one event from "wevtutil qe ... /f:text".
+type wevtBlock struct {
+	event, source, date string
+	lines               []string
+}
+
+// parseWevtutil splits wevtutil's text output into events.
+func parseWevtutil(text string) []wevtBlock {
+	out := []wevtBlock{}
+	text = strings.ReplaceAll(text, "\r\n", "\n")
+	for _, raw := range strings.Split(text, "\n") {
+		line := strings.TrimSpace(raw)
+		if line == "" {
+			continue
+		}
+		if strings.HasPrefix(line, "Event[") {
+			out = append(out, wevtBlock{})
+			continue
+		}
+		if len(out) == 0 {
+			continue
+		}
+		b := &out[len(out)-1]
+		b.lines = append(b.lines, line)
+		switch {
+		case strings.HasPrefix(line, "Event ID:"):
+			b.event = strings.TrimSpace(strings.TrimPrefix(line, "Event ID:"))
+		case strings.HasPrefix(line, "Source:"):
+			b.source = strings.TrimSpace(strings.TrimPrefix(line, "Source:"))
+		case strings.HasPrefix(line, "Date:"):
+			b.date = strings.TrimSpace(strings.TrimPrefix(line, "Date:"))
+		}
+	}
+	return out
+}
+
+// powerKind names the Windows System log events that explain a gap in
+// valvet.log: the PC going to sleep, waking up, losing power or rebooting.
+func powerKind(event string) string {
+	switch strings.TrimSpace(event) {
+	case "42":
+		return "PC went to sleep (Kernel-Power 42)"
+	case "107":
+		return "PC woke from sleep (Kernel-Power 107)"
+	case "41":
+		return "unexpected power loss or reset (Kernel-Power 41)"
+	case "6008":
+		return "unexpected shutdown (EventLog 6008)"
+	case "6005":
+		return "Windows booted, event log started (EventLog 6005)"
+	case "6006":
+		return "Windows shut down, event log stopped (EventLog 6006)"
+	}
+	return "event " + event
+}
+
+// powerSummary turns System log events into short one-line entries.
+func powerSummary(blocks []wevtBlock) []string {
+	out := []string{}
+	for _, b := range blocks {
+		if b.event == "" {
+			continue
+		}
+		when := b.date
+		if len(when) >= 19 {
+			when = when[:19]
+		}
+		out = append(out, "power: "+when+" "+powerKind(b.event))
+	}
+	return out
+}
 
 // registerCrashRoutes adds the report and browser-error endpoints.
 func registerCrashRoutes(mux *http.ServeMux) {
@@ -149,8 +325,11 @@ func buildCrashReport() string {
 	for _, line := range sysInfoLines() {
 		b.WriteString(line + "\r\n")
 	}
-	if extra := exitContext(); extra != "" {
+	if extra := lastExitContext(); extra != "" {
 		b.WriteString("exit context: " + extra + "\r\n")
+	}
+	if s := previousRunLine(); s != "" {
+		b.WriteString("previous " + s + "\r\n")
 	}
 	b.WriteString("\r\n=== valvet.log (last " + fmt.Sprint(reportLogTail) + " chars) ===\r\n")
 	if text := tailText(logFilePath(), reportLogTail); text != "" {
@@ -162,13 +341,34 @@ func buildCrashReport() string {
 		b.WriteString("\r\n=== valvet.log.1 (previous run, tail) ===\r\n")
 		b.WriteString(strings.ReplaceAll(prev, "\n", "\r\n"))
 	}
-	events := recentCrashEvents()
+	if p := stderrLogPath(); p != "" {
+		if text := tailText(p, reportStdioTail); text != "" {
+			b.WriteString("\r\n=== stderr.log (tail; stderr and stdout of Valvet, where Go runtime crashes print) ===\r\n")
+			b.WriteString(strings.ReplaceAll(text, "\n", "\r\n"))
+		}
+	}
+	events, evErr := recentCrashEvents()
 	b.WriteString("\r\n=== Windows Application event log: Valvet / WebView2 crashes, last 48h ===\r\n")
-	if len(events) == 0 {
-		b.WriteString("(no matching events, or the event log could not be read)\r\n")
-	} else {
+	switch {
+	case evErr != nil:
+		b.WriteString("(event log query failed: " + evErr.Error() + ")\r\n")
+	case len(events) == 0:
+		b.WriteString("(no Valvet / WebView2 crash events in the last 48h)\r\n")
+	default:
 		for _, ev := range events {
 			b.WriteString(strings.ReplaceAll(ev, "\n", "\r\n") + "\r\n\r\n")
+		}
+	}
+	power, powErr := recentPowerEvents()
+	b.WriteString("\r\n=== Windows System event log: sleep / resume / power, last 48h ===\r\n")
+	switch {
+	case powErr != nil:
+		b.WriteString("(event log query failed: " + powErr.Error() + ")\r\n")
+	case len(power) == 0:
+		b.WriteString("(no sleep, resume or power events in the last 48h)\r\n")
+	default:
+		for _, p := range power {
+			b.WriteString(p + "\r\n")
 		}
 	}
 	return b.String()

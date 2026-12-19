@@ -7,6 +7,7 @@ package main
 // app process so a sudden stop shows what the process looked like before it.
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"os"
@@ -202,40 +203,46 @@ func sysInfoLines() []string {
 	return out
 }
 
+// wevtutilText runs a wevtutil text query and returns its raw output. A
+// query that matches nothing is not an error.
+func wevtutilText(logName, query string, max int) (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "wevtutil", "qe", logName, "/q:"+query, "/c:"+fmt.Sprint(max), "/rd:true", "/f:text")
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
+	var errBuf bytes.Buffer
+	cmd.Stderr = &errBuf
+	raw, err := cmd.Output()
+	if err != nil {
+		msg := strings.TrimSpace(errBuf.String())
+		if strings.Contains(strings.ToLower(msg), "no events") {
+			return "", nil
+		}
+		if msg == "" {
+			msg = err.Error()
+		}
+		return "", fmt.Errorf("wevtutil %s: %s", logName, oneLine(msg, 160))
+	}
+	return string(raw), nil
+}
+
 // recentCrashEvents reads Windows' own crash entries (Application Error, WER,
 // App Hang) for Valvet and msedgewebview2 from the last 48 hours. These carry
 // the faulting module and exception code, which the app itself cannot see.
-func recentCrashEvents() []string {
-	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
-	defer cancel()
-	query := `*[System[(EventID=1000 or EventID=1001 or EventID=1002 or EventID=1006 or EventID=1026) and TimeCreated[timediff(@SystemTime) <= 172800000]]]`
-	cmd := exec.CommandContext(ctx, "wevtutil", "qe", "Application", "/q:"+query, "/c:30", "/rd:true", "/f:text")
-	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
-	raw, err := cmd.Output()
-	if err != nil && len(raw) == 0 {
-		return nil
+func recentCrashEvents() ([]string, error) {
+	text, err := wevtutilText("Application", `*[System[(EventID=1000 or EventID=1001 or EventID=1002 or EventID=1006 or EventID=1026) and TimeCreated[timediff(@SystemTime) <= 172800000]]]`, 30)
+	if err != nil {
+		return nil, err
 	}
-	text := strings.ReplaceAll(string(raw), "\r\n", "\n")
-	blocks := strings.Split(text, "\n\n")
 	out := []string{}
 	total := 0
-	for _, block := range blocks {
-		block = strings.TrimSpace(block)
-		if block == "" {
-			continue
-		}
+	for _, b := range parseWevtutil(text) {
+		block := strings.Join(b.lines, "\n")
 		low := strings.ToLower(block)
 		if !strings.Contains(low, "valvet") && !strings.Contains(low, "msedgewebview2") && !strings.Contains(low, "webview2") {
 			continue
 		}
-		lines := []string{}
-		for _, line := range strings.Split(block, "\n") {
-			line = strings.TrimSpace(line)
-			if line != "" {
-				lines = append(lines, line)
-			}
-		}
-		clean := "eventlog: " + strings.Join(lines, "\n          ")
+		clean := "eventlog: " + strings.Join(b.lines, "\n          ")
 		if len(clean) > 1800 {
 			clean = clean[:1800] + "…"
 		}
@@ -245,25 +252,51 @@ func recentCrashEvents() []string {
 		}
 		out = append(out, clean)
 	}
-	return out
+	return out, nil
 }
 
-// logStartupEnvironment writes the machine details and any recent Windows
-// crash events into valvet.log shortly after launch, so the file alone says
-// what the PC and WebView2 looked like and what Windows recorded last time.
+// recentPowerEvents reads sleep, resume, power loss and shutdown events from
+// the Windows System log. They explain gaps in valvet.log where the PC was
+// simply asleep or restarting.
+func recentPowerEvents() ([]string, error) {
+	text, err := wevtutilText("System", `*[System[(EventID=42 or EventID=107 or EventID=41 or EventID=6008 or EventID=6005 or EventID=6006) and TimeCreated[timediff(@SystemTime) <= 172800000]]]`, 40)
+	if err != nil {
+		return nil, err
+	}
+	return powerSummary(parseWevtutil(text)), nil
+}
+
+// logStartupEnvironment writes the machine details, any recent Windows crash
+// events and the sleep/resume history into valvet.log shortly after launch,
+// so the file alone says what the PC and WebView2 looked like and what
+// Windows recorded since last time.
 func logStartupEnvironment() {
 	for _, line := range sysInfoLines() {
 		appendAppLog("env: " + line)
 	}
 	go func() {
 		time.Sleep(2 * time.Second)
-		events := recentCrashEvents()
-		if len(events) == 0 {
-			return
+		events, err := recentCrashEvents()
+		switch {
+		case err != nil:
+			appendAppLog("event log: " + err.Error())
+		case len(events) == 0:
+			appendAppLog("event log: no Valvet or WebView2 crash events in the Application log, last 48h")
+		default:
+			appendAppLog(fmt.Sprintf("previous crashes from the Windows event log (%d):", len(events)))
+			for _, ev := range events {
+				appendAppLog(ev)
+			}
 		}
-		appendAppLog(fmt.Sprintf("previous crashes from the Windows event log (%d):", len(events)))
-		for _, ev := range events {
-			appendAppLog(ev)
+		power, err := recentPowerEvents()
+		switch {
+		case err != nil:
+			appendAppLog("power: " + err.Error())
+		case len(power) > 0:
+			appendAppLog("power events from the Windows System log, last 48h:")
+			for _, p := range power {
+				appendAppLog(p)
+			}
 		}
 	}()
 }

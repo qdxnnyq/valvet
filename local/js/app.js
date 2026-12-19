@@ -12705,6 +12705,10 @@ function announce(text) {
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.50", big: true, title: "Valvet", lines: [
+          "Valvet now writes its own error output to stderr.log in its data folder. A hard crash of the program itself (a fatal error, an uncaught panic in any goroutine or an access violation) now leaves a full stack trace, and crashes in WebView2 callbacks are recorded there with the exception code and address. The crash report includes it.",
+          "On start Valvet notes when the previous run ended without an exit line, and the crash report also lists Windows sleep, resume and shutdown events, so a gap in the log caused by the PC sleeping is told apart from Valvet dying.",
+        ] },
         { ver: "1.10.49", big: true, title: "Valvet", lines: [
           "Crash logging is much more detailed now. valvet.log records which window message closed the window (close button, tray, Alt+F4, Windows shutdown), tracks Valvet's WebView2 processes from start to exit with their exit codes such as access violation 0xC0000005, and writes a heartbeat every minute with memory and handle use.",
           "At startup Valvet logs the Windows build, WebView2 runtime version and RAM, copies recent Valvet or WebView2 crash entries from the Windows event log into the log, and page errors are logged too.",

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.10.50
+
+- Valvet now writes its own error output to stderr.log in its data folder, so a hard crash of the program itself (a Go runtime fatal error, an uncaught panic in any goroutine outside the web server, or an access violation in Go code, which all used to vanish because a windowed app has no console) leaves a full stack trace of every goroutine behind. A crash on a thread that is not running Go code, for example inside a WebView2 callback, is recorded there too with its exception code and fault address. The crash report includes this file.
+- On start Valvet notes in the log when the previous run ended without an exit line, with when it started and its last log line, so a silent death is stated outright instead of being guessed from the log.
+- The startup log and the crash report also list sleep, resume, power-loss and shutdown events from the Windows System log, so a gap in the log caused by the PC going to sleep is told apart from Valvet dying. The report now says plainly when the Windows crash-event query fails or finds nothing.
+- The crash report no longer shows an "exit context" line when nothing has exited, and a second launch that hands over to the running copy now writes an exit line so it is not mistaken for a crash.
+
 ## 1.10.49
 
 - Crash logging is much more detailed so a sudden close can be traced next time. valvet.log now records which window message closed the window (close button, tray, Alt+F4, Windows shutdown), tracks Valvet's WebView2 processes from start to exit with their exit codes (for example access violation 0xC0000005), writes a heartbeat line every minute with memory and handle use, logs the Windows build, WebView2 runtime version and RAM at startup, copies any Valvet or WebView2 crash entries from the Windows event log into the log, and records uncaught page errors.
