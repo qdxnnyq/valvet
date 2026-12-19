@@ -96,11 +96,23 @@ jobs:
         shell: bash
         run: |
           set -eu
-          for attempt in 1 2 3; do
-            if ./node_modules/.bin/playwright install --with-deps chromium; then
+          head -2 /etc/os-release || true
+          # GitHub's runner image already ships Google Chrome with its system
+          # libraries, so the probes can use that and skip the browser download.
+          for c in /usr/bin/google-chrome /usr/bin/google-chrome-stable /usr/bin/chromium /usr/bin/chromium-browser; do
+            if [ -x "$c" ]; then
+              echo "Found a system browser at $c; no download needed"
               exit 0
             fi
-            echo "Chromium install failed (attempt $attempt), retrying"
+          done
+          # No system browser: fetch Playwright's Chromium. System libraries are
+          # best effort; if apt is unavailable the download may still run.
+          ./node_modules/.bin/playwright install-deps chromium || echo "install-deps failed, continuing"
+          for attempt in 1 2 3; do
+            if ./node_modules/.bin/playwright install chromium; then
+              exit 0
+            fi
+            echo "Chromium download failed (attempt $attempt), retrying"
             sleep 10
           done
           exit 1
@@ -124,7 +136,12 @@ jobs:
         shell: bash
         env:
           PLAYWRIGHT_PATH: ${{ github.workspace }}/local/node_modules/playwright
-        run: node js/ui/run-all.cjs
+        run: |
+          set -eu
+          for c in /usr/bin/google-chrome /usr/bin/google-chrome-stable /usr/bin/chromium /usr/bin/chromium-browser; do
+            if [ -x "$c" ]; then export CHROMIUM_PATH="$c"; echo "Using $c"; break; fi
+          done
+          node js/ui/run-all.cjs
       - name: Server log on failure
         if: failure()
         shell: bash
