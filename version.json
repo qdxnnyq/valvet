@@ -1,8 +1,8 @@
 {
-  "version": 272,
-  "label": "1.10.48",
-  "name": "1.10.48",
-  "notes": "- LOLVET's News, Patches and Esports tabs now run on Valvet's own pages with League data: League news and announcements from Riot's site, League patch notes with My champions filter and the full patch reader, and League esports news and events. - Champions opens Valvet's Agents page with League champions: passive and Q/W/E/R explained from Riot's Data Dragon, portraits, roles, search and the ability sheet. - Profile, Collection and Watch use Valvet's own pages: your League card with this season's ranked climb, the champions and skins owned on the account, and the watch list with add and remove. - LOLVET's Lineups tab uses Valvet's Lineups page, fed the live game or your most played map and champion. Store and Clash keep the League wallet, sales, loot and Clash standing read from the League client. - Crash logging: Valvet writes start, normal exit and crash lines (with a stack trace) to valvet.log, so a sudden close can be traced from the log next time. - The after-game card now stays until your next game or five minutes, and pick advice no longer appears while a Swiftplay or other non-ranked queue is filling.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v272/Valvet.exe",
-  "sha256": "a3d6ceddc84b27be99419d52ee4b2f83b650667f2a751422571b669ce6376837"
+  "version": 273,
+  "label": "1.10.49",
+  "name": "1.10.49",
+  "notes": "- Crash logging is much more detailed so a sudden close can be traced next time. valvet.log now records which window message closed the window (close button, tray, Alt+F4, Windows shutdown), tracks Valvet's WebView2 processes from start to exit with their exit codes (for example access violation 0xC0000005), writes a heartbeat line every minute with memory and handle use, logs the Windows build, WebView2 runtime version and RAM at startup, copies any Valvet or WebView2 crash entries from the Windows event log into the log, and records uncaught page errors. - Settings → Log has a new Save crash report button. It writes one text file to %LOCALAPPDATA%\\Valvet\\reports\\ with the system details, the current and previous log, and the recent Windows crash events, ready to send to the developer.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v273/Valvet.exe",
+  "sha256": "f48d573ba30d44efb272e2750e0ad940f4406ed718d958ea86d3dc8875488685"
 }
