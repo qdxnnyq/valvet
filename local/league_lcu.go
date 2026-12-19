@@ -437,36 +437,7 @@ func leagueFriendsFrom(v any, champs map[int]leagueChampion) []leagueFriend {
 		}
 		out = append(out, row)
 	}
-	rank := func(r leagueFriend) int {
-		if !r.Online {
-			return 0
-		}
-		switch r.Game {
-		case "ingame", "championselect":
-			return 5
-		case "hostinggame":
-			return 4
-		case "inqueue":
-			return 3
-		case "lobby":
-			return 2
-		}
-		return 1
-	}
-	sort.SliceStable(out, func(i, j int) bool {
-		ri, rj := rank(out[i]), rank(out[j])
-		if ri != rj {
-			return ri > rj
-		}
-		if out[i].Online != out[j].Online {
-			return out[i].Online
-		}
-		if out[i].LastSeen != out[j].LastSeen {
-			return out[i].LastSeen > out[j].LastSeen
-		}
-		return strings.ToLower(out[i].Name) < strings.ToLower(out[j].Name)
-	})
-	return out
+	return sortLeagueFriends(out)
 }
 
 // leagueRankedFrom maps /lol-ranked/v1/current-ranked-stats.

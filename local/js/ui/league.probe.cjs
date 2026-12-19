@@ -84,11 +84,31 @@ const mock = require('./fixture.cjs');
   const build = { championId: 103, champion: 'Ahri', games: 1, wins: 1, winRate: 100, coreCost: 2750, core: [{ id: 6655, name: "Luden's Companion", count: 1, total: 2750, desc: 'Ability power and mana: your abilities deal more damage.' }], starters: [], boots: [{ id: 3020, name: 'Boots of Speed', count: 1, total: 1100 }], trinkets: [], note: '' };
   const state = mock.mkState('Menu');
   const closed = { ok: false, error: 'League client is not open', history: [], stats: { games: 0, champions: [], modes: [] }, you: {}, friends: [], watch: [], queues: [], ranked: { entries: [] } };
+  // Only the Riot Client is open: League is closed, presence still arrives.
+  const riotOnly = {
+    ok: false, riotClient: true, friendsFrom: 'riot', error: 'League client is not open',
+    history: lol.history, stats: lol.stats, you: {},
+    friendsOnline: 2,
+    friends: [
+      { name: 'Kai', tag: 'mid', online: true, inGame: true, game: 'ingame', gameLabel: 'In game · Ranked Solo · Ahri', queue: 'Ranked Solo', level: 180, lastSeen: 0 },
+      { name: 'Rin', tag: 'sup', online: true, game: 'outofgame', gameLabel: 'Online', lastSeen: 0 },
+      { name: 'OldPal', tag: 'x', online: false, lastSeen: ago(86400000) },
+    ],
+    watch: [], rivals: [], ranked: { entries: [] }, queues: [],
+  };
+  // League open, sitting in the client with no game: the Live tab should idle.
+  const idle = {
+    ok: true, phase: 'None', phaseLabel: 'None', friendsFrom: 'league', you: lol.you,
+    history: lol.history, stats: lol.stats, friends: lol.friends, friendsOnline: lol.friendsOnline,
+    watch: [], rivals: [], ranked: { entries: [] }, queues: lol.queues,
+  };
   let closedNow = false;
+  let riotNow = false;
+  let idleNow = false;
   await page.route('**/api/**', (r) => {
     const u = r.request().url();
     if (/\/api\/art\?/.test(u)) return r.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"></svg>' });
-    if (/\/api\/league\/state/.test(u)) return json(r, closedNow ? closed : lol);
+    if (/\/api\/league\/state/.test(u)) return json(r, idleNow ? idle : (riotNow ? riotOnly : (closedNow ? closed : lol)));
     if (/\/api\/league\/history/.test(u)) return json(r, { matches: [], stats: { games: 0, champions: [], modes: [] } });
     if (/\/api\/league\/feeds/.test(u)) return json(r, feeds);
     if (/\/api\/league\/store/.test(u)) return json(r, store);
@@ -105,7 +125,11 @@ const mock = require('./fixture.cjs');
   await page.waitForTimeout(2200);
   await page.evaluate(() => { for (const id of ['whats-new', 'tour', 'thanks']) { const n = document.getElementById(id); if (n) { n.hidden = true; n.style.display = 'none'; } } });
 
-  const before = await page.evaluate(() => ({ sw: !!document.getElementById('game-switch'), word: clean(document.querySelector('.logo .word').textContent), lolNavHidden: document.getElementById('lol-nav').hidden }));
+  const before = await page.evaluate(() => {
+    const cs = getComputedStyle(document.getElementById('pane-settings'));
+    return { sw: !!document.getElementById('game-switch'), word: clean(document.querySelector('.logo .word').textContent), lolNavHidden: document.getElementById('lol-nav').hidden,
+      pal: { accent: cs.getPropertyValue('--accent').trim(), panel: cs.getPropertyValue('--panel').trim(), ink: cs.getPropertyValue('--ink').trim(), bodyBg: getComputedStyle(document.body).backgroundColor } };
+  });
   check('switch is in the sidebar, app starts on VALVET', before.sw && before.word === 'VALVET' && before.lolNavHidden);
 
   await page.evaluate(() => document.getElementById('game-switch').click());
@@ -120,6 +144,24 @@ const mock = require('./fixture.cjs');
   check('League nav shown, Valvet nav hidden, League pane shown', after.lolNavHidden === false && after.valNavShown === 'none' && after.pane === true);
   check('live shows Mayhem, champion select, pick helper', /Mayhem/.test(after.live) && /Champion select/.test(after.live) && /Ornn/.test(after.live) && /no tank/.test(after.live), after.live.slice(0, 200));
   check('sidebar identity is the summoner', /Mira#cat/.test(after.you), after.you);
+
+  // Settings is shared between modes: in League mode its panels keep Valvet's
+  // own pink palette instead of the League gold.
+  await page.evaluate(() => document.getElementById('tab-settings').click());
+  await page.waitForTimeout(500);
+  const palLol = await page.evaluate(() => {
+    const cs = getComputedStyle(document.getElementById('pane-settings'));
+    return { accent: cs.getPropertyValue('--accent').trim(), panel: cs.getPropertyValue('--panel').trim(), ink: cs.getPropertyValue('--ink').trim(), bodyBg: getComputedStyle(document.body).backgroundColor };
+  });
+  const setCards = await page.evaluate(() => {
+    const cards = [...document.querySelectorAll('#pane-settings .set-card')].filter((c) => !c.hidden);
+    const sw = document.querySelector('#pane-settings .set-switch button.on');
+    return { n: cards.length, swColor: sw ? getComputedStyle(sw).backgroundColor : '', panel: cards[0] ? getComputedStyle(cards[0]).backgroundColor : '' };
+  });
+  check('Settings keeps Valvet colours in League mode', palLol.accent === before.pal.accent && palLol.accent === '#ff5fa2' && palLol.panel === before.pal.panel && palLol.bodyBg === before.pal.bodyBg && setCards.n > 0, JSON.stringify({ before: before.pal, lol: palLol, sw: setCards.swColor, panel: setCards.panel }));
+  if (setCards.swColor && !/255, 95, 162/.test(setCards.swColor)) check('Settings switches use the Valvet accent in League mode', false, setCards.swColor);
+  await page.evaluate(() => window.LOLVET.show('live'));
+  await page.waitForTimeout(500);
 
   await page.evaluate(() => document.getElementById('loltab-history').click());
   await page.waitForTimeout(500);
@@ -280,10 +322,38 @@ const mock = require('./fixture.cjs');
   });
   check('champ select: recommended items card for your pick, built on this PC', lv2.hasCard && /Recommended items · Ahri/.test(lv2.text) && /Luden's Companion/.test(lv2.build) && /saved game on Ahri/.test(lv2.build) && /100% won/.test(lv2.build) && /Core build 2,750 gold/.test(lv2.build) && /no website needed/.test(lv2.build) && /Ability power and mana/.test(lv2.build), lv2.build.slice(0, 260));
 
+  // League open, no game running: the Live tab shows the same waiting card
+  // as Valvet Live (cat, sweep, four pips, "Waiting for a live game").
+  idleNow = true;
+  await page.evaluate(() => window.LOLVET.show('live')); await page.waitForTimeout(900);
+  const idl = await page.evaluate(() => {
+    const box = document.querySelector('#lol-live .lol-wait');
+    const val = document.querySelector('#pane-live > .wait');
+    return {
+      wait: !!box, text: clean(box ? box.textContent : ''),
+      gif: !!(box && box.querySelector('.wait-cat img[src="/wait.gif"]')),
+      pips: box ? box.querySelectorAll('.wait-pips i').length : 0, scan: !!(box && box.querySelector('.wait-scan')),
+      val: val ? { cat: !!val.querySelector('.wait-cat img[src="/wait.gif"]'), pips: val.querySelectorAll('.wait-pips i').length, scan: !!val.querySelector('.wait-scan'), h1: clean((val.querySelector('h1') || {}).textContent || '') } : null,
+    };
+  });
+  check('idle League Live shows the same waiting-for-a-live-game scene as Valvet Live', idl.wait && idl.gif && idl.scan && idl.pips === 4 && /Waiting for a live game/.test(idl.text) && !!idl.val && idl.val.cat && idl.val.scan && idl.val.pips === 4 && idl.val.h1 === 'Waiting for a live game', JSON.stringify({ text: idl.text.slice(0, 120), val: idl.val, pips: idl.pips }));
+  idleNow = false;
+
   closedNow = true;
   await page.evaluate(() => window.LOLVET.show('live')); await page.waitForTimeout(800);
   const shut = await page.evaluate(() => clean(document.getElementById('lol-live').textContent));
-  check('closed client falls back gracefully', /League client is not open/.test(shut), shut.slice(0, 240));
+  check('closed client falls back gracefully', /League client is not open/.test(shut) && /Waiting for a live game/.test(shut), shut.slice(0, 240));
+
+  // Only the Riot Client open: friends and presence work without League.
+  riotNow = true;
+  await page.evaluate(() => window.LOLVET.show('live')); await page.waitForTimeout(800);
+  await page.evaluate(() => window.LOLVET.show('friends')); await page.waitForTimeout(600);
+  const rf = await page.evaluate(() => ({ text: clean(document.getElementById('lol-friends').textContent), rows: document.querySelectorAll('#lol-friends .lol-row.friend').length, empty: !!document.querySelector('#lol-friends .lol-card .lol-empty-line') }));
+  check('Riot Client alone fills Friends without the League client', rf.rows === 3 && /Kai#mid/.test(rf.text) && /In game · Ranked Solo · Ahri/.test(rf.text) && /Riot Client/.test(rf.text) && !/League client is not open/.test(rf.text) && /2 online/.test(rf.text), rf.text.slice(0, 260));
+  await page.evaluate(() => window.LOLVET.show('live')); await page.waitForTimeout(800);
+  const rl = await page.evaluate(() => { const box = document.querySelector('#lol-live .lol-wait'); return { wait: !!box, text: clean(document.getElementById('lol-live').textContent), gif: !!(box && box.querySelector('.wait-cat img[src="/wait.gif"]')), pips: box ? box.querySelectorAll('.wait-pips i').length : 0 }; });
+  check('Riot-only Live keeps the waiting scene and says League is not open', rl.wait && rl.gif && rl.pips === 4 && /Waiting for a live game/.test(rl.text) && /League client is not open/.test(rl.text), rl.text.slice(0, 200));
+  riotNow = false; closedNow = false;
   check('no page errors', errors.length === 0, errors.join('; ').slice(0, 300));
   await browser.close();
   summary();

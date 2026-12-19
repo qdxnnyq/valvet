@@ -381,3 +381,53 @@ main > section.lol-pane { overflow: hidden; }
 .lol-lp-row.down { border-left: 2px solid #e0584c; }
 .lol-lp-row.up .who b { color: #9ff0c4; }
 .lol-lp-row.down .who b { color: #ffb3ab; }
+
+/* ---------- Waiting for a live game (same scene as Valvet Live) ---------- */
+body[data-game="lol"] .lol-wait {
+  position: relative; overflow: hidden; margin: 0 0 14px; padding: 18px 22px;
+  display: flex; align-items: center; justify-content: flex-start; text-align: left;
+  border-radius: 22px; border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--line));
+  background:
+    radial-gradient(280px 180px at 12% 50%, color-mix(in srgb, var(--accent) 28%, transparent), transparent 70%),
+    linear-gradient(100deg, #1d2534, #0a1017 62%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .04);
+}
+body[data-game="lol"] .lol-wait .wait-scene { position: relative; z-index: 1; display: flex; align-items: center; gap: 26px; min-width: 0; }
+body[data-game="lol"] .lol-wait .wait-cat { position: relative; width: 112px; height: 112px; flex: none; }
+body[data-game="lol"] .lol-wait .wait-cat img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; border-radius: 50%; display: block; box-shadow: 0 10px 28px rgba(0, 0, 0, .35); }
+body[data-game="lol"] .lol-wait .wait-cat::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; border: 1.5px dashed color-mix(in srgb, var(--accent) 75%, white); animation: orbit 12s linear infinite; pointer-events: none; }
+body[data-game="lol"] .lol-wait h1 { margin: 2px 0 0; font-size: clamp(26px, 3.6vw, 40px); line-height: 1.04; letter-spacing: -.05em; font-weight: 800; color: var(--ink); }
+body[data-game="lol"] .lol-wait .sub { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.45; max-width: 62ch; }
+body[data-game="lol"] .lol-wait .wait-pips { display: flex; gap: 6px; margin-top: 12px; }
+body[data-game="lol"] .lol-wait .wait-pips i { width: 7px; height: 7px; border-radius: 99px; background: var(--accent); animation: pip 1.05s ease-in-out infinite; }
+body[data-game="lol"] .lol-wait .wait-pips i:nth-child(2) { animation-delay: .12s; }
+body[data-game="lol"] .lol-wait .wait-pips i:nth-child(3) { animation-delay: .24s; }
+body[data-game="lol"] .lol-wait .wait-pips i:nth-child(4) { animation-delay: .36s; }
+@media (max-width: 560px) {
+  body[data-game="lol"] .lol-wait { padding: 14px 16px; }
+  body[data-game="lol"] .lol-wait .wait-scene { gap: 16px; }
+  body[data-game="lol"] .lol-wait .wait-cat { width: 72px; height: 72px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-game="lol"] .lol-wait .wait-scan::before,
+  body[data-game="lol"] .lol-wait .wait-cat::before,
+  body[data-game="lol"] .lol-wait .wait-pips i { animation: none; }
+}
+
+/* ---------- Shared pages keep Valvet's own colours in League mode ---------- */
+/* Settings belongs to Valvet as much as to LOLVET, so its cards, swatches,
+   sockets and buttons use Valvet's pink palette instead of the League gold. */
+body[data-game="lol"]:has(#pane-settings:not([hidden])) { --bg: #10080d; }
+body[data-game="lol"] #pane-settings {
+  --bg: #10080d;
+  --panel: #1b1218;
+  --ink: #fff7fa;
+  --muted: #b89aaa;
+  --line: rgba(255, 95, 162, 0.28);
+  --accent: #ff5fa2;
+  --you: #c9a6ff;
+  --enemy: #ff5fa2;
+  color: var(--ink);
+}
+body[data-game="lol"] #pane-settings .set-card { border-color: var(--line); }
+body[data-game="lol"] #pane-settings .set-switch button.on { color: #1a0610; }

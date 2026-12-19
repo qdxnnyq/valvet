@@ -905,6 +905,13 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.46", big: true, title: "Valvet", lines: [
+          "LOLVET friends now come from the Riot Client, so Friends works with League closed and only shows the League client when a League tab really needs it.",
+          "League Live shows the same Waiting for a live game card as Valvet Live when no game is running.",
+          "Settings keeps Valvet's own colours in LOLVET mode instead of mixing in the League gold.",
+          "LOLVET History reads the League client's match history page by page, so games played before LOLVET was installed show up too.",
+          "The League client is now found even when it is installed outside the default folder, so LOLVET tabs work with League open.",
+        ] },
         { ver: "1.10.45", big: true, title: "Valvet", lines: [
           "LOLVET: flip the switch under the logo and Valvet becomes a League of Legends companion, with League live and champion select, Friends, History, Queues, Champions, Coach and more, all from the League client on this PC.",
           "Every League mode gets the layout it should: ARAM, Brawl, Arena, Nexus Blitz, Swarm and Teamfight Tactics no longer show dragons, Baron or turrets they do not have.",

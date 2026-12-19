@@ -170,6 +170,8 @@ type leaguePick struct {
 type leagueSnapshot struct {
 	OK          bool               `json:"ok"`
 	Error       string             `json:"error,omitempty"`
+	RiotClient  bool               `json:"riotClient,omitempty"`
+	FriendsFrom string             `json:"friendsFrom,omitempty"`
 	Phase       string             `json:"phase"`
 	PhaseLabel  string             `json:"phaseLabel,omitempty"`
 	QueueID     int                `json:"queueId,omitempty"`
@@ -265,19 +267,97 @@ func leagueHTTP() *http.Client {
 }
 
 // leagueLockfilePaths lists where the League client lockfile can sit. The
-// first entry can be overridden for tests and development.
+// first entry can be overridden for tests and development. League installs on
+// any drive or folder are found through the Riot Client's install manifest,
+// the Windows uninstall entries and the running LeagueClientUx process.
 func leagueLockfilePaths() []string {
 	var out []string
 	if p := strings.TrimSpace(os.Getenv("VALVET_LEAGUE_LOCKFILE")); p != "" {
 		return []string{p}
 	}
-	out = append(out,
-		`C:\Riot Games\League of Legends\lockfile`,
-		`D:\Riot Games\League of Legends\lockfile`,
-	)
-	if pd := os.Getenv("ProgramFiles"); pd != "" {
-		out = append(out, filepath.Join(pd, "Riot Games", "League of Legends", "lockfile"))
+	seen := map[string]bool{}
+	addLock := func(dir string) {
+		dir = strings.TrimSpace(dir)
+		if dir == "" {
+			return
+		}
+		p := filepath.Join(dir, "lockfile")
+		key := strings.ToLower(filepath.Clean(p))
+		if seen[key] {
+			return
+		}
+		seen[key] = true
+		out = append(out, p)
 	}
+	addLock(`C:\Riot Games\League of Legends`)
+	addLock(`D:\Riot Games\League of Legends`)
+	if pd := os.Getenv("ProgramFiles"); pd != "" {
+		addLock(filepath.Join(pd, "Riot Games", "League of Legends"))
+	}
+	for _, dir := range leagueInstallDirsFromRiot() {
+		addLock(dir)
+	}
+	for _, dir := range leaguePlatformInstallDirs() {
+		addLock(dir)
+	}
+	return out
+}
+
+// leagueInstallDirsFromRiot reads the Riot Client's install manifest, which
+// lists every installed Riot game folder (League may live anywhere).
+func leagueInstallDirsFromRiot() []string {
+	base := os.Getenv("LOCALAPPDATA")
+	if base == "" {
+		return nil
+	}
+	b, err := os.ReadFile(filepath.Join(base, "Riot Games", "Riot Client", "Config", "RiotClientInstalls.json"))
+	if err != nil {
+		return nil
+	}
+	return leagueInstallDirsFromInstalls(b)
+}
+
+// leagueInstallDirsFromInstalls pulls League folders out of
+// RiotClientInstalls.json. Keys under associated_client are the install
+// folders; any direct path values elsewhere are considered too.
+func leagueInstallDirsFromInstalls(data []byte) []string {
+	var root map[string]any
+	if json.Unmarshal(data, &root) != nil {
+		return nil
+	}
+	var out []string
+	seen := map[string]bool{}
+	add := func(p string) {
+		p = strings.TrimSpace(strings.Trim(p, `"`))
+		if p == "" || !strings.Contains(strings.ToLower(filepath.ToSlash(p)), "league of legends") {
+			return
+		}
+		clean := filepath.Clean(filepath.FromSlash(p))
+		key := strings.ToLower(clean)
+		if seen[key] {
+			return
+		}
+		seen[key] = true
+		out = append(out, clean)
+	}
+	if ac := asMap(root["associated_client"]); ac != nil {
+		for dir := range ac {
+			add(dir)
+		}
+	}
+	for _, v := range root {
+		switch t := v.(type) {
+		case []any:
+			for _, item := range t {
+				if s, ok := item.(string); ok {
+					add(s)
+				}
+			}
+		case string:
+			add(t)
+		}
+	}
+	sort.Strings(out)
 	return out
 }
 
@@ -295,6 +375,13 @@ func leagueLockfile() (port, password string, ok bool) {
 			if first != "" && !strings.Contains(strings.ToLower(first), "league") && strings.TrimSpace(os.Getenv("VALVET_LEAGUE_LOCKFILE")) == "" {
 				continue
 			}
+			return port, password, true
+		}
+	}
+	// No lockfile anywhere: ask the running League client process for its port
+	// and password (Windows only).
+	if strings.TrimSpace(os.Getenv("VALVET_LEAGUE_LOCKFILE")) == "" {
+		if port, password, ok := leagueProcessLockfile(); ok {
 			return port, password, true
 		}
 	}
@@ -812,31 +899,91 @@ func leagueParseMatches(games any, me leagueYou, accountID, puuid string, champs
 	return out
 }
 
-// leagueFetchHistory pulls the newest games from the client.
-func (s *leagueStore) fetchHistory(ctx context.Context, port, password string, me leagueYou, accountID, puuid string, champs map[int]leagueChampion) ([]leagueMatch, error) {
-	v, err := s.get(ctx, port, password, "/lol-match-history/v1/products/lol/current-summoner/matches?begIndex=0&endIndex=19")
-	if err != nil {
-		return nil, err
-	}
+// leagueHistoryPage is how many games one match history request returns.
+const leagueHistoryPage = 20
+
+// leagueHistoryGames pulls the game list out of a match history reply. The
+// product endpoint nests it under games.games; older shapes sit at the top.
+func leagueHistoryGames(v any) ([]any, bool) {
 	root := asMap(v)
-	gamesBlock := asMap(root["games"])
-	games := gamesBlock["games"]
-	if games == nil {
-		games = root["games"]
+	if root == nil {
+		return nil, false
 	}
-	rows := leagueParseMatches(games, me, accountID, puuid, champs)
-	// Newer clients can list games without participants. Fetch the full
-	// record for those few instead of dropping them.
+	if block := asMap(root["games"]); block != nil {
+		if list, ok := block["games"].([]any); ok {
+			return list, true
+		}
+		return nil, false
+	}
+	if list, ok := root["games"].([]any); ok {
+		return list, true
+	}
+	return nil, false
+}
+
+// leagueFetchHistory pulls recent games from the client's match history,
+// page by page, newest first. It stops on the first page that is already
+// saved, so a full store does not re-read the whole history every sync.
+func (s *leagueStore) fetchHistory(ctx context.Context, port, password string, me leagueYou, accountID, puuid string, champs map[int]leagueChampion) ([]leagueMatch, error) {
+	known := map[int64]bool{}
+	for _, m := range readLeagueHistory() {
+		known[m.ID] = true
+	}
+	var all []any
+	var firstErr error
+	for page := 0; page < leagueMaxHistory/leagueHistoryPage; page++ {
+		beg := page * leagueHistoryPage
+		end := beg + leagueHistoryPage - 1
+		v, err := s.get(ctx, port, password, fmt.Sprintf("/lol-match-history/v1/products/lol/current-summoner/matches?begIndex=%d&endIndex=%d", beg, end))
+		if err != nil {
+			if page == 0 {
+				firstErr = err
+			}
+			break
+		}
+		list, ok := leagueHistoryGames(v)
+		if !ok {
+			if page == 0 {
+				firstErr = errLeagueNotFound
+			}
+			break
+		}
+		all = append(all, list...)
+		if len(list) < leagueHistoryPage {
+			break
+		}
+		saved := 0
+		for _, raw := range list {
+			if g := asMap(raw); g != nil && known[int64(asFloat(g["gameId"]))] {
+				saved++
+			}
+		}
+		if saved == len(list) {
+			break
+		}
+	}
+	if len(all) == 0 {
+		return nil, firstErr
+	}
+	rows := leagueParseMatches(all, me, accountID, puuid, champs)
 	have := map[int64]bool{}
 	for _, r := range rows {
 		have[r.ID] = true
 	}
+	// Newer clients can list games without participants. Fetch the full
+	// record for those few instead of dropping them, newest first and capped
+	// so one sync stays quick; the rest are picked up on the next sync.
+	seenID := map[int64]bool{}
 	missing := 0
-	for _, raw := range asList(games) {
+	for _, raw := range all {
 		g := asMap(raw)
 		id := int64(asFloat(g["gameId"]))
-		if id == 0 || have[id] || missing >= 3 {
+		if id == 0 || have[id] || seenID[id] {
 			continue
+		}
+		seenID[id] = true
+		if missing >= 12 {
+			break
 		}
 		full, err := s.getMap(ctx, port, password, fmt.Sprintf("/lol-match-history/v1/games/%d", id))
 		if err != nil {
@@ -1147,32 +1294,20 @@ func leagueSuggestForPicks(st leagueStats, team []leaguePlayer, benchIDs []int, 
 // leagueRead is the whole snapshot for /api/league/state.
 func leagueRead(ctx context.Context) leagueSnapshot {
 	snap := leagueSnapshot{
-		History: []leagueMatch{}, Stats: leagueStats{Champions: []leagueChampStat{}, Modes: []leagueModeStat{}},
+		History: []leagueMatch{},
 		Friends: []leagueFriend{}, Ranked: leagueRanked{Entries: []leagueRankEntry{}}, Now: time.Now().UnixMilli(),
 		ReadAt: time.Now().UTC().Format(time.RFC3339),
 	}
 	port, password, ok := leagueLockfile()
 	champs := lolStore.championsSnapshot()
+	me := leagueYou{}
+	accountID := ""
+	masteryLevels := map[int]int{}
 	if !ok {
 		snap.Error = "League client is not open"
-	} else if session, err := lolStore.getMap(ctx, port, password, "/lol-gameflow/v1/session"); err != nil {
-		snap.Error = "League client is not answering yet"
 	} else {
-		snap.OK = true
-		snap.Phase = str(session["phase"])
-		snap.PhaseLabel = leaguePhaseLabel(snap.Phase)
-		gd := asMap(session["gameData"])
-		if gd != nil {
-			if q := asMap(gd["queue"]); q != nil {
-				snap.QueueID = asInt(q["id"])
-				snap.GameMode = strings.ToUpper(str(q["type"]))
-			}
-			if m := asMap(gd["map"]); m != nil {
-				snap.Map = str(m["name"])
-			}
-		}
-		me := leagueYou{}
-		accountID := ""
+		// Summoner and champion data do not depend on the game flow session,
+		// so history and friends still load when that call is slow.
 		if v, err := lolStore.getMap(ctx, port, password, "/lol-summoner/v1/current-summoner"); err == nil {
 			me = leagueYouFrom(v)
 			accountID = str(v["accountId"])
@@ -1181,108 +1316,141 @@ func leagueRead(ctx context.Context) leagueSnapshot {
 			}
 		}
 		champs = lolStore.champions(ctx, port, password)
-		// Before a game starts the queue sits in the lobby, not in gameData.
-		switch snap.Phase {
-		case "Lobby", "Matchmaking", "ReadyCheck", "ChampSelect", "CheckedIntoTournament", "GameStart", "InProgress", "Reconnect", "TerminatedInError":
-			if lobby, err := lolStore.getMap(ctx, port, password, "/lol-lobby/v2/lobby"); err == nil {
-				snap.Lobby = leagueLobbyFrom(lobby, champs, me)
-				if snap.Lobby != nil {
-					if snap.QueueID == 0 && snap.Lobby.QueueID > 0 {
-						snap.QueueID = snap.Lobby.QueueID
+		session, serr := lolStore.getMap(ctx, port, password, "/lol-gameflow/v1/session")
+		if serr != nil {
+			snap.Error = "League client is not answering yet"
+		} else {
+			snap.OK = true
+			snap.Phase = str(session["phase"])
+			snap.PhaseLabel = leaguePhaseLabel(snap.Phase)
+			gd := asMap(session["gameData"])
+			if gd != nil {
+				if q := asMap(gd["queue"]); q != nil {
+					snap.QueueID = asInt(q["id"])
+					snap.GameMode = strings.ToUpper(str(q["type"]))
+				}
+				if m := asMap(gd["map"]); m != nil {
+					snap.Map = str(m["name"])
+				}
+			}
+			// Before a game starts the queue sits in the lobby, not in gameData.
+			switch snap.Phase {
+			case "Lobby", "Matchmaking", "ReadyCheck", "ChampSelect", "CheckedIntoTournament", "GameStart", "InProgress", "Reconnect", "TerminatedInError":
+				if lobby, err := lolStore.getMap(ctx, port, password, "/lol-lobby/v2/lobby"); err == nil {
+					snap.Lobby = leagueLobbyFrom(lobby, champs, me)
+					if snap.Lobby != nil {
+						if snap.QueueID == 0 && snap.Lobby.QueueID > 0 {
+							snap.QueueID = snap.Lobby.QueueID
+						}
+						if snap.Lobby.Mode != "" && snap.GameMode == "" {
+							snap.GameMode = snap.Lobby.Mode
+						}
+						if snap.Map == "" {
+							snap.Map = snap.Lobby.Map
+						}
 					}
-					if snap.Lobby.Mode != "" && snap.GameMode == "" {
-						snap.GameMode = snap.Lobby.Mode
-					}
+				}
+			}
+			switch snap.Phase {
+			case "ChampSelect":
+				if cs, err := lolStore.getMap(ctx, port, password, "/lol-champ-select/v1/session"); err == nil {
+					snap.ChampSelect = leagueChampSelectFrom(cs, me, champs, lolStore.summonerNames(ctx, port, password, cs))
+				}
+			case "InProgress", "GameStart", "Reconnect":
+				if live := lolStore.liveRead(ctx, champs, me); live != nil && live.OK {
+					snap.Live = live
 					if snap.Map == "" {
-						snap.Map = snap.Lobby.Map
+						snap.Map = live.Map
+					}
+					if snap.GameMode == "" && live.Mode != "" {
+						snap.GameMode = strings.ToUpper(live.Mode)
+					}
+				} else {
+					snap.Game = leagueGameFrom(gd, snap.QueueID, champs, me)
+					if snap.Map == "" && snap.Game != nil {
+						snap.Map = snap.Game.Map
 					}
 				}
 			}
-		}
-		switch snap.Phase {
-		case "ChampSelect":
-			if cs, err := lolStore.getMap(ctx, port, password, "/lol-champ-select/v1/session"); err == nil {
-				snap.ChampSelect = leagueChampSelectFrom(cs, me, champs, lolStore.summonerNames(ctx, port, password, cs))
-			}
-		case "InProgress", "GameStart", "Reconnect":
-			if live := lolStore.liveRead(ctx, champs, me); live != nil && live.OK {
-				snap.Live = live
-				if snap.Map == "" {
-					snap.Map = live.Map
-				}
-				if snap.GameMode == "" && live.Mode != "" {
-					snap.GameMode = strings.ToUpper(live.Mode)
-				}
-			} else {
-				snap.Game = leagueGameFrom(gd, snap.QueueID, champs, me)
-				if snap.Map == "" && snap.Game != nil {
-					snap.Map = snap.Game.Map
-				}
-			}
-		}
-		snap.Queue = leagueQueueName(snap.QueueID, snap.GameMode)
-		snap.ModeLabel = leagueModeLabel(snap.QueueID, snap.GameMode, snap.Queue)
-		snap.You = me
+			snap.Queue = leagueQueueName(snap.QueueID, snap.GameMode)
+			snap.ModeLabel = leagueModeLabel(snap.QueueID, snap.GameMode, snap.Queue)
+			snap.You = me
 
-		// Friends, rank and masteries come from the local client too.
+			// Rank, mastery and the LP log only exist in the League client.
+			if rv, err := lolStore.get(ctx, port, password, "/lol-ranked/v1/current-ranked-stats"); err == nil {
+				snap.Ranked = leagueRankedFrom(rv)
+				snap.LpLog = lolStore.trackRanked(rv, snap.Ranked)
+			} else {
+				snap.LpLog = leagueLpLog()
+			}
+			masteryAll := lolStore.masteries(ctx, port, password, me.Summoner, champs)
+			masList := make([]leagueMastery, 0, len(masteryAll))
+			for id, m := range masteryAll {
+				masteryLevels[id] = m.Level
+				masList = append(masList, m)
+			}
+			sort.Slice(masList, func(i, j int) bool {
+				if masList[i].Points != masList[j].Points {
+					return masList[i].Points > masList[j].Points
+				}
+				return masList[i].Level > masList[j].Level
+			})
+			if len(masList) > 12 {
+				masList = masList[:12]
+			}
+			snap.Masteries = masList
+		}
+		// Friends list from the League client (rank and mastery included).
 		if list, err := lolStore.get(ctx, port, password, "/lol-chat/v1/friends"); err == nil {
 			snap.Friends = leagueFriendsFrom(list, champs)
+			snap.FriendsFrom = "league"
 			for _, f := range snap.Friends {
 				if f.Online {
 					snap.FriendsOnline++
 				}
 			}
 		}
-		if rv, err := lolStore.get(ctx, port, password, "/lol-ranked/v1/current-ranked-stats"); err == nil {
-			snap.Ranked = leagueRankedFrom(rv)
-			snap.LpLog = lolStore.trackRanked(rv, snap.Ranked)
-		} else {
-			snap.LpLog = leagueLpLog()
-		}
-
-		masteryAll := lolStore.masteries(ctx, port, password, me.Summoner, champs)
-		masteryLevels := map[int]int{}
-		masList := make([]leagueMastery, 0, len(masteryAll))
-		for id, m := range masteryAll {
-			masteryLevels[id] = m.Level
-			masList = append(masList, m)
-		}
-		sort.Slice(masList, func(i, j int) bool {
-			if masList[i].Points != masList[j].Points {
-				return masList[i].Points > masList[j].Points
-			}
-			return masList[i].Level > masList[j].Level
-		})
-		if len(masList) > 12 {
-			masList = masList[:12]
-		}
-		snap.Masteries = masList
-
+		// Match history comes from the client, so games played before LOLVET
+		// was installed show up too, not only games watched live.
 		snap.History = lolStore.syncHistory(ctx, port, password, me, accountID, me.Puuid, champs)
-		snap.Stats = leagueStatsFrom(snap.History, champs)
-		if snap.ChampSelect != nil {
-			snap.Suggest = leagueSuggestForPicks(snap.Stats, snap.ChampSelect.MyTeam, snap.ChampSelect.benchIDs, champs, masteryLevels)
-		}
-		snap.Rivals = leagueRivalsFrom(snap.History)
-		snap.Clutches = leagueClutchesFrom(snap.History)
-		snap.Highlights = leagueHighlightsFrom(snap.History)
-		snap.Records = leagueRecordsFrom(snap.History)
-		snap.Watch = leagueWatchTick(snap.Friends, snap.Rivals, time.Now())
 		snap.Queues = leagueQueueRead(ctx, port, password)
+	}
+	// The Riot Client is enough to show friends and presence, exactly like
+	// Valvet does, so LOLVET does not ask for the League client for that.
+	if snap.FriendsFrom == "" {
+		if rf, rok := leagueFriendsFromRiot(ctx); rok {
+			snap.RiotClient = true
+			snap.Friends = rf
+			snap.FriendsFrom = "riot"
+			snap.FriendsOnline = 0
+			for _, f := range rf {
+				if f.Online {
+					snap.FriendsOnline++
+				}
+			}
+		}
 	}
 	if snap.History == nil {
 		snap.History = []leagueMatch{}
 	}
-	if snap.Watch == nil {
-		snap.Watch = leagueSortWatch(readLeagueWatch().Rows)
+	snap.Stats = leagueStatsFrom(snap.History, champs)
+	if snap.OK && snap.ChampSelect != nil && len(snap.Suggest) == 0 {
+		snap.Suggest = leagueSuggestForPicks(snap.Stats, snap.ChampSelect.MyTeam, snap.ChampSelect.benchIDs, champs, masteryLevels)
 	}
 	if snap.Queues == nil {
 		snap.Queues = []leagueQueueInfo{}
 	}
-	if snap.Stats.Champions == nil {
-		snap.Stats = leagueStatsFrom(snap.History, champs)
-	}
+	snap.Rivals = leagueRivalsFrom(snap.History)
+	snap.Clutches = leagueClutchesFrom(snap.History)
+	snap.Highlights = leagueHighlightsFrom(snap.History)
+	snap.Records = leagueRecordsFrom(snap.History)
 	snap.Insights = leagueInsightsFrom(snap.Stats)
+	if snap.FriendsFrom != "" {
+		snap.Watch = leagueWatchTick(snap.Friends, snap.Rivals, time.Now())
+	}
+	if snap.Watch == nil {
+		snap.Watch = leagueSortWatch(readLeagueWatch().Rows)
+	}
 	return snap
 }
 

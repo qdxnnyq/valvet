@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.10.46
+
+- LOLVET friends come from the Riot Client: the same presence Valvet uses, so Friends, Watch and the Live band fill in with League closed. Rank, mastery and the LP log still come from the League client when it is open.
+- League Live shows the same "Waiting for a live game" card as Valvet Live whenever no League game is running, including when the League client is closed.
+- Settings is shared between modes and now keeps Valvet's own pink palette in LOLVET mode.
+- LOLVET History reads the League client's match history page by page on first sync, so past games load without having played them while LOLVET was running.
+- League client discovery: the lockfile is also found through the Riot Client's install manifest, Riot's uninstall entries, extra drives and the running LeagueClientUx process, so a League install outside the default folder works.
+
 ## 1.10.45
 
 - LOLVET: a League of Legends mode for Valvet. The switch under the logo flips the whole app into LOLVET with a League look and its own tabs: League live and champion select, Friends, History, Queues, Champions, Records, Highlights, Clutches, Coach, Rivals, Profile, News, Esports, Store, Collection, Clash and Game. Everything League comes from the local League client on this PC and is saved on this PC; nothing is sent anywhere.

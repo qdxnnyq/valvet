@@ -12664,6 +12664,13 @@ function announce(text) {
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.46", big: true, title: "Valvet", lines: [
+          "LOLVET friends now come from the Riot Client, so Friends works with League closed and only shows the League client when a League tab really needs it.",
+          "League Live shows the same Waiting for a live game card as Valvet Live when no game is running.",
+          "Settings keeps Valvet's own colours in LOLVET mode instead of mixing in the League gold.",
+          "LOLVET History reads the League client's match history page by page, so games played before LOLVET was installed show up too.",
+          "The League client is now found even when it is installed outside the default folder, so LOLVET tabs work with League open.",
+        ] },
         { ver: "1.10.45", big: true, title: "Valvet", lines: [
           "LOLVET: flip the switch under the logo and Valvet becomes a League of Legends companion, with League live and champion select, Friends, History, Queues, Champions, Coach and more, all from the League client on this PC.",
           "Every League mode gets the layout it should: ARAM, Brawl, Arena, Nexus Blitz, Swarm and Teamfight Tactics no longer show dragons, Baron or turrets they do not have.",
@@ -25595,7 +25602,7 @@ if (typeof document !== "undefined") {
     if (!Array.isArray(stats.modes)) stats.modes = [];
     const pending = !state && !fetchError;
     return {
-      pending, ok: !!raw.ok,
+      pending, ok: !!raw.ok, riotClient: !!raw.riotClient, friendsFrom: raw.friendsFrom || "",
       error: raw.error || (fetchError ? "Valvet's League reader is not answering" : (pending ? "Checking the League client" : "League client is not open")),
       phase: raw.phase || "", phaseLabel: raw.phaseLabel || "", queue: raw.queue || "", queueId: num(raw.queueId, 0),
       modeLabel: raw.modeLabel || "", map: raw.map || "", you: raw.you && typeof raw.you === "object" ? raw.you : {},
@@ -25740,6 +25747,36 @@ if (typeof document !== "undefined") {
     return outer;
   }
 
+  // lolWait is the same waiting card Valvet Live shows: the cat, the sweep
+  // and the pips, driven by what the League client reports right now.
+  function lolWait(s) {
+    const box = h("section", "lol-wait");
+    box.append(h("div", "wait-scan"));
+    const scene = h("div", "wait-scene");
+    const cat = h("div", "wait-cat");
+    const img = h("img");
+    img.src = "/wait.gif"; img.alt = "";
+    cat.append(img);
+    const copy = h("div");
+    copy.append(h("div", "lol-eyebrow", "Live"), h("h1", null, "Waiting for a live game"));
+    let sub = "";
+    if (s.pending) sub = "One moment — reading the League client on this PC…";
+    else if (!s.ok) sub = s.error + " — open League and this page fills in by itself. Friends stay in the Riot Client either way.";
+    else if (/^(InProgress|GameStart|Reconnect)$/.test(s.phase || "")) sub = "The game is starting or reconnecting — the live board joins as soon as the game answers.";
+    else {
+      sub = [s.queue, s.phaseLabel && s.phaseLabel !== "None" ? s.phaseLabel : "", s.map].filter(Boolean).join(" · ");
+      sub = sub ? sub + " — champion select, your team and pick ideas show up here automatically." : "Champion select, your team and pick ideas show up here automatically.";
+    }
+    copy.append(h("p", "sub", sub));
+    const pips = h("div", "wait-pips");
+    pips.setAttribute("aria-hidden", "true");
+    for (let i = 0; i < 4; i++) pips.append(h("i"));
+    copy.append(pips);
+    scene.append(cat, copy);
+    box.append(scene);
+    return box;
+  }
+
   function paintLive(root, s) {
     const you = s.you || {};
     const pills = [];
@@ -25751,26 +25788,19 @@ if (typeof document !== "undefined") {
     const who = you.name ? you.name + (you.tag ? "#" + you.tag : "") + (you.level ? " · Level " + you.level : "") : "";
     root.append(head("LOLVET Live", "League, live", who || (s.ok ? "Signed in on the League client" : "Open the League client to go live"), pills));
 
-    if (s.pending) {
-      root.append(card(null, h("p", "lol-empty-line", "One moment — reading the League client on this PC…")));
-    } else if (!s.ok) {
-      root.append(empty("League client is not open", s.error + ". Start League and this page fills in by itself — your saved games, champions and notes still work below."));
-    } else if (s.champSelect) {
+    if (s.champSelect) {
       root.append(paintChampSelect(s));
     } else if (s.live && s.live.ok) {
       root.append(liveHero(s));
     } else if (s.game) {
       root.append(paintGame(s));
-    } else if (s.lobby && Array.isArray(s.lobby.members) && s.lobby.members.length) {
-      root.append(lobbyHero(s));
-      root.append(card("Lobby · " + s.lobby.members.length + (s.lobby.maxSize ? " / " + s.lobby.maxSize : ""), teamList(s.lobby.members, { empty: "Waiting for players to join." })));
     } else {
-      const hero = h("section", "lol-hero");
-      const ph = h("div", "phase");
-      ph.append(h("b", null, "Current phase"), h("h1", null, s.phaseLabel || "Waiting for a queue"),
-        h("p", null, ([s.queue || "League client", s.map].filter(Boolean).join(" · ") || "League client") + " — champion select, your team, the bench and pick ideas show up here automatically."));
-      hero.append(ph);
-      root.append(hero);
+      // Same "Waiting for a live game" scene as Valvet Live while no League
+      // game is in progress. The lobby card sits under it once you are in one.
+      root.append(lolWait(s));
+      if (s.ok && s.lobby && Array.isArray(s.lobby.members) && s.lobby.members.length) {
+        root.append(card("Lobby · " + s.lobby.members.length + (s.lobby.maxSize ? " / " + s.lobby.maxSize : ""), teamList(s.lobby.members, { empty: "Waiting for players to join." })));
+      }
     }
 
     // Saved games stay useful in every phase, including with the client closed.
@@ -25875,9 +25905,9 @@ if (typeof document !== "undefined") {
   function paintHistory(root, s) {
     const pills = [];
     if (s.stats.games) pills.push(pill(s.stats.games + (s.stats.games === 1 ? " saved" : " saved"), "blue"), pill(s.stats.winRate + "% win rate"));
-    root.append(head("LOLVET History", "Match history", s.history.length ? "Saved from the League client on this PC · newest first" : "Nothing saved yet", pills));
+    root.append(head("LOLVET History", "Match history", s.history.length ? "Read from the League client's match history on this PC · newest first" : "Nothing read yet", pills));
     if (!s.history.length) {
-      root.append(empty("No League games saved yet", "Play a game with the League client open — Mayhem, ARAM, Rift, Arena — and it lands here within a few seconds. Up to 200 games are kept on this PC."));
+      root.append(empty("No League games yet", "Open the League client and your recent games — Mayhem, ARAM, Rift, Arena and the rest — load here from its match history within a few seconds. You do not need to have played them with LOLVET running. Up to 200 games are kept on this PC."));
       return;
     }
     const counts = new Map();
@@ -26431,10 +26461,12 @@ if (typeof document !== "undefined") {
   // ---------- Friends ----------
   function paintFriends(root, s) {
     const list = s.friends || [];
-    const pills = s.ok ? [pill(s.friendsOnline + " online", "live"), pill((list.length - s.friendsOnline) + " offline")] : [];
-    root.append(head("LOLVET Friends", "Friends", "Read from the League client on this PC · in game, in champ select, then online", pills));
-    if (!s.ok) { noClient(root, s, s.error + ". Open League and your friends list loads here."); return; }
-    if (!list.length) { root.append(empty("No friends yet", "Friends added in the League client show up here with their queue, champion and rank.")); return; }
+    const fromRiot = s.friendsFrom === "riot";
+    const live = s.ok || s.friendsFrom !== "" || s.riotClient;
+    const pills = live ? [pill(s.friendsOnline + " online", "live"), pill(Math.max(0, list.length - s.friendsOnline) + " offline")] : [];
+    root.append(head("LOLVET Friends", "Friends", fromRiot ? "Read from the Riot Client on this PC — works with League closed · rank fills in while League is open" : "Read from the League client on this PC · in game, in champ select, then online", pills));
+    if (!live) { noClient(root, s, s.error + ". Open the Riot Client and your friends list loads here — League is not needed for this tab."); return; }
+    if (!list.length) { root.append(empty("No friends yet", "Friends added to your Riot account show up here with their queue, champion and status.")); return; }
     const counts = { all: list.length, online: 0, ingame: 0, offline: 0 };
     list.forEach((f) => { if (f.online) counts.online++; else counts.offline++; if (f.inGame) counts.ingame++; });
     if (friendFilter !== "all" && !counts[friendFilter]) friendFilter = "all";
@@ -26467,7 +26499,7 @@ if (typeof document !== "undefined") {
       row.append(tags);
       c.append(row);
     });
-    root.append(c, h("p", "lol-note lol-footnote", "Friends stay in this list after they go offline — last seen comes from the League client, and rank is only shown when they share it."));
+    root.append(c, h("p", "lol-note lol-footnote", fromRiot ? "Friends come from the Riot Client, so they load with League closed. Last seen and rank come from the League client once it is open." : "Friends stay in this list after they go offline — last seen comes from the League client, and rank is only shown when they share it."));
   }
 
   // ---------- Watch list ----------
