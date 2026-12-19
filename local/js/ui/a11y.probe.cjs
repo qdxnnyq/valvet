@@ -40,7 +40,8 @@ const mock = require('./fixture.cjs');
 
   // ---- static structure ----
   const staticInfo = await page.evaluate(() => {
-    const panes = [...document.querySelectorAll('[role="tabpanel"]')];
+    // Valvet's own panes only: LOLVET adds its own labelled tabpanels under #lol-nav.
+    const panes = [...document.querySelectorAll('[role="tabpanel"]:not(.lol-pane)')];
     const unlabelled = panes.filter((p) => !p.getAttribute('aria-labelledby') || !document.getElementById(p.getAttribute('aria-labelledby'))).map((p) => p.id || '(no id)');
     const tabs = [...document.querySelectorAll('aside nav [role="tab"]')].filter((b) => !b.hidden);
     const ids = new Set();

@@ -20,6 +20,12 @@ var appHistoryCSS []byte
 //go:embed app-maps.css
 var appMapsCSS []byte
 
+//go:embed app-league.css
+var appLeagueCSS []byte
+
+//go:embed app-lineups.css
+var appLineupsCSS []byte
+
 //go:embed js/app.js
 var jsApp []byte
 

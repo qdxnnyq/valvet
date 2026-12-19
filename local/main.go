@@ -44,11 +44,13 @@ func main() {
 	registerSecurityRoutes(mux)
 	registerShellRoutes(mux, app, token)
 	registerLiveRoutes(mux, app, token)
+	registerLeagueRoutes(mux)
 	registerProfileRoutes(mux, app, token)
 	registerStoreRoutes(mux, app, token)
 	registerSocialRoutes(mux, app, token)
 	registerToolsRoutes(mux, app, token)
 	registerExtraRoutes(mux)
+	registerLineupsRoutes(mux)
 	startBackupLoop()
 	port := 47823
 	var listener net.Listener

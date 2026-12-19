@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.10.45
+
+- LOLVET: a League of Legends mode for Valvet. The switch under the logo flips the whole app into LOLVET with a League look and its own tabs: League live and champion select, Friends, History, Queues, Champions, Records, Highlights, Clutches, Coach, Rivals, Profile, News, Esports, Store, Collection, Clash and Game. Everything League comes from the local League client on this PC and is saved on this PC; nothing is sent anywhere.
+- League modes: every mode family has its own layout instead of Rift rules everywhere. Summoner's Rift keeps dragons, Baron, Herald, turrets, inhibitors, CS and vision; ARAM and Brawl (Butcher's Bridge) drop the objectives and vision; Arena has no turrets, objectives, CS or vision; Nexus Blitz and Tutorial drop the objectives; Swarm is PvE; Teamfight Tactics is its own game with no scoreboard stats. Rotating Rift modes such as URF, One for All, Ultimate Spellbook and Swiftplay are marked as rotating.
+- League recommended builds stay in the app: core items, boots, starting items and trinkets are built from the items your own finished games bought most, with the win rate, core build cost and a one-line description for every item. Champion select shows a Recommended items card for the champion you picked.
+- League tab details: Friends shows who is in game, in lobby or offline with rank; Watch keeps a log of LP changes, name changes and unfriended friends; News and Esports list Riot's own stories; Store, Collection and Clash read what the client reports; Champions shows mastery and top masteries; Profile adds ranked standing, an LP log and the previous season peak.
+- Live page: League friends now sit in the same band as Valorant friends, with the same wording and look (League · 4 · 3 in game, 1 online), and friends in a League game sort first.
+- Lineups open inside Valvet: the Lineups tab and the Lineups button on a live game now show lineupsvalorant.com lineups in an in-app viewer with map and agent pickers, step-by-step pictures and guide text, and a Show more button. Valvet's own server fetches the data and pictures; the app window never loads the site directly. Open on site opens lineupsvalorant.com in your browser when you want the full site.
+
 ## 1.10.44
 
 - First-launch tour, Coach insights from your saved games, shareable last-game and duo cards, League presence fixes, and an accessibility and speed pass across the whole app.

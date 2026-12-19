@@ -1,0 +1,573 @@
+package main
+
+// League endpoints that are loaded on demand rather than in the live
+// snapshot: store, collection, Clash, replays on disk, champion builds from
+// saved games, and proxied game-data images (icons, skin tiles, runes).
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"os"
+	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+)
+
+type leagueSale struct {
+	ID       int    `json:"id"`
+	Name     string `json:"name"`
+	Kind     string `json:"kind,omitempty"`
+	Champion string `json:"champion,omitempty"`
+	Price    int    `json:"price"`
+	Original int    `json:"original,omitempty"`
+	Discount int    `json:"discount,omitempty"`
+	Ends     string `json:"ends,omitempty"`
+	Tile     string `json:"tile,omitempty"`
+}
+
+type leagueLootRow struct {
+	Name   string `json:"name"`
+	Type   string `json:"type,omitempty"`
+	Rarity string `json:"rarity,omitempty"`
+	Count  int    `json:"count"`
+	Value  int    `json:"value,omitempty"`
+	Desc   string `json:"desc,omitempty"`
+	Tile   string `json:"tile,omitempty"`
+}
+
+type leagueStoreInfo struct {
+	OK           bool            `json:"ok"`
+	Error        string          `json:"error,omitempty"`
+	RP           int             `json:"rp"`
+	BlueEssence  int             `json:"blueEssence"`
+	Sales        []leagueSale    `json:"sales"`
+	Loot         []leagueLootRow `json:"loot"`
+	Chests       int             `json:"chests"`
+	Keys         int             `json:"keys"`
+	SkinPerms    int             `json:"skinPerms"`
+	ChampPerms   int             `json:"champPerms"`
+	Orange       int             `json:"orangeEssence"`
+	Mythic       int             `json:"mythicEssence"`
+	EventTokens  int             `json:"eventTokens"`
+	ChampionBlue int             `json:"championBlue"` // blue essence value of champion shards
+}
+
+type leagueCollection struct {
+	OK          bool              `json:"ok"`
+	Error       string            `json:"error,omitempty"`
+	Champions   []leagueCollChamp `json:"champions"`
+	Skins       []leagueOwnedSkin `json:"skins"`
+	OwnedChamps int               `json:"ownedChamps"`
+	TotalChamps int               `json:"totalChamps"`
+	OwnedSkins  int               `json:"ownedSkins"`
+	TotalSkins  int               `json:"totalSkins"`
+	RunePages   []leagueRunePage  `json:"runePages,omitempty"`
+}
+
+type leagueClash struct {
+	OK           bool     `json:"ok"`
+	Error        string   `json:"error,omitempty"`
+	Enabled      bool     `json:"enabled"`
+	Banned       bool     `json:"banned,omitempty"`
+	Tier         int      `json:"tier"`
+	Tickets      int      `json:"tickets"`
+	Primary      string   `json:"primary,omitempty"`
+	Secondary    string   `json:"secondary,omitempty"`
+	TournamentID []string `json:"tournamentIds,omitempty"`
+	Summary      string   `json:"summary,omitempty"`
+}
+
+type leagueReplay struct {
+	Name string `json:"name"`
+	Size int64  `json:"size"`
+	At   int64  `json:"at"`
+}
+
+type leagueReplays struct {
+	Dir   string         `json:"dir,omitempty"`
+	Files []leagueReplay `json:"files"`
+	Error string         `json:"error,omitempty"`
+}
+
+type leagueBuildItem struct {
+	ID    int    `json:"id"`
+	Name  string `json:"name"`
+	Count int    `json:"count"`
+	Price int    `json:"price,omitempty"`
+	Total int    `json:"total,omitempty"`
+	Icon  string `json:"icon,omitempty"`
+	Desc  string `json:"desc,omitempty"`
+}
+
+type leagueBuild struct {
+	ChampionID int               `json:"championId"`
+	Champion   string            `json:"champion,omitempty"`
+	Games      int               `json:"games"`
+	Wins       int               `json:"wins,omitempty"`
+	WinRate    int               `json:"winRate,omitempty"`
+	CoreCost   int               `json:"coreCost,omitempty"`
+	Core       []leagueBuildItem `json:"core"`
+	Starters   []leagueBuildItem `json:"starters"`
+	Boots      []leagueBuildItem `json:"boots"`
+	Trinkets   []leagueBuildItem `json:"trinkets"`
+	Note       string            `json:"note,omitempty"`
+}
+
+// leagueItemText turns the client's item description markup into one plain
+// line, short enough for a list row. The full text stays in the tooltip.
+func leagueItemText(raw string) string {
+	if strings.TrimSpace(raw) == "" {
+		return ""
+	}
+	text := leagueTagRE.ReplaceAllString(raw, " ")
+	text = strings.Join(strings.Fields(text), " ")
+	if r := []rune(text); len(r) > 180 {
+		text = strings.TrimSpace(string(r[:177])) + "…"
+	}
+	return text
+}
+
+func leagueStoreRead(ctx context.Context) leagueStoreInfo {
+	out := leagueStoreInfo{Sales: []leagueSale{}, Loot: []leagueLootRow{}}
+	port, password, ok := leagueLockfile()
+	if !ok {
+		out.Error = "League client is not open"
+		return out
+	}
+	champs := lolStore.championsSnapshot()
+	catalog := lolStore.skinCatalog(ctx, port, password, champs)
+	if w, err := lolStore.getMap(ctx, port, password, "/lol-store/v1/wallet"); err == nil {
+		out.OK = true
+		out.RP = asInt(w["rp"])
+		out.BlueEssence = asInt(w["ip"])
+	} else {
+		out.Error = "Store wallet is not available right now"
+	}
+	if v, err := lolStore.get(ctx, port, password, "/lol-store/v1/catalog/sales"); err == nil {
+		for _, raw := range asList(v) {
+			row := asMap(raw)
+			if row == nil || row["active"] == false {
+				continue
+			}
+			item := asMap(row["item"])
+			sale := asMap(row["sale"])
+			if item == nil || sale == nil {
+				continue
+			}
+			id := asInt(item["itemId"])
+			s := leagueSale{ID: id, Kind: str(item["inventoryType"]), Ends: str(sale["endDate"])}
+			for _, p := range asList(sale["prices"]) {
+				pm := asMap(p)
+				if pm == nil {
+					continue
+				}
+				if strings.EqualFold(str(pm["currency"]), "RP") || s.Price == 0 {
+					s.Price = asInt(pm["cost"])
+					if d := asFloat(pm["discount"]); d > 0 {
+						s.Discount = int((1 - d) * 100)
+					}
+				}
+			}
+			if s.Kind == "CHAMPION_SKIN" {
+				if sk, ok := catalog[id]; ok {
+					s.Name, s.Champion, s.Tile = sk.Name, sk.Champion, sk.Tile
+				}
+			}
+			if s.Name == "" {
+				if c, ok := champs[id]; ok {
+					s.Name = c.Name
+				}
+			}
+			if s.Name == "" {
+				s.Name = "Store item " + strconv.Itoa(id)
+			}
+			out.Sales = append(out.Sales, s)
+		}
+	}
+	if v, err := lolStore.get(ctx, port, password, "/lol-loot/v1/player-loot"); err == nil {
+		for _, raw := range asList(v) {
+			m := asMap(raw)
+			if m == nil || asInt(m["count"]) <= 0 {
+				continue
+			}
+			typ := strings.ToUpper(str(m["type"]))
+			loot := strings.ToUpper(str(m["lootName"]))
+			name := strings.TrimSpace(str(m["localizedName"]))
+			if name == "" {
+				name = strings.TrimSpace(str(m["itemDesc"]))
+			}
+			if name == "" {
+				name = strings.TrimSpace(str(m["lootName"]))
+			}
+			row := leagueLootRow{
+				Name: name, Type: typ, Rarity: strings.TrimPrefix(str(m["rarity"]), "k"),
+				Count: asInt(m["count"]), Value: asInt(m["disenchantValue"]),
+				Desc: strings.TrimSpace(str(m["localizedDescription"])), Tile: str(m["tilePath"]),
+			}
+			status := strings.ToUpper(str(m["itemStatus"]))
+			permanent := status == "NONE" || status == ""
+			if permanent {
+				switch typ {
+				case "CHEST":
+					out.Chests += row.Count
+				case "KEY":
+					out.Keys += row.Count
+				case "SKIN":
+					out.SkinPerms += row.Count
+				case "CHAMPION":
+					out.ChampPerms += row.Count
+				}
+			}
+			if typ == "MATERIAL" || strings.Contains(loot, "ESSENCE") || strings.Contains(loot, "TOKEN") {
+				switch {
+				case strings.Contains(loot, "ORANGE"):
+					out.Orange += row.Count
+				case strings.Contains(loot, "MYTHIC"):
+					out.Mythic += row.Count
+				case strings.Contains(loot, "BLUE"):
+					out.BlueEssence += row.Count
+				}
+				if strings.Contains(loot, "TOKEN") {
+					out.EventTokens += row.Count
+				}
+			}
+			if typ == "CHAMPION_RENTAL" {
+				out.ChampionBlue += row.Value * row.Count
+			}
+			out.Loot = append(out.Loot, row)
+		}
+	}
+	return out
+}
+
+func leagueCollectionRead(ctx context.Context) leagueCollection {
+	out := leagueCollection{Champions: []leagueCollChamp{}, Skins: []leagueOwnedSkin{}}
+	port, password, ok := leagueLockfile()
+	if !ok {
+		out.Error = "League client is not open"
+		return out
+	}
+	summonerID := 0
+	if v, err := lolStore.getMap(ctx, port, password, "/lol-summoner/v1/current-summoner"); err == nil {
+		summonerID = asInt(v["summonerId"])
+	}
+	champs := lolStore.champions(ctx, port, password)
+	if len(champs) == 0 {
+		out.Error = "League client is not answering yet"
+		return out
+	}
+	out.OK = true
+	inv, owned := leagueChampionsInventory(ctx, port, password, summonerID, champs)
+	catalog := lolStore.skinCatalog(ctx, port, password, champs)
+	masteries := lolStore.masteries(ctx, port, password, strconv.Itoa(summonerID), champs)
+	// Every champion in the catalog, with ownership and mastery folded in.
+	ids := make([]int, 0, len(champs))
+	for id := range champs {
+		ids = append(ids, id)
+	}
+	sort.Ints(ids)
+	for _, id := range ids {
+		c := champs[id]
+		row := leagueCollChamp{ID: id, Name: c.Name, Alias: c.Alias, Roles: c.Roles}
+		if invRow, ok := inv[id]; ok {
+			row.Title, row.Owned, row.FreeToPlay = invRow.Title, invRow.Owned, invRow.FreeToPlay
+			row.SkinsOwned, row.SkinsTotal, row.UpdatedAt = invRow.SkinsOwned, invRow.SkinsTotal, invRow.UpdatedAt
+		}
+		if m, ok := masteries[id]; ok {
+			row.Mastery, row.Points = m.Level, m.Points
+		}
+		if row.Owned || row.FreeToPlay {
+			out.OwnedChamps++
+		}
+		out.TotalChamps++
+		out.Champions = append(out.Champions, row)
+	}
+	skinIDs := make([]int, 0, len(catalog))
+	for id := range catalog {
+		skinIDs = append(skinIDs, id)
+	}
+	sort.Ints(skinIDs)
+	for _, id := range skinIDs {
+		sk := catalog[id]
+		if sk.Base || sk.Name == "" || sk.Name == "Original" || sk.Name == "Default" {
+			continue
+		}
+		out.TotalSkins++
+		if owned[id] {
+			sk.Owned = true
+			out.OwnedSkins++
+			out.Skins = append(out.Skins, sk)
+			// Count ownership on the champion row too (catalog covers champs
+			// the inventory response may have omitted).
+		}
+	}
+	sort.SliceStable(out.Skins, func(i, j int) bool {
+		if out.Skins[i].Champion != out.Skins[j].Champion {
+			return out.Skins[i].Champion < out.Skins[j].Champion
+		}
+		return out.Skins[i].ID < out.Skins[j].ID
+	})
+	for i := range out.Champions {
+		row := &out.Champions[i]
+		if row.SkinsOwned == 0 && row.Owned {
+			for _, sk := range out.Skins {
+				if sk.ChampionID == row.ID {
+					row.SkinsOwned++
+				}
+			}
+		}
+	}
+	if v, err := lolStore.get(ctx, port, password, "/lol-perks/v1/pages"); err == nil {
+		perks := lolStore.runeData(ctx, port, password)
+		for _, raw := range asList(v) {
+			m := asMap(raw)
+			if m == nil {
+				continue
+			}
+			page := leagueRunePage{ID: leagueInt64(m["id"]), Name: str(m["name"]), Current: m["current"] == true}
+			if st, ok := perks[-asInt(m["primaryStyleId"])]; ok {
+				page.Primary = st.Name
+			}
+			if st, ok := perks[-asInt(m["subStyleId"])]; ok {
+				page.Secondary = st.Name
+			}
+			for _, id := range asList(m["selectedPerkIds"]) {
+				if r, ok := perks[asInt(id)]; ok && r.Name != "" {
+					page.Runes = append(page.Runes, r.Name)
+				}
+			}
+			if len(page.Runes) > 9 {
+				page.Runes = page.Runes[:9]
+			}
+			out.RunePages = append(out.RunePages, page)
+		}
+	}
+	return out
+}
+
+func leagueClashRead(ctx context.Context) leagueClash {
+	out := leagueClash{}
+	port, password, ok := leagueLockfile()
+	if !ok {
+		out.Error = "League client is not open"
+		return out
+	}
+	if v, err := lolStore.getMap(ctx, port, password, "/lol-clash/v1/player"); err == nil {
+		out.OK = true
+		out.Banned = v["isClashBanned"] == true
+		out.Tier = asInt(v["tier"])
+		out.Tickets = asInt(v["tickets"])
+		out.Primary = leaguePositionLabel(strings.ToUpper(str(v["primaryPos"])))
+		out.Secondary = leaguePositionLabel(strings.ToUpper(str(v["secondaryPos"])))
+	} else {
+		out.Error = "Clash info is not available right now"
+	}
+	if v, err := lolStore.get(ctx, port, password, "/lol-clash/v1/enabled"); err == nil {
+		out.Enabled = v == true
+	}
+	if ids, err := lolStore.get(ctx, port, password, "/lol-clash/v1/currentTournamentIds"); err == nil {
+		for _, raw := range asList(ids) {
+			out.TournamentID = append(out.TournamentID, str(raw))
+		}
+		if len(out.TournamentID) > 0 {
+			out.Summary = "Checked into a Clash tournament"
+		}
+	}
+	return out
+}
+
+// leagueReplayDirs lists where the League client keeps recorded replays.
+func leagueReplayDirs() []string {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return nil
+	}
+	dirs := []string{
+		filepath.Join(home, "Documents", "League of Legends", "Replays"),
+		filepath.Join(home, "OneDrive", "Documents", "League of Legends", "Replays"),
+	}
+	if base := os.Getenv("LOCALAPPDATA"); base != "" && home == "" {
+		dirs = append(dirs, filepath.Join(base, "Valvet"))
+	}
+	return dirs
+}
+
+func leagueReplaysRead() leagueReplays {
+	out := leagueReplays{Files: []leagueReplay{}}
+	for _, dir := range leagueReplayDirs() {
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			continue
+		}
+		out.Dir = dir
+		for _, e := range entries {
+			if e.IsDir() || !strings.EqualFold(filepath.Ext(e.Name()), ".rofl") {
+				continue
+			}
+			info, err := e.Info()
+			if err != nil {
+				continue
+			}
+			out.Files = append(out.Files, leagueReplay{Name: e.Name(), Size: info.Size(), At: info.ModTime().UnixMilli()})
+		}
+		if len(out.Files) > 0 {
+			break
+		}
+	}
+	sort.SliceStable(out.Files, func(i, j int) bool { return out.Files[i].At > out.Files[j].At })
+	if len(out.Files) > 60 {
+		out.Files = out.Files[:60]
+	}
+	if out.Dir == "" {
+		out.Error = "No replay folder found"
+	}
+	return out
+}
+
+func leagueBuildFor(champID int, rows []leagueMatch, items map[int]leagueItem, champs map[int]leagueChampion) leagueBuild {
+	out := leagueBuild{ChampionID: champID, Champion: leagueChampName(champs, champID), Core: []leagueBuildItem{}, Starters: []leagueBuildItem{}, Boots: []leagueBuildItem{}, Trinkets: []leagueBuildItem{}}
+	counts := map[int]int{}
+	for _, m := range rows {
+		if m.ChampID != champID {
+			continue
+		}
+		out.Games++
+		if m.Win {
+			out.Wins++
+		}
+		seen := map[int]bool{}
+		for _, id := range m.Items {
+			if id <= 0 || seen[id] {
+				continue
+			}
+			seen[id] = true
+			counts[id]++
+		}
+	}
+	if len(items) == 0 {
+		if len(counts) > 0 {
+			out.Note = "Open the League client to load item names and icons"
+		}
+		return out
+	}
+	makeItem := func(id, n int) leagueBuildItem {
+		it := items[id]
+		return leagueBuildItem{ID: id, Name: it.Name, Count: n, Price: it.Price, Total: it.Total, Icon: it.Icon, Desc: leagueItemText(it.Desc)}
+	}
+	ids := make([]int, 0, len(counts))
+	for id := range counts {
+		if _, ok := items[id]; ok {
+			ids = append(ids, id)
+		}
+	}
+	sort.SliceStable(ids, func(i, j int) bool {
+		if counts[ids[i]] != counts[ids[j]] {
+			return counts[ids[i]] > counts[ids[j]]
+		}
+		return items[ids[i]].Total > items[ids[j]].Total
+	})
+	for _, id := range ids {
+		it := items[id]
+		row := makeItem(id, counts[id])
+		switch {
+		case leagueItemHasTag(it, "Trinket") || id == 3340 || id == 3363 || id == 3364 || id == 2055:
+			out.Trinkets = append(out.Trinkets, row)
+		case leagueItemHasTag(it, "Boots"):
+			out.Boots = append(out.Boots, row)
+		case it.Total > 0 && it.Total <= 1100:
+			out.Starters = append(out.Starters, row)
+		default:
+			out.Core = append(out.Core, row)
+		}
+	}
+	cut := func(list []leagueBuildItem, n int) []leagueBuildItem {
+		if len(list) > n {
+			return list[:n]
+		}
+		return list
+	}
+	out.Core, out.Starters, out.Boots, out.Trinkets = cut(out.Core, 6), cut(out.Starters, 4), cut(out.Boots, 2), cut(out.Trinkets, 2)
+	for _, it := range out.Core {
+		out.CoreCost += it.Total
+	}
+	if out.Games > 0 {
+		out.WinRate = out.Wins * 100 / out.Games
+	}
+	if out.Games == 0 {
+		out.Note = "No saved games on this champion yet"
+	}
+	return out
+}
+
+func leagueItemHasTag(it leagueItem, tag string) bool {
+	for _, t := range it.Tags {
+		if strings.EqualFold(t, tag) {
+			return true
+		}
+	}
+	return false
+}
+
+func registerLeagueExtraRoutes(mux *http.ServeMux) {
+	writeJSON := func(w http.ResponseWriter, v any) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		_ = json.NewEncoder(w).Encode(v)
+	}
+	mux.HandleFunc("/api/league/collection", func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
+		defer cancel()
+		writeJSON(w, leagueCollectionRead(ctx))
+	})
+	mux.HandleFunc("/api/league/store", func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
+		defer cancel()
+		writeJSON(w, leagueStoreRead(ctx))
+	})
+	mux.HandleFunc("/api/league/clash", func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), 6*time.Second)
+		defer cancel()
+		writeJSON(w, leagueClashRead(ctx))
+	})
+	mux.HandleFunc("/api/league/replays", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, leagueReplaysRead())
+	})
+	mux.HandleFunc("/api/league/build", func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
+		defer cancel()
+		champID := asInt(r.URL.Query().Get("champ"))
+		rows := readLeagueHistory()
+		champs := lolStore.championsSnapshot()
+		items := map[int]leagueItem{}
+		if port, password, ok := leagueLockfile(); ok {
+			champs = lolStore.champions(ctx, port, password)
+			items = lolStore.items(ctx, port, password)
+		}
+		writeJSON(w, leagueBuildFor(champID, rows, items, champs))
+	})
+	mux.HandleFunc("/api/league/asset", func(w http.ResponseWriter, r *http.Request) {
+		path := r.URL.Query().Get("p")
+		if !strings.HasPrefix(path, "/lol-game-data/assets/") || strings.Contains(path, "..") || len(path) > 300 {
+			http.Error(w, "not found", http.StatusNotFound)
+			return
+		}
+		port, password, ok := leagueLockfile()
+		if !ok {
+			http.Error(w, "league client closed", http.StatusNotFound)
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 6*time.Second)
+		defer cancel()
+		a, err := lolStore.asset(ctx, port, password, path)
+		if err != nil {
+			http.Error(w, "not found", http.StatusNotFound)
+			return
+		}
+		w.Header().Set("Content-Type", a.Type)
+		w.Header().Set("Cache-Control", "private, max-age=3600")
+		_, _ = w.Write(a.Body)
+	})
+}

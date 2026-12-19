@@ -837,8 +837,7 @@
               lineups.hidden = !(data.map && youAgent);
               lineups.onclick = (event) => {
                 event.preventDefault();
-                const url = "https://lineupsvalorant.com/?map=" + encodeURIComponent(data.map || "") + "&agent=" + encodeURIComponent(youAgent);
-                fetch("/api/open?url=" + encodeURIComponent(url)).catch(() => {});
+                if (typeof openLineups === "function") openLineups(data.map || "", youAgent);
               };
             }
             const seenKey = [...seenLately(history)].sort().join(",");

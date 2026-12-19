@@ -17,5 +17,7 @@
   "extras.js",
   "13-keys.js",
   "14-sim.js",
-  "15-ideas.js"
+  "15-ideas.js",
+  "16-league.js",
+  "17-lineups.js"
 ]

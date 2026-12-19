@@ -204,11 +204,11 @@ const mock = require('./fixture.cjs');
   const lg = await page.evaluate(() => ({
     hidden: document.getElementById('live-league-band').hidden,
     title: clean(document.getElementById('live-league-title').textContent),
-    bands: [...document.querySelectorAll('#live-league-title .band-sub > span')].map((n) => ({ t: n.textContent, hot: n.classList.contains('hot') })),
+    sub: !!document.querySelector('#live-league-title .band-sub'),
     cards: [...document.querySelectorAll('#live-league .pcard')].map((c) => clean(c.innerText).split(' ')[0]),
     statuses: [...document.querySelectorAll('#live-league .pcard .status, #live-league .pcard .pill')].map((n) => clean(n.textContent)).filter(Boolean),
   }));
-  check('league band: header shows total and in game / in queue / online split', !lg.hidden && lg.title === 'League · 4 2 in game · 1 in queue · 1 online' && lg.bands.length === 3 && lg.bands[0].t === '2 in game' && lg.bands[0].hot && lg.bands[1].t === '1 in queue' && lg.bands[2].t === '1 online' && !lg.bands[2].hot, JSON.stringify({ title: lg.title, bands: lg.bands }));
+  check('league band: header reads the same as the Valorant band (total · in game, online)', !lg.hidden && lg.title === 'League · 4 · 3 in game, 1 online' && !lg.sub, JSON.stringify({ title: lg.title, sub: lg.sub }));
   check('league band: in-game friends sort first, online-only last', lg.cards.length === 4 && /^(Lena|Ivo)/.test(lg.cards[0]) && /^(Lena|Ivo)/.test(lg.cards[1]) && lg.cards[2] === 'Tobi' && lg.cards[3] === 'Sven', JSON.stringify(lg.cards));
 
   // ---- 4. Premier spacing ----

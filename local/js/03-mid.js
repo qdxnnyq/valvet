@@ -905,6 +905,12 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.45", big: true, title: "Valvet", lines: [
+          "LOLVET: flip the switch under the logo and Valvet becomes a League of Legends companion, with League live and champion select, Friends, History, Queues, Champions, Coach and more, all from the League client on this PC.",
+          "Every League mode gets the layout it should: ARAM, Brawl, Arena, Nexus Blitz, Swarm and Teamfight Tactics no longer show dragons, Baron or turrets they do not have.",
+          "Recommended builds are built inside the app from your own saved games, and champion select shows the items for your pick.",
+          "Lineups now open inside Valvet with map and agent pickers and step-by-step pictures, with the full site one click away.",
+        ] },
         { ver: "1.10.44", big: true, title: "Valvet", lines: [
           "First launch walks you through three steps and lets you preview Valvet with sample data before your first real game.",
           "Coach reads your saved games and points at what costs you rounds and what works, with the sample size shown.",

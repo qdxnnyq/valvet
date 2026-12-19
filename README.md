@@ -87,7 +87,20 @@ The pages under Results and Maps help you spot patterns in your own play:
 - **Coach** — weekly goals, a small journal kept on this PC, and tips built from your saved games. A digest card opens the page with your last seven days: record, RR change, K/D, headshot share, best agent, best map and best game.
 - **Rivals** — players you keep meeting in saved games, your record with or against them, and their usual agent. The **Scouting sheet** tab lists every opponent you have met in saved games, newest first, with your record, win percentage, games as a teammate and their usual agent.
 - **Maps** — the minimap for each map with your saved notes. **Bigger** opens the full map.
-- **Lineups** — saved lineups by map.
+- **Lineups** — lineupsvalorant.com lineups for any map and agent, opened inside Valvet with a map and agent picker, a Show more button, and a step-by-step view with pictures and guide text. Valvet's own server fetches the data and pictures, so the app window never loads the site directly. **Open on site** opens the same search in your browser when you want the full site.
+
+### LOLVET — League of Legends
+
+Flip the switch under the logo and Valvet becomes **LOLVET**, a companion for League of Legends. Everything comes from the League client on this PC, and your League history is saved on this PC like Valorant history.
+
+- **League live and Champion select** — the current queue, your pick, a pick helper built from your saved games, and a Recommended items card for the champion you picked.
+- **Friends and Watch** — who is in game, in lobby or offline with their rank, a log of LP changes, name changes and unfriended friends.
+- **History and Queues** — saved League games with a queue filter and scoreboard. Each mode family gets the layout it should: Summoner's Rift keeps dragons, Baron, Herald, turrets, inhibitors, CS and vision; ARAM and Brawl drop the objectives and vision; Arena has no turrets, objectives, CS or vision; Nexus Blitz and Tutorial drop the objectives; Swarm is PvE; Teamfight Tactics has no scoreboard stats. Rotating Rift modes are marked as rotating.
+- **Champions, Records, Highlights, Clutches, Coach, Rivals** — your champion pool with mastery, recommended items built from your own finished games (item descriptions, win rate and core build cost included), personal bests, big moments, carried games, what your games say, and the players you keep meeting.
+- **Profile** — ranked standing, an LP log, previous season peak and your highest masteries.
+- **News, Esports, Store, Collection, Clash** — Riot's League stories as outbound links, and what the client reports for your wallet, ownership, rune pages and Clash.
+
+The switch flips back to Valvet at any time; Settings is shared between both modes.
 - **Spots** — where your kills and deaths happened on the minimap.
 - **Premier** — your Premier team when the client has one, or a roster you type in yourself.
 - **News** and **Patches** — official Valorant news and patch notes in the app. **My agents** filters patch notes to the agents you play, and **What changed for you** at the top of Patches pulls out the lines in the latest patch that mention those agents.

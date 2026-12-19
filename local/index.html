@@ -8,6 +8,8 @@
     <link rel="stylesheet" href="/app-live.css" />
     <link rel="stylesheet" href="/app-history.css" />
     <link rel="stylesheet" href="/app-maps.css" />
+    <link rel="stylesheet" href="/app-league.css" />
+    <link rel="stylesheet" href="/app-lineups.css" />
   </head>
   <body>
   <a class="skip-link" href="#main"><span data-i18n="Skip to content">Skip to content</span></a>
@@ -41,6 +43,10 @@
           <div class="logo" id="dev-unlock" aria-label="Valvet" data-i18n-aria="Valvet"><img src="/pack/mark.svg" alt="" /><span class="word">VAL<span>VET</span></span></div>
           <button id="search-open" class="side-icon" type="button" aria-label="Search everything" data-i18n-aria="Search everything" title="Search everything (Ctrl+K)" data-i18n-title="Search everything (Ctrl+K)"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m15.6 15.6 4.4 4.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
         </div>
+        <button id="game-switch" class="game-switch" type="button" role="switch" aria-checked="false" aria-label="Valorant mode. Switch to League of Legends" title="Switch to LOLVET (League of Legends)">
+          <span class="gs-opt gs-val on"><i></i>Valorant</span>
+          <span class="gs-opt gs-lol"><i></i>League</span>
+        </button>
         <div class="you" id="you" role="button" tabindex="0" aria-label="Your profile" data-i18n-aria="Your profile"><b id="you-name">—</b><span id="you-level"></span><div id="you-streak" class="streak"></div></div>
         <form class="find" id="find-player">
           <input id="find-q" aria-label="Find a player" data-i18n-aria="Find a player" placeholder="Name#Tag" data-i18n-placeholder="Name#Tag" maxlength="32" autocomplete="off" spellcheck="false" />
@@ -80,6 +86,30 @@
           <button id="tab-crosshairs" type="button" role="tab" aria-controls="pane-crosshairs" data-i18n="nav.crosshairs">Crosshairs</button>
           <button id="tab-game" type="button" role="tab" aria-controls="pane-game" data-i18n="nav.game">Game</button>
         </nav>
+        <div id="lol-nav" class="lol-nav" role="tablist" aria-label="LOLVET sections" hidden>
+          <div class="lol-label">Play</div>
+          <button id="loltab-live" class="on" type="button" role="tab" aria-controls="pane-lol-live" aria-selected="true">Live</button>
+          <button id="loltab-friends" type="button" role="tab" aria-controls="pane-lol-friends" aria-selected="false" tabindex="-1">Friends</button>
+          <button id="loltab-history" type="button" role="tab" aria-controls="pane-lol-history" aria-selected="false" tabindex="-1">History</button>
+          <button id="loltab-queues" type="button" role="tab" aria-controls="pane-lol-queues" aria-selected="false" tabindex="-1">Queues</button>
+          <button id="loltab-champions" type="button" role="tab" aria-controls="pane-lol-champions" aria-selected="false" tabindex="-1">Champions</button>
+          <div class="lol-label">Results</div>
+          <button id="loltab-records" type="button" role="tab" aria-controls="pane-lol-records" aria-selected="false" tabindex="-1">Records</button>
+          <button id="loltab-highlights" type="button" role="tab" aria-controls="pane-lol-highlights" aria-selected="false" tabindex="-1">Highlights</button>
+          <button id="loltab-clutches" type="button" role="tab" aria-controls="pane-lol-clutches" aria-selected="false" tabindex="-1">Clutches</button>
+          <button id="loltab-coach" type="button" role="tab" aria-controls="pane-lol-coach" aria-selected="false" tabindex="-1">Coach</button>
+          <button id="loltab-rivals" type="button" role="tab" aria-controls="pane-lol-rivals" aria-selected="false" tabindex="-1">Rivals</button>
+          <button id="loltab-profile" type="button" role="tab" aria-controls="pane-lol-profile" aria-selected="false" tabindex="-1">Profile</button>
+          <div class="lol-label">Feeds</div>
+          <button id="loltab-news" type="button" role="tab" aria-controls="pane-lol-news" aria-selected="false" tabindex="-1">News</button>
+          <button id="loltab-esports" type="button" role="tab" aria-controls="pane-lol-esports" aria-selected="false" tabindex="-1">Esports</button>
+          <button id="loltab-store" type="button" role="tab" aria-controls="pane-lol-store" aria-selected="false" tabindex="-1">Store</button>
+          <button id="loltab-collection" type="button" role="tab" aria-controls="pane-lol-collection" aria-selected="false" tabindex="-1">Collection</button>
+          <div class="lol-label">Tools</div>
+          <button id="loltab-watch" type="button" role="tab" aria-controls="pane-lol-watch" aria-selected="false" tabindex="-1">Watch</button>
+          <button id="loltab-clash" type="button" role="tab" aria-controls="pane-lol-clash" aria-selected="false" tabindex="-1">Clash</button>
+          <button id="loltab-game" type="button" role="tab" aria-controls="pane-lol-game" aria-selected="false" tabindex="-1">Game</button>
+        </div>
         <div class="side-foot">
           <button id="update" type="button" hidden><span data-i18n="Update">Update</span></button>
           <button id="tab-settings" type="button" role="tab" aria-controls="pane-settings" data-i18n="nav.settings">Settings</button>
@@ -92,6 +122,24 @@
       </aside>
       <main id="main" tabindex="-1">
         <div id="live-only-bar" class="live-only-bar" hidden></div>
+        <section id="pane-lol-live" class="lol-pane" role="tabpanel" aria-labelledby="loltab-live" hidden><div class="lol-scroll" id="lol-live"></div></section>
+        <section id="pane-lol-friends" class="lol-pane" role="tabpanel" aria-labelledby="loltab-friends" hidden><div class="lol-scroll" id="lol-friends"></div></section>
+        <section id="pane-lol-history" class="lol-pane" role="tabpanel" aria-labelledby="loltab-history" hidden><div class="lol-scroll" id="lol-history"></div></section>
+        <section id="pane-lol-queues" class="lol-pane" role="tabpanel" aria-labelledby="loltab-queues" hidden><div class="lol-scroll" id="lol-queues"></div></section>
+        <section id="pane-lol-champions" class="lol-pane" role="tabpanel" aria-labelledby="loltab-champions" hidden><div class="lol-scroll" id="lol-champions"></div></section>
+        <section id="pane-lol-records" class="lol-pane" role="tabpanel" aria-labelledby="loltab-records" hidden><div class="lol-scroll" id="lol-records"></div></section>
+        <section id="pane-lol-highlights" class="lol-pane" role="tabpanel" aria-labelledby="loltab-highlights" hidden><div class="lol-scroll" id="lol-highlights"></div></section>
+        <section id="pane-lol-clutches" class="lol-pane" role="tabpanel" aria-labelledby="loltab-clutches" hidden><div class="lol-scroll" id="lol-clutches"></div></section>
+        <section id="pane-lol-coach" class="lol-pane" role="tabpanel" aria-labelledby="loltab-coach" hidden><div class="lol-scroll" id="lol-coach"></div></section>
+        <section id="pane-lol-rivals" class="lol-pane" role="tabpanel" aria-labelledby="loltab-rivals" hidden><div class="lol-scroll" id="lol-rivals"></div></section>
+        <section id="pane-lol-profile" class="lol-pane" role="tabpanel" aria-labelledby="loltab-profile" hidden><div class="lol-scroll" id="lol-profile"></div></section>
+        <section id="pane-lol-news" class="lol-pane" role="tabpanel" aria-labelledby="loltab-news" hidden><div class="lol-scroll" id="lol-news"></div></section>
+        <section id="pane-lol-esports" class="lol-pane" role="tabpanel" aria-labelledby="loltab-esports" hidden><div class="lol-scroll" id="lol-esports"></div></section>
+        <section id="pane-lol-store" class="lol-pane" role="tabpanel" aria-labelledby="loltab-store" hidden><div class="lol-scroll" id="lol-store"></div></section>
+        <section id="pane-lol-collection" class="lol-pane" role="tabpanel" aria-labelledby="loltab-collection" hidden><div class="lol-scroll" id="lol-collection"></div></section>
+        <section id="pane-lol-watch" class="lol-pane" role="tabpanel" aria-labelledby="loltab-watch" hidden><div class="lol-scroll" id="lol-watch"></div></section>
+        <section id="pane-lol-clash" class="lol-pane" role="tabpanel" aria-labelledby="loltab-clash" hidden><div class="lol-scroll" id="lol-clash"></div></section>
+        <section id="pane-lol-game" class="lol-pane" role="tabpanel" aria-labelledby="loltab-game" hidden><div class="lol-scroll" id="lol-game"></div></section>
         <section id="pane-live" role="tabpanel" aria-labelledby="tab-live">
           <div class="map-wash" id="map-wash"></div>
           <div class="map-tint" id="map-tint" aria-hidden="true"></div>

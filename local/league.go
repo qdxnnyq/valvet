@@ -1,0 +1,1540 @@
+package main
+
+// League of Legends mode ("LOLVET").
+//
+// The League client exposes a local HTTPS API on 127.0.0.1 (the LCU). Its port
+// and a per-launch password sit in a lockfile next to the client, and requests
+// use HTTP Basic auth with the username "riot" and that password. This file
+// reads that API, normalises what it returns, keeps finished matches on disk
+// the same way Valorant history is kept, and derives simple stats, insights
+// and champion pick suggestions from them.
+//
+// Nothing here talks to Riot's web API. Data comes from the client running on
+// this PC, so it only exists while that client is open.
+
+import (
+	"context"
+	"crypto/tls"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+const (
+	leagueMaxHistory = 200
+	leagueChampTTL   = 6 * time.Hour
+	leagueSyncEvery  = 15 * time.Second
+)
+
+type leagueYou struct {
+	Name     string `json:"name,omitempty"`
+	Tag      string `json:"tag,omitempty"`
+	Level    int    `json:"level,omitempty"`
+	Icon     int    `json:"icon,omitempty"`
+	Summoner string `json:"summoner,omitempty"`
+	Puuid    string `json:"puuid,omitempty"`
+}
+
+type leaguePlayer struct {
+	Cell       int      `json:"cell,omitempty"`
+	ChampionID int      `json:"championId"`
+	Champion   string   `json:"champion"`
+	Roles      []string `json:"roles,omitempty"`
+	Name       string   `json:"name,omitempty"`
+	Tag        string   `json:"tag,omitempty"`
+	Position   string   `json:"position,omitempty"`
+	Team       int      `json:"team,omitempty"`
+	Kills      int      `json:"kills,omitempty"`
+	Deaths     int      `json:"deaths,omitempty"`
+	Assists    int      `json:"assists,omitempty"`
+	Level      int      `json:"level,omitempty"`
+	Local      bool     `json:"local,omitempty"`
+	Picking    bool     `json:"picking,omitempty"`
+	Puuid      string   `json:"puuid,omitempty"`
+	Icon       int      `json:"icon,omitempty"`
+	Leader     bool     `json:"leader,omitempty"`
+	Ready      bool     `json:"ready,omitempty"`
+	Sub        string   `json:"sub,omitempty"`
+}
+
+type leagueChampSelect struct {
+	LocalCell   int            `json:"localCell"`
+	Timer       int            `json:"timer"`
+	MyTeam      []leaguePlayer `json:"myTeam"`
+	Enemies     []leaguePlayer `json:"enemies,omitempty"`
+	Bench       []string       `json:"bench,omitempty"`
+	MyPick      string         `json:"myPick,omitempty"`
+	Locked      bool           `json:"locked,omitempty"`
+	Bans        []string       `json:"bans,omitempty"`
+	Rerolls     int            `json:"rerolls,omitempty"`
+	AllowReroll bool           `json:"allowReroll,omitempty"`
+	MyPickID    int            `json:"myPickId,omitempty"`
+
+	benchIDs []int
+}
+
+type leagueGame struct {
+	ID      int64          `json:"id,omitempty"`
+	Map     string         `json:"map,omitempty"`
+	Queue   string         `json:"queue,omitempty"`
+	Mode    string         `json:"gameMode,omitempty"`
+	TeamOne []leaguePlayer `json:"teamOne"`
+	TeamTwo []leaguePlayer `json:"teamTwo"`
+}
+
+type leagueMatch struct {
+	ID       int64          `json:"id"`
+	At       int64          `json:"at"`
+	Duration int            `json:"duration"`
+	Queue    string         `json:"queue,omitempty"`
+	GameMode string         `json:"gameMode,omitempty"`
+	QueueID  int            `json:"queueId,omitempty"`
+	Family   string         `json:"family,omitempty"`
+	Champion string         `json:"champion"`
+	ChampID  int            `json:"championId"`
+	Kills    int            `json:"kills"`
+	Deaths   int            `json:"deaths"`
+	Assists  int            `json:"assists"`
+	Level    int            `json:"level,omitempty"`
+	Win      bool           `json:"win"`
+	Players  []leaguePlayer `json:"players,omitempty"`
+
+	Damage      int   `json:"damage,omitempty"`
+	Gold        int   `json:"gold,omitempty"`
+	CS          int   `json:"cs,omitempty"`
+	Vision      int   `json:"vision,omitempty"`
+	Spree       int   `json:"spree,omitempty"`
+	DoubleKills int   `json:"doubleKills,omitempty"`
+	TripleKills int   `json:"tripleKills,omitempty"`
+	QuadraKills int   `json:"quadraKills,omitempty"`
+	PentaKills  int   `json:"pentaKills,omitempty"`
+	Items       []int `json:"items,omitempty"`
+	FirstBlood  bool  `json:"firstBlood,omitempty"`
+}
+
+type leagueChampStat struct {
+	ChampionID int      `json:"championId"`
+	Champion   string   `json:"champion"`
+	Games      int      `json:"games"`
+	Wins       int      `json:"wins"`
+	WinRate    int      `json:"winRate"`
+	KDA        float64  `json:"kda"`
+	Roles      []string `json:"roles,omitempty"`
+	LastAt     int64    `json:"lastAt,omitempty"`
+}
+
+type leagueModeStat struct {
+	Mode    string `json:"mode"`
+	Games   int    `json:"games"`
+	Wins    int    `json:"wins"`
+	WinRate int    `json:"winRate"`
+}
+
+type leagueStats struct {
+	Games     int               `json:"games"`
+	Wins      int               `json:"wins"`
+	WinRate   int               `json:"winRate"`
+	KDA       float64           `json:"kda"`
+	Streak    string            `json:"streak,omitempty"`
+	StreakN   int               `json:"streakN,omitempty"`
+	Form      string            `json:"form,omitempty"`
+	Champions []leagueChampStat `json:"champions"`
+	Modes     []leagueModeStat  `json:"modes"`
+}
+
+type leagueInsight struct {
+	Title  string `json:"title"`
+	Detail string `json:"detail"`
+	Tone   string `json:"tone"` // good, bad, info
+}
+
+type leaguePick struct {
+	ChampionID int    `json:"championId"`
+	Champion   string `json:"champion"`
+	Reason     string `json:"reason"`
+	WinRate    int    `json:"winRate,omitempty"`
+	Games      int    `json:"games,omitempty"`
+}
+
+type leagueSnapshot struct {
+	OK          bool               `json:"ok"`
+	Error       string             `json:"error,omitempty"`
+	Phase       string             `json:"phase"`
+	PhaseLabel  string             `json:"phaseLabel,omitempty"`
+	QueueID     int                `json:"queueId,omitempty"`
+	Queue       string             `json:"queue,omitempty"`
+	GameMode    string             `json:"gameMode,omitempty"`
+	Map         string             `json:"map,omitempty"`
+	ModeLabel   string             `json:"modeLabel,omitempty"`
+	You         leagueYou          `json:"you"`
+	ChampSelect *leagueChampSelect `json:"champSelect,omitempty"`
+	Game        *leagueGame        `json:"game,omitempty"`
+	History     []leagueMatch      `json:"history"`
+	Stats       leagueStats        `json:"stats"`
+	Insights    []leagueInsight    `json:"insights,omitempty"`
+	Suggest     []leaguePick       `json:"suggest,omitempty"`
+	ReadAt      string             `json:"readAt,omitempty"`
+
+	Friends       []leagueFriend    `json:"friends"`
+	FriendsOnline int               `json:"friendsOnline"`
+	Ranked        leagueRanked      `json:"ranked"`
+	Lobby         *leagueLobby      `json:"lobby,omitempty"`
+	Live          *leagueLiveGame   `json:"live,omitempty"`
+	Masteries     []leagueMastery   `json:"masteries,omitempty"`
+	Rivals        []leagueRival     `json:"rivals,omitempty"`
+	Clutches      []leagueClutch    `json:"clutches,omitempty"`
+	Highlights    []leagueHighlight `json:"highlights,omitempty"`
+	Records       []leagueRecord    `json:"records,omitempty"`
+	LpLog         []leagueLpChange  `json:"lpLog,omitempty"`
+	Watch         []leagueWatchRow  `json:"watch"`
+	Queues        []leagueQueueInfo `json:"queues"`
+	Now           int64             `json:"now"`
+}
+
+type leagueChampion struct {
+	ID    int      `json:"id"`
+	Name  string   `json:"name"`
+	Alias string   `json:"alias"`
+	Roles []string `json:"roles"`
+}
+
+// leagueStore is the process-wide League reader: one HTTP client, a champion
+// name cache and the saved match list.
+type leagueStore struct {
+	mu       sync.Mutex
+	champs   map[int]leagueChampion
+	champsAt time.Time
+	histAt   time.Time
+	lpAt     time.Time
+	mas      map[int]leagueMastery
+	masAt    time.Time
+	skins    map[int]leagueOwnedSkin
+	skinsAt  time.Time
+	itemIdx  map[int]leagueItem
+	itemAt   time.Time
+	perks    map[int]leagueRune
+	perksAt  time.Time
+	assets   map[string]leagueAsset
+	fails    map[string]time.Time
+	live     *leagueLiveGame
+	liveAt   time.Time
+	queues   []leagueQueueInfo
+	queuesAt time.Time
+	client   *http.Client
+	once     sync.Once
+}
+
+var lolStore leagueStore
+
+func leagueHTTP() *http.Client {
+	lolStore.once.Do(func() {
+		lolStore.client = &http.Client{
+			Timeout: 6 * time.Second,
+			Transport: &http.Transport{
+				// League's local API uses a self-signed certificate. The dialer
+				// only accepts 127.0.0.1, the same rule as the Riot Client.
+				TLSClientConfig:     &tls.Config{InsecureSkipVerify: true}, // self-signed League client cert on loopback
+				MaxConnsPerHost:     4,
+				MaxIdleConnsPerHost: 4,
+				DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+					host, _, err := net.SplitHostPort(addr)
+					if err != nil {
+						return nil, err
+					}
+					ip := net.ParseIP(host)
+					if ip == nil || host != "127.0.0.1" || !ip.IsLoopback() {
+						return nil, fmt.Errorf("league client refuses non-loopback address %q", host)
+					}
+					return (&net.Dialer{Timeout: 2 * time.Second, KeepAlive: 30 * time.Second}).DialContext(ctx, network, addr)
+				},
+			},
+		}
+	})
+	return lolStore.client
+}
+
+// leagueLockfilePaths lists where the League client lockfile can sit. The
+// first entry can be overridden for tests and development.
+func leagueLockfilePaths() []string {
+	var out []string
+	if p := strings.TrimSpace(os.Getenv("VALVET_LEAGUE_LOCKFILE")); p != "" {
+		return []string{p}
+	}
+	out = append(out,
+		`C:\Riot Games\League of Legends\lockfile`,
+		`D:\Riot Games\League of Legends\lockfile`,
+	)
+	if pd := os.Getenv("ProgramFiles"); pd != "" {
+		out = append(out, filepath.Join(pd, "Riot Games", "League of Legends", "lockfile"))
+	}
+	return out
+}
+
+func leagueLockfile() (port, password string, ok bool) {
+	for _, p := range leagueLockfilePaths() {
+		b, err := os.ReadFile(p)
+		if err != nil {
+			continue
+		}
+		if port, password, ok = parseLockfile(string(b)); ok {
+			// The League lockfile names its process LeagueClient; the Riot
+			// Client writes one in the same five-field shape, so check the
+			// first field when it is present.
+			first := strings.SplitN(strings.TrimSpace(string(b)), ":", 2)[0]
+			if first != "" && !strings.Contains(strings.ToLower(first), "league") && strings.TrimSpace(os.Getenv("VALVET_LEAGUE_LOCKFILE")) == "" {
+				continue
+			}
+			return port, password, true
+		}
+	}
+	return "", "", false
+}
+
+func (s *leagueStore) get(ctx context.Context, port, password, path string) (any, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://127.0.0.1:"+port+path, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Authorization", "Basic "+base64.StdEncoding.EncodeToString([]byte("riot:"+password)))
+	req.Header.Set("Accept", "application/json")
+	resp, err := leagueHTTP().Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
+	if err != nil {
+		return nil, err
+	}
+	if resp.StatusCode == http.StatusNotFound {
+		return nil, errLeagueNotFound
+	}
+	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		return nil, fmt.Errorf("league client returned %d for %s", resp.StatusCode, path)
+	}
+	var out any
+	if err := json.Unmarshal(body, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+var errLeagueNotFound = errors.New("league endpoint not available")
+
+func (s *leagueStore) getMap(ctx context.Context, port, password, path string) (map[string]any, error) {
+	v, err := s.get(ctx, port, password, path)
+	if err != nil {
+		return nil, err
+	}
+	m, _ := v.(map[string]any)
+	if m == nil {
+		return nil, errLeagueNotFound
+	}
+	return m, nil
+}
+
+// champions returns the champion id -> name/roles map from the client, cached.
+func (s *leagueStore) champions(ctx context.Context, port, password string) map[int]leagueChampion {
+	s.mu.Lock()
+	if s.champs != nil && time.Since(s.champsAt) < leagueChampTTL {
+		out := s.champs
+		s.mu.Unlock()
+		return out
+	}
+	s.mu.Unlock()
+	v, err := s.get(ctx, port, password, "/lol-game-data/assets/v1/champion-summary.json")
+	if err != nil {
+		s.mu.Lock()
+		out := s.champs
+		s.mu.Unlock()
+		if out == nil {
+			out = map[int]leagueChampion{}
+		}
+		return out
+	}
+	out := map[int]leagueChampion{}
+	for _, raw := range asList(v) {
+		row := asMap(raw)
+		id := asInt(row["id"])
+		name := strings.TrimSpace(str(row["name"]))
+		if id <= 0 || name == "" {
+			continue
+		}
+		roles := []string{}
+		for _, r := range asList(row["roles"]) {
+			if s := strings.ToUpper(strings.TrimSpace(str(r))); s != "" {
+				roles = append(roles, s)
+			}
+		}
+		out[id] = leagueChampion{ID: id, Name: name, Alias: str(row["alias"]), Roles: roles}
+	}
+	s.mu.Lock()
+	if len(out) > 0 {
+		s.champs = out
+		s.champsAt = time.Now()
+	}
+	prev := s.champs
+	s.mu.Unlock()
+	if len(out) == 0 && prev != nil {
+		return prev
+	}
+	return out
+}
+
+func leagueChampName(champs map[int]leagueChampion, id int) string {
+	if id <= 0 {
+		return ""
+	}
+	if c, ok := champs[id]; ok && c.Name != "" {
+		return c.Name
+	}
+	return fmt.Sprintf("Champion %d", id)
+}
+
+func leagueChampRoles(champs map[int]leagueChampion, id int) []string {
+	if c, ok := champs[id]; ok {
+		return c.Roles
+	}
+	return nil
+}
+
+// leagueQueueName turns Riot's queue id and internal game mode into the names
+// players see. Mayhem is queue 2400 / 3270 with the internal mode KIWI.
+func leagueQueueName(queueID int, gameMode string) string {
+	switch queueID {
+	case 420:
+		return "Ranked Solo/Duo"
+	case 440:
+		return "Ranked Flex"
+	case 400:
+		return "Normal Draft"
+	case 430:
+		return "Normal Blind"
+	case 490:
+		return "Quickplay"
+	case 480:
+		return "Swiftplay"
+	case 450, 930, 931:
+		return "ARAM"
+	case 300, 301, 920, 921:
+		return "Legend of the Poro King"
+	case 2400, 2401, 2403, 2405, 2410, 2450, 3240, 3270, 3280:
+		return "ARAM: Mayhem"
+	case 1700, 1701, 1704, 1710, 1720, 1731, 1732, 1750:
+		return "Arena"
+	case 1740:
+		return "Bravery Arena"
+	case 2300, 2301, 2302, 2303, 2304, 2305:
+		return "Brawl"
+	case 900, 1900, 740, 741:
+		return "URF"
+	case 318, 319:
+		return "ARURF"
+	case 1020:
+		return "One for All"
+	case 1400:
+		return "Ultimate Spellbook"
+	case 1200, 1300:
+		return "Nexus Blitz"
+	case 1810, 1820, 1830, 1840:
+		return "Swarm"
+	case 700, 720, 721:
+		return "Clash"
+	case 2000, 2010, 2020:
+		return "Tutorial"
+	case 800, 801, 810, 820, 830, 840, 850, 870, 880, 890:
+		return "Co-op vs AI"
+	}
+	if leagueTFTQueue(queueID) {
+		return "Teamfight Tactics"
+	}
+	switch strings.ToUpper(gameMode) {
+	case "KIWI":
+		return "ARAM: Mayhem"
+	case "ARAM":
+		return "ARAM"
+	case "CHERRY":
+		return "Arena"
+	case "BRAWL":
+		return "Brawl"
+	case "CLASSIC":
+		return "Summoner's Rift"
+	case "TFT":
+		return "Teamfight Tactics"
+	case "PRACTICETOOL":
+		return "Practice tool"
+	case "NEXUSBLITZ":
+		return "Nexus Blitz"
+	case "URF", "ARURF":
+		return "URF"
+	case "ONEFORALL":
+		return "One for All"
+	case "ULTBOOK":
+		return "Ultimate Spellbook"
+	case "SWARM":
+		return "Swarm"
+	case "TUTORIAL":
+		return "Tutorial"
+	}
+	if queueID == 0 {
+		return "Custom game"
+	}
+	return ""
+}
+
+// leagueModeLabel is the shorter badge text: the game mode itself.
+func leagueModeLabel(queueID int, gameMode, queue string) string {
+	switch queueID {
+	case 2400, 2401, 2403, 2405, 2410, 2450, 3240, 3270, 3280:
+		return "Mayhem"
+	case 450, 930, 931, 300, 301, 920, 921:
+		return "ARAM"
+	case 1700, 1701, 1704, 1710, 1720, 1731, 1732, 1740, 1750:
+		return "Arena"
+	case 2300, 2301, 2302, 2303, 2304, 2305:
+		return "Brawl"
+	case 900, 1900, 740, 741:
+		return "URF"
+	case 318, 319:
+		return "ARURF"
+	case 1020:
+		return "One for All"
+	case 1400:
+		return "Ultimate Spellbook"
+	case 1200, 1300:
+		return "Nexus Blitz"
+	case 1810, 1820, 1830, 1840:
+		return "Swarm"
+	case 480:
+		return "Swiftplay"
+	case 490:
+		return "Quickplay"
+	case 700, 720, 721:
+		return "Clash"
+	}
+	switch strings.ToUpper(gameMode) {
+	case "KIWI":
+		return "Mayhem"
+	case "ARAM":
+		return "ARAM"
+	case "CHERRY":
+		return "Arena"
+	case "CLASSIC":
+		if strings.HasPrefix(queue, "Ranked") {
+			return "Ranked"
+		}
+		return "Rift"
+	case "BRAWL":
+		return "Brawl"
+	case "NEXUSBLITZ":
+		return "Nexus Blitz"
+	case "URF", "ARURF":
+		return "URF"
+	case "ONEFORALL":
+		return "One for All"
+	case "ULTBOOK":
+		return "Ultimate Spellbook"
+	case "SWARM":
+		return "Swarm"
+	case "TFT":
+		return "TFT"
+	case "TUTORIAL":
+		return "Tutorial"
+	}
+	if queue != "" {
+		return queue
+	}
+	return strings.ToUpper(gameMode)
+}
+
+// leaguePhaseLabel is the human wording for the client's gameflow phase.
+func leaguePhaseLabel(phase string) string {
+	switch phase {
+	case "Lobby":
+		return "In lobby"
+	case "Matchmaking":
+		return "In queue"
+	case "ReadyCheck":
+		return "Ready check"
+	case "ChampSelect":
+		return "Champion select"
+	case "GameStart":
+		return "Loading into game"
+	case "InProgress":
+		return "In game"
+	case "Reconnect":
+		return "Reconnect"
+	case "WaitingForStats":
+		return "Game over"
+	case "PreEndOfGame", "EndOfGame":
+		return "Game over"
+	case "TerminatedInError":
+		return "Game ended"
+	}
+	return phase
+}
+
+func leaguePositionLabel(pos string) string {
+	switch strings.ToUpper(pos) {
+	case "TOP":
+		return "Top"
+	case "JUNGLE":
+		return "Jungle"
+	case "MIDDLE":
+		return "Mid"
+	case "BOTTOM":
+		return "Bot"
+	case "UTILITY":
+		return "Support"
+	}
+	return ""
+}
+
+// leagueHistoryPath is where saved League matches live. VALVET_LEAGUE_DATA
+// overrides it for tests.
+func leagueHistoryPath() string {
+	if p := strings.TrimSpace(os.Getenv("VALVET_LEAGUE_DATA")); p != "" {
+		return p
+	}
+	if base := os.Getenv("LOCALAPPDATA"); base != "" {
+		return filepath.Join(base, "Valvet", "league-matches.json")
+	}
+	if home, err := os.UserHomeDir(); err == nil {
+		return filepath.Join(home, ".valvet", "league-matches.json")
+	}
+	return filepath.Join(os.TempDir(), "valvet-league-matches.json")
+}
+
+func readLeagueHistory() []leagueMatch {
+	b, err := os.ReadFile(leagueHistoryPath())
+	if err != nil {
+		return nil
+	}
+	var rows []leagueMatch
+	if json.Unmarshal(b, &rows) != nil {
+		return nil
+	}
+	return rows
+}
+
+func writeLeagueHistory(rows []leagueMatch) {
+	if len(rows) > leagueMaxHistory {
+		rows = rows[:leagueMaxHistory]
+	}
+	path := leagueHistoryPath()
+	if os.MkdirAll(filepath.Dir(path), 0o700) != nil {
+		return
+	}
+	b, err := json.Marshal(rows)
+	if err != nil {
+		return
+	}
+	tmp := path + ".tmp"
+	if os.WriteFile(tmp, b, 0o600) == nil {
+		_ = os.Rename(tmp, path)
+	}
+}
+
+// mergeLeagueHistory adds newly seen matches (older ones are never rewritten)
+// and returns the full list, newest first.
+func mergeLeagueHistory(existing, fresh []leagueMatch) []leagueMatch {
+	seen := make(map[int64]bool, len(existing))
+	out := make([]leagueMatch, 0, len(existing)+len(fresh))
+	for _, m := range existing {
+		if m.ID == 0 || seen[m.ID] {
+			continue
+		}
+		seen[m.ID] = true
+		out = append(out, m)
+	}
+	for _, m := range fresh {
+		if m.ID == 0 || seen[m.ID] {
+			continue
+		}
+		seen[m.ID] = true
+		out = append(out, m)
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].At > out[j].At })
+	if len(out) > leagueMaxHistory {
+		out = out[:leagueMaxHistory]
+	}
+	return out
+}
+
+// leagueParseMatches normalises the game list from the client's match history
+// endpoint. Games without an identifiable local player are skipped because
+// there is no honest way to say which champion "you" played.
+func leagueParseMatches(games any, me leagueYou, accountID, puuid string, champs map[int]leagueChampion) []leagueMatch {
+	var out []leagueMatch
+	for _, raw := range asList(games) {
+		g := asMap(raw)
+		if g == nil {
+			continue
+		}
+		id := int64(asFloat(g["gameId"]))
+		if id == 0 {
+			continue
+		}
+		participants := asList(g["participants"])
+		identities := asList(g["participantIdentities"])
+		if len(participants) == 0 || len(identities) == 0 {
+			continue
+		}
+		names := map[int]string{}
+		puuids := map[int]string{}
+		mePID := 0
+		for _, rawID := range identities {
+			pid := asInt(asMap(rawID)["participantId"])
+			player := asMap(asMap(rawID)["player"])
+			if player == nil {
+				continue
+			}
+			if pu := str(player["puuid"]); pu != "" {
+				puuids[pid] = pu
+			}
+			name := strings.TrimSpace(str(player["gameName"]))
+			tag := strings.TrimSpace(str(player["tagLine"]))
+			if name == "" {
+				name = strings.TrimSpace(str(player["summonerName"]))
+			}
+			if name == "" {
+				name = strings.TrimSpace(str(player["displayName"]))
+			}
+			if tag == "" && strings.Contains(name, "#") {
+				if i := strings.LastIndex(name, "#"); i > 0 {
+					name, tag = name[:i], name[i+1:]
+				}
+			}
+			if name != "" {
+				if tag != "" && !strings.Contains(name, "#") {
+					name += "#" + tag
+				}
+				names[pid] = name
+			}
+			if mePID == 0 {
+				acc := str(player["accountId"])
+				cur := str(player["currentAccountId"])
+				p := str(player["puuid"])
+				if (accountID != "" && ((acc != "" && acc == accountID) || (cur != "" && cur == accountID))) || (puuid != "" && p != "" && p == puuid) {
+					mePID = pid
+				}
+			}
+		}
+		if mePID == 0 {
+			continue
+		}
+		type teamWin struct {
+			win bool
+			set bool
+		}
+		teamWins := map[int]teamWin{}
+		for _, rawT := range asList(g["teams"]) {
+			t := asMap(rawT)
+			win := strings.EqualFold(str(t["win"]), "Win") || t["win"] == true
+			teamWins[asInt(t["teamId"])] = teamWin{win: win, set: true}
+		}
+		qid := asInt(g["queueId"])
+		mode := str(g["gameMode"])
+		queue := leagueQueueName(qid, mode)
+		m := leagueMatch{
+			ID:       id,
+			At:       int64(asFloat(g["gameCreation"])),
+			Duration: asInt(g["gameDuration"]),
+			Queue:    queue,
+			GameMode: strings.ToUpper(mode),
+			QueueID:  qid,
+			Family:   leagueModeFamily(qid, mode, "", queue),
+		}
+		for _, rawP := range participants {
+			p := asMap(rawP)
+			pid := asInt(p["participantId"])
+			stats := asMap(p["stats"])
+			champID := asInt(p["championId"])
+			row := leaguePlayer{
+				ChampionID: champID,
+				Champion:   leagueChampName(champs, champID),
+				Roles:      leagueChampRoles(champs, champID),
+				Name:       names[pid],
+				Puuid:      puuids[pid],
+				Team:       asInt(p["teamId"]),
+				Kills:      asInt(stats["kills"]),
+				Deaths:     asInt(stats["deaths"]),
+				Assists:    asInt(stats["assists"]),
+				Level:      asInt(stats["champLevel"]),
+			}
+			if pid == mePID {
+				row.Local = true
+				m.Champion = row.Champion
+				m.ChampID = champID
+				m.Kills, m.Deaths, m.Assists, m.Level = row.Kills, row.Deaths, row.Assists, row.Level
+				if tw, ok := teamWins[row.Team]; ok && tw.set {
+					m.Win = tw.win
+				} else {
+					m.Win = stats["win"] == true
+				}
+				m.Damage = asInt(stats["totalDamageDealtToChampions"])
+				m.Gold = asInt(stats["goldEarned"])
+				m.CS = asInt(stats["totalMinionsKilled"]) + asInt(stats["neutralMinionsKilled"])
+				m.Vision = asInt(stats["visionScore"])
+				m.Spree = asInt(stats["largestKillingSpree"])
+				m.DoubleKills = asInt(stats["doubleKills"])
+				m.TripleKills = asInt(stats["tripleKills"])
+				m.QuadraKills = asInt(stats["quadraKills"])
+				m.PentaKills = asInt(stats["pentaKills"])
+				m.FirstBlood = stats["firstBloodKill"] == true
+				for i := 0; i <= 6; i++ {
+					if item := asInt(stats["item"+strconv.Itoa(i)]); item > 0 {
+						m.Items = append(m.Items, item)
+					}
+				}
+			}
+			m.Players = append(m.Players, row)
+		}
+		if m.Champion == "" {
+			continue
+		}
+		if m.At == 0 {
+			m.At = time.Now().UnixMilli()
+		}
+		out = append(out, m)
+	}
+	return out
+}
+
+// leagueFetchHistory pulls the newest games from the client.
+func (s *leagueStore) fetchHistory(ctx context.Context, port, password string, me leagueYou, accountID, puuid string, champs map[int]leagueChampion) ([]leagueMatch, error) {
+	v, err := s.get(ctx, port, password, "/lol-match-history/v1/products/lol/current-summoner/matches?begIndex=0&endIndex=19")
+	if err != nil {
+		return nil, err
+	}
+	root := asMap(v)
+	gamesBlock := asMap(root["games"])
+	games := gamesBlock["games"]
+	if games == nil {
+		games = root["games"]
+	}
+	rows := leagueParseMatches(games, me, accountID, puuid, champs)
+	// Newer clients can list games without participants. Fetch the full
+	// record for those few instead of dropping them.
+	have := map[int64]bool{}
+	for _, r := range rows {
+		have[r.ID] = true
+	}
+	missing := 0
+	for _, raw := range asList(games) {
+		g := asMap(raw)
+		id := int64(asFloat(g["gameId"]))
+		if id == 0 || have[id] || missing >= 3 {
+			continue
+		}
+		full, err := s.getMap(ctx, port, password, fmt.Sprintf("/lol-match-history/v1/games/%d", id))
+		if err != nil {
+			continue
+		}
+		missing++
+		if more := leagueParseMatches([]any{full}, me, accountID, puuid, champs); len(more) == 1 {
+			rows = append(rows, more[0])
+		}
+	}
+	return rows, nil
+}
+
+// leagueSync saves any new games. It is throttled so the three-second poll
+// does not hammer the client.
+func (s *leagueStore) syncHistory(ctx context.Context, port, password string, me leagueYou, accountID, puuid string, champs map[int]leagueChampion) []leagueMatch {
+	s.mu.Lock()
+	due := time.Since(s.histAt) > leagueSyncEvery || s.histAt.IsZero()
+	if due {
+		s.histAt = time.Now()
+	}
+	s.mu.Unlock()
+	if !due {
+		return readLeagueHistory()
+	}
+	fresh, err := s.fetchHistory(ctx, port, password, me, accountID, puuid, champs)
+	if err != nil {
+		return readLeagueHistory()
+	}
+	merged := mergeLeagueHistory(readLeagueHistory(), fresh)
+	if len(fresh) > 0 {
+		writeLeagueHistory(merged)
+	}
+	return merged
+}
+
+// leagueStatsFrom builds the summary tiles, champion table and mode split.
+func leagueStatsFrom(rows []leagueMatch, champs map[int]leagueChampion) leagueStats {
+	st := leagueStats{Games: len(rows), Champions: []leagueChampStat{}, Modes: []leagueModeStat{}}
+	if len(rows) == 0 {
+		return st
+	}
+	totalK, totalD, totalA := 0, 0, 0
+	byChamp := map[int]*leagueChampStat{}
+	byMode := map[string]*leagueModeStat{}
+	form := make([]byte, 0, 5)
+	for i, m := range rows {
+		if m.Win {
+			st.Wins++
+			if i < 5 {
+				form = append(form, 'W')
+			}
+		} else if i < 5 {
+			form = append(form, 'L')
+		}
+		totalK += m.Kills
+		totalD += m.Deaths
+		totalA += m.Assists
+		c, ok := byChamp[m.ChampID]
+		if !ok {
+			c = &leagueChampStat{ChampionID: m.ChampID, Champion: m.Champion}
+			byChamp[m.ChampID] = c
+		}
+		c.Games++
+		if m.Win {
+			c.Wins++
+		}
+		c.KDA += float64(m.Kills+m.Assists) / float64(leagueMaxInt(m.Deaths, 1))
+		if m.At > c.LastAt {
+			c.LastAt = m.At
+		}
+		if c.Champion == "" || strings.HasPrefix(c.Champion, "Champion ") {
+			c.Champion = leagueChampName(champs, m.ChampID)
+		}
+		label := m.Queue
+		if label == "" {
+			label = leagueModeLabel(m.QueueID, m.GameMode, "")
+		}
+		ms, ok := byMode[label]
+		if !ok {
+			ms = &leagueModeStat{Mode: label}
+			byMode[label] = ms
+		}
+		ms.Games++
+		if m.Win {
+			ms.Wins++
+		}
+	}
+	st.WinRate = int(float64(st.Wins)*100/float64(st.Games) + 0.5)
+	st.KDA = float64(totalK+totalA) / float64(leagueMaxInt(totalD, 1))
+	st.Form = string(form)
+	// Current streak from the newest match backwards.
+	if len(rows) > 0 {
+		first := rows[0].Win
+		n := 0
+		for _, m := range rows {
+			if m.Win != first {
+				break
+			}
+			n++
+		}
+		st.StreakN = n
+		if first {
+			st.Streak = fmt.Sprintf("%d win streak", n)
+		} else {
+			st.Streak = fmt.Sprintf("%d loss streak", n)
+		}
+	}
+	for _, c := range byChamp {
+		c.WinRate = int(float64(c.Wins)*100/float64(c.Games) + 0.5)
+		c.KDA = c.KDA / float64(c.Games)
+		c.Roles = leagueChampRoles(champs, c.ChampionID)
+		st.Champions = append(st.Champions, *c)
+	}
+	sort.SliceStable(st.Champions, func(i, j int) bool {
+		if st.Champions[i].Games != st.Champions[j].Games {
+			return st.Champions[i].Games > st.Champions[j].Games
+		}
+		return st.Champions[i].LastAt > st.Champions[j].LastAt
+	})
+	for _, ms := range byMode {
+		ms.WinRate = int(float64(ms.Wins)*100/float64(ms.Games) + 0.5)
+		st.Modes = append(st.Modes, *ms)
+	}
+	sort.SliceStable(st.Modes, func(i, j int) bool { return st.Modes[i].Games > st.Modes[j].Games })
+	return st
+}
+
+// leagueInsightsFrom writes the same kind of plain coach notes the Valorant
+// side has, using only what the saved League games can support.
+func leagueInsightsFrom(st leagueStats) []leagueInsight {
+	var out []leagueInsight
+	if st.Games == 0 {
+		return out
+	}
+	if len(st.Champions) > 0 {
+		top := st.Champions[0]
+		out = append(out, leagueInsight{
+			Title:  fmt.Sprintf("Most played: %s", top.Champion),
+			Detail: fmt.Sprintf("%d %s, %d%% wins, %.1f KDA.", top.Games, leaguePlural(top.Games, "game", "games"), top.WinRate, top.KDA),
+			Tone:   "info",
+		})
+		best := top
+		for _, c := range st.Champions {
+			if c.Games >= 2 && (c.WinRate > best.WinRate || (c.WinRate == best.WinRate && c.Games > best.Games)) {
+				best = c
+			}
+		}
+		if best.WinRate >= 55 && best.Champion != top.Champion {
+			out = append(out, leagueInsight{
+				Title:  fmt.Sprintf("Strong pick: %s", best.Champion),
+				Detail: fmt.Sprintf("%d%% wins over %d games. Worth locking in when the team needs it.", best.WinRate, best.Games),
+				Tone:   "good",
+			})
+		} else if best.WinRate >= 55 && best.Games >= 3 {
+			out = append(out, leagueInsight{
+				Title:  fmt.Sprintf("Strong pick: %s", best.Champion),
+				Detail: fmt.Sprintf("%d%% wins over %d games.", best.WinRate, best.Games),
+				Tone:   "good",
+			})
+		}
+	}
+	for _, c := range st.Champions {
+		if c.Games >= 3 && c.WinRate <= 35 {
+			out = append(out, leagueInsight{
+				Title:  fmt.Sprintf("Tough run on %s", c.Champion),
+				Detail: fmt.Sprintf("%d%% wins over %d games. A different pick may serve you better right now.", c.WinRate, c.Games),
+				Tone:   "bad",
+			})
+			break
+		}
+	}
+	for _, m := range st.Modes {
+		if m.Games >= 2 {
+			out = append(out, leagueInsight{
+				Title:  fmt.Sprintf("%s: %d of %d", m.Mode, m.Wins, m.Games),
+				Detail: fmt.Sprintf("%d%% win rate in %s.", m.WinRate, m.Mode),
+				Tone:   toneForRate(m.WinRate),
+			})
+			break
+		}
+	}
+	out = append(out, leagueInsight{
+		Title:  fmt.Sprintf("%d %s saved", st.Games, leaguePlural(st.Games, "game", "games")),
+		Detail: fmt.Sprintf("Overall %d%% wins, %.1f KDA.", st.WinRate, st.KDA),
+		Tone:   toneForRate(st.WinRate),
+	})
+	if len(out) > 5 {
+		out = out[:5]
+	}
+	return out
+}
+
+func toneForRate(rate int) string {
+	if rate >= 55 {
+		return "good"
+	}
+	if rate <= 45 {
+		return "bad"
+	}
+	return "info"
+}
+
+// leagueSuggestForPicks recommends champions during champion select. It mixes
+// your own record on each champion with what the team still lacks.
+func leagueSuggestForPicks(st leagueStats, team []leaguePlayer, benchIDs []int, champs map[int]leagueChampion, mastery map[int]int) []leaguePick {
+	seen := map[int]bool{}
+	var out []leaguePick
+	add := func(id int, reason string, rate, games int) {
+		if id <= 0 || seen[id] {
+			return
+		}
+		name := leagueChampName(champs, id)
+		if name == "" {
+			return
+		}
+		seen[id] = true
+		out = append(out, leaguePick{ChampionID: id, Champion: name, Reason: reason, WinRate: rate, Games: games})
+	}
+	// 1. Your best record first (at least two games, 50% or better), then the
+	// most played.
+	for _, c := range st.Champions {
+		if c.Games >= 2 && c.WinRate >= 50 {
+			add(c.ChampionID, fmt.Sprintf("Your record: %d%% wins in %d games", c.WinRate, c.Games), c.WinRate, c.Games)
+		}
+	}
+	for _, c := range st.Champions {
+		if len(out) >= 4 {
+			break
+		}
+		add(c.ChampionID, fmt.Sprintf("You play %s most (%d games)", c.Champion, c.Games), c.WinRate, c.Games)
+	}
+	// 2. Role gap. If nobody on the team has a tank or a support, say so with
+	// the best matching champion you have played.
+	hasRole := map[string]bool{}
+	for _, p := range team {
+		if p.ChampionID <= 0 {
+			continue
+		}
+		for _, r := range leagueChampRoles(champs, p.ChampionID) {
+			hasRole[strings.ToUpper(r)] = true
+		}
+	}
+	needRoles := []string{}
+	if !hasRole["TANK"] {
+		needRoles = append(needRoles, "TANK")
+	}
+	if !hasRole["SUPPORT"] && !hasRole["MAGE"] {
+		needRoles = append(needRoles, "SUPPORT")
+	}
+	for _, role := range needRoles {
+		best := 0
+		bestScore := -1.0
+		for _, c := range st.Champions {
+			ok := false
+			for _, r := range c.Roles {
+				if strings.EqualFold(r, role) {
+					ok = true
+				}
+			}
+			if !ok {
+				continue
+			}
+			score := float64(c.WinRate) + float64(leagueMinInt(c.Games, 10))*2
+			if score > bestScore {
+				best, bestScore = c.ChampionID, score
+			}
+		}
+		if best > 0 {
+			add(best, fmt.Sprintf("Your team has no %s yet", strings.ToLower(role)), 0, 0)
+			continue
+		}
+		// Nothing in your own history fits the gap, so offer the bench pick.
+		for _, id := range benchIDs {
+			fits := false
+			for _, r := range leagueChampRoles(champs, id) {
+				if strings.EqualFold(r, role) {
+					fits = true
+				}
+			}
+			if !fits {
+				continue
+			}
+			reason := fmt.Sprintf("Your team has no %s yet", strings.ToLower(role))
+			if lvl := mastery[id]; lvl > 0 {
+				reason += fmt.Sprintf(", mastery %d", lvl)
+			}
+			add(id, reason, 0, 0)
+			break
+		}
+	}
+	// 3. Bench champions you know.
+	for _, id := range benchIDs {
+		if len(out) >= 6 {
+			break
+		}
+		lvl := mastery[id]
+		if lvl > 0 {
+			add(id, fmt.Sprintf("On the bench, mastery %d", lvl), 0, 0)
+		}
+	}
+	if len(out) > 6 {
+		out = out[:6]
+	}
+	return out
+}
+
+// leagueRead is the whole snapshot for /api/league/state.
+func leagueRead(ctx context.Context) leagueSnapshot {
+	snap := leagueSnapshot{
+		History: []leagueMatch{}, Stats: leagueStats{Champions: []leagueChampStat{}, Modes: []leagueModeStat{}},
+		Friends: []leagueFriend{}, Ranked: leagueRanked{Entries: []leagueRankEntry{}}, Now: time.Now().UnixMilli(),
+		ReadAt: time.Now().UTC().Format(time.RFC3339),
+	}
+	port, password, ok := leagueLockfile()
+	champs := lolStore.championsSnapshot()
+	if !ok {
+		snap.Error = "League client is not open"
+	} else if session, err := lolStore.getMap(ctx, port, password, "/lol-gameflow/v1/session"); err != nil {
+		snap.Error = "League client is not answering yet"
+	} else {
+		snap.OK = true
+		snap.Phase = str(session["phase"])
+		snap.PhaseLabel = leaguePhaseLabel(snap.Phase)
+		gd := asMap(session["gameData"])
+		if gd != nil {
+			if q := asMap(gd["queue"]); q != nil {
+				snap.QueueID = asInt(q["id"])
+				snap.GameMode = strings.ToUpper(str(q["type"]))
+			}
+			if m := asMap(gd["map"]); m != nil {
+				snap.Map = str(m["name"])
+			}
+		}
+		me := leagueYou{}
+		accountID := ""
+		if v, err := lolStore.getMap(ctx, port, password, "/lol-summoner/v1/current-summoner"); err == nil {
+			me = leagueYouFrom(v)
+			accountID = str(v["accountId"])
+			if accountID == "" {
+				accountID = str(v["currentAccountId"])
+			}
+		}
+		champs = lolStore.champions(ctx, port, password)
+		// Before a game starts the queue sits in the lobby, not in gameData.
+		switch snap.Phase {
+		case "Lobby", "Matchmaking", "ReadyCheck", "ChampSelect", "CheckedIntoTournament", "GameStart", "InProgress", "Reconnect", "TerminatedInError":
+			if lobby, err := lolStore.getMap(ctx, port, password, "/lol-lobby/v2/lobby"); err == nil {
+				snap.Lobby = leagueLobbyFrom(lobby, champs, me)
+				if snap.Lobby != nil {
+					if snap.QueueID == 0 && snap.Lobby.QueueID > 0 {
+						snap.QueueID = snap.Lobby.QueueID
+					}
+					if snap.Lobby.Mode != "" && snap.GameMode == "" {
+						snap.GameMode = snap.Lobby.Mode
+					}
+					if snap.Map == "" {
+						snap.Map = snap.Lobby.Map
+					}
+				}
+			}
+		}
+		switch snap.Phase {
+		case "ChampSelect":
+			if cs, err := lolStore.getMap(ctx, port, password, "/lol-champ-select/v1/session"); err == nil {
+				snap.ChampSelect = leagueChampSelectFrom(cs, me, champs, lolStore.summonerNames(ctx, port, password, cs))
+			}
+		case "InProgress", "GameStart", "Reconnect":
+			if live := lolStore.liveRead(ctx, champs, me); live != nil && live.OK {
+				snap.Live = live
+				if snap.Map == "" {
+					snap.Map = live.Map
+				}
+				if snap.GameMode == "" && live.Mode != "" {
+					snap.GameMode = strings.ToUpper(live.Mode)
+				}
+			} else {
+				snap.Game = leagueGameFrom(gd, snap.QueueID, champs, me)
+				if snap.Map == "" && snap.Game != nil {
+					snap.Map = snap.Game.Map
+				}
+			}
+		}
+		snap.Queue = leagueQueueName(snap.QueueID, snap.GameMode)
+		snap.ModeLabel = leagueModeLabel(snap.QueueID, snap.GameMode, snap.Queue)
+		snap.You = me
+
+		// Friends, rank and masteries come from the local client too.
+		if list, err := lolStore.get(ctx, port, password, "/lol-chat/v1/friends"); err == nil {
+			snap.Friends = leagueFriendsFrom(list, champs)
+			for _, f := range snap.Friends {
+				if f.Online {
+					snap.FriendsOnline++
+				}
+			}
+		}
+		if rv, err := lolStore.get(ctx, port, password, "/lol-ranked/v1/current-ranked-stats"); err == nil {
+			snap.Ranked = leagueRankedFrom(rv)
+			snap.LpLog = lolStore.trackRanked(rv, snap.Ranked)
+		} else {
+			snap.LpLog = leagueLpLog()
+		}
+
+		masteryAll := lolStore.masteries(ctx, port, password, me.Summoner, champs)
+		masteryLevels := map[int]int{}
+		masList := make([]leagueMastery, 0, len(masteryAll))
+		for id, m := range masteryAll {
+			masteryLevels[id] = m.Level
+			masList = append(masList, m)
+		}
+		sort.Slice(masList, func(i, j int) bool {
+			if masList[i].Points != masList[j].Points {
+				return masList[i].Points > masList[j].Points
+			}
+			return masList[i].Level > masList[j].Level
+		})
+		if len(masList) > 12 {
+			masList = masList[:12]
+		}
+		snap.Masteries = masList
+
+		snap.History = lolStore.syncHistory(ctx, port, password, me, accountID, me.Puuid, champs)
+		snap.Stats = leagueStatsFrom(snap.History, champs)
+		if snap.ChampSelect != nil {
+			snap.Suggest = leagueSuggestForPicks(snap.Stats, snap.ChampSelect.MyTeam, snap.ChampSelect.benchIDs, champs, masteryLevels)
+		}
+		snap.Rivals = leagueRivalsFrom(snap.History)
+		snap.Clutches = leagueClutchesFrom(snap.History)
+		snap.Highlights = leagueHighlightsFrom(snap.History)
+		snap.Records = leagueRecordsFrom(snap.History)
+		snap.Watch = leagueWatchTick(snap.Friends, snap.Rivals, time.Now())
+		snap.Queues = leagueQueueRead(ctx, port, password)
+	}
+	if snap.History == nil {
+		snap.History = []leagueMatch{}
+	}
+	if snap.Watch == nil {
+		snap.Watch = leagueSortWatch(readLeagueWatch().Rows)
+	}
+	if snap.Queues == nil {
+		snap.Queues = []leagueQueueInfo{}
+	}
+	if snap.Stats.Champions == nil {
+		snap.Stats = leagueStatsFrom(snap.History, champs)
+	}
+	snap.Insights = leagueInsightsFrom(snap.Stats)
+	return snap
+}
+
+// leagueMapName names the maps a lobby can sit on.
+func leagueMapName(id int) string {
+	switch id {
+	case 11:
+		return "Summoner's Rift"
+	case 12:
+		return "Howling Abyss"
+	case 30:
+		return "Arena"
+	case 21:
+		return "Nexus Blitz"
+	case 22:
+		return "Teamfight Tactics"
+	}
+	return ""
+}
+
+// championsSnapshot returns the cached champions without network access.
+func (s *leagueStore) championsSnapshot() map[int]leagueChampion {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.champs == nil {
+		return map[int]leagueChampion{}
+	}
+	return s.champs
+}
+
+// leagueChampSelectFrom maps /lol-champ-select/v1/session. names holds
+// summonerId -> display name because the session only carries ids.
+func leagueChampSelectFrom(cs map[string]any, me leagueYou, champs map[int]leagueChampion, names map[int]string) *leagueChampSelect {
+	out := &leagueChampSelect{LocalCell: asInt(cs["localPlayerCellId"]), MyTeam: []leaguePlayer{}}
+	if t := asMap(cs["timer"]); t != nil {
+		out.Timer = int(asFloat(t["adjustedTimeLeftInPhase"])) / 1000
+	}
+	out.Rerolls = asInt(cs["rerollsRemaining"])
+	out.AllowReroll = cs["allowRerolling"] == true
+	locked := map[int]bool{}
+	pickingCell := map[int]bool{}
+	for _, rawGroup := range asList(cs["actions"]) {
+		for _, rawAct := range asList(rawGroup) {
+			act := asMap(rawAct)
+			cell := asInt(act["actorCellId"])
+			if act["completed"] == true && asInt(act["championId"]) > 0 {
+				locked[cell] = true
+			}
+			if act["isInProgress"] == true && strings.EqualFold(str(act["type"]), "pick") {
+				pickingCell[cell] = true
+			}
+		}
+	}
+	nameFor := func(p map[string]any, local bool) string {
+		name := strings.TrimSpace(str(p["gameName"]))
+		if name == "" {
+			name = strings.TrimSpace(str(p["summonerName"]))
+		}
+		if name == "" {
+			if n := names[asInt(p["summonerId"])]; n != "" {
+				name = n
+			}
+		}
+		if name == "" && local {
+			name = strings.TrimSpace(me.Name)
+		}
+		return name
+	}
+	for _, raw := range asList(cs["myTeam"]) {
+		p := asMap(raw)
+		cell := asInt(p["cellId"])
+		champID := asInt(p["championId"])
+		if champID == 0 {
+			if intent := asInt(p["championPickIntent"]); intent > 0 {
+				champID = 0 // an intent is not a pick; keep the slot empty
+				_ = intent
+			}
+		}
+		row := leaguePlayer{
+			Cell:       cell,
+			ChampionID: champID,
+			Champion:   leagueChampName(champs, champID),
+			Roles:      leagueChampRoles(champs, champID),
+			Name:       nameFor(p, cell == asInt(cs["localPlayerCellId"])),
+			Position:   leaguePositionLabel(str(p["assignedPosition"])),
+			Team:       100,
+			Local:      cell == asInt(cs["localPlayerCellId"]),
+			Picking:    pickingCell[cell],
+		}
+		if row.Local {
+			out.MyPick = row.Champion
+			out.MyPickID = row.ChampionID
+			out.Locked = locked[cell]
+		}
+		out.MyTeam = append(out.MyTeam, row)
+	}
+	for _, raw := range asList(cs["theirTeam"]) {
+		p := asMap(raw)
+		champID := asInt(p["championId"])
+		out.Enemies = append(out.Enemies, leaguePlayer{
+			ChampionID: champID, Champion: leagueChampName(champs, champID), Roles: leagueChampRoles(champs, champID),
+			Name: nameFor(p, false), Position: leaguePositionLabel(str(p["assignedPosition"])), Team: 200,
+		})
+	}
+	// The bench arrives as benchChampions ([{championId}]) on most builds and
+	// as benchChampionIds ([id]) on newer ones.
+	for _, raw := range asList(cs["benchChampions"]) {
+		id := asInt(asMap(raw)["championId"])
+		if id > 0 {
+			out.benchIDs = append(out.benchIDs, id)
+			out.Bench = append(out.Bench, leagueChampName(champs, id))
+		}
+	}
+	if len(out.benchIDs) == 0 {
+		for _, raw := range asList(cs["benchChampionIds"]) {
+			id := asInt(raw)
+			if id > 0 {
+				out.benchIDs = append(out.benchIDs, id)
+				out.Bench = append(out.Bench, leagueChampName(champs, id))
+			}
+		}
+	}
+	if bans := asMap(cs["bans"]); bans != nil {
+		for _, key := range []string{"myTeamBans", "theirTeamBans"} {
+			for _, raw := range asList(bans[key]) {
+				if id := asInt(raw); id > 0 {
+					out.Bans = append(out.Bans, leagueChampName(champs, id))
+				}
+			}
+		}
+	}
+	return out
+}
+
+// leagueGameFrom maps the gameData block of the gameflow session while a game
+// is running. Team one is the local team.
+func leagueGameFrom(gd map[string]any, queueID int, champs map[int]leagueChampion, me leagueYou) *leagueGame {
+	if gd == nil {
+		return nil
+	}
+	game := &leagueGame{ID: int64(asFloat(gd["gameId"])), TeamOne: []leaguePlayer{}, TeamTwo: []leaguePlayer{}}
+	if m := asMap(gd["map"]); m != nil {
+		game.Map = str(m["name"])
+	}
+	side := func(team any, id int) []leaguePlayer {
+		rows := []leaguePlayer{}
+		for _, raw := range asList(team) {
+			p := asMap(raw)
+			cid := asInt(p["championId"])
+			if cid == 0 {
+				cid = asInt(p["championPickIntent"])
+			}
+			name := strings.TrimSpace(str(p["summonerName"]))
+			if name == "" {
+				name = strings.TrimSpace(str(p["gameName"]))
+			}
+			row := leaguePlayer{ChampionID: cid, Champion: leagueChampName(champs, cid), Roles: leagueChampRoles(champs, cid), Name: name, Team: id}
+			if name != "" && me.Name != "" && strings.EqualFold(strings.SplitN(name, "#", 2)[0], strings.SplitN(me.Name, "#", 2)[0]) {
+				row.Local = true
+			}
+			rows = append(rows, row)
+		}
+		return rows
+	}
+	one := asList(gd["teamOne"])
+	two := asList(gd["teamTwo"])
+	game.TeamOne = side(one, 100)
+	game.TeamTwo = side(two, 200)
+	if len(game.TeamTwo) == 0 {
+		// Fall back to the compact champion selection list for the enemy side.
+		seenLocal := map[int]bool{}
+		for _, p := range game.TeamOne {
+			seenLocal[p.ChampionID] = true
+		}
+		for _, raw := range asList(gd["playerChampionSelections"]) {
+			p := asMap(raw)
+			cid := asInt(p["championId"])
+			if cid > 0 && !seenLocal[cid] {
+				game.TeamTwo = append(game.TeamTwo, leaguePlayer{ChampionID: cid, Champion: leagueChampName(champs, cid), Roles: leagueChampRoles(champs, cid), Team: 200})
+			}
+		}
+	}
+	game.Queue = leagueQueueName(queueID, str(asMap(gd["queue"])["type"]))
+	game.Mode = strings.ToUpper(str(asMap(gd["queue"])["type"]))
+	return game
+}
+
+func registerLeagueRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("/api/league/state", func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
+		defer cancel()
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		_ = json.NewEncoder(w).Encode(leagueRead(ctx))
+	})
+	mux.HandleFunc("/api/league/history", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		rows := readLeagueHistory()
+		_ = json.NewEncoder(w).Encode(map[string]any{"matches": rows, "stats": leagueStatsFrom(rows, lolStore.championsSnapshot())})
+	})
+	registerLeagueExtraRoutes(mux)
+	registerLeagueFeedRoute(mux)
+}
+
+// ---- small JSON helpers (tolerant of float64/int/string shapes) ----
+
+func asList(v any) []any {
+	l, _ := v.([]any)
+	return l
+}
+
+func asFloat(v any) float64 {
+	switch n := v.(type) {
+	case float64:
+		return n
+	case float32:
+		return float64(n)
+	case int:
+		return float64(n)
+	case int64:
+		return float64(n)
+	case json.Number:
+		f, _ := n.Float64()
+		return f
+	case string:
+		var f float64
+		_, _ = fmt.Sscanf(strings.TrimSpace(n), "%f", &f)
+		return f
+	}
+	return 0
+}
+
+func asInt(v any) int { return int(asFloat(v)) }
+
+func leagueMaxInt(a, b int) int {
+	if a > b {
+		return a
+	}
+	return b
+}
+
+func leagueMinInt(a, b int) int {
+	if a < b {
+		return a
+	}
+	return b
+}
+
+func leaguePlural(n int, one, many string) string {
+	if n == 1 {
+		return one
+	}
+	return many
+}

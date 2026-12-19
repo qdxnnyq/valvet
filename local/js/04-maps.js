@@ -352,12 +352,7 @@
           const agent = agentSel.value || "";
           localStorage.setItem("valvet-lineup-map", map);
           localStorage.setItem("valvet-lineup-agent", agent);
-          const query = [];
-          if (map) query.push("map=" + encodeURIComponent(map));
-          if (agent) query.push("agent=" + encodeURIComponent(agent));
-          const target = "https://lineupsvalorant.com/" + (query.length ? "?" + query.join("&") : "");
-          fetch("/api/open?url=" + encodeURIComponent(target)).then((res) => {
-            if (note) note.textContent = res.ok ? "Opened lineupsvalorant.com for " + (agent || "all agents") + " on " + (map || "all maps") + "." : "Couldn't open the browser.";
-          }).catch(() => { if (note) note.textContent = "Couldn't open the browser."; });
+          if (note) note.textContent = "Showing " + (agent || "all agents") + " lineups for " + (map || "all maps") + " inside Valvet.";
+          if (typeof openLineups === "function") openLineups(map, agent);
         };
       }

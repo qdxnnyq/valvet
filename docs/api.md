@@ -42,6 +42,16 @@ Most routes return JSON with `Cache-Control: no-store`. Failures use `{"ok": fal
 
 `/api/agents`, `/api/gear`, `/api/card`, `/api/news`, `/api/patches`, `/api/patch`, `/api/premier`, `/api/acts`, `/api/esports`, `/api/esports/items`, `/api/kc`, `/api/pass`, `/api/crosshairs`, `/api/buy` (POST; JSON capped at 8 KB), `/api/discord` (POST), `/api/lights` (POST; JSON capped at 64 KB).
 
+### League and lineups
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/api/lineups/search?map=&agent=&start=` | Lineups from lineupsvalorant.com for a map and agent, fetched by the server (never the app window). Items carry titles, positions, ability keys and `/api/lineups/img` picture URLs; `total` is the site's full count and `start` pages through it 24 at a time. A response with `ok:false` means the site did not answer. |
+| GET | `/api/lineups/item?id=` | One lineup: title, map, position, abilities, author, counts, plain-text guide lines and step picture URLs. |
+| GET | `/api/lineups/img?p=/static/...` | Passes through pictures from lineupsvalorant.com and its CDN. Only the fixed image folders are accepted (lineup images, thumbnails, setup images, agent and ability icons under `/static/`); anything else is rejected with 400, and the bytes must sniff as an image. Cached privately for a day. |
+
+LOLVET reads the League client through the existing `/api/league/*` routes; mode families and their rules live in `local/league_modes.go`.
+
 ### Updates and system
 
 | Method | Path | Notes |
@@ -61,7 +71,7 @@ Most routes return JSON with `Cache-Control: no-store`. Failures use `{"ok": fal
 
 ### Static assets
 
-`/`, `/app.css`, `/app-live.css`, `/app-history.css`, `/app-maps.css`, `/app.js`, `/pack/*`, `/sounds/*`, `/brand/*`, `/api/art`, `/wait.gif`, `/yippee.gif`, `/cry.gif`, `/broadcast`.
+`/`, `/app.css`, `/app-live.css`, `/app-history.css`, `/app-maps.css`, `/app-league.css`, `/app-lineups.css`, `/app.js`, `/pack/*`, `/sounds/*`, `/brand/*`, `/api/art`, `/wait.gif`, `/yippee.gif`, `/cry.gif`, `/broadcast`.
 
 ### Developer diagnostics
 

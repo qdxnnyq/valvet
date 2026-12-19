@@ -501,7 +501,7 @@
       function isRiot(person) {
         return String((person && person.product) || "").toLowerCase() === "riot";
       }
-      function paintGroup(rootId, titleId, label, list) {
+      function paintGroup(rootId, titleId, label, list, summary) {
         const root = document.getElementById(rootId);
         const title = document.getElementById(titleId);
         if (!root || !title) return;
@@ -513,13 +513,14 @@
           return;
         }
         if (card) card.hidden = false;
-        title.textContent = label + " · " + list.length;
+        // League friends read the same as the Valorant band: "League · 4 · 3 in game, 1 online".
+        title.textContent = label + " · " + (summary || list.length);
         const grid = el("div", "friends");
         for (const person of list) grid.append(personCard(person));
         root.append(grid);
       }
       function paintLeague(list) {
-        paintGroup("league", "league-title", "League", list);
+        paintGroup("league", "league-title", "League", list, friendBandSummary(list));
       }
       // League rank for the Live band: Riot puts friends who are in a match or
       // in queue on League first, before people who are only sitting online.
@@ -543,27 +544,8 @@
         }
         if (band) band.hidden = false;
         const rows = list.slice().sort((a, b) => leagueStatusRank(a) - leagueStatusRank(b));
-        if (title) {
-          title.replaceChildren(document.createTextNode("League · " + rows.length));
-          const inGame = rows.filter((person) => statusClass(person && person.state) === "ingame").length;
-          const waiting = rows.filter((person) => {
-            const cls = statusClass(person && person.state);
-            return cls === "select" || cls === "queue";
-          }).length;
-          const online = rows.length - inGame - waiting;
-          const parts = [];
-          if (inGame) parts.push(inGame === 1 ? "1 in game" : inGame + " in game");
-          if (waiting) parts.push(waiting === 1 ? "1 in queue" : waiting + " in queue");
-          if (online) parts.push(online === 1 ? "1 online" : online + " online");
-          if (parts.length) {
-            const sub = el("span", "band-sub");
-            parts.forEach((part, index) => {
-              if (index) sub.append(document.createTextNode(" · "));
-              sub.append(el("span", index === 0 && (inGame || waiting) ? "hot" : null, part));
-            });
-            title.append(document.createTextNode(" "), sub);
-          }
-        }
+        // Same wording and look as the Valorant band above: "League · 4 · 3 in game, 1 online".
+        if (title) title.textContent = "League · " + friendBandSummary(rows);
         const grid = el("div", "friends");
         for (const person of rows) grid.append(personCard(person));
         root.append(grid);
