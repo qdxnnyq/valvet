@@ -86,11 +86,24 @@ jobs:
       - name: Install Playwright
         working-directory: local
         shell: bash
-        run: npm install --no-save --no-package-lock playwright@1.56.1
+        run: |
+          set -eu
+          npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.56.1
+          # Run the freshly installed copy directly so nothing falls back to a registry lookup.
+          ./node_modules/.bin/playwright --version
       - name: Install Chromium
         working-directory: local
         shell: bash
-        run: npx playwright install --with-deps chromium
+        run: |
+          set -eu
+          for attempt in 1 2 3; do
+            if ./node_modules/.bin/playwright install --with-deps chromium; then
+              exit 0
+            fi
+            echo "Chromium install failed (attempt $attempt), retrying"
+            sleep 10
+          done
+          exit 1
       - name: Start the server
         shell: bash
         run: |
