@@ -453,11 +453,15 @@ function gapsHighlightsModel() {
     worst = Math.max(worst, res ? 0 : lossRun);
     const you = gapsYou(match);
     if (!you) continue;
-    const k = gapsNum(you.kills, 0), d = gapsNum(you.deaths, 0);
+    const k = gapsNum(you.kills, 0), d = gapsNum(you.deaths, 0), a = gapsNum(you.assists, 0);
     const kd = k / Math.max(1, d);
+    // League scores a game by KDA ((kills + assists) / deaths), not kills/deaths.
+    const league = !!(match && match.league);
+    const kda = (k + a) / Math.max(1, d);
+    const scoreVal = league ? kda : kd;
     const hs = gapsNum(you.hs, NaN);
     if (!model.topKills || k > model.topKills.value) model.topKills = { value: k, match, you };
-    if (k >= 8 && (!model.topKd || kd > model.topKd.value)) model.topKd = { value: kd, match, you, k, d };
+    if (k >= 8 && (!model.topKd || scoreVal > model.topKd.value)) model.topKd = { value: scoreVal, match, you, k, d, a, league };
     if (Number.isFinite(hs) && hs > 0 && (!model.topHs || hs > model.topHs.value)) model.topHs = { value: hs, match, you };
     let clutches = 0;
     for (const round of match.rounds || []) {
@@ -471,7 +475,8 @@ function gapsHighlightsModel() {
     }
     if (clutches && (!model.topClutch || clutches > model.topClutch.value)) model.topClutch = { value: clutches, match };
     const score = k + kd * 8 + (Number.isFinite(hs) ? hs / 8 : 0) + (gapsWon(match) ? 6 : 0);
-    model.best.push({ match, you, k, d, kd, hs, score });
+    if (league) model.topKdLeague = true;
+    model.best.push({ match, you, k, d, a, kd, kda, hs, score });
   }
   model.topStreak = best;
   model.lossStreak = worst;
@@ -506,7 +511,7 @@ function gapsPaintHighlights() {
   root.replaceChildren();
   root.className = model.list.length ? "" : "empty";
   if (!model.list.length) {
-    root.append(el("div", "empty", "Play a few games and your best moments show up here. Aces, clutches, streaks, and your best K/D games all collect on this page."));
+    root.append(el("div", "empty", lolPick("Play a few games and your best moments show up here. Aces, clutches, streaks, and your best K/D games all collect on this page.", "Play a few League games and your best moments show up here. Pentakills, multikills, carry games and win streaks all collect on this page.")));
     return;
   }
   const mapOf = (match) => {
@@ -523,7 +528,7 @@ function gapsPaintHighlights() {
     return tile;
   };
   if (model.topKills) stats.append(stat(String(model.topKills.value), "Most kills in a game", mapOf(model.topKills.match) + " · " + scoreOf(model.topKills.match), model.topKills.match));
-  if (model.topKd) stats.append(stat(model.topKd.value.toFixed(2), "Best K/D (8+ kills)", model.topKd.k + "/" + model.topKd.d + " on " + mapOf(model.topKd.match), model.topKd.match));
+  if (model.topKd) stats.append(stat(model.topKd.value.toFixed(2), lolPick("Best K/D (8+ kills)", "Best KDA (8+ kills)"), (model.topKd.league ? model.topKd.k + "/" + model.topKd.d + "/" + model.topKd.a : model.topKd.k + "/" + model.topKd.d) + " on " + mapOf(model.topKd.match), model.topKd.match));
   if (model.topHs) {
     const aim = model.topHs;
     const aimK = gapsNum(aim.you.kills, 0);
@@ -537,7 +542,7 @@ function gapsPaintHighlights() {
   }
   stats.append(stat("W" + model.topStreak, "Best win streak", model.lossStreak ? "now: " + model.lossStreak + (model.lossStreak === 1 ? " loss" : " losses") + " in a row" : "now: no losing run", model.list[0]));
   root.append(stats);
-  if (model.roundsSaved === 0) root.append(el("p", "sub hl-rounds-note", "Clutches and aces show up here once games with round details are saved."));
+  if (model.roundsSaved === 0) root.append(el("p", "sub hl-rounds-note", lolPick("Clutches and aces show up here once games with round details are saved.", "League games have no round-by-round details, so this page is built from your saved match history.")));
 
   const gamesHead = el("h2", null, "Best games");
   root.append(gamesHead);
@@ -555,16 +560,20 @@ function gapsPaintHighlights() {
     main.append(el("small", null, [row.you.agent && row.you.agent !== "Picking" ? row.you.agent : "", when ? gapsWhen(when) : ""].filter(Boolean).join(" · ")));
     item.append(main);
     const nums = el("span", "hl-nums");
-    nums.append(el("b", null, row.k + "/" + row.d), el("span", null, row.kd.toFixed(2) + " K/D" + (Number.isFinite(row.hs) ? " · " + Math.round(row.hs) + "% HS" : "")));
+    if (row.match && row.match.league) {
+      nums.append(el("b", null, row.k + "/" + row.d + "/" + (row.a || 0)), el("span", null, row.kda.toFixed(2) + " KDA"));
+    } else {
+      nums.append(el("b", null, row.k + "/" + row.d), el("span", null, row.kd.toFixed(2) + " K/D" + (Number.isFinite(row.hs) ? " · " + Math.round(row.hs) + "% HS" : "")));
+    }
     item.append(nums);
     item.onclick = () => gapsTry(() => openMatchSheet(row.match));
     games.append(item);
   });
   root.append(games);
 
-  root.append(el("h2", null, "Standout rounds"));
+  root.append(el("h2", null, lolPick("Standout rounds", "Standout moments")));
   if (!model.rounds.length) {
-    root.append(el("div", "empty", "Aces and clutches from your saved round history show up here."));
+    root.append(el("div", "empty", lolPick("Aces and clutches from your saved round history show up here.", "Multikills, aces and clutches show up here when the saved games include round details.")));
   } else {
     const rounds = el("div", "hl-rounds");
     for (const row of model.rounds) {

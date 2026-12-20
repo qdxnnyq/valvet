@@ -18,7 +18,7 @@ const mock = require('./fixture.cjs');
   });
   const json = (r, b) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b) });
   const lol = {
-    ok: true, phase: 'ChampSelect', phaseLabel: 'Champion select', queueId: 2400, queue: 'ARAM: Mayhem', gameMode: 'KIWI', map: 'Howling Abyss', modeLabel: 'Mayhem',
+    ok: true, leagueOpen: true, stale: false, phase: 'ChampSelect', phaseLabel: 'Champion select', queueId: 2400, queue: 'ARAM: Mayhem', gameMode: 'KIWI', map: 'Howling Abyss', modeLabel: 'Mayhem',
     you: { name: 'Mira', tag: 'cat', level: 212 },
     champSelect: { localCell: 1, timer: 21, myPick: 'Ahri', locked: false,
       myTeam: [{ champion: 'Ahri', name: 'Mira', position: 'Mid', local: true, picking: true }, { champion: '', name: 'Kai', picking: true }, { champion: 'Ornn', name: 'Rin' }],
@@ -60,7 +60,10 @@ const mock = require('./fixture.cjs');
       { id: 420, name: 'Ranked Solo/Duo', description: 'Climb the ladder.', availability: 'Available', ranked: true, map: "Summoner's Rift", teamSize: 5 },
     ],
   });
-  lol.history[0].players.push({ champion: 'Yasuo', name: 'Nemesis', tag: 'euw', team: 200, kills: 5, deaths: 6, assists: 4 }, { champion: 'Lux', name: 'FoeTwo', team: 200, kills: 2, deaths: 5, assists: 7 });
+  Object.assign(lol.history[0].players[0], { championId: 103, level: 11, damage: 27800, gold: 12400, cs: 42, vision: 19, party: 2, mvp: true, rank: 'Platinum II' });
+  Object.assign(lol.history[0].players[1], { championId: 22, level: 10, damage: 18400, gold: 10600, cs: 31, vision: 22, party: 2, rank: 'Gold II' });
+  lol.history[0].players.push({ champion: 'Yasuo', championId: 157, name: 'Nemesis', tag: 'euw', team: 200, level: 12, damage: 21100, gold: 12900, cs: 38, vision: 14, svp: true, rank: 'Platinum IV', kills: 5, deaths: 6, assists: 4 }, { champion: 'Lux', championId: 99, name: 'FoeTwo', team: 200, level: 9, damage: 9800, gold: 8200, cs: 21, vision: 9, kills: 2, deaths: 5, assists: 7 });
+  lol.history[0].kda = 5.5;
   lol.history[0].queueId = 2400; lol.history[0].damage = 27800; lol.history[0].cs = 42; lol.history[0].vision = 19; lol.history[0].tripleKills = 1; lol.history[0].spree = 5; lol.history[0].firstBlood = true;
   const feeds = {
     patches: [{ title: 'League of Legends Patch 26.24 Notes', blurb: 'Balance changes and fixes.', date: 'Dec 9, 2026', category: 'Game Updates', url: 'https://www.leagueoflegends.com/en-us/news/game-updates/patch-26-24-notes/', kind: 'patch' }],
@@ -220,18 +223,26 @@ const mock = require('./fixture.cjs');
     const pane = document.getElementById('pane-history');
     return { shown: !pane.hidden, cards: pane.querySelectorAll('#recent .game').length, text: clean(pane.querySelector('#recent').textContent).slice(0, 600), score: clean((pane.querySelector('#recent .game .score, #recent .game .line') || {}).textContent), wl: [...pane.querySelectorAll('#recent .game .wl')].map((n) => clean(n.textContent)) };
   });
-  check('history lists saved games with Valvet\'s own History page', hist.shown && hist.cards === 2 && /Mira/.test(hist.text) && /Kai/.test(hist.text) && /Ahri/.test(hist.text) && hist.wl.join(',') === 'Win,Loss' && hist.score === '10Blue–7Red', hist.text.slice(0, 200) + ' | ' + hist.score);
+  check('history lists saved games with Valvet\'s own History page', hist.shown && hist.cards === 2 && /MVP/.test(hist.text) && /Platinum II/.test(hist.text) && /Party of 2/.test(hist.text) && /Kai/.test(hist.text) && /Ahri/.test(hist.text) && hist.wl.join(',') === 'Win,Loss' && hist.score === '10Blue–7Red' && /5\.50 KDA/.test(hist.text) && /22:00/.test(hist.text) && /27\.8k dmg/.test(hist.text) && !/HS%|ADR|\bKD\b|ACS/.test(hist.text), hist.text.slice(0, 200) + ' | ' + hist.score);
+  const cardBits = await page.evaluate(() => { const g = document.querySelector('#recent .game'); return { text: clean(g.textContent), party: clean((g.querySelector('.lol-party') || {}).textContent || ''), badges: [...g.querySelectorAll('.lol-card-badges > *')].map((n) => clean(n.textContent)) }; });
+  check('history card shows party mates, MVP and rank without awarding random people', /Party of 2/.test(cardBits.party) && /Kai/.test(cardBits.party) && !/Nemesis/.test(cardBits.party) && cardBits.badges.includes('MVP') && !cardBits.badges.includes('SVP') && cardBits.badges.includes('Platinum II'), JSON.stringify(cardBits).slice(0, 260));
   await page.evaluate(() => document.querySelector('#recent .game .match').click());
   await page.waitForTimeout(450);
   const det = await page.evaluate(() => { const d = document.querySelector('#recent .game.expanded .game-details'); return { open: !!d, text: clean(d ? d.textContent : ''), rows: d ? d.querySelectorAll('.boardline:not(.head)').length : 0, faces: d ? d.querySelectorAll('.boardline:not(.head) img').length : 0 }; });
-  check('history card expands to Valvet\'s scoreboard', det.open && det.rows === 4 && det.faces === 4 && /Nemesis/.test(det.text) && /Kai/.test(det.text) && /KDA/.test(det.text) && /Mira/.test(det.text), det.text.slice(0, 200));
+  check('history card expands to Valvet\'s scoreboard', det.open && det.rows === 4 && det.faces === 4 && /Nemesis/.test(det.text) && /Kai/.test(det.text) && /KDA/.test(det.text) && /Mira/.test(det.text) && /Kill participation/.test(det.text) && /Damage \/ min/.test(det.text) && /Gold \/ min/.test(det.text), det.text.slice(0, 520));
+  const board = await page.evaluate(() => {
+    const d = document.querySelector('#recent .game.expanded .game-details');
+    const rows = [...d.querySelectorAll('.boardline:not(.head)')].map((r) => ({ who: clean(r.querySelector('.lol-who').textContent), nums: [...r.querySelectorAll('.lol-num')].map((n) => clean(n.textContent)), bars: r.querySelectorAll('.lol-dmgbar i').length, me: r.classList.contains('me'), team: r.closest('.lol-boardstat') ? [...r.closest('.lol-boardstat').querySelectorAll('.boardteam')].indexOf([...r.closest('.lol-boardstat').querySelectorAll('.boardteam')].find((t) => t.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING && r.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_PRECEDING)) : -1 }));
+    return { heads: [...d.querySelectorAll('.boardline.head')].map((h) => [...h.querySelectorAll('span')].map((n) => clean(n.textContent))), rows, teams: [...d.querySelectorAll('.boardteam')].map((n) => clean(n.textContent)), me: d.querySelectorAll('.boardline.lol-line.me').length, mvps: d.querySelectorAll('.lol-who .badge.mvp').length, svps: d.querySelectorAll('.lol-who .badge.svp').length, ranks: [...d.querySelectorAll('.lol-rank')].map((n) => clean(n.textContent)), dmg: clean((d.querySelector('.lol-board-sum') || {}).textContent || '') };
+  });
+  check('expanded League board has every League column, ranks, party, damage bars and server MVP/SVP', board.heads.length === 2 && ['Champion · Player', 'KDA', 'Damage', 'Gold', 'CS', 'Vision'].every((h) => board.heads[0].includes(h)) && board.rows.length === 4 && board.rows.every((r) => r.nums.length === 5 && r.bars === 1) && board.me === 1 && board.mvps === 1 && board.svps === 1 && board.teams.length === 2 && board.teams[0].includes('Your team') && board.teams[1].includes('Enemy team') && board.ranks.includes('Platinum II') && board.ranks.includes('Gold II') && board.ranks.includes('Platinum IV') && board.rows.some((r) => /Mira/.test(r.who) && /Party of 2/.test(r.who) && /MVP/.test(r.who) && /Platinum II/.test(r.who)) && board.rows.some((r) => /Kai/.test(r.who) && /Party of 2/.test(r.who)) && board.rows.some((r) => /Nemesis/.test(r.who) && /SVP/.test(r.who)) && !/Party of/.test(board.rows.find((r) => /Nemesis/.test(r.who)).who) && /27\.8k/.test(board.dmg), JSON.stringify(board).slice(0, 400));
 
   await page.evaluate(() => document.getElementById('loltab-coach').click()); await page.waitForTimeout(400);
   const co = await page.evaluate(() => ({ shown: !document.getElementById('pane-coach').hidden, text: clean(document.getElementById('pane-coach').textContent), goals: document.querySelectorAll('#coach .goal, #coach .coach-goal, #coach li').length }));
   check('coach is Valvet\'s own Coach page with League games', co.shown && /Coach/.test(co.text) && /Your week at a glance/.test(co.text) && /Best game: 7 kills/.test(co.text) && /as Ahri/.test(co.text) && /Goals/.test(co.text) && /Win 5 games/.test(co.text) && /Journal/.test(co.text), co.text.slice(0, 260));
 
   // ---- the extra League tabs ----
-  const SHARED = { live: 'pane-live', friends: 'pane-friends', seen: 'pane-seen', history: 'pane-history', records: 'pane-records', highlights: 'pane-highlights', clutches: 'pane-clutches', coach: 'pane-coach', rivals: 'pane-rivals', queues: 'pane-queues', builds: 'pane-lol-builds', news: 'pane-news', patches: 'pane-patches', esports: 'pane-esports', champions: 'pane-agents', profile: 'pane-profile', collection: 'pane-loadout', watch: 'pane-alerts' };
+  const SHARED = { live: 'pane-live', friends: 'pane-friends', seen: 'pane-seen', history: 'pane-history', records: 'pane-records', highlights: 'pane-highlights', clutches: 'pane-clutches', coach: 'pane-coach', rivals: 'pane-rivals', queues: 'pane-queues', builds: 'pane-lol-builds', news: 'pane-news', patches: 'pane-patches', esports: 'pane-esports', champions: 'pane-agents', profile: 'pane-profile', collection: 'pane-loadout', watch: 'pane-alerts', store: 'pane-store' };
   const tabText = async (name, wait) => { await page.evaluate((t) => document.getElementById('loltab-' + t).click(), name); await page.waitForTimeout(wait || 450); return page.evaluate(([t, sharedId]) => { const pane = document.getElementById(sharedId || ('pane-lol-' + t)); const body = sharedId ? pane : document.getElementById('lol-' + t); return { shown: !pane.hidden, text: clean(body.textContent), html: body.innerHTML }; }, [name, SHARED[name] || '']); };
 
   await page.evaluate(() => document.getElementById('loltab-friends').click());
@@ -285,10 +296,10 @@ const mock = require('./fixture.cjs');
   check('queues: Valvet\'s own Queues page lists the friends you queued with', qu.shown && /duo-card/.test(qu.html) && /Most games together/.test(qu.text) && /Kai/.test(qu.text) && /1 game together|1 game/.test(qu.text), qu.text.slice(0, 240));
 
   const rc = await tabText('records');
-  check('records: Valvet\'s own Records page from League games', rc.shown && /Record/.test(rc.text) && /Best game/.test(rc.text) && /1–0/.test(rc.text) && /Ahri/.test(rc.text) && /1 game · 1W · 0L/.test(rc.text) && /Your agent and map splits/.test(rc.text), rc.text.slice(0, 240));
+  check('records: Valvet\'s own Records page from League games', rc.shown && /Record/.test(rc.text) && /Best game/.test(rc.text) && /1–0/.test(rc.text) && /Ahri/.test(rc.text) && /1 game · 1W · 0L/.test(rc.text) && /Your champion and queue splits/.test(rc.text) && /KDA/.test(rc.text) && /Avg damage/.test(rc.text) && /CS \/ min/.test(rc.text) && !/HS|ACS/.test(rc.text), rc.text.slice(0, 240));
 
   const hl = await tabText('highlights');
-  check('highlights: Valvet\'s own Highlights page from League games', hl.shown && /Best games/.test(hl.text) && /Most kills in a game/.test(hl.text) && /Ahri/.test(hl.text) && /7\/4/.test(hl.text) && /1.75 K\/D/.test(hl.text) && /Best win streak/.test(hl.text), hl.text.slice(0, 240));
+  check('highlights: Valvet\'s own Highlights page from League games', hl.shown && /Best games/.test(hl.text) && /Most kills in a game/.test(hl.text) && /Ahri/.test(hl.text) && /7\/4\/15/.test(hl.text) && /5.50 KDA/.test(hl.text) && /Best win streak/.test(hl.text) && !/K\/D|HS|ACS/.test(hl.text), hl.text.slice(0, 240));
 
   const cl = await tabText('clutches');
   check('clutches: Valvet\'s own Clutches page (round-based, empty state without round details)', cl.shown && /Clutches/.test(cl.text) && (/clutch-row/.test(cl.html) || /1vX rounds show up after the next games/.test(cl.text)), cl.text.slice(0, 220));
@@ -354,7 +365,7 @@ const mock = require('./fixture.cjs');
   const pf = await tabText('profile', 900);
   const pfDom = await page.evaluate(() => ({ shown: !document.getElementById('pane-profile').hidden, hero: clean(document.querySelector('#pane-profile .page-hero h1').textContent), text: clean(document.getElementById('profile').textContent), poster: !!document.querySelector('#profile .poster-act'), habits: !!document.getElementById('profile-habits') }));
   const pfTitles = await page.evaluate(() => [...document.querySelectorAll('#profile .rr-graph title')].map((n) => n.textContent));
-  check('profile: Valvet\'s own Profile page with the League card, acts and ranked climb', pf.shown && pfDom.shown && pfDom.hero === 'Profile' && /Mira #cat/.test(pfDom.text) && /Platinum II 64 LP/.test(pfDom.text) && /Level 212/.test(pfDom.text) && /Ranked climb/.test(pfDom.text) && /Platinum II 64 LP · \+21 across 2 games/.test(pfDom.text) && /Acts/.test(pfDom.text) && /2 games/.test(pfDom.text) && pfTitles.length === 2 && /64 LP/.test(pfTitles[1]) && /\+21 LP/.test(pfTitles[1]) && !/RR/.test(pfTitles.join(' ')) && !pfDom.poster && !pfDom.habits, JSON.stringify({ text: pfDom.text.slice(0, 260), titles: pfTitles }));
+  check('profile: Valvet\'s own Profile page shows the League profile, ranked and top champions', pf.shown && pfDom.shown && pfDom.hero === 'Profile' && /Mira #cat/.test(pfDom.text) && /Platinum II 64 LP/.test(pfDom.text) && /Level 212/.test(pfDom.text) && /Ranked/.test(pfDom.text) && /Solo\/Duo · 64 LP/.test(pfDom.text) && /41W 33L · 55%/.test(pfDom.text) && /Your games/.test(pfDom.text) && /50% win rate/.test(pfDom.text) && /Top champions/.test(pfDom.text) && /Ahri/.test(pfDom.text) && /Mastery 9/.test(pfDom.text) && /From your saved games/.test(pfDom.text) && /kill participation/.test(pfDom.text) && /MVP ·/.test(pfDom.text) && /League Points/.test(pfDom.text) && /\+19 LP/.test(pfDom.text) && /Recent League games/.test(pfDom.text) && !/client closed|League client is not open|Ranked climb|Acts|RR|HS%|ADR|ACS/i.test(pfDom.text) && !pfDom.poster && !pfDom.habits, JSON.stringify({ text: pfDom.text.slice(0, 400), titles: pfTitles }).slice(0, 520));
 
   await page.evaluate(() => document.getElementById('tab-settings').click()); await page.waitForTimeout(500);
   const st = await page.evaluate(() => ({ set: !document.getElementById('pane-settings').hidden, lolHidden: document.getElementById('pane-lol-profile').hidden }));
@@ -414,14 +425,14 @@ const mock = require('./fixture.cjs');
   check('history is Valvet\'s own History page with League games', h2.shown && h2.valHidden && /League games saved on this PC/.test(h2.hero) && h2.cards.length === 5 && h2.cards[0].map === 'ARAM: Mayhem' && /Ahri/.test(h2.cards[0].sub) && /win/.test(h2.cards[0].cls) && /loss/.test(h2.cards[1].cls) && h2.ph === 'Player, queue, champion, or tag', JSON.stringify({ cards: h2.cards.map((c) => c.map + '|' + c.wl + '|' + c.sub + '|' + c.cls + '|' + c.persons), hero: h2.hero.slice(0, 60), shown: h2.shown, val: h2.valHidden, ph: h2.ph }));
   check('history never merges Valorant matches into League mode', !h2.cards.some((c) => /Ascent|Bind|Haven|Lotus|Jett|Reyna|Sova/.test(c.map + ' ' + c.sub)) && !h2.cards.some((c) => /Mate|You#val/.test(c.sub)), JSON.stringify(h2.cards.map((c) => c.map + '|' + c.sub)).slice(0, 300));
   check('history cards carry Brawl, Arena and TFT games too', h2.cards.some((c) => c.map === 'Brawl' && /Butcher's Bridge/.test(c.sub)) && h2.cards.some((c) => c.map === 'Arena' && /Rings of Wuju/.test(c.sub)) && h2.cards.some((c) => c.map === 'Teamfight Tactics'), JSON.stringify(h2.cards.map((c) => c.map + '|' + c.sub)));
-  check('history filters are League worded, Valorant picks hidden', h2.queueFirst === 'Queue' && h2.queueOpts.includes('ARAM: Mayhem') && h2.queueOpts.includes('Brawl') && h2.queueOpts.includes('Arena') && h2.champFirst === 'Champion' && !h2.modeShown && !h2.actShown && h2.smart.includes('Wins') && h2.smart.includes('Big carry games (15+ kills, 1.5+ K/D)') && !h2.smart.some((t) => /13-11|HS|aim/i.test(t)), JSON.stringify({ q: h2.queueOpts, c: h2.champFirst, smart: h2.smart }));
+  check('history filters are League worded, Valorant picks hidden', h2.queueFirst === 'Queue' && h2.queueOpts.includes('ARAM: Mayhem') && h2.queueOpts.includes('Brawl') && h2.queueOpts.includes('Arena') && h2.champFirst === 'Champion' && !h2.modeShown && !h2.actShown && h2.smart.includes('Wins') && h2.smart.includes('Big carry games (8+ kills, 3.0+ KDA)') && !h2.smart.some((t) => /15\+ kills|K\/D|13-11|HS|aim/i.test(t)), JSON.stringify({ q: h2.queueOpts, c: h2.champFirst, smart: h2.smart }));
 
   // Opening a card expands Valvet's own details: the player board with KDA.
   await page.evaluate(() => { const b = document.querySelector('#recent .game .match'); if (b) b.click(); });
   await page.waitForTimeout(450);
   const hd = await page.evaluate(() => {
     const d = document.querySelector('#recent .game.expanded .game-details');
-    return d ? { open: true, heads: [...d.querySelectorAll('.boardline.head span')].map((n) => clean(n.textContent)), rows: d.querySelectorAll('.boardline:not(.head)').length, text: clean(d.textContent).slice(0, 300), faces: d.querySelectorAll('.boardline:not(.head) img').length } : { open: false };
+    return d ? { open: true, heads: [...d.querySelectorAll('.boardline.head span')].map((n) => clean(n.textContent)), rows: d.querySelectorAll('.boardline:not(.head)').length, text: clean(d.textContent).slice(0, 900), faces: d.querySelectorAll('.boardline:not(.head) img').length } : { open: false };
   });
   check('history card opens Valvet\'s own details board with champion faces', hd.open && hd.rows === 4 && hd.faces === 4 && hd.heads.includes('KDA') && /Mira/.test(hd.text) && /Kai/.test(hd.text), JSON.stringify(hd).slice(0, 260));
 
@@ -538,7 +549,7 @@ const mock = require('./fixture.cjs');
   await page.waitForTimeout(500);
   await page.evaluate(() => window.LOLVET.show('friends')); await page.waitForTimeout(500);
   const simFr = await page.evaluate(() => ({ pills: [...document.querySelectorAll('#pane-friends .desk-card:not([hidden]) .pcard .pill')].map((n) => clean(n.textContent)), all: [...document.querySelectorAll('#pane-friends .pcard .pill')].map((n) => clean(n.textContent)), text: clean(document.getElementById('pane-friends').textContent), bands: [...document.querySelectorAll('#pane-friends .desk-card:not([hidden]) h2')].map((n) => clean(n.textContent)) }));
-  check('simulator: friend states are each their own pill (Mobile, AFK, select, queue, lobby, Valorant)', ['In game', 'In champ select', 'In queue', 'In lobby', 'In Valorant'].every((x) => simFr.pills.includes(x)) && simFr.all.includes('Mobile') && simFr.bands.some((b) => /^Riot Mobile · 1/.test(b)) && /Mobile Mia/.test(simFr.text), JSON.stringify(simFr.pills) + ' | ' + JSON.stringify(simFr.bands));
+  check('simulator: friend states are each their own pill (Mobile, AFK, select, queue, lobby) with no Valorant pill in League mode', ['In game', 'In champ select', 'In queue', 'In lobby', 'AFK'].every((x) => simFr.pills.includes(x)) && simFr.all.includes('Mobile') && !simFr.pills.includes('In Valorant') && simFr.bands.some((b) => /^Riot Mobile · 1/.test(b)) && simFr.bands.some((b) => /^League · 6/.test(b)) && /Mobile Mia/.test(simFr.text), JSON.stringify(simFr.pills) + ' | ' + JSON.stringify(simFr.bands));
   await page.evaluate(() => document.getElementById('sim-exit').click());
   await page.waitForTimeout(500);
   const simOff = await page.evaluate(() => ({ key: window.LOLVET.simKey(), exit: document.getElementById('sim-exit').hidden, on: document.querySelectorAll('#lol-sim-grid button.on').length }));

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.10.55
+
+- LOLVET Store is now Valvet's own Store page fed by the League client: wallet with Riot Points, Blue Essence and other essences, sale cards with pictures, discounts and RP prices, a featured offer poster, a loot and crafting grid, and a read-only note. With the League client closed it keeps the last saved store.
+- LOLVET Collection shows every skin for a champion when you click them (owned, default and not owned, with splash art), plus Emotes, Ward skins and Chromas instead of Valorant sprays and flex. With the client closed it keeps the last saved collection.
+- LOLVET History, Records, Highlights, Clutches, Coach, Rivals, Queues, Review splits and the weekly digest use League stats and wording: KDA instead of K/D, average damage and CS per minute instead of HS and ACS, LP change instead of RR, queues and champions instead of maps and agents.
+- New tracker-style stats: the expanded game scoreboard adds kill participation, damage per minute and gold per minute; Profile adds KDA, average damage, CS per minute, kill participation and MVP/SVP counts across your saved games.
+- League news feeds keep every bucket filled: news, esports and patches are merged, sorted and capped per bucket.
+- Go tests cover the League side caches: store, collection, champion skins, loadout, emotes, wards and chromas all keep working with the League client closed.
+
 ## 1.10.54
 
 - LOLVET Seen keeps "Right now" and your own card when only the Riot Client is open and the League client is closed; it no longer shows "Could not refresh client presence" for fresh Riot presence.

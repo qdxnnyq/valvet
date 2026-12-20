@@ -11,7 +11,9 @@ import (
 	"html"
 	"io"
 	"net/http"
+	"net/url"
 	"regexp"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -162,6 +164,89 @@ func leagueFeedFetch(ctx context.Context, url, kind string) ([]leagueArticle, er
 	return leagueFeedItems(data, kind), nil
 }
 
+// leagueFeedBucket decides which LOLVET list a League site card belongs to.
+// Only real patch note articles count as patches; other Game Updates cards
+// (teasers, videos, year-in-review posts) stay in the news list.
+func leagueFeedBucket(a leagueArticle) string {
+	cat := strings.ToLower(strings.TrimSpace(a.Cat))
+	if cat == "esports" {
+		return "esports"
+	}
+	if u, err := url.Parse(a.URL); err == nil {
+		host := strings.ToLower(u.Hostname())
+		if host == "lolesports.com" || strings.HasSuffix(host, ".esports.com") || host == "win.gs" {
+			return "esports"
+		}
+	}
+	title := strings.ToLower(a.Title)
+	if (cat == "game updates" || cat == "patch notes") && strings.Contains(title, "patch") && strings.Contains(title, "notes") {
+		return "patch"
+	}
+	return "news"
+}
+
+// leagueFeedItemTime is the publication time of a card; the zero time when
+// the site gave no parseable date.
+func leagueFeedItemTime(a leagueArticle) time.Time {
+	if t, err := time.Parse(time.RFC3339, a.At); err == nil {
+		return t
+	}
+	return time.Time{}
+}
+
+// leagueFeedMerge appends b after a, dropping cards whose URL or title was
+// already taken.
+func leagueFeedMerge(a, b []leagueArticle) []leagueArticle {
+	out := make([]leagueArticle, 0, len(a)+len(b))
+	seenURL := map[string]bool{}
+	seenTitle := map[string]bool{}
+	take := func(list []leagueArticle) {
+		for _, it := range list {
+			u := strings.ToLower(strings.TrimRight(strings.TrimSpace(it.URL), "/"))
+			k := strings.ToLower(strings.TrimSpace(it.Title))
+			if (u != "" && seenURL[u]) || (k != "" && seenTitle[k]) {
+				continue
+			}
+			if u != "" {
+				seenURL[u] = true
+			}
+			if k != "" {
+				seenTitle[k] = true
+			}
+			out = append(out, it)
+		}
+	}
+	take(a)
+	take(b)
+	return out
+}
+
+// leagueFeedSort puts the newest card first and keeps at most limit cards.
+// Cards without a date keep their site order at the end.
+func leagueFeedSort(list []leagueArticle, limit int) []leagueArticle {
+	out := make([]leagueArticle, 0, len(list))
+	seen := map[string]bool{}
+	for _, it := range list {
+		k := strings.ToLower(strings.TrimSpace(it.Title)) + "|" + strings.ToLower(strings.TrimRight(strings.TrimSpace(it.URL), "/"))
+		if seen[k] {
+			continue
+		}
+		seen[k] = true
+		out = append(out, it)
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		ti, tj := leagueFeedItemTime(out[i]), leagueFeedItemTime(out[j])
+		if ti.IsZero() != tj.IsZero() {
+			return !ti.IsZero()
+		}
+		return ti.After(tj)
+	})
+	if limit > 0 && len(out) > limit {
+		out = out[:limit]
+	}
+	return out
+}
+
 // leagueFeedsRead returns cached League news, patch notes and esports items.
 // A refresh is attempted every six hours; a failed refresh keeps old items
 // and adds an error line when there is nothing to show.
@@ -175,14 +260,13 @@ func leagueFeedsRead(ctx context.Context, force bool) leagueFeeds {
 	leagueFeedMu.Unlock()
 
 	type job struct {
-		url   string
-		kind  string
-		limit int
+		url  string
+		kind string
 	}
 	jobs := []job{
-		{leagueSite + "/tags/patch-notes/", "patch", 12},
-		{leagueSite + "/", "news", 14},
-		{leagueSite + "/esports/", "esports", 14},
+		{leagueSite + "/tags/patch-notes/", "patch"},
+		{leagueSite + "/", "front"},
+		{leagueSite + "/esports/", "esports"},
 	}
 	type result struct {
 		items []leagueArticle
@@ -193,9 +277,6 @@ func leagueFeedsRead(ctx context.Context, force bool) leagueFeeds {
 	for i, j := range jobs {
 		go func(i int, j job) {
 			items, err := leagueFeedFetch(ctx, j.url, j.kind)
-			if len(items) > j.limit {
-				items = items[:j.limit]
-			}
 			results[i] = result{items, err}
 			done <- struct{}{}
 		}(i, j)
@@ -205,6 +286,11 @@ func leagueFeedsRead(ctx context.Context, force bool) leagueFeeds {
 	}
 	fresh := leagueFeeds{Patches: []leagueArticle{}, News: []leagueArticle{}, Esports: []leagueArticle{}}
 	fails := 0
+	// The front page carries every category mixed together: news and dev
+	// blogs, patch notes, esports stories, community posts and media. Each
+	// item goes to the list it belongs to instead of being dropped; the news
+	// list keeps everything that is not a patch note or an esports story.
+	frontNews, frontEsports, frontPatches := []leagueArticle{}, []leagueArticle{}, []leagueArticle{}
 	for i, r := range results {
 		if r.err != nil {
 			fails++
@@ -214,19 +300,31 @@ func leagueFeedsRead(ctx context.Context, force bool) leagueFeeds {
 		case 0:
 			fresh.Patches = r.items
 		case 1:
-			// The front page mixes everything; drop esports and patch notes
-			// here so the News tab is general news, not repeats.
 			for _, a := range r.items {
-				cat := strings.ToLower(a.Cat)
-				if cat == "esports" || strings.HasPrefix(cat, "patch") || cat == "game updates" {
-					continue
+				bucket := leagueFeedBucket(a)
+				a.Kind = bucket
+				if bucket == "patch" {
+					a.Kind = "patch"
 				}
-				fresh.News = append(fresh.News, a)
+				switch bucket {
+				case "esports":
+					frontEsports = append(frontEsports, a)
+				case "patch":
+					frontPatches = append(frontPatches, a)
+				default:
+					frontNews = append(frontNews, a)
+				}
 			}
 		case 2:
 			fresh.Esports = r.items
 		}
 	}
+	fresh.News = frontNews
+	fresh.Esports = leagueFeedMerge(frontEsports, fresh.Esports)
+	fresh.Patches = leagueFeedMerge(fresh.Patches, frontPatches)
+	fresh.News = leagueFeedSort(fresh.News, 40)
+	fresh.Esports = leagueFeedSort(fresh.Esports, 24)
+	fresh.Patches = leagueFeedSort(fresh.Patches, 14)
 	leagueFeedMu.Lock()
 	defer leagueFeedMu.Unlock()
 	if leagueFeedCache != nil {

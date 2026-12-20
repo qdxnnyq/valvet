@@ -67,6 +67,17 @@ type leaguePlayer struct {
 	Leader     bool     `json:"leader,omitempty"`
 	Ready      bool     `json:"ready,omitempty"`
 	Sub        string   `json:"sub,omitempty"`
+
+	// Match-history scoreboard detail filled from the LCU participant stats.
+	// Missing stats stay 0 / "" instead of being guessed.
+	Damage int    `json:"damage,omitempty"`
+	Gold   int    `json:"gold,omitempty"`
+	CS     int    `json:"cs,omitempty"`
+	Vision int    `json:"vision,omitempty"`
+	MVP    bool   `json:"mvp,omitempty"`
+	SVP    bool   `json:"svp,omitempty"`
+	Party  int    `json:"party,omitempty"`
+	Rank   string `json:"rank,omitempty"`
 }
 
 type leagueChampSelect struct {
@@ -107,6 +118,7 @@ type leagueMatch struct {
 	Kills    int            `json:"kills"`
 	Deaths   int            `json:"deaths"`
 	Assists  int            `json:"assists"`
+	KDA      float64        `json:"kda,omitempty"`
 	Level    int            `json:"level,omitempty"`
 	Win      bool           `json:"win"`
 	Players  []leaguePlayer `json:"players,omitempty"`
@@ -172,6 +184,16 @@ type leagueSnapshot struct {
 	OK         bool   `json:"ok"`
 	Error      string `json:"error,omitempty"`
 	RiotClient bool   `json:"riotClient,omitempty"`
+	// LeagueOpen/Stale/CachedAt/LiveRead describe the snapshot itself:
+	// leagueOpen is true whenever the League client lockfile was found,
+	// stale marks the saved last-good snapshot returned while the League
+	// client is closed, cachedAt is the RFC3339 time the saved read was
+	// stored and liveRead marks a fresh read. (live itself is the in-game
+	// live feed object below, so the fresh flag cannot use that key.)
+	LeagueOpen bool   `json:"leagueOpen,omitempty"`
+	Stale      bool   `json:"stale,omitempty"`
+	CachedAt   string `json:"cachedAt,omitempty"`
+	LiveRead   bool   `json:"liveRead,omitempty"`
 	// Party/Friends are Valvet's own friend rows (lobby.go) and
 	// PresenceAt/PresenceFresh its presence stamp, so drawPeople and the Seen
 	// page run Valvet's code untouched.
@@ -915,12 +937,17 @@ func leagueParseMatches(games any, me leagueYou, accountID, puuid string, champs
 				Deaths:     asInt(stats["deaths"]),
 				Assists:    asInt(stats["assists"]),
 				Level:      asInt(stats["champLevel"]),
+				Damage:     asInt(stats["totalDamageDealtToChampions"]),
+				Gold:       asInt(stats["goldEarned"]),
+				CS:         asInt(stats["totalMinionsKilled"]) + asInt(stats["neutralMinionsKilled"]),
+				Vision:     asInt(stats["visionScore"]),
 			}
 			if pid == mePID {
 				row.Local = true
 				m.Champion = row.Champion
 				m.ChampID = champID
 				m.Kills, m.Deaths, m.Assists, m.Level = row.Kills, row.Deaths, row.Assists, row.Level
+				m.KDA = leagueMatchKDA(row.Kills, row.Deaths, row.Assists)
 				if tw, ok := teamWins[row.Team]; ok && tw.set {
 					m.Win = tw.win
 				} else {
@@ -947,6 +974,10 @@ func leagueParseMatches(games any, me leagueYou, accountID, puuid string, champs
 		if m.Champion == "" {
 			continue
 		}
+		// MVP (best on the winning team) and SVP (best on the losing team)
+		// come from the transparent performance score in
+		// league_history_awards.go, not from raw KDA.
+		leagueMarkAwards(m.Players, m.Win)
 		if m.At == 0 {
 			m.At = time.Now().UnixMilli()
 		}
@@ -1075,6 +1106,9 @@ func (s *leagueStore) syncHistory(ctx context.Context, port, password string, me
 		return readLeagueHistory()
 	}
 	merged := mergeLeagueHistory(readLeagueHistory(), fresh)
+	// Premade parties are derived from the saved matches themselves (the LCU
+	// payload has no party ids); unchanged rows are left untouched.
+	leagueMarkParties(merged)
 	if len(fresh) > 0 {
 		writeLeagueHistory(merged)
 	}
@@ -1354,24 +1388,30 @@ func leagueSuggestForPicks(st leagueStats, team []leaguePlayer, benchIDs []int, 
 
 // leagueRead is the whole snapshot for /api/league/state.
 func leagueRead(ctx context.Context) leagueSnapshot {
+	now := time.Now()
 	snap := leagueSnapshot{
 		History: []leagueMatch{},
-		Party:   []friend{}, Friends: []friend{}, Ranked: leagueRanked{Entries: []leagueRankEntry{}}, Now: time.Now().UnixMilli(),
-		ReadAt:     time.Now().UTC().Format(time.RFC3339),
-		PresenceAt: time.Now().UTC().Format(time.RFC3339),
+		Party:   []friend{}, Friends: []friend{}, Ranked: leagueRanked{Entries: []leagueRankEntry{}}, Now: now.UnixMilli(),
+		ReadAt:     now.UTC().Format(time.RFC3339),
+		PresenceAt: now.UTC().Format(time.RFC3339),
 	}
-	port, password, ok := leagueLockfile()
+	port, password, lockOK := leagueLockfile()
 	champs := lolStore.championsSnapshot()
 	me := leagueYou{}
 	accountID := ""
 	masteryLevels := map[int]int{}
 	var leagueFriends []leagueFriend
-	if !ok {
+	snap.LeagueOpen = lockOK
+	if !lockOK {
 		snap.Error = "League client is not open"
 	} else {
-		// Summoner and champion data do not depend on the game flow session,
-		// so history and friends still load when that call is slow.
+		// The lockfile is there, so the client is open. Summoner, gameflow,
+		// rank, mastery, friends and history are read independently: a slow
+		// gameflow session must not hide the data the client already
+		// answered, and must not make the client look closed.
+		answered := false
 		if v, err := lolStore.getMap(ctx, port, password, "/lol-summoner/v1/current-summoner"); err == nil {
+			answered = true
 			me = leagueYouFrom(v)
 			accountID = str(v["accountId"])
 			if accountID == "" {
@@ -1380,10 +1420,8 @@ func leagueRead(ctx context.Context) leagueSnapshot {
 		}
 		champs = lolStore.champions(ctx, port, password)
 		session, serr := lolStore.getMap(ctx, port, password, "/lol-gameflow/v1/session")
-		if serr != nil {
-			snap.Error = "League client is not answering yet"
-		} else {
-			snap.OK = true
+		if serr == nil {
+			answered = true
 			snap.Phase = str(session["phase"])
 			snap.PhaseLabel = leaguePhaseLabel(snap.Phase)
 			gd := asMap(session["gameData"])
@@ -1437,45 +1475,58 @@ func leagueRead(ctx context.Context) leagueSnapshot {
 			}
 			snap.Queue = leagueQueueName(snap.QueueID, snap.GameMode)
 			snap.ModeLabel = leagueModeLabel(snap.QueueID, snap.GameMode, snap.Queue)
-			snap.You = me
-
-			// Rank, mastery and the LP log only exist in the League client.
-			if rv, err := lolStore.get(ctx, port, password, "/lol-ranked/v1/current-ranked-stats"); err == nil {
-				snap.Ranked = leagueRankedFrom(rv)
-				snap.LpLog = lolStore.trackRanked(rv, snap.Ranked)
-			} else {
-				snap.LpLog = leagueLpLog()
-			}
-			masteryAll := lolStore.masteries(ctx, port, password, me.Summoner, champs)
-			masList := make([]leagueMastery, 0, len(masteryAll))
-			for id, m := range masteryAll {
-				masteryLevels[id] = m.Level
-				masList = append(masList, m)
-			}
-			sort.Slice(masList, func(i, j int) bool {
-				if masList[i].Points != masList[j].Points {
-					return masList[i].Points > masList[j].Points
-				}
-				return masList[i].Level > masList[j].Level
-			})
-			if len(masList) > 12 {
-				masList = masList[:12]
-			}
-			snap.Masteries = masList
 		}
+		// The summoner is filled whatever the gameflow session did.
+		snap.You = me
+
+		// Rank, mastery and the LP log only exist in the League client.
+		if rv, err := lolStore.get(ctx, port, password, "/lol-ranked/v1/current-ranked-stats"); err == nil {
+			answered = true
+			snap.Ranked = leagueRankedFrom(rv)
+			snap.LpLog = lolStore.trackRanked(rv, snap.Ranked)
+		} else {
+			snap.LpLog = leagueLpLog()
+		}
+		masteryAll := lolStore.masteries(ctx, port, password, me.Summoner, champs)
+		masList := make([]leagueMastery, 0, len(masteryAll))
+		for id, m := range masteryAll {
+			masteryLevels[id] = m.Level
+			masList = append(masList, m)
+		}
+		sort.Slice(masList, func(i, j int) bool {
+			if masList[i].Points != masList[j].Points {
+				return masList[i].Points > masList[j].Points
+			}
+			return masList[i].Level > masList[j].Level
+		})
+		if len(masList) > 12 {
+			masList = masList[:12]
+		}
+		snap.Masteries = masList
+
 		// The League client's friend list adds rank and LP to the Watch page.
 		// What the Friends and Seen pages show comes from Valvet's own Riot
 		// Client reader below, exactly like /api/state.
 		if list, err := lolStore.get(ctx, port, password, "/lol-chat/v1/friends"); err == nil {
+			answered = true
 			leagueFriends = leagueFriendsFrom(list, champs)
 		}
 		// Match history comes from the client, so games played before LOLVET
 		// was installed show up too, not only games watched live.
 		snap.History = lolStore.syncHistory(ctx, port, password, me, accountID, me.Puuid, champs)
 		snap.Queues = leagueQueueRead(ctx, port, password)
+		// ok means "the League client is reachable": the lockfile is there and
+		// at least one LCU call answered. Only when every call failed does the
+		// client count as not answering.
+		snap.OK = answered
+		if !answered {
+			snap.Error = "League client is not answering yet"
+		}
 	}
 	// Friends, lobby and presence: Valvet's own Riot Client reader, the same
-	// call that fills Valvet's /api/state.
+	// call that fills Valvet's /api/state. It runs for League-open and
+	// League-closed polls alike, so the Riot presence lobby (and your own
+	// card) is always live whenever the Riot Client answered.
 	party, friends, presenceAt, presenceFresh, riotOpen := leagueRiotLobbyRead(ctx)
 	snap.RiotClient = riotOpen
 	snap.Party = party
@@ -1489,6 +1540,38 @@ func leagueRead(ctx context.Context) leagueSnapshot {
 	for _, f := range snap.Friends {
 		if !strings.EqualFold(f.State, "Offline") && f.State != "" {
 			snap.FriendsOnline++
+		}
+	}
+	// Offline cache: when the League client is closed (lockfile missing) or
+	// never answered, the last good snapshot fills every data field. Riot
+	// presence above stays live.
+	cachedSnap := leagueSnapshot{}
+	cacheAt := ""
+	hasCache := false
+	if !snap.OK {
+		cachedSnap, cacheAt, hasCache = loadLeagueCache()
+		if hasCache {
+			if len(cachedSnap.History) > 0 || len(snap.History) == 0 {
+				snap.History = cachedSnap.History
+			}
+			if len(cachedSnap.Ranked.Entries) > 0 || len(snap.Ranked.Entries) == 0 {
+				snap.Ranked = cachedSnap.Ranked
+			}
+			if len(cachedSnap.Masteries) > 0 {
+				snap.Masteries = cachedSnap.Masteries
+			}
+			if len(cachedSnap.LpLog) > 0 {
+				snap.LpLog = cachedSnap.LpLog
+			}
+			if len(cachedSnap.Queues) > 0 {
+				snap.Queues = cachedSnap.Queues
+			}
+			if snap.Level == 0 {
+				snap.Level = cachedSnap.Level
+			}
+			if snap.You.Name == "" && snap.You.Puuid == "" {
+				snap.You = cachedSnap.You
+			}
 		}
 	}
 	// Your own card is the "you" row of Valvet's lobby.
@@ -1523,7 +1606,20 @@ func leagueRead(ctx context.Context) leagueSnapshot {
 			snap.You.State = self.State
 		}
 	}
-	snap.Level = snap.You.Level
+	if snap.You.Level > 0 {
+		snap.Level = snap.You.Level
+	}
+	if hasCache {
+		// Stale snapshot: live Riot presence, saved League data.
+		snap.OK = false
+		snap.Stale = true
+		snap.LiveRead = false
+		snap.CachedAt = cacheAt
+		snap.RiotClient = riotOpen
+		if snap.Error == "" {
+			snap.Error = "League client is not open"
+		}
+	}
 	if snap.History == nil {
 		snap.History = []leagueMatch{}
 	}
@@ -1545,8 +1641,22 @@ func leagueRead(ctx context.Context) leagueSnapshot {
 	if len(leagueFriends) > 0 {
 		snap.Watch = leagueWatchTick(leagueFriends, snap.Rivals, time.Now())
 	}
+	if snap.Watch == nil && hasCache && len(cachedSnap.Watch) > 0 {
+		snap.Watch = cachedSnap.Watch
+	}
 	if snap.Watch == nil {
 		snap.Watch = leagueSortWatch(readLeagueWatch().Rows)
+	}
+	// Ranks on saved history are stamped before the snapshot is returned and
+	// before it is written to the offline cache, so they persist.
+	leagueStampRanks(&snap)
+	if snap.OK {
+		// Fresh read: mark it live and save the stable part for offline use.
+		savedAt := time.Now().UTC().Format(time.RFC3339)
+		snap.Stale = false
+		snap.LiveRead = true
+		snap.CachedAt = savedAt
+		saveLeagueCache(snap, savedAt)
 	}
 	return snap
 }

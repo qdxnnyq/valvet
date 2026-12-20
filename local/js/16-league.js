@@ -5,6 +5,12 @@
 // /api/league/state. Valvet keeps running underneath — its tabs, polling and
 // identity painting are wrapped so they stay quiet while League mode is on.
 // Settings is shared between both modes.
+// lolPick swaps a stat word on Valvet's shared pages while League mode is on:
+// K/D -> KDA, Agent -> Champion, Map -> Queue/Mode. Valvet mode gets its own
+// word back, so every page keeps its full wording in both modes.
+function lolPick(val, lolVal) {
+  return (typeof window.valvetIsLol === "function" && window.valvetIsLol()) ? lolVal : val;
+}
 (function () {
   const GAME_KEY = "valvet-game";
   const TAB_KEY = "valvet-lol-tab";
@@ -77,6 +83,15 @@
   }
   const extraTry = {};
   const buildKey = (champId, family) => "build:" + champId + ":" + (family || "all");
+  function stampAt(iso) {
+    const d = new Date(iso || "");
+    if (isNaN(d.getTime())) return "";
+    const now = new Date();
+    const time = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    if (d.toDateString() === now.toDateString()) return time;
+    return d.toLocaleDateString([], { month: "short", day: "numeric" }) + " " + time;
+  }
+
   async function fetchBuild(champId, family) {
     const fam = family || "all";
     const key = buildKey(champId, fam);
@@ -155,7 +170,8 @@
     if (!Array.isArray(stats.modes)) stats.modes = [];
     const pending = !src && !fetchError;
     return {
-      pending, ok: !!raw.ok, riotClient: !!raw.riotClient,
+      pending, ok: !!raw.ok, riotClient: !!raw.riotClient, leagueOpen: !!raw.leagueOpen,
+      stale: !!raw.stale, cachedAt: raw.cachedAt || "",
       // Presence and friends are Valvet's own: a fake simulator state never
       // stamps the real Seen book.
       presenceAt: raw.presenceAt || "", presenceFresh: !simKey && !!raw.presenceFresh,
@@ -447,7 +463,7 @@
   // back the moment you leave the tab or switch back to Valvet.
   let lolHistSaved = null;
   const lolSmartOrig = new Map();
-  const LOL_SMART_LABELS = { wins: "Wins", losses: "Losses", starred: "Starred", tagged: "Tagged", week: "This week", friend: "With a friend", bigkd: "Big carry games (15+ kills, 1.5+ K/D)", month: "Last 30 days" };
+  const LOL_SMART_LABELS = { wins: "Wins", losses: "Losses", starred: "Starred", tagged: "Tagged", week: "This week", friend: "With a friend", bigkd: "Big carry games (8+ kills, 3.0+ KDA)", month: "Last 30 days" };
   function lolHistoryRows(s) {
     // League friends by name (and puuid) so Valvet's friend-based pages
     // (Queues, "With a friend", stacked parties) know who you queued with.
@@ -466,14 +482,18 @@
         team: num(p.team, 0) === 200 ? "Red" : "Blue", you: !!p.local,
         agent: p.champion || "", agentIcon: p.champion ? lolChampIcon(p.championId, p.champion) : "",
         kills: num(p.kills, 0), deaths: num(p.deaths, 0), assists: num(p.assists, 0),
-        party: "?", rank: "", hs: "",
+        damage: num(p.damage, 0), gold: num(p.gold, 0), cs: num(p.cs, 0), vision: num(p.vision, 0),
+        level: num(p.level, 0), mvp: !!p.mvp, svp: !!p.svp, party: num(p.party, 0), rank: String(p.rank || ""),
+        hs: "", items: Array.isArray(p.items) ? p.items.map((it) => num(it, 0)).filter((it) => it > 0) : [],
       }));
       const queue = m.queue || m.gameMode || "League";
+      const me = players.find((p) => p.you) || {};
+      const kda = (num(me.kills, 0) + num(me.assists, 0)) / Math.max(1, num(me.deaths, 0));
       return {
-        id: "lol-" + m.id, lolId: String(m.id), map: queue, mode: m.map || "",
+        id: "lol-" + m.id, lolId: String(m.id), league: true, map: queue, mode: m.map || "",
         team1: "Blue", team2: "Red", score1: teamKills(100), score2: teamKills(200),
         won: !!m.win, when: new Date(num(m.at, 0)).toISOString(), duration: num(m.duration, 0),
-        knownParty: true, players, rounds: [],
+        knownParty: true, players, rounds: [], kda: Math.round(kda * 100) / 100,
       };
     });
   }
@@ -495,6 +515,9 @@
       if (label === "Filter by map") { sel.setAttribute("aria-label", "Filter by queue"); if (first) first.textContent = "Queue"; }
       else if (label === "Filter by agent") { sel.setAttribute("aria-label", "Filter by champion"); if (first) first.textContent = "Champion"; }
     });
+    // The Act archive is Valorant's act structure; League has no acts.
+    const actBtn = document.getElementById("hist-act");
+    if (actBtn && !actBtn.hidden) { actBtn.hidden = true; actBtn.dataset.lolHidden = "1"; }
     const smart = document.getElementById("hist-smart");
     if (smart) {
       [...smart.options].forEach((o) => {
@@ -523,6 +546,8 @@
     if (hero && hero.dataset.orig) hero.textContent = hero.dataset.orig;
     const q = document.getElementById("match-query");
     if (q && q.dataset.origPh) q.placeholder = q.dataset.origPh;
+    const actBtn = document.getElementById("hist-act");
+    if (actBtn && actBtn.dataset.lolHidden) { actBtn.hidden = false; delete actBtn.dataset.lolHidden; }
     lolHistSaved = null;
     try { recentKey = ""; } catch (e) {}
   }
@@ -533,15 +558,26 @@
     if (lolHistSaved) return;
     lolHistSaved = { rows: Array.isArray(history) ? history : [], smart: smart || "", valvetState: latestState };
   }
+  // Every paint() runs on each poll (about every 3-4 s). Re-opening Valvet's
+  // pane each time made it replay its page-in animation and reload its data,
+  // which looked like the page refreshing itself. The pane is only re-opened
+  // when what it shows actually changed.
+  let lolPaneSig = "";
+  function lolRowsSig(s, rows) {
+    return (s.ok ? "1" : "0") + (s.stale ? "1" : "0") + (s.cachedAt || "") + "|" + JSON.stringify(rows);
+  }
   function lolPaintHistoryPane(s) {
     const rows = lolHistoryRows(s);
     const smart = document.getElementById("hist-smart");
     lolHold(smart ? smart.value : "");
     latestState = s;
     history = rows;
+    lolHistoryCopy();
+    const paneSig = "h|" + lolRowsSig(s, rows);
+    if (paneSig === lolPaneSig) return;
+    lolPaneSig = paneSig;
     try { recentKey = ""; } catch (e) {}
     try { baseSetTab("history"); } catch (e) {}
-    lolHistoryCopy();
   }
   // Valvet's other saved-game desk pages (Records, Highlights, Clutches,
   // Coach, Rivals, Queues) read the same match list, so the League games go
@@ -552,6 +588,9 @@
     lolHold("");
     latestState = s;
     history = rows;
+    const paneSig = "d|" + name + "|" + lolRowsSig(s, rows);
+    if (paneSig === lolPaneSig) return;
+    lolPaneSig = paneSig;
     const root = document.getElementById(name);
     if (root) root.dataset.sig = "";
     for (const id of ["bench-card", "coach", "rivals", "highlights", "records", "clutches", "queues"]) {
@@ -563,6 +602,7 @@
       const sub = pane.querySelector(".page-hero .sub");
       if (sub) { if (!sub.dataset.orig) sub.dataset.orig = sub.textContent; }
     }
+    lolDeskHero(name);
     try { baseSetTab(name); } catch (e) {}
   }
 
@@ -682,7 +722,8 @@
         clientNote.id = "lol-client-note";
         wait.append(clientNote);
       }
-      const noteText = closed ? (s.error && s.error !== "League client is not open" ? "League client is not open · " + s.error : "League client is not open") : "";
+      const savedNote = s.stale && s.cachedAt ? " · showing saved data from " + stampAt(s.cachedAt) : "";
+      const noteText = closed ? ((s.error && s.error !== "League client is not open" ? "League client is not open · " + s.error : "League client is not open") + savedNote) : "";
       if (clientNote.textContent !== noteText) clientNote.textContent = noteText;
       clientNote.hidden = !noteText;
     }
@@ -1162,7 +1203,9 @@
     const streakEl = document.getElementById("you-streak");
     const you = (s && s.you) || {};
     const nm = you.name ? you.name + (you.tag ? "#" + you.tag : "") : "League player";
-    const lv = you.level ? "Level " + you.level : (s && s.ok ? (s.phaseLabel || "") : "Client closed");
+    const lv = you.level ? "Level " + you.level
+      : (s && s.ok ? ((s.phaseLabel && s.phaseLabel !== "None") ? s.phaseLabel : "Online")
+        : (s && s.stale ? "Last saved" : (s && s.riotClient ? "Riot Client" : "Client closed")));
     if (nameEl && nameEl.textContent !== nm) nameEl.textContent = nm;
     if (lvlEl && lvlEl.textContent !== lv) lvlEl.textContent = lv;
     if (streakEl) {
@@ -1178,7 +1221,11 @@
 
   function paint(force) {
     const s = snap();
-    const nextSig = [JSON.stringify(simState || state), fetchError, tab, filter, openId, simKey].join("|");
+    // Timestamps tick on every poll; leave them out of the signature so a poll
+    // with the same content never repaints the page (no bounce, no lost scroll
+    // or folded cards).
+    const volatile = (k, v) => (k === "now" || k === "readAt" || k === "presenceAt" || k === "liveUpdatedAt") ? undefined : v;
+    const nextSig = [JSON.stringify(simState || state, volatile), fetchError, tab, filter, openId, simKey, s.stale ? 1 : 0, s.ok ? 1 : 0].join("|");
     if (!force && nextSig === sig) return;
     sig = nextSig;
     try { if (typeof polishBellPaint === "function") polishBellPaint(); } catch (e) {}
@@ -1193,6 +1240,10 @@
     } else if (DESK_TABS[tab]) {
       // Valvet's own Records, Highlights, Clutches, Coach, Rivals and Queues.
       lolPaintDeskPane(s);
+    } else if (tab === "store") {
+      // Valvet's own Store page (hero, wallet, offer cards, featured poster)
+      // drawn from the League wallet, sales and loot.
+      lolPaintStorePane();
     } else if (VALVET_TABS[tab]) {
       // Valvet's own News, Patches, Esports, Champions, Profile, Collection and Watch.
       lolPaintValvetPane(s);
@@ -1219,10 +1270,28 @@
   // data painted into them. Everything else lives in its #pane-lol-* section.
   const SHARED_PANES = { live: "pane-live", friends: "pane-friends", seen: "pane-seen", history: "pane-history",
     records: "pane-records", highlights: "pane-highlights", clutches: "pane-clutches", coach: "pane-coach", rivals: "pane-rivals", queues: "pane-queues",
-    news: "pane-news", patches: "pane-patches", esports: "pane-esports", champions: "pane-agents", profile: "pane-profile", collection: "pane-loadout", watch: "pane-alerts" };
+    news: "pane-news", patches: "pane-patches", esports: "pane-esports", champions: "pane-agents", profile: "pane-profile", collection: "pane-loadout", watch: "pane-alerts", store: "pane-store" };
   // Valvet's saved-game desk pages, all painted by its own code from the
   // match list; League mode feeds them League matches in the same shape.
   const DESK_TABS = { history: 1, records: 1, highlights: 1, clutches: 1, coach: 1, rivals: 1, queues: 1 };
+  // League wording for the hero line on Valvet's saved-game desk pages.
+  const DESK_COPY = {
+    records: "Your League record, KDA, average damage and CS per minute for every champion, built from your saved games.",
+    highlights: "Your best League games, multikills, streaks and KDA from the matches saved on this PC.",
+    clutches: "League games you carried, stayed clean in or nearly stole, flagged from your saved match history.",
+    coach: "Weekly goals, a KDA and damage trend, a one-line journal, and what to work on next from your saved League games.",
+    rivals: "Players you keep meeting in your saved League games, and how you do against them.",
+    queues: "Friends you queued with, and how long you played together in League.",
+  };
+  function lolDeskHero(name) {
+    const pane = document.getElementById("pane-" + name);
+    const text = DESK_COPY[name];
+    const sub = pane && text ? pane.querySelector(".page-hero .sub") : null;
+    if (!sub || sub.dataset.lol === "1") return;
+    lolCopySaved.push([sub, sub.textContent]);
+    sub.textContent = text;
+    sub.dataset.lol = "1";
+  }
   // League tab -> Valvet's own tab whose page is reused word for word (News,
   // Patches, Esports, Agents as Champions, Profile, Collection as Loadout,
   // Watch as Alerts). The hero wording changes to League, the layout does not.
@@ -1235,6 +1304,7 @@
     profile: ["You", "Profile", "Your League card, this season's ranked climb, and the acts you have played."],
     loadout: ["Collection", "Collection", "Champions and skins owned on this League account."],
     alerts: ["Trail", "Watch", "Players you follow, and what changed while you were away."],
+    store: ["Store", "Store", "Riot Points, Blue Essence, current sales and loot read from the League client. Watching only, nothing is bought here."],
   };
   let lolCopySaved = [];
   function lolPaneCopy(pane, key) {
@@ -1252,21 +1322,66 @@
   function lolRestoreCopy() {
     lolCopySaved.forEach(([node, text]) => { if (node && node.isConnected) node.textContent = text; });
     lolCopySaved = [];
-    document.querySelectorAll("#pane-news .page-hero, #pane-patches .page-hero, #pane-esports .page-hero, #pane-agents .page-hero, #pane-profile .page-hero, #pane-loadout .page-hero, #pane-alerts .page-hero").forEach((hero) => { delete hero.dataset.lol; });
+    document.querySelectorAll("#pane-news .page-hero, #pane-patches .page-hero, #pane-esports .page-hero, #pane-agents .page-hero, #pane-profile .page-hero, #pane-loadout .page-hero, #pane-alerts .page-hero, #pane-store .page-hero").forEach((hero) => { delete hero.dataset.lol; });
+    document.querySelectorAll("#pane-records .page-hero .sub, #pane-highlights .page-hero .sub, #pane-clutches .page-hero .sub, #pane-coach .page-hero .sub, #pane-rivals .page-hero .sub, #pane-queues .page-hero .sub").forEach((sub) => { delete sub.dataset.lol; });
+  }
+  // League wallet, sales and loot in the shape Valvet's own Store page
+  // (drawStore / drawBundle) reads, so the League Store is the same page:
+  // hero with wallet, offer cards with pictures and prices, featured poster.
+  function lolShop() {
+    const st = EXTRA.store;
+    const shop = { lol: true, pending: false, error: "", stale: false, cachedAt: "", offers: [], bundles: [], night: [], kingdom: [], kingdomLeft: "", resets: "" };
+    if (!st) { shop.pending = true; return shop; }
+    if (!st.ok) { shop.error = st.error || "League client is not open"; return shop; }
+    shop.stale = !!st.stale; shop.cachedAt = st.cachedAt || "";
+    shop.rp = num(st.rp, 0); shop.be = num(st.blueEssence, 0); shop.oe = num(st.orangeEssence, 0); shop.me = num(st.mythicEssence, 0);
+    shop.chests = num(st.chests, 0); shop.keys = num(st.keys, 0);
+    shop.sales = Array.isArray(st.sales) ? st.sales : [];
+    shop.loot = Array.isArray(st.loot) ? st.loot : [];
+    shop.offers = shop.sales.map((x) => ({ id: "sale-" + x.id, name: x.name, sub: x.champion, kind: x.kind, icon: x.tile, price: x.price, was: x.original && x.original > x.price ? x.original : 0, discount: x.discount, currency: "RP" }));
+    const top = shop.sales[0];
+    if (top) shop.bundles = [{ id: "sale-" + top.id, name: top.name, icon: top.tile, price: top.price, was: top.original && top.original > top.price ? top.original : 0, left: "", items: [] }];
+    return shop;
+  }
+  function lolPaintStorePane() {
+    const pane = document.getElementById("pane-store");
+    if (pane) { pane.hidden = false; lolPaneCopy(pane, "store"); }
+    const sec = document.getElementById("store-bundle");
+    if (sec && sec.dataset.lol !== "1") {
+      sec.dataset.lol = "1";
+      const eb = sec.querySelector(".eyebrow"), h2 = sec.querySelector("h2"), sub = sec.querySelector(".sub");
+      [[eb, "Featured"], [h2, "Featured offer"], [sub, "The best League store sale right now."]].forEach(([node, text]) => {
+        if (!node) return;
+        lolCopySaved.push([node, node.textContent]);
+        node.textContent = text;
+      });
+    }
+    const shop = lolShop();
+    const paneSig = "store|" + JSON.stringify(shop);
+    if (paneSig === lolPaneSig) return;
+    lolPaneSig = paneSig;
+    try { drawStore(shop); } catch (e) {}
+    try { drawBundle(shop); } catch (e) {}
   }
   // Valvet's own pages painted with League data. The page's loader runs through
   // baseSetTab; the window.fetch wrapper points its /api/* requests at the
   // League equivalents, and Valvet's caches live under separate League keys.
   function lolPaintValvetPane(s) {
     const name = VALVET_TABS[tab];
+    const rows = lolHistoryRows(s);
     latestState = s;
-    history = lolHistoryRows(s);
+    history = rows;
     if (name === "profile") { try { rrPoints = lolLpPoints(s); } catch (e) {} }
     if (name === "patches" || name === "agents") { try { loadChampBook(false); } catch (e) {} }
     const pane = document.getElementById("pane-" + name);
     if (pane) { pane.hidden = false; lolPaneCopy(pane, name); }
     const patchesRoot = document.getElementById("patches");
     if (name === "patches" && patchesRoot) patchesRoot.dataset.ready = "";
+    // Re-open the Valvet pane only when its data changed (no reload every poll).
+    const volatile = (k, v) => (k === "now" || k === "readAt" || k === "presenceAt" || k === "liveUpdatedAt") ? undefined : v;
+    const paneSig = "v|" + tab + "|" + JSON.stringify(s, volatile);
+    if (paneSig === lolPaneSig) return;
+    lolPaneSig = paneSig;
     try { baseSetTab(name, true); } catch (e) {}
     // Valvet's setTab can bail on a hidden tab; the loaders are safe to call again.
     try {
@@ -2547,7 +2662,7 @@
     const you = s.you || {};
     const top = ((s.ranked || {}).entries || [])[0] || {};
     const tier = top.tier ? String(top.tier).charAt(0) + String(top.tier).slice(1).toLowerCase() : "";
-    const title = top.tier ? [tier, top.division, num(top.lp, 0) + " LP"].filter(Boolean).join(" ") : (s.ok ? "Unranked" : "League client closed");
+    const title = top.tier ? [tier, top.division, num(top.lp, 0) + " LP"].filter(Boolean).join(" ") : ((s.ok || s.stale) ? "Unranked" : "League client closed");
     return { name: you.name || "", tag: you.tag || "", level: num(you.level, 0), title, kc: 0, card: "", border: "" };
   }
   if (baseFetch) {
@@ -2560,6 +2675,7 @@
           const path = cut < 0 ? raw : raw.slice(0, cut);
           const query = cut < 0 ? "" : raw.slice(cut + 1);
           if (path === "/api/card") return Promise.resolve(lolJson(lolCard()));
+          if (path === "/api/profile") return Promise.resolve(lolJson(Object.assign({ league: true }, lolCard())));
           if (path === "/api/history") {
             let rows = lolHistoryRows(snap());
             const qm = /(?:^|&)queue=([^&]*)/.exec(query);

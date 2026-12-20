@@ -47,6 +47,10 @@ function reviewOfficialMatches() {
       assists: reviewInt(you.assists, 0, 100),
       hs: reviewInt(you.hs, 0, 100),
       acs: reviewInt(you.acs, 0, 2000),
+      league: !!match.league,
+      kda: Number.isFinite(Number(you.kda)) && you.kda !== null && you.kda !== "" ? Number(you.kda) : null,
+      dmg: Number(you.damage) > 0 ? Math.round(Number(you.damage)) : null,
+      csmin: match.duration > 0 && Number(you.cs) > 0 ? Math.round((Number(you.cs) / (Number(match.duration) / 60)) * 10) / 10 : null,
       source: "saved match",
     };
   }).filter((match) => match && match.date);
@@ -69,7 +73,8 @@ function reviewManualMatches() {
   }));
 }
 function reviewMatchKey(match) {
-  if (!match.date || !match.map || !match.agent || match.kills == null || match.deaths == null || match.acs == null) return "";
+  const score = match.league ? match.kda : match.acs;
+  if (!match.date || !match.map || !match.agent || match.kills == null || match.deaths == null || score == null) return "";
   return [
     reviewDay(match.date),
     match.map.toLowerCase(),
@@ -77,7 +82,7 @@ function reviewMatchKey(match) {
     match.won == null ? "?" : String(match.won),
     match.kills,
     match.deaths,
-    match.acs,
+    score,
   ].join("|");
 }
 function reviewMatches() {
@@ -94,21 +99,28 @@ function reviewSplit(matches, key) {
   for (const match of matches) {
     const name = reviewText(match[key], 48);
     if (!name) continue;
-    const row = groups.get(name) || { name, games: 0, wins: 0, losses: 0, kills: 0, deaths: 0, hsSum: 0, hsCount: 0, acsSum: 0, acsCount: 0 };
+    const row = groups.get(name) || { name, games: 0, wins: 0, losses: 0, kills: 0, deaths: 0, assists: 0, hsSum: 0, hsCount: 0, acsSum: 0, acsCount: 0, dmgSum: 0, dmgCount: 0, csSum: 0, csCount: 0, league: false };
     row.games += 1;
     if (match.won === true) row.wins += 1;
     if (match.won === false) row.losses += 1;
     if (match.kills != null) row.kills += match.kills;
     if (match.deaths != null) row.deaths += match.deaths;
+    if (match.assists != null) row.assists += match.assists;
     if (match.hs != null) { row.hsSum += match.hs; row.hsCount += 1; }
     if (match.acs != null) { row.acsSum += match.acs; row.acsCount += 1; }
+    if (match.dmg != null) { row.dmgSum += match.dmg; row.dmgCount += 1; }
+    if (match.csmin != null) { row.csSum += match.csmin; row.csCount += 1; }
+    if (match.league) row.league = true;
     groups.set(name, row);
   }
   return [...groups.values()].sort((a, b) => b.games - a.games || a.name.localeCompare(b.name)).map((row) => ({
     ...row,
     kd: row.deaths ? (row.kills / row.deaths).toFixed(2) : row.kills ? row.kills + ".00" : "—",
+    kda: row.deaths || row.kills || row.assists ? ((row.kills + row.assists) / Math.max(1, row.deaths)).toFixed(2) : "—",
     hs: row.hsCount ? Math.round(row.hsSum / row.hsCount) + "%" : "—",
     acs: row.acsCount ? Math.round(row.acsSum / row.acsCount) : "—",
+    dmg: row.dmgCount ? Math.round(row.dmgSum / row.dmgCount) : "—",
+    csmin: row.csCount ? Math.round((row.csSum / row.csCount) * 10) / 10 : "—",
     winRate: row.wins + row.losses ? Math.round(row.wins * 100 / (row.wins + row.losses)) + "%" : "—",
   }));
 }
@@ -302,19 +314,26 @@ function reviewParseScrims(fileText, fileName) {
   return rows.slice(1).map((cells) => reviewScrimFields(cells, headers));
 }
 function reviewRenderSplits(host, matches) {
-  const card = reviewCard("Your agent and map splits", "Splits", "Combines your saved match history by agent and map. It does not change official history or Session totals.");
+  const lol = typeof window.valvetIsLol === "function" && window.valvetIsLol();
+  const card = reviewCard(
+    lol ? "Your champion and queue splits" : "Your agent and map splits",
+    "Splits",
+    lol ? "Combines your saved match history by champion and queue. It does not change official history or Session totals."
+      : "Combines your saved match history by agent and map. It does not change official history or Session totals."
+  );
   const agents = reviewSplit(matches, "agent");
   const maps = reviewSplit(matches, "map");
-  card.append(el("h3", null, "Agents"));
-  if (agents.length) card.append(reviewTable(["Agent", "Games", "W-L", "Win rate", "K/D", "HS", "ACS"], agents.map((row) => [
-    row.name, row.games, row.wins + "-" + row.losses, row.winRate, row.kd, row.hs, row.acs,
-  ])));
-  else card.append(el("p", "empty", "Agent splits appear when saved matches include your agent."));
-  card.append(el("h3", null, "Maps"));
-  if (maps.length) card.append(reviewTable(["Map", "Games", "W-L", "Win rate", "K/D", "HS", "ACS"], maps.map((row) => [
-    row.name, row.games, row.wins + "-" + row.losses, row.winRate, row.kd, row.hs, row.acs,
-  ])));
-  else card.append(el("p", "empty", "Map splits appear when saved matches are available."));
+  const heads = lol ? ["Champion", "Games", "W-L", "Win rate", "KDA", "Avg damage", "CS/min"] : ["Agent", "Games", "W-L", "Win rate", "K/D", "HS", "ACS"];
+  const headMaps = lol ? ["Queue", "Games", "W-L", "Win rate", "KDA", "Avg damage", "CS/min"] : ["Map", "Games", "W-L", "Win rate", "K/D", "HS", "ACS"];
+  const cells = (row) => (lol
+    ? [row.name, row.games, row.wins + "-" + row.losses, row.winRate, row.kda, row.dmg === "—" ? "—" : String(row.dmg).replace(/\B(?=(\d{3})+(?!\d))/g, ","), row.csmin]
+    : [row.name, row.games, row.wins + "-" + row.losses, row.winRate, row.kd, row.hs, row.acs]);
+  card.append(el("h3", null, lol ? "Champions" : "Agents"));
+  if (agents.length) card.append(reviewTable(heads, agents.map(cells)));
+  else card.append(el("p", "empty", lol ? "Champion splits appear when saved matches include your champion." : "Agent splits appear when saved matches include your agent."));
+  card.append(el("h3", null, lol ? "Queues" : "Maps"));
+  if (maps.length) card.append(reviewTable(headMaps, maps.map(cells)));
+  else card.append(el("p", "empty", lol ? "Queue splits appear when saved matches are available." : "Map splits appear when saved matches are available."));
   host.append(card);
 }
 function paintReviewTools(root) {

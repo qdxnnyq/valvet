@@ -48,15 +48,19 @@
       function withFriend(match) {
         const you = youOf(match);
         if (!you) return false;
+        if (isLolRow(match)) return Number(you.party) >= 2;
         const friends = new Set(((latestState && latestState.friendIds) || []).map((id) => String(id).toLowerCase()));
         return (match.players || []).some((player) => !player.you && player.team && player.team === you.team && friends.has(String(player.puuid || "").toLowerCase()));
       }
       function passesHist(match) {
-        if (typeof VALVET_EXTRA !== "undefined" && VALVET_EXTRA.passesSmart && !VALVET_EXTRA.passesSmart(match)) return false;
+        if (isLolRow(match)) {
+          const mode = lolSmartMode();
+          if (mode && !lolSmartOk(match, mode)) return false;
+        } else if (typeof VALVET_EXTRA !== "undefined" && VALVET_EXTRA.passesSmart && !VALVET_EXTRA.passesSmart(match)) return false;
         const you = youOf(match);
         if (histMap && String(match.map || "") !== histMap) return false;
         if (histAgent && String((you && you.agent) || "") !== histAgent) return false;
-        const stacked = match.knownParty ? !!(you && you.party && you.party !== "?") : withFriend(match);
+        const stacked = isLolRow(match) ? Number(you && you.party) >= 2 : (match.knownParty ? !!(you && you.party && you.party !== "?") : withFriend(match));
         if (histParty === "stack" && !stacked) return false;
         if (histParty === "solo" && stacked) return false;
         if (histWith && !((match.players || []).some((player) => String(player.puuid || "").toLowerCase() === histWith))) return false;
@@ -300,6 +304,229 @@
       }
       let actArchive = null;
       let showAct = false;
+      // ---------- League games in History (LOLVET) ----------
+      // League rows come from 16-league.js in Valvet's match shape, with real
+      // League numbers on every player: damage, gold, CS, vision, level, rank,
+      // party size and the server-side MVP/SVP flags. Nothing here guesses a
+      // value the League client did not give us.
+      function isLolRow(match) {
+        return !!(match && (match.league === true || /^lol-/.test(String(match.id || ""))));
+      }
+      function lolNum(v, d) { const n = Number(v); return Number.isFinite(n) ? n : (d || 0); }
+      function lolShort(n) {
+        const v = lolNum(n, 0);
+        if (v >= 1000) return (v / 1000).toFixed(v >= 10000 ? 1 : 2).replace(/\.0+$/, "") + "k";
+        return String(Math.round(v));
+      }
+      function lolKda(p) { return (lolNum(p && p.kills) + lolNum(p && p.assists)) / Math.max(1, lolNum(p && p.deaths)); }
+      function lolDur(sec) { const s = lolNum(sec); if (s <= 0) return ""; return Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0"); }
+      function lolStamp(iso) {
+        const d = new Date(iso || "");
+        if (isNaN(d.getTime())) return "";
+        const now = new Date();
+        const time = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        if (d.toDateString() === now.toDateString()) return time;
+        return d.toLocaleDateString([], { month: "short", day: "numeric" }) + " " + time;
+      }
+      function lolSmartMode() { try { return localStorage.getItem("valvet-hist-smart") || ""; } catch (e) { return ""; } }
+      // League smart filter: every option means something League actually has.
+      // "Big carry games" = 8 or more kills and a 3.0 KDA (or 25k+ damage).
+      function lolSmartOk(match, mode) {
+        const you = youOf(match) || {};
+        const t = Date.parse(match.when || "");
+        const meta = (typeof VALVET_EXTRA !== "undefined" && VALVET_EXTRA.metaBadges) ? VALVET_EXTRA.metaBadges(match) : { star: false, tags: [] };
+        switch (mode) {
+          case "wins": return match.won === true;
+          case "losses": return match.won === false;
+          case "starred": return !!meta.star;
+          case "tagged": return !!(meta.tags && meta.tags.length);
+          case "week": return Number.isFinite(t) && t >= Date.now() - 7 * 86400000;
+          case "month": return Number.isFinite(t) && t >= Date.now() - 30 * 86400000;
+          case "friend": return lolNum(you.party) >= 2;
+          case "bigkd": return (lolNum(you.kills) >= 8 && lolKda(you) >= 3) || lolNum(you.damage) >= 25000;
+          default: return true;
+        }
+      }
+      function lolChampFace(player, cls) {
+        const box = el("span", cls || "lol-face");
+        if (player && player.agentIcon) {
+          const img = document.createElement("img");
+          img.alt = "";
+          img.src = player.agentIcon;
+          img.loading = "lazy";
+          box.append(img);
+        } else {
+          box.append(document.createTextNode(String((player && player.agent) || "?").trim().slice(0, 1).toUpperCase() || "?"));
+        }
+        return box;
+      }
+      function lolPartyMates(match, you) {
+        if (!you || lolNum(you.party) < 2) return [];
+        return (match.players || []).filter((p) => p && !p.you && p.team === you.team && lolNum(p.party) === lolNum(you.party));
+      }
+      // The expanded League scoreboard: both teams, every real stat column.
+      function lolLeagueBoard(match) {
+        const players = Array.isArray(match.players) ? match.players : [];
+        const you = youOf(match) || {};
+        const wrap = el("div", "lol-board");
+        const strip = el("div", "lol-board-sum");
+        const cell = (label, value) => {
+          if (!value) return;
+          const c = el("span");
+          c.append(el("small", null, label), el("b", null, value));
+          strip.append(c);
+        };
+        cell("Result", match.won === true ? "Win" : match.won === false ? "Loss" : "");
+        cell("Team kills", String(lolNum(match.score1)) + " – " + String(lolNum(match.score2)));
+        if (you.agent) cell("Your champion", you.agent + (lolNum(you.level) ? " · Lv " + lolNum(you.level) : ""));
+        if (lolDur(match.duration)) cell("Duration", lolDur(match.duration));
+        if (you.kills != null || you.deaths != null || you.assists != null) cell("Your KDA", [lolNum(you.kills), lolNum(you.deaths), lolNum(you.assists)].join(" / ") + " · " + lolKda(you).toFixed(2));
+        if (lolNum(you.damage)) cell("Damage to champions", lolShort(you.damage));
+        if (lolNum(you.gold)) cell("Gold", lolShort(you.gold));
+        if (lolNum(you.cs)) cell("CS", String(lolNum(you.cs)) + (lolNum(match.duration) > 0 ? " · " + (lolNum(you.cs) / (lolNum(match.duration) / 60)).toFixed(1) + "/min" : ""));
+        if (lolNum(you.vision)) cell("Vision score", String(lolNum(you.vision)));
+        // Tracker-style rates: kill participation, damage per minute, gold per minute.
+        const boardMin = lolNum(match.duration) / 60;
+        const boardTeamKills = you.team === "Red" ? lolNum(match.score2) : lolNum(match.score1);
+        if (boardTeamKills > 0 && (lolNum(you.kills) || lolNum(you.assists))) {
+          cell("Kill participation", Math.min(100, Math.round(((lolNum(you.kills) + lolNum(you.assists)) / boardTeamKills) * 100)) + "%");
+        }
+        if (boardMin > 0 && lolNum(you.damage)) cell("Damage / min", lolShort(Math.round(lolNum(you.damage) / boardMin)));
+        if (boardMin > 0 && lolNum(you.gold)) cell("Gold / min", lolShort(Math.round(lolNum(you.gold) / boardMin)));
+        if (strip.childNodes.length) wrap.append(strip);
+        if (!players.length) {
+          wrap.append(el("p", "sub lol-board-empty", "No scoreboard was saved for this game — it was recorded before players were included."));
+          return wrap;
+        }
+        const topDmg = players.reduce((m, p) => Math.max(m, lolNum(p.damage)), 1);
+        const scroll = el("div", "boardstat-scroll");
+        const board = el("div", "boardstat lol-boardstat");
+        const head = () => {
+          const row = el("div", "boardline head");
+          for (const label of ["Champion · Player", "KDA", "Damage", "Gold", "CS", "Vision"]) row.append(el("span", null, label));
+          return row;
+        };
+        const isAlly = (p) => (you.team ? p.team === you.team : !!p.you);
+        const addTeam = (list, title, tone) => {
+          if (!list.length) return;
+          board.append(el("div", "boardteam " + tone, title));
+          board.append(head());
+          const sorted = [...list].sort((a, b) => lolNum(b.damage) - lolNum(a.damage) || lolKda(b) - lolKda(a));
+          for (const p of sorted) {
+            const row = el("div", "boardline lol-line" + (p.you ? " me" : ""));
+            row.dataset.who = whoKey(p);
+            const who = el("span", "lol-who");
+            who.append(lolChampFace(p));
+            const names = el("span", "lol-names");
+            names.append(el("b", null, (p.agent || "Champion") + (lolNum(p.level) ? " · Lv " + lolNum(p.level) : "")));
+            const sub = el("span", "lol-namesub");
+            sub.append(document.createTextNode(shownName(p) + (p.you ? " · You" : "")));
+            if (p.rank) sub.append(el("em", "lol-rank", p.rank));
+            names.append(sub);
+            who.append(names);
+            if (p.mvp) who.append(el("span", "badge mvp", "MVP"));
+            else if (p.svp) who.append(el("span", "badge svp", "SVP"));
+            if (lolNum(p.party) >= 2) who.append(el("span", "squad", "Party of " + lolNum(p.party)));
+            row.append(who);
+            row.append(el("span", "lol-num", [lolNum(p.kills), lolNum(p.deaths), lolNum(p.assists)].join("/") + " · " + lolKda(p).toFixed(2)));
+            const dmg = el("span", "lol-num lol-dmg");
+            dmg.append(el("b", null, lolNum(p.damage) ? lolShort(p.damage) : "—"));
+            if (lolNum(p.damage)) {
+              const bar = el("i", "lol-dmgbar");
+              const fill = el("i");
+              fill.style.width = Math.max(4, Math.round((lolNum(p.damage) / topDmg) * 100)) + "%";
+              bar.append(fill);
+              dmg.append(bar);
+            }
+            row.append(dmg);
+            const cs = lolNum(p.cs);
+            row.append(el("span", "lol-num", cs ? String(cs) + (lolNum(match.duration) > 0 ? " · " + (cs / (lolNum(match.duration) / 60)).toFixed(1) : "") : "—"));
+            row.append(el("span", "lol-num", lolNum(p.gold) ? lolShort(p.gold) : "—"));
+            row.append(el("span", "lol-num", lolNum(p.vision) ? String(lolNum(p.vision)) : "—"));
+            board.append(row);
+          }
+        };
+        const ally = players.filter(isAlly);
+        const foes = players.filter((p) => !isAlly(p));
+        addTeam(ally, "Your team · " + (match.won ? "win" : "loss"), "ally");
+        addTeam(foes, "Enemy team · " + (match.won ? "loss" : "win"), "enemy");
+        scroll.append(board);
+        wrap.append(scroll);
+        return wrap;
+      }
+      // One League game as a History card, with a clean League line and the
+      // full scoreboard when opened.
+      function lolLeagueCard(match, index, matchKey) {
+        const you = youOf(match) || {};
+        const won = resultOf(match);
+        const card = el("article", "game shape-sides lol-game" + (won == null ? "" : won ? " win" : " loss"));
+        card.style.setProperty("--i", String(Math.min(index, 12)));
+        const button = el("button", "match");
+        button.type = "button";
+        const result = el("div", "result");
+        result.append(el("div", "wl" + (won == null ? "" : won ? " w" : " l"), won == null ? "—" : won ? "Win" : "Loss"));
+        result.append(lolChampFace(you, "lol-champ"));
+        const grow = el("div", "lol-grow");
+        grow.append(el("div", "mapname", match.map || "League"));
+        const line = el("div", "sub lol-card-line");
+        line.append(el("b", "lol-kda", [lolNum(you.kills), lolNum(you.deaths), lolNum(you.assists)].join(" / ") + " · " + lolKda(you).toFixed(2) + " KDA"));
+        const bits = [];
+        if (match.mode) bits.push(match.mode);
+        if (you.agent) bits.push(you.agent);
+        if (lolNum(you.damage)) bits.push(lolShort(you.damage) + " dmg");
+        if (lolNum(you.cs)) bits.push(lolNum(you.cs) + " CS");
+        if (lolNum(you.gold)) bits.push(lolShort(you.gold) + " gold");
+        if (lolNum(you.vision)) bits.push(lolNum(you.vision) + " vision");
+        if (lolDur(match.duration)) bits.push(lolDur(match.duration));
+        const whenT = Date.parse(match.when || "");
+        if (Number.isFinite(whenT) && typeof ago === "function") bits.push(ago(whenT));
+        if (bits.length) line.append(el("span", null, bits.join(" · ")));
+        grow.append(line);
+        const badges = el("div", "sub lol-card-badges");
+        if (you.mvp) badges.append(el("span", "badge mvp", "MVP"));
+        else if (you.svp) badges.append(el("span", "badge svp", "SVP"));
+        if (you.rank) badges.append(el("span", "hrank", you.rank));
+        if (typeof VALVET_EXTRA !== "undefined" && VALVET_EXTRA.metaBadges) {
+          const meta = VALVET_EXTRA.metaBadges(match);
+          if (meta.star) badges.append(el("span", "pin-star", "★"));
+          if (meta.tags.length) badges.append(el("span", "pin-tags", meta.tags.map((t) => "#" + t).join(" ")));
+        }
+        if (lolNum(you.party) >= 2) {
+          const mates = lolPartyMates(match, you);
+          const partyBox = el("span", "lol-party");
+          partyBox.append(el("b", null, "Party of " + lolNum(you.party)));
+          if (mates.length) partyBox.append(el("span", null, mates.map((p) => p.name || p.agent || "Player").join(", ")));
+          badges.append(partyBox);
+        }
+        if (badges.childNodes.length) grow.append(badges);
+        const tallyBox = el("div", "line lol-score");
+        tallyBox.append(el("b", null, String(lolNum(match.score1))), el("span", "lbl", "Blue"));
+        tallyBox.append(el("span", "dash", "–"));
+        tallyBox.append(el("b", null, String(lolNum(match.score2))), el("span", "lbl", "Red"));
+        button.append(result, grow, tallyBox);
+        const details = el("div", "game-details");
+        details.id = "history-match-details-" + index;
+        details.hidden = true;
+        button.setAttribute("aria-controls", details.id);
+        const fillOpen = () => {
+          const expanded = openMatches.has(matchKey);
+          card.classList.toggle("expanded", expanded);
+          button.setAttribute("aria-expanded", String(expanded));
+          details.hidden = !expanded;
+          details.replaceChildren();
+          if (expanded) details.append(lolLeagueBoard(match));
+        };
+        button.onclick = (event) => {
+          event.preventDefault();
+          if (openMatches.has(matchKey)) openMatches.delete(matchKey);
+          else openMatches.add(matchKey);
+          fillOpen();
+        };
+        fillOpen();
+        card.append(button, details);
+        wireHover(card);
+        return card;
+      }
       function drawRecent(matches) {
         if (tab !== "history") return;
         const typed = ((document.getElementById("match-query") || {}).value || "").trim();
@@ -309,12 +536,15 @@
         if (filterSig !== histFilterSig) { histFilterSig = filterSig; histLimit = 40; }
         const showing = queryMatches(typed, (source || []).filter(passesHist));
         const visible = showing.slice(0, histLimit);
-        for (const match of showing) markAwards(match);
+        // League awards come from the server's performance score; never let the
+        // KDA-only Valvet heuristic overwrite them.
+        for (const match of showing) if (!isLolRow(match)) markAwards(match);
         let key = mode + "|" + modeQueue + "|" + typed.toLowerCase() + "|" + histMap + "|" + histAgent + "|" + histParty + "|" + histWith + "|" + (showAct ? "a" : "") + "|" + (hideHistStats ? "0" : "1") + "|" + histLimit + "|" + filterSig;
         for (const match of showing) {
           const won = resultOf(match);
           key += (match.id || "") + ":" + match.score1 + "-" + match.score2 + ":" + (won === true ? "w" : won === false ? "l" : "") + ":" + (rrDelta(match) == null ? "" : rrDelta(match)) + ":";
-          for (const player of byKDA(match.players)) key += whoKey(player) + "|" + shownName(player) + "|" + (player.kills || 0) + "|" + (player.deaths || 0) + "|" + (player.assists || 0) + "|" + (player.rank || "") + "|" + (player.peak || "") + "|" + (player.rankPeak ? "p" : "") + ";";
+          for (const player of byKDA(match.players)) key += whoKey(player) + "|" + shownName(player) + "|" + (player.kills || 0) + "|" + (player.deaths || 0) + "|" + (player.assists || 0) + "|" + (player.rank || "") + "|" + (player.peak || "") + "|" + (player.rankPeak ? "p" : "")
+            + (isLolRow(match) ? "|" + (player.damage || 0) + "|" + (player.gold || 0) + "|" + (player.cs || 0) + "|" + (player.vision || 0) + "|" + (player.level || 0) + "|" + (player.party || 0) + "|" + (player.mvp ? "M" : "") + (player.svp ? "S" : "") : "") + ";";
         }
         if (key === recentKey) return;
         recentKey = key;
@@ -398,6 +628,10 @@
           const occurrence = keyCounts.get(baseKey) || 0;
           keyCounts.set(baseKey, occurrence + 1);
           const matchKey = (matchID ? "id:" : "fallback:") + baseKey + "#" + occurrence;
+          if (isLolRow(match)) {
+            recent.append(lolLeagueCard(match, index, matchKey));
+            return;
+          }
           const won = resultOf(match);
           const shape = histShape(match);
           const card = el("article", "game shape-" + shape + (won == null ? "" : won ? " win" : " loss"));
@@ -1029,7 +1263,7 @@
         const expressions = el("div");
         expressions.id = "expressions";
         root.append(expressions);
-        root.append(el("h2", null, "Weapons"));
+        root.append(el("h2", null, lolPick("Weapons", "Champions")));
         const rail = el("div", "rail weapon-rail");
         for (const gun of data.guns || []) {
           const card = el("article", "skin weapon");
@@ -1057,7 +1291,7 @@
         const armory = el("div");
         armory.id = "armory";
         root.append(armory);
-        if (!(data.guns || []).length) root.append(el("div", "empty", "No weapons on the loadout."));
+        if (!(data.guns || []).length) root.append(el("div", "empty", lolPick("No weapons on the loadout.", "No champions owned on this League account yet.")));
         fillExpressions();
         filterCollection();
       }
@@ -1096,7 +1330,52 @@
         }
       }
       let openBundle = "";
+      // Featured poster for the League Store: the best sale as Valvet's
+      // bundle poster (picture, name, struck old price, RP price).
+      function drawBundleLol(shop) {
+        const root = document.getElementById("bundle");
+        if (!root) return;
+        const top = (shop && shop.bundles && shop.bundles[0]) || null;
+        const key = "lol|" + (shop && shop.pending ? "pending" : "") + "|" + (shop && shop.error ? shop.error : "") + "|" + JSON.stringify(top || null);
+        if (key === bundleKey && root.querySelector(".bundle-poster, .empty")) return;
+        bundleKey = key;
+        root.className = "";
+        root.replaceChildren();
+        if (shop && shop.pending) {
+          root.className = "empty";
+          root.textContent = "Reading the featured League offer…";
+          return;
+        }
+        if (!top) {
+          root.className = "empty";
+          root.textContent = (shop && shop.error) || "No featured League offer right now.";
+          return;
+        }
+        const fmt = (n) => String(Number(n) || 0).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+        const poster = el("div", "bundle-poster");
+        if (top.icon) {
+          poster.style.backgroundImage = "linear-gradient(100deg, rgba(10,16,23,.2), rgba(10,16,23,.6)), url(" + JSON.stringify(top.icon) + ")";
+          const art = document.createElement("img");
+          art.className = "bundle-art";
+          art.alt = "";
+          art.src = top.icon;
+          poster.append(art);
+        }
+        poster.append(el("div", "veil"));
+        const copy = el("div", "copy");
+        copy.append(el("div", "eyebrow", "Featured offer"));
+        copy.append(el("h1", null, top.name || "League offer"));
+        if (top.price) {
+          const pill = el("div", "price-pill");
+          if (top.was && top.was !== top.price) pill.append(el("s", null, fmt(top.was) + " RP"));
+          pill.append(document.createTextNode(fmt(top.price) + " RP"));
+          copy.append(pill);
+        }
+        poster.append(copy);
+        root.append(poster);
+      }
       function drawBundle(shop) {
+        if (shop && shop.lol) { drawBundleLol(shop); return; }
         const root = document.getElementById("bundle");
         if (!root) return;
         const bundles = (shop && shop.bundles) || [];
@@ -1685,8 +1964,153 @@
       // Profile only shows things that are about you and live nowhere else:
       // your calling card, the Act comparison, your rank graph and your round
       // tendencies. Records, History, Maps and Rivals keep their own numbers.
+      function paintLeagueProfile(root) {
+        const s = (window.LOLVET && typeof window.LOLVET.snapshot === "function") ? window.LOLVET.snapshot() : null;
+        if (!s) {
+          if (!root.querySelector(".lp-card")) { root.className = ""; root.replaceChildren(el("div", "empty", "Loading your League profile…")); }
+          return;
+        }
+        const you = s.you || {};
+        const ranked = (s.ranked && Array.isArray(s.ranked.entries)) ? s.ranked.entries : [];
+        const allLol = (Array.isArray(history) ? history : []).filter(isLolRow);
+        const games = allLol.slice(0, 12);
+        // Tracker-style averages over every saved League game: KDA, damage
+        // per game, CS per minute, kill participation, MVP / SVP counts.
+        const av = { n: 0, k: 0, d: 0, a: 0, dmg: 0, dmgN: 0, cs: 0, min: 0, kp: 0, kpN: 0, mvp: 0, svp: 0 };
+        for (const row of allLol) {
+          const y = youOf(row);
+          if (!y) continue;
+          av.n += 1; av.k += lolNum(y.kills); av.d += lolNum(y.deaths); av.a += lolNum(y.assists);
+          if (lolNum(y.damage) > 0) { av.dmg += lolNum(y.damage); av.dmgN += 1; }
+          const mins = lolNum(row.duration) / 60;
+          if (lolNum(y.cs) > 0 && mins > 0) { av.cs += lolNum(y.cs); av.min += mins; }
+          const tk = y.team === "Red" ? lolNum(row.score2) : lolNum(row.score1);
+          if (tk > 0) { av.kp += ((lolNum(y.kills) + lolNum(y.assists)) / tk) * 100; av.kpN += 1; }
+          if (y.mvp) av.mvp += 1;
+          if (y.svp) av.svp += 1;
+        }
+        const avgs = av.n ? {
+          kda: ((av.k + av.a) / Math.max(1, av.d)).toFixed(2),
+          dmg: av.dmgN ? Math.round(av.dmg / av.dmgN) : 0,
+          csmin: av.min > 0 ? Math.round((av.cs / av.min) * 10) / 10 : 0,
+          kp: av.kpN ? Math.min(100, Math.round(av.kp / av.kpN)) : 0,
+          mvp: av.mvp, svp: av.svp, n: av.n,
+        } : null;
+        const st = s.stats || {};
+        const champs = Array.isArray(st.champions) ? st.champions.slice(0, 8) : [];
+        const masteries = (Array.isArray(s.masteries) ? s.masteries : []).slice(0, 8);
+        const lpLog = (Array.isArray(s.lpLog) ? s.lpLog : []).slice(0, 10);
+        const sig = JSON.stringify([you, ranked, games.map((g) => [g.id, g.won]), avgs, st.games, st.winRate, champs, masteries, lpLog, !!s.stale, s.cachedAt || "", !!s.ok]);
+        if (root.dataset.lolSig === sig && root.querySelector(".lp-card")) return;
+        root.dataset.lolSig = sig;
+        root.className = "";
+        root.replaceChildren();
+        const top = ranked.find((e) => e.tier) || {};
+        const title = top.tier ? [String(top.tier).charAt(0).toUpperCase() + String(top.tier).slice(1).toLowerCase(), top.division, lolNum(top.lp) + " LP"].filter(Boolean).join(" ") : ((s.ok || s.stale) ? "Unranked" : "No rank yet");
+        const card = el("div", "calling lp-card");
+        const idBox = el("div", "id");
+        idBox.append(el("b", null, (you.name || "League player") + (you.tag ? " #" + you.tag : "")));
+        idBox.append(el("div", null, title));
+        idBox.append(el("div", "sub", [you.level ? "Level " + lolNum(you.level) : "", s.stale && s.cachedAt ? "Saved data from " + lolStamp(s.cachedAt) : ""].filter(Boolean).join(" · ")));
+        if (lolNum(you.level)) card.append(el("b", "acct", String(lolNum(you.level))));
+        card.append(idBox);
+        root.append(card);
+        if (s.stale && s.cachedAt) root.append(el("p", "sub lol-stale", "Showing saved data from " + lolStamp(s.cachedAt) + " — the League client is closed. Everything below is the last read from this PC."));
+        const grid = el("div", "lp-grid");
+        const box = (name, ...kids) => {
+          const b = el("section", "lp-box");
+          if (name) b.append(el("h2", null, name));
+          kids.forEach((k) => { if (k) b.append(k); });
+          return b;
+        };
+        if (ranked.length) {
+          const list = el("div", "lp-rows");
+          for (const e of ranked) {
+            const tier = e.tier ? String(e.tier).charAt(0).toUpperCase() + String(e.tier).slice(1).toLowerCase() : "";
+            const label = e.label || (e.queue === "RANKED_SOLO_5x5" ? "Solo/Duo" : e.queue === "RANKED_FLEX_SR" ? "Flex 5v5" : e.queue || "Ranked");
+            const row = el("div", "lp-row");
+            row.append(el("b", null, [tier, e.division].filter(Boolean).join(" ") || "Unranked"));
+            row.append(el("span", "lp-what", label + (e.tier ? " · " + lolNum(e.lp) + " LP" : "")));
+            const n = lolNum(e.wins) + lolNum(e.losses);
+            if (n) row.append(el("em", null, lolNum(e.wins) + "W " + lolNum(e.losses) + "L · " + Math.round((lolNum(e.wins) / n) * 100) + "%"));
+            list.append(row);
+          }
+          grid.append(box("Ranked", list));
+        }
+        if (lolNum(st.games)) {
+          const row = el("div", "lp-row");
+          row.append(el("b", null, Math.round(lolNum(st.winRate)) + "% win rate"));
+          row.append(el("span", "lp-what", [lolNum(st.games) + " games", lolNum(st.wins) + "W " + (lolNum(st.games) - lolNum(st.wins)) + "L", lolNum(st.kda) ? lolNum(st.kda).toFixed(2) + " KDA" : ""].filter(Boolean).join(" · ")));
+          grid.append(box("Your games", row));
+        }
+        if (avgs) {
+          const list = el("div", "lp-rows");
+          const row = el("div", "lp-row");
+          row.append(el("b", null, avgs.kda + " KDA"));
+          row.append(el("span", "lp-what", [
+            avgs.dmg ? lolShort(avgs.dmg) + " avg damage" : "",
+            avgs.csmin ? avgs.csmin + " CS/min" : "",
+            avgs.kp ? avgs.kp + "% kill participation" : "",
+          ].filter(Boolean).join(" · ")));
+          list.append(row);
+          if (avgs.mvp || avgs.svp) {
+            const row2 = el("div", "lp-row");
+            row2.append(el("b", null, avgs.mvp + " MVP · " + avgs.svp + " SVP"));
+            row2.append(el("span", "lp-what", "Across " + avgs.n + " saved " + (avgs.n === 1 ? "game" : "games")));
+            list.append(row2);
+          }
+          grid.append(box("From your saved games", list));
+        }
+        if (champs.length) {
+          const list = el("div", "lp-rows");
+          for (const c of champs) {
+            const row = el("div", "lp-row");
+            row.append(el("b", null, c.champion || "Champion"));
+            row.append(el("span", "lp-what", [lolNum(c.games) + (lolNum(c.games) === 1 ? " game" : " games"), c.winRate != null ? Math.round(lolNum(c.winRate)) + "% win rate" : "", lolNum(c.kda) ? lolNum(c.kda).toFixed(2) + " KDA" : ""].filter(Boolean).join(" · ")));
+            list.append(row);
+          }
+          grid.append(box("Top champions", list));
+        }
+        if (masteries.length) {
+          const list = el("div", "lp-rows");
+          for (const m of masteries) {
+            const row = el("div", "lp-row");
+            row.append(el("b", null, m.champion || m.championName || "Champion"));
+            row.append(el("span", "lp-what", ["Mastery " + lolNum(m.level), lolNum(m.points).toLocaleString("en-US") + " points"].join(" · ")));
+            list.append(row);
+          }
+          grid.append(box("Mastery", list));
+        }
+        if (lpLog.length) {
+          const list = el("div", "lp-rows");
+          for (const e of lpLog) {
+            const delta = lolNum(e.delta);
+            const row = el("div", "lp-row");
+            row.append(el("b", null, (delta > 0 ? "+" : "") + delta + " LP"));
+            row.append(el("span", "lp-what", [e.tier ? String(e.tier).charAt(0).toUpperCase() + String(e.tier).slice(1).toLowerCase() + " " + (e.division || "") : "", e.label || ""].filter(Boolean).join(" · ")));
+            const t = Date.parse(e.at || "");
+            if (Number.isFinite(t) && typeof ago === "function") row.append(el("em", null, ago(t)));
+            list.append(row);
+          }
+          grid.append(box("League Points", list));
+        }
+        if (grid.childNodes.length) root.append(grid);
+        const head = el("h2", "lp-sub", "Recent League games");
+        if (games.length) {
+          root.append(head);
+          const box2 = el("div", "lol-recent");
+          games.forEach((m, i) => box2.append(lolLeagueCard(m, i, "id:" + String(m.id) + "#0")));
+          root.append(box2);
+        } else {
+          root.append(head, el("p", "sub", "No League games are saved on this PC yet."));
+        }
+      }
       function paintProfile(data) {
         const root = document.getElementById("profile");
+        if (document.body && document.body.getAttribute("data-game") === "lol") {
+          paintLeagueProfile(root);
+          return;
+        }
         root.className = "";
         root.replaceChildren();
         const card = el("div", "calling");

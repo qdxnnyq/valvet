@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"net/url"
 	"regexp"
 	"sort"
 	"strconv"
@@ -375,6 +376,34 @@ func leagueDDImagePathOK(path string) bool {
 		return false
 	}
 	return strings.HasPrefix(parts[1], "img/champion/") || strings.HasPrefix(parts[1], "img/spell/") || strings.HasPrefix(parts[1], "img/passive/")
+}
+
+// leagueDDChampArt returns the app-proxied Data Dragon URL for a champion
+// square icon (kind "square") or a skin splash (kind "splash", num = skin
+// number). Data Dragon is public, so Store and Collection pictures keep
+// loading even when the League client is closed.
+func leagueDDChampArt(ctx context.Context, alias, kind string, num int) string {
+	alias = strings.TrimSpace(alias)
+	if alias == "" {
+		return ""
+	}
+	ver, err := leagueDDVersion(ctx)
+	if err != nil || ver == "" {
+		return ""
+	}
+	path := "/cdn/" + ver + "/img/champion/"
+	if kind == "splash" {
+		if num <= 0 {
+			return ""
+		}
+		path += "splash/" + alias + "_" + strconv.Itoa(num) + ".jpg"
+	} else {
+		path += alias + ".png"
+	}
+	if !leagueDDImagePathOK(path) {
+		return ""
+	}
+	return "/api/league/champimg?p=" + url.QueryEscape(path)
 }
 
 func leagueDDFetchImage(ctx context.Context, path string) ([]byte, string, bool) {

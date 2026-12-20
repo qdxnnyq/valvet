@@ -38,9 +38,33 @@ type leagueLootRow struct {
 	Tile   string `json:"tile,omitempty"`
 }
 
+// leagueFlairItem is one owned League collectible (emote, ward skin or
+// chroma) shown on the Collection page instead of Valorant sprays and flex.
+type leagueFlairItem struct {
+	ID     string `json:"id,omitempty"`
+	Name   string `json:"name"`
+	Type   string `json:"type,omitempty"`
+	Rarity string `json:"rarity,omitempty"`
+	Icon   string `json:"icon,omitempty"`
+}
+
+// leagueSkinCard is one skin in a champion's wardrobe, owned or not, with
+// Data Dragon splash art so it keeps loading without the League client.
+type leagueSkinCard struct {
+	ID     int    `json:"id"`
+	Num    int    `json:"num"`
+	Name   string `json:"name"`
+	Rarity string `json:"rarity,omitempty"`
+	Owned  bool   `json:"owned,omitempty"`
+	Base   bool   `json:"base,omitempty"`
+	Art    string `json:"art,omitempty"`
+}
+
 type leagueStoreInfo struct {
 	OK           bool            `json:"ok"`
 	Error        string          `json:"error,omitempty"`
+	Stale        bool            `json:"stale,omitempty"`
+	CachedAt     string          `json:"cachedAt,omitempty"`
 	RP           int             `json:"rp"`
 	BlueEssence  int             `json:"blueEssence"`
 	Sales        []leagueSale    `json:"sales"`
@@ -56,15 +80,141 @@ type leagueStoreInfo struct {
 }
 
 type leagueCollection struct {
-	OK          bool              `json:"ok"`
-	Error       string            `json:"error,omitempty"`
-	Champions   []leagueCollChamp `json:"champions"`
-	Skins       []leagueOwnedSkin `json:"skins"`
-	OwnedChamps int               `json:"ownedChamps"`
-	TotalChamps int               `json:"totalChamps"`
-	OwnedSkins  int               `json:"ownedSkins"`
-	TotalSkins  int               `json:"totalSkins"`
-	RunePages   []leagueRunePage  `json:"runePages,omitempty"`
+	OK          bool                        `json:"ok"`
+	Error       string                      `json:"error,omitempty"`
+	Stale       bool                        `json:"stale,omitempty"`
+	CachedAt    string                      `json:"cachedAt,omitempty"`
+	Champions   []leagueCollChamp           `json:"champions"`
+	Skins       []leagueOwnedSkin           `json:"skins"`
+	ChampSkins  map[string][]leagueSkinCard `json:"champSkins,omitempty"`
+	Emotes      []leagueFlairItem           `json:"emotes,omitempty"`
+	Wards       []leagueFlairItem           `json:"wards,omitempty"`
+	Chromas     []leagueFlairItem           `json:"chromas,omitempty"`
+	OwnedChamps int                         `json:"ownedChamps"`
+	TotalChamps int                         `json:"totalChamps"`
+	OwnedSkins  int                         `json:"ownedSkins"`
+	TotalSkins  int                         `json:"totalSkins"`
+	RunePages   []leagueRunePage            `json:"runePages,omitempty"`
+}
+
+// leagueStoreCached returns the last saved store read after the League client
+// closes, marked stale with the time it was saved.
+func leagueStoreCached(msg string) leagueStoreInfo {
+	var saved leagueStoreInfo
+	at, ok := leagueSideLoad("store", &saved)
+	if !ok || !saved.OK {
+		return leagueStoreInfo{Error: msg, Sales: []leagueSale{}, Loot: []leagueLootRow{}}
+	}
+	saved.Stale, saved.CachedAt, saved.Error = true, at, ""
+	if saved.Sales == nil {
+		saved.Sales = []leagueSale{}
+	}
+	if saved.Loot == nil {
+		saved.Loot = []leagueLootRow{}
+	}
+	return saved
+}
+
+// leagueCollectionCached is leagueStoreCached for the Collection page.
+func leagueCollectionCached(msg string) leagueCollection {
+	var saved leagueCollection
+	at, ok := leagueSideLoad("collection", &saved)
+	hasData := len(saved.Champions) > 0 || len(saved.ChampSkins) > 0 || len(saved.Emotes) > 0 || len(saved.Wards) > 0 || len(saved.Chromas) > 0
+	if !ok || !saved.OK || !hasData {
+		return leagueCollection{Error: msg, Champions: []leagueCollChamp{}, Skins: []leagueOwnedSkin{}}
+	}
+	saved.Stale, saved.CachedAt, saved.Error = true, at, ""
+	if saved.Champions == nil {
+		saved.Champions = []leagueCollChamp{}
+	}
+	if saved.Skins == nil {
+		saved.Skins = []leagueOwnedSkin{}
+	}
+	return saved
+}
+
+// leagueSkinCards builds every champion's full skin list from the client's
+// skin catalog, with Data Dragon splash art for each. The champion key is the
+// numeric champion id as text, matching the "champ-<id>" wardrobe ids.
+func leagueSkinCards(ctx context.Context, catalog map[int]leagueOwnedSkin, champs map[int]leagueChampion, owned map[int]bool) map[string][]leagueSkinCard {
+	out := map[string][]leagueSkinCard{}
+	ids := make([]int, 0, len(catalog))
+	for id := range catalog {
+		ids = append(ids, id)
+	}
+	sort.Ints(ids)
+	for _, id := range ids {
+		sk := catalog[id]
+		if sk.ChampionID <= 0 || sk.Name == "" {
+			continue
+		}
+		num := id % 1000
+		if num <= 0 {
+			num = 1
+		}
+		alias := ""
+		if c, ok := champs[sk.ChampionID]; ok {
+			alias = c.Alias
+		}
+		card := leagueSkinCard{
+			ID: id, Num: num, Name: sk.Name, Rarity: sk.Rarity,
+			Owned: owned[id] && !sk.Base, Base: sk.Base,
+			Art: leagueDDChampArt(ctx, alias, "splash", num),
+		}
+		if card.Art == "" && sk.Splash != "" {
+			card.Art = leagueAssetPath(sk.Splash)
+		}
+		key := strconv.Itoa(sk.ChampionID)
+		out[key] = append(out[key], card)
+	}
+	return out
+}
+
+// leagueFlairFromLoot collects the emotes, ward skins and chromas you own
+// from the client's loot inventory.
+func leagueFlairFromLoot(ctx context.Context, port, password string) (emotes, wards, chromas []leagueFlairItem) {
+	v, err := lolStore.get(ctx, port, password, "/lol-loot/v1/player-loot")
+	if err != nil {
+		return nil, nil, nil
+	}
+	seen := map[string]bool{}
+	for _, raw := range asList(v) {
+		m := asMap(raw)
+		if m == nil || asInt(m["count"]) <= 0 {
+			continue
+		}
+		typ := strings.ToUpper(str(m["type"]))
+		name := strings.TrimSpace(str(m["localizedName"]))
+		if name == "" {
+			name = strings.TrimSpace(str(m["itemDesc"]))
+		}
+		if name == "" {
+			continue
+		}
+		id := str(m["lootId"])
+		if id == "" {
+			id = str(m["lootName"])
+		}
+		item := leagueFlairItem{
+			ID: id, Name: name, Type: typ,
+			Rarity: strings.TrimPrefix(strings.TrimSpace(str(m["rarity"])), "k"),
+			Icon:   leagueAssetPath(str(m["tilePath"])),
+		}
+		key := typ + "|" + id + "|" + name
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		switch typ {
+		case "EMOTE":
+			emotes = append(emotes, item)
+		case "WARD_SKIN":
+			wards = append(wards, item)
+		case "CHROMA":
+			chromas = append(chromas, item)
+		}
+	}
+	return emotes, wards, chromas
 }
 
 type leagueClash struct {
@@ -134,8 +284,7 @@ func leagueStoreRead(ctx context.Context) leagueStoreInfo {
 	out := leagueStoreInfo{Sales: []leagueSale{}, Loot: []leagueLootRow{}}
 	port, password, ok := leagueLockfile()
 	if !ok {
-		out.Error = "League client is not open"
-		return out
+		return leagueStoreCached("League client is not open")
 	}
 	champs := lolStore.championsSnapshot()
 	catalog := lolStore.skinCatalog(ctx, port, password, champs)
@@ -191,7 +340,19 @@ func leagueStoreRead(ctx context.Context) leagueStoreInfo {
 			}
 			if s.Kind == "CHAMPION_SKIN" {
 				if sk, ok := catalog[id]; ok {
-					s.Name, s.Champion, s.Tile = sk.Name, sk.Champion, sk.Tile
+					s.Name, s.Champion = sk.Name, sk.Champion
+					// Prefer Data Dragon splash art (public, works offline)
+					// over the client-only asset path.
+					alias := ""
+					if c, ok := champs[sk.ChampionID]; ok {
+						alias = c.Alias
+					}
+					if num := id % 1000; num > 0 {
+						s.Tile = leagueDDChampArt(ctx, alias, "splash", num)
+					}
+					if s.Tile == "" && sk.Tile != "" {
+						s.Tile = leagueAssetPath(sk.Tile)
+					}
 				}
 			}
 			if s.Name == "" {
@@ -224,7 +385,10 @@ func leagueStoreRead(ctx context.Context) leagueStoreInfo {
 			row := leagueLootRow{
 				Name: name, Type: typ, Rarity: strings.TrimPrefix(str(m["rarity"]), "k"),
 				Count: asInt(m["count"]), Value: asInt(m["disenchantValue"]),
-				Desc: strings.TrimSpace(str(m["localizedDescription"])), Tile: str(m["tilePath"]),
+				Desc: strings.TrimSpace(str(m["localizedDescription"])),
+			}
+			if tp := strings.TrimSpace(str(m["tilePath"])); tp != "" {
+				row.Tile = leagueAssetPath(tp)
 			}
 			status := strings.ToUpper(str(m["itemStatus"]))
 			permanent := status == "NONE" || status == ""
@@ -259,6 +423,11 @@ func leagueStoreRead(ctx context.Context) leagueStoreInfo {
 			out.Loot = append(out.Loot, row)
 		}
 	}
+	if out.OK {
+		saved := out
+		saved.Stale, saved.CachedAt = false, ""
+		leagueSideSave("store", saved)
+	}
 	return out
 }
 
@@ -266,8 +435,7 @@ func leagueCollectionRead(ctx context.Context) leagueCollection {
 	out := leagueCollection{Champions: []leagueCollChamp{}, Skins: []leagueOwnedSkin{}}
 	port, password, ok := leagueLockfile()
 	if !ok {
-		out.Error = "League client is not open"
-		return out
+		return leagueCollectionCached("League client is not open")
 	}
 	summonerID := 0
 	if v, err := lolStore.getMap(ctx, port, password, "/lol-summoner/v1/current-summoner"); err == nil {
@@ -275,6 +443,9 @@ func leagueCollectionRead(ctx context.Context) leagueCollection {
 	}
 	champs := lolStore.champions(ctx, port, password)
 	if len(champs) == 0 {
+		if cached := leagueCollectionCached("League client is not answering yet"); cached.OK {
+			return cached
+		}
 		out.Error = "League client is not answering yet"
 		return out
 	}
@@ -364,6 +535,13 @@ func leagueCollectionRead(ctx context.Context) leagueCollection {
 			out.RunePages = append(out.RunePages, page)
 		}
 	}
+	// Full skin lists for every champion's wardrobe (owned and not owned),
+	// plus the League collectibles that replace Valorant sprays and flex.
+	out.ChampSkins = leagueSkinCards(ctx, catalog, champs, owned)
+	out.Emotes, out.Wards, out.Chromas = leagueFlairFromLoot(ctx, port, password)
+	saved := out
+	saved.Stale, saved.CachedAt = false, ""
+	leagueSideSave("collection", saved)
 	return out
 }
 

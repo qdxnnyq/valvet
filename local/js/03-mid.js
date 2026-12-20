@@ -914,6 +914,10 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.55", title: "LOLVET Store, Collection and League stats", lines: [
+          "LOLVET Store is Valvet's own Store page from the League client: RP and Blue Essence wallet, current sales with pictures and prices, featured offer, loot and crafting, all read-only.",
+          "Collection shows every skin for a champion when you click them, plus Emotes, Ward skins and Chromas. History, Records, Highlights, Clutches, Coach, Rivals, Queues and splits now speak League: KDA, average damage, CS/min, LP change, queues and champions.",
+        ] },
         { ver: "1.10.54", title: "LOLVET Seen, History and Builds", lines: [
           "LOLVET Seen keeps Right now and your own card when only the Riot Client is open. History and Queues stay League-only, so Valorant matches no longer show up there.",
           "Lineups is replaced by Builds, which opens blitz.gg champion builds in your browser. The top update bar no longer repeats the release notes.",
@@ -1180,12 +1184,17 @@
           if (!you || !you.agent) continue;
           const won = resultOf(match);
           if (won !== true && won !== false) continue;
-          const row = book[you.agent] || { name: you.agent, wins: 0, losses: 0, games: 0, hsSum: 0, hsN: 0, acsSum: 0, acsN: 0, kills: 0, deaths: 0 };
+          const row = book[you.agent] || { name: you.agent, wins: 0, losses: 0, games: 0, hsSum: 0, hsN: 0, acsSum: 0, acsN: 0, kills: 0, deaths: 0, assists: 0, damage: 0, damageN: 0, cs: 0, minutes: 0, mvp: 0, svp: 0 };
           row.games += 1;
           if (won) row.wins += 1;
           else row.losses += 1;
           row.kills += Number(you.kills || 0);
           row.deaths += Number(you.deaths || 0);
+          row.assists += Number(you.assists || 0);
+          if (Number(you.damage) > 0) { row.damage += Number(you.damage); row.damageN += 1; }
+          if (Number(you.cs) > 0 && Number(match.duration) > 0) { row.cs += Number(you.cs); row.minutes += Number(match.duration) / 60; }
+          if (you.mvp) row.mvp += 1;
+          if (you.svp) row.svp += 1;
           const hs = parseInt(you.hs, 10);
           if (!Number.isNaN(hs)) { row.hsSum += hs; row.hsN += 1; }
           const acs = parseInt(you.acs, 10);
@@ -1194,8 +1203,13 @@
         }
         return Object.values(book).map((row) => ({
           name: row.name, wins: row.wins, losses: row.losses, games: row.games, kills: row.kills, deaths: row.deaths,
+          assists: row.assists,
           hs: row.hsN ? Math.round(row.hsSum / row.hsN) : 0,
           acs: row.acsN ? Math.round(row.acsSum / row.acsN) : 0,
+          kda: Math.round(((row.kills + row.assists) / Math.max(1, row.deaths)) * 100) / 100,
+          dmg: row.damageN ? Math.round(row.damage / row.damageN) : 0,
+          csmin: row.minutes > 0 ? Math.round((row.cs / row.minutes) * 10) / 10 : 0,
+          mvp: row.mvp, svp: row.svp,
         })).sort((a, b) => b.games - a.games);
       }
       function mapRows() {
@@ -1360,7 +1374,7 @@
         root.dataset.sig = recSig;
         root.replaceChildren();
         if (!rows.length) {
-          root.append(el("div", "empty", "No agent records yet. Games save on this PC while Valorant is open."));
+          root.append(el("div", "empty", lolPick("No agent records yet. Games save on this PC while Valorant is open.", "No League records yet. Games save on this PC while the League client is open.")));
           paintReviewTools(root);
           return;
         }
@@ -1376,15 +1390,30 @@
         const hs = rec.hs || (games ? Math.round(hsGames / games) + "%" : "—");
         const acs = rec.acs || (games ? Math.round(acsGames / games) : "—");
         const kd = rec.kd || (deaths ? (kills / deaths).toFixed(2) : kills ? kills + ".00" : "—");
+        const lolRec = typeof window.valvetIsLol === "function" && window.valvetIsLol();
+        const assists = rec.assists || sum("assists");
+        const kda = rec.kda != null ? rec.kda : (deaths ? ((kills + assists) / deaths).toFixed(2) : (kills + assists) ? (kills + assists) + ".00" : "—");
+        const dmgRows = rows.filter((row) => row.dmg > 0);
+        const dmg = rec.dmg || (dmgRows.length ? Math.round(dmgRows.reduce((total, row) => total + row.dmg * row.games, 0) / dmgRows.reduce((total, row) => total + row.games, 0)) : "—");
+        const csRows = rows.filter((row) => row.csmin > 0);
+        const csmin = csRows.length ? Math.round((csRows.reduce((total, row) => total + row.csmin * row.games, 0) / csRows.reduce((total, row) => total + row.games, 0)) * 10) / 10 : "—";
+        const topChamp = rows.slice().sort((a, b) => (b.wins / Math.max(1, b.games)) - (a.wins / Math.max(1, a.games)) || b.games - a.games)[0];
         const hero = el("div", "rec-hero");
-        for (const [value, label] of [[wins + "–" + losses, "Record"], [kd, "K/D"], [hs, "HS"], [acs, "ACS"]]) {
+        const heroCells = lolRec
+          ? [[wins + "–" + losses, "Record"], [kda, "KDA"], [dmg === "—" ? "—" : String(dmg).replace(/\B(?=(\d{3})+(?!\d))/g, ","), "Avg damage"], [csmin, "CS / min"]]
+          : [[wins + "–" + losses, "Record"], [kd, "K/D"], [hs, "HS"], [acs, "ACS"]];
+        for (const [value, label] of heroCells) {
           const card = el("article", "rec-stat");
           card.append(el("b", null, String(value)));
           card.append(el("span", null, label));
           hero.append(card);
         }
         const podium = el("div", "rec-podium");
-        const picks = [
+        const picks = lolRec ? [
+          ["Best champion", topChamp ? topChamp.name + " · " + Math.round(topChamp.wins * 100 / Math.max(1, topChamp.games)) + "% win rate" : "—"],
+          ["Most games", rows[0] ? rows[0].name + " · " + rows[0].games + (rows[0].games === 1 ? " game" : " games") : "—"],
+          ["Best game", rec.bestKills ? rec.bestKills + " kills" + (rec.bestKillsMap ? " · " + rec.bestKillsMap : "") : "—"],
+        ] : [
           ["Best map", rec.bestMap ? rec.bestMap + (rec.bestMapRate ? " · " + rec.bestMapRate : "") : "—"],
           ["Best weapon", rec.bestGun || "No weapon data yet"],
           ["Best game", rec.bestKills ? rec.bestKills + " kills" + (rec.bestKillsMap ? " · " + rec.bestKillsMap : "") : "—"],
@@ -1400,13 +1429,14 @@
         const sortBar = el("div", "rec-sort");
         const ordered = rows.slice().sort((a, b) => {
           const rate = (row) => row.games ? row.wins / row.games : 0;
-          const ratio = (row) => row.deaths ? row.kills / row.deaths : row.kills || 0;
+          const ratio = (row) => lolRec ? (row.kda || 0) : (row.deaths ? row.kills / row.deaths : row.kills || 0);
           if (sortKey === "win") return rate(b) - rate(a) || b.games - a.games;
           if (sortKey === "kd") return ratio(b) - ratio(a) || b.games - a.games;
-          if (sortKey === "hs") return (b.hs || 0) - (a.hs || 0) || b.games - a.games;
+          if (sortKey === "hs") return (lolRec ? (b.csmin || 0) - (a.csmin || 0) : (b.hs || 0) - (a.hs || 0)) || b.games - a.games;
           return b.games - a.games;
         });
-        for (const [id, label] of [["games", "Games"], ["win", "Win rate"], ["kd", "K/D"], ["hs", "HS"]]) {
+        const sortOpts = lolRec ? [["games", "Games"], ["win", "Win rate"], ["kd", "KDA"]] : [["games", "Games"], ["win", "Win rate"], ["kd", "K/D"], ["hs", "HS"]];
+        for (const [id, label] of sortOpts) {
           const button = el("button", "tiny" + (sortKey === id ? " solid" : ""), label);
           button.type = "button";
           button.onclick = () => { localStorage.setItem("valvet-rec-sort", id); paintRecords(); };
@@ -1430,9 +1460,20 @@
           winCell.append(el("span", null, "Win rate"), el("b", null, rate + "%"));
           side.append(winCell);
           const kdCell = el("div", "rec-side-cell");
-          kdCell.append(el("span", null, "K/D"), el("b", null, ratio));
+          kdCell.append(el("span", null, lolPick("K/D", "KDA")), el("b", null, lolRec && row.kda != null ? Number(row.kda).toFixed(2) : ratio));
           side.append(kdCell);
-          if (row.hs) {
+          if (lolRec) {
+            if (row.dmg) {
+              const dmgCell = el("div", "rec-side-cell");
+              dmgCell.append(el("span", null, "Avg damage"), el("b", null, String(row.dmg).replace(/\B(?=(\d{3})+(?!\d))/g, ",")));
+              side.append(dmgCell);
+            }
+            if (row.csmin) {
+              const csCell = el("div", "rec-side-cell rec-cs");
+              csCell.append(el("span", null, "CS / min"), el("b", null, String(row.csmin)));
+              side.append(csCell);
+            }
+          } else if (row.hs) {
             const hsCell = el("div", "rec-side-cell");
             hsCell.append(el("span", null, "HS"), el("b", null, row.hs + "%"));
             side.append(hsCell);

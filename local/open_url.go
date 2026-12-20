@@ -51,6 +51,12 @@ func allowedOpenURL(raw string) (string, bool) {
 		if path == "/" && onlyQueryKeys(query, "map", "agent", "setup", "id") && lineupsQueryOK(query) {
 			return parsed.String(), true
 		}
+	case "blitz.gg":
+		// LOLVET's Builds tab opens this one page on Blitz; bare host only,
+		// exact path, no query and no fragment.
+		if path == "/lol/champions/overview" && parsed.RawQuery == "" && !parsed.ForceQuery && parsed.Fragment == "" && parsed.RawPath == "" {
+			return parsed.String(), true
+		}
 	case "vlr.gg", "www.vlr.gg":
 		// Matches news.go: https://www.vlr.gg/event/<digits>
 		if strings.HasPrefix(path, "/event/") {

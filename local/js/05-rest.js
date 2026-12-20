@@ -2495,7 +2495,44 @@
       async function openWardrobe(gun) {
         const panel = document.getElementById("armory");
         if (!panel) return;
+        const lol = typeof window.valvetIsLol === "function" && window.valvetIsLol();
         document.querySelectorAll(".weapon").forEach((node) => node.classList.toggle("on", node.dataset.id === gun.id));
+        if (lol) {
+          // League: every skin for the champion, owned or not, with splash art.
+          // Skins are equipped in the League client, so these are plain cards.
+          const heading = (gun.name || "Champion") + " · skins";
+          panel.replaceChildren(el("h2", null, heading), el("div", "empty", "Loading skins…"));
+          try {
+            const data = await (await fetch("/api/loadout?weapon=" + encodeURIComponent(gun.id || ""), { cache: "no-store" })).json();
+            const head = el("p", "sub", "Every skin for " + (gun.name || "this champion") + (data.stale ? " · last saved collection" : "") + " · owned skins are marked, and skins are equipped in the League client, not here.");
+            const rail = el("div", "rail weapon-rail");
+            const skins = data.skins || [];
+            if (!skins.length) rail.append(el("div", "empty", data.error || "No skins found for this champion."));
+            for (const skin of skins) {
+              const pick = el("article", "skin weapon lol-skin" + (skin.owned ? " owned" : ""));
+              if (skin.icon) {
+                const img = document.createElement("img");
+                img.className = "gun";
+                img.alt = "";
+                img.src = skin.icon;
+                pick.append(img);
+              }
+              const body = el("div", "weapon-copy");
+              body.append(el("div", "meta", skin.rarity || (skin.base ? "Base skin" : "Skin")));
+              body.append(el("b", null, skin.name || "Skin"));
+              const price = el("div", "price");
+              price.textContent = skin.owned ? "Owned" : (skin.base ? "Default" : "Not owned");
+              body.append(price);
+              pick.append(body);
+              rail.append(pick);
+            }
+            panel.replaceChildren(el("h2", null, heading), head, scroller(rail));
+            filterCollection();
+          } catch {
+            panel.replaceChildren(el("h2", null, heading), el("div", "empty", "Couldn't load this champion's skins."));
+          }
+          return;
+        }
         panel.replaceChildren(el("h2", null, gun.name || "Weapon"), el("div", "empty", "Loading skins you own…"));
         try {
           const data = await (await fetch("/api/loadout?weapon=" + encodeURIComponent(gun.id || ""), { cache: "no-store" })).json();
@@ -2664,6 +2701,48 @@
       async function fillExpressions() {
         const root = document.getElementById("expressions");
         if (!root) return;
+        const lolFlair = typeof window.valvetIsLol === "function" && window.valvetIsLol();
+        if (lolFlair) {
+          // League has no sprays or flex: show the League collectibles you own
+          // (emotes, ward skins, chromas) from the Collection instead.
+          root.replaceChildren(el("h2", null, "Emotes, wards and chromas"), el("div", "empty", "Loading what you own…"));
+          try {
+            const data = await (await fetch("/api/loadout?weapon=flair", { cache: "no-store" })).json();
+            root.replaceChildren(el("h2", null, "Emotes, wards and chromas"));
+            if (data.error) {
+              root.append(el("div", "empty", data.error));
+              filterCollection();
+              return;
+            }
+            if (data.stale) root.append(el("div", "sub", "League client is closed · showing the last saved collection."));
+            const group = (title, rows, none) => {
+              root.append(el("h3", null, title));
+              if (!(rows || []).length) { root.append(el("div", "empty", none)); return; }
+              const rail = el("div", "rail");
+              for (const item of rows) {
+                const card = el("article", "collect-card lol-collect");
+                if (item.icon) {
+                  const img = document.createElement("img");
+                  img.alt = "";
+                  img.src = item.icon;
+                  card.append(img);
+                }
+                const meta = [item.rarity, item.type ? String(item.type).replace(/_/g, " ").toLowerCase() : ""].filter(Boolean).join(" · ");
+                if (meta) card.append(el("div", "meta", meta));
+                card.append(el("b", null, item.name || title));
+                rail.append(card);
+              }
+              root.append(scroller(rail));
+            };
+            group("Emotes", data.emotes, "No emotes owned yet.");
+            group("Ward skins", data.wards, "No ward skins owned yet.");
+            group("Chromas", data.chromas, "No chromas owned yet.");
+            filterCollection();
+          } catch {
+            root.replaceChildren(el("h2", null, "Emotes, wards and chromas"), el("div", "empty", "Couldn't load emotes, wards and chromas."));
+          }
+          return;
+        }
         root.replaceChildren(el("h2", null, "Sprays and flex"), el("div", "empty", "Loading what you own…"));
         try {
           const data = await (await fetch("/api/loadout?weapon=flair", { cache: "no-store" })).json();

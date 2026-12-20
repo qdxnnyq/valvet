@@ -532,3 +532,66 @@
       .m-stat span { display: block; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
       .m-meter { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, .07); overflow: hidden; }
       .m-meter span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #fff)); }
+
+      /* ---------- LOLVET: League game cards, scoreboard and profile ---------- */
+      body[data-game="lol"] .game.lol-game > .match { grid-template-columns: auto minmax(0, 1fr) auto 20px; align-items: center; }
+      body[data-game="lol"] .lol-champ { width: 44px; height: 44px; border-radius: 12px; overflow: hidden; display: grid; place-items: center; flex: none; background: linear-gradient(145deg, #1b2f4d, #0d1829); border: 1px solid var(--line); color: var(--accent); font-weight: 800; font-size: 18px; }
+      body[data-game="lol"] .lol-champ img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      body[data-game="lol"] .lol-grow { min-width: 0; display: grid; gap: 3px; }
+      body[data-game="lol"] .lol-card-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+      body[data-game="lol"] .lol-kda { color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 700; }
+      body[data-game="lol"] .lol-card-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+      body[data-game="lol"] .lol-card-badges .badge, body[data-game="lol"] .lol-who .badge { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 999px; border: 1px solid var(--line); font-size: 10px; font-weight: 800; letter-spacing: .08em; }
+      body[data-game="lol"] .lol-card-badges .badge.mvp, body[data-game="lol"] .lol-who .badge.mvp { color: #e2b657; background: rgba(226, 182, 87, .14); border-color: rgba(226, 182, 87, .45); }
+      body[data-game="lol"] .lol-card-badges .badge.svp, body[data-game="lol"] .lol-who .badge.svp { color: #d5deee; background: rgba(197, 208, 230, .12); border-color: rgba(197, 208, 230, .4); }
+      body[data-game="lol"] .lol-card-badges .hrank { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--accent); font-size: 10px; font-weight: 800; }
+      body[data-game="lol"] .lol-party { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 999px; border: 1px solid rgba(63, 160, 255, .45); background: rgba(63, 160, 255, .12); color: #bfe0ff; font-size: 11px; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+      body[data-game="lol"] .lol-party b { font-weight: 800; }
+      body[data-game="lol"] .lol-party span { opacity: .86; overflow: hidden; text-overflow: ellipsis; }
+      body[data-game="lol"] .lol-score { display: flex; align-items: baseline; gap: 5px; }
+      body[data-game="lol"] .lol-score .lbl { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+      body[data-game="lol"] .lol-score .dash { color: var(--muted); }
+
+      /* Expanded scoreboard */
+      body[data-game="lol"] .lol-board { display: grid; gap: 10px; }
+      body[data-game="lol"] .lol-board-sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
+      body[data-game="lol"] .lol-board-sum > span { display: grid; gap: 1px; padding: 7px 10px; border-radius: 12px; background: rgba(0, 0, 0, .22); border: 1px solid var(--line); min-width: 0; }
+      body[data-game="lol"] .lol-board-sum small { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      body[data-game="lol"] .lol-board-sum b { font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      body[data-game="lol"] .lol-boardstat { display: grid; gap: 2px; min-width: 0; }
+      body[data-game="lol"] .lol-boardstat .boardteam { margin: 8px 0 2px; padding: 5px 9px; border-radius: 6px; border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--ink); }
+      body[data-game="lol"] .lol-boardstat .boardteam.ally { border-left-color: var(--you); background: color-mix(in srgb, var(--you) 12%, transparent); }
+      body[data-game="lol"] .lol-boardstat .boardteam.enemy { border-left-color: var(--enemy); background: color-mix(in srgb, var(--enemy) 12%, transparent); }
+      body[data-game="lol"] .game-details .lol-boardstat .boardline { display: grid; grid-template-columns: minmax(210px, 1.6fr) 108px 116px 68px 84px 62px; align-items: center; gap: 8px; height: 46px; padding: 0 8px; border-radius: 10px; }
+      body[data-game="lol"] .game-details .lol-boardstat .boardline.head { height: 28px; min-height: 28px; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 800; }
+      body[data-game="lol"] .game-details .lol-boardstat .boardline.head > span { text-align: right; }
+      body[data-game="lol"] .game-details .lol-boardstat .boardline.head > span:first-child { text-align: left; }
+      body[data-game="lol"] .game-details .lol-boardstat .boardline.lol-line { background: rgba(255, 255, 255, .025); border: 1px solid transparent; }
+      body[data-game="lol"] .game-details .lol-boardstat .boardline.lol-line.me { background: color-mix(in srgb, var(--accent) 11%, transparent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+      body[data-game="lol"] .lol-who { display: flex; align-items: center; gap: 8px; min-width: 0; }
+      body[data-game="lol"] .lol-face { width: 32px; height: 32px; border-radius: 9px; overflow: hidden; display: grid; place-items: center; flex: none; background: #14243c; border: 1px solid var(--line); color: var(--accent); font-weight: 800; font-size: 13px; }
+      body[data-game="lol"] .lol-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      body[data-game="lol"] .lol-names { display: grid; min-width: 0; line-height: 1.2; }
+      body[data-game="lol"] .lol-names b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      body[data-game="lol"] .lol-namesub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      body[data-game="lol"] .lol-rank { font-style: normal; margin-left: 6px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line); color: var(--accent); font-size: 10px; font-weight: 700; }
+      body[data-game="lol"] .lol-num { text-align: right; font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      body[data-game="lol"] .lol-dmg { display: grid; gap: 3px; justify-items: end; }
+      body[data-game="lol"] .lol-dmgbar { display: block; width: 100%; height: 4px; border-radius: 999px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+      body[data-game="lol"] .lol-dmgbar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #c8aa6e, #f0d9a6); }
+      body[data-game="lol"] .lol-board-empty { margin: 4px 0 0; }
+
+      /* Profile in League mode */
+      body[data-game="lol"] #profile .lp-card { background: linear-gradient(120deg, #12233d, #0c1626 62%, #1c2f4c); border: 1px solid var(--line); }
+      body[data-game="lol"] .lol-stale { margin: 8px 2px 0; color: var(--accent); }
+      body[data-game="lol"] .lp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 12px; margin-top: 14px; }
+      body[data-game="lol"] .lp-box { padding: 12px 14px 10px; border-radius: 16px; border: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 92%, black); min-width: 0; }
+      body[data-game="lol"] .lp-box h2, body[data-game="lol"] .lp-sub { margin: 0 0 8px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 800; }
+      body[data-game="lol"] .lp-sub { margin: 18px 2px 8px; font-size: 12px; color: var(--accent); }
+      body[data-game="lol"] .lp-rows { display: grid; gap: 6px; }
+      body[data-game="lol"] .lp-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 6px 0; border-top: 1px solid rgba(255, 255, 255, .05); }
+      body[data-game="lol"] .lp-row:first-child { border-top: 0; }
+      body[data-game="lol"] .lp-row b { font-size: 14px; color: var(--ink); }
+      body[data-game="lol"] .lp-row .lp-what { font-size: 12px; color: var(--muted); }
+      body[data-game="lol"] .lp-row em { font-style: normal; margin-left: auto; font-size: 11px; color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+      body[data-game="lol"] .lol-recent { display: grid; gap: 8px; }

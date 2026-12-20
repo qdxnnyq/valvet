@@ -906,8 +906,13 @@ function ideasDigestModel() {
   let losses = 0;
   let kills = 0;
   let deaths = 0;
+  let assists = 0;
   let hsSum = 0;
   let hsN = 0;
+  let dmgSum = 0;
+  let dmgN = 0;
+  let cs = 0;
+  let minutes = 0;
   const agents = new Map();
   const maps = new Map();
   let best = null;
@@ -921,6 +926,9 @@ function ideasDigestModel() {
     if (won) wins += 1; else losses += 1;
     kills += Number(me.kills) || 0;
     deaths += Number(me.deaths) || 0;
+    assists += Number(me.assists) || 0;
+    if (Number(me.damage) > 0) { dmgSum += Number(me.damage); dmgN += 1; }
+    if (Number(me.cs) > 0 && Number(match.duration) > 0) { cs += Number(me.cs); minutes += Number(match.duration) / 60; }
     if (me.hs != null && Number.isFinite(Number(me.hs))) { hsSum += Number(me.hs); hsN += 1; }
     const agent = String(match.agent || me.agent || "").trim();
     if (agent) {
@@ -949,10 +957,14 @@ function ideasDigestModel() {
     if (when >= since && Number.isFinite(Number(point.earned))) { rr += Number(point.earned); rrN += 1; }
   }
   return {
-    games, wins, losses, kd: kills / Math.max(1, deaths), kills, deaths,
+    games, wins, losses, kd: kills / Math.max(1, deaths), kills, deaths, assists,
+    kda: (kills + assists) / Math.max(1, deaths),
+    dmg: dmgN ? Math.round(dmgSum / dmgN) : null,
+    csmin: minutes > 0 ? Math.round((cs / minutes) * 10) / 10 : null,
     hs: hsN ? Math.round(hsSum / hsN) : null,
     agent: pick(agents, 2), map: pick(maps, 2), best,
     rr: rrN ? rr : null,
+    lol: typeof window.valvetIsLol === "function" && window.valvetIsLol(),
   };
 }
 
@@ -971,15 +983,22 @@ function ideasCoachDigest() {
     grid.append(box);
   };
   cell(model.wins + "–" + model.losses, model.games + " games", model.wins >= model.losses ? "good" : "bad");
-  cell(model.rr == null ? "—" : (model.rr > 0 ? "+" : "") + model.rr, "RR change", model.rr == null ? "" : model.rr >= 0 ? "good" : "bad");
-  cell(model.kd.toFixed(2), "K/D", model.kd >= 1 ? "good" : "bad");
-  cell(model.hs == null ? "—" : model.hs + "%", "Headshot share");
+  cell(model.rr == null ? "—" : (model.rr > 0 ? "+" : "") + model.rr, model.lol ? "LP change" : "RR change", model.rr == null ? "" : model.rr >= 0 ? "good" : "bad");
+  if (model.lol) {
+    cell(model.kda.toFixed(2), "KDA", model.kda >= 2 ? "good" : "bad");
+    cell(model.csmin == null ? "—" : String(model.csmin), "CS / min");
+  } else {
+    cell(model.kd.toFixed(2), "K/D", model.kd >= 1 ? "good" : "bad");
+    cell(model.hs == null ? "—" : model.hs + "%", "Headshot share");
+  }
   card.append(grid);
   const lines = [];
-  if (model.agent) lines.push("Best agent: " + model.agent.name + " (" + model.agent.wins + "–" + (model.agent.games - model.agent.wins) + " over " + model.agent.games + " games)");
-  if (model.map) lines.push("Best map: " + model.map.name + " (" + model.map.wins + "–" + (model.map.games - model.map.wins) + ")");
+  if (model.agent) lines.push((model.lol ? "Best champion: " : "Best agent: ") + model.agent.name + " (" + model.agent.wins + "–" + (model.agent.games - model.agent.wins) + " over " + model.agent.games + " games)");
+  if (model.map) lines.push((model.lol ? "Best queue: " : "Best map: ") + model.map.name + " (" + model.map.wins + "–" + (model.map.games - model.map.wins) + ")");
   if (model.best) lines.push("Best game: " + model.best.kills + " kills on " + (model.best.map || "—") + (model.best.agent ? " as " + model.best.agent : ""));
-  lines.push(model.kills + " kills and " + model.deaths + " deaths in all");
+  lines.push(model.lol
+    ? model.kills + " kills, " + model.deaths + " deaths and " + model.assists + " assists in all"
+    : model.kills + " kills and " + model.deaths + " deaths in all");
   const ul = el("ul", "pick-list");
   for (const line of lines) ul.append(el("li", null, line));
   card.append(ul);
@@ -1040,7 +1059,9 @@ function ideasInsightModel() {
     }
     const kills = Number(me.kills) || 0;
     const deaths = Number(me.deaths) || 0;
-    if (!won && kills < deaths) lowKd += 1;
+    const assists = Number(me.assists) || 0;
+    const lolRow = typeof window.valvetIsLol === "function" && window.valvetIsLol();
+    if (!won && (lolRow ? (kills + assists < deaths) : (kills < deaths))) lowKd += 1;
     if (!won) {
       const s1 = Number(match.score1);
       const s2 = Number(match.score2);
@@ -1095,7 +1116,9 @@ function ideasInsightModel() {
     addReason("Your team wins " + pct(fdWon, fdRounds) + "% of rounds when you die first, " + pct(fbWon, fbRounds) + "% when you get the first kill", pct(fdWon, fdRounds) + "%");
   }
   if (losses >= 4 && lowKd / losses >= 0.6) {
-    addReason("You had fewer kills than deaths in " + lowKd + " of your " + losses + " losses", lowKd + "/" + losses);
+    addReason((typeof window.valvetIsLol === "function" && window.valvetIsLol()
+      ? "You had fewer kills and assists than deaths in "
+      : "You had fewer kills than deaths in ") + lowKd + " of your " + losses + " losses", lowKd + "/" + losses);
   }
   if (streak >= 2) {
     addReason("You are on a " + streak + "-game losing streak", "×" + streak);
@@ -1107,7 +1130,7 @@ function ideasInsightModel() {
   const mapRows = ranked(maps, 3);
   const worstMap = mapRows.length ? mapRows[mapRows.length - 1] : null;
   if (worstMap && worstMap.wins / worstMap.games <= 0.4 && worstMap.games - worstMap.wins >= 2) {
-    addReason(worstMap.name + " is your hardest map at " + pctOf(worstMap) + "% (" + spread(worstMap) + ")", pctOf(worstMap) + "%");
+    addReason(worstMap.name + lolPick(" is your hardest map at ", " is your hardest queue at ") + pctOf(worstMap) + "% (" + spread(worstMap) + ")", pctOf(worstMap) + "%");
   }
   const worstAgent = agentRows.length ? agentRows[agentRows.length - 1] : null;
   if (worstAgent && worstAgent.wins / worstAgent.games <= rate - 0.15 && worstAgent.games - worstAgent.wins >= 2) {
@@ -1134,11 +1157,11 @@ function ideasInsightModel() {
   const addGood = (text, pill) => { if (good.length < 4) good.push({ text, pill }); };
   const bestAgent = agentRows[0] || null;
   if (bestAgent && bestAgent.wins / bestAgent.games >= Math.max(0.5, rate + 0.05)) {
-    addGood(bestAgent.name + " is your best agent at " + pctOf(bestAgent) + "% (" + spread(bestAgent) + ")", pctOf(bestAgent) + "%");
+    addGood(bestAgent.name + lolPick(" is your best agent at ", " is your best champion at ") + pctOf(bestAgent) + "% (" + spread(bestAgent) + ")", pctOf(bestAgent) + "%");
   }
   const bestMap = mapRows[0] || null;
   if (bestMap && bestMap.wins / bestMap.games >= Math.max(0.5, rate + 0.05)) {
-    addGood(bestMap.name + " is your best map at " + pctOf(bestMap) + "% (" + spread(bestMap) + ")", pctOf(bestMap) + "%");
+    addGood(bestMap.name + lolPick(" is your best map at ", " is your best queue at ") + pctOf(bestMap) + "% (" + spread(bestMap) + ")", pctOf(bestMap) + "%");
   }
   const bestMate = ranked(mates, 3)[0] || null;
   if (bestMate && bestMate.wins / bestMate.games >= Math.max(0.6, rate + 0.05)) {
@@ -1148,7 +1171,7 @@ function ideasInsightModel() {
     addGood("You are on a " + winStreak + "-game win streak", "×" + winStreak);
   }
   if (scoredLosses >= 4 && closeLosses >= 2 && closeLosses / scoredLosses >= 0.5) {
-    addGood(closeLosses + " of your " + scoredLosses + " losses were by three rounds or fewer", closeLosses + "/" + scoredLosses);
+    addGood(closeLosses + " of your " + scoredLosses + lolPick(" losses were by three rounds or fewer", " losses were close on score"), closeLosses + "/" + scoredLosses);
   }
   model.strengths = good;
   return model;

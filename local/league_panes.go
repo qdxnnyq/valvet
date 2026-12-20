@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/url"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -27,6 +28,8 @@ type leagueLoadoutGun struct {
 type leagueLoadout struct {
 	OK          bool               `json:"ok"`
 	Error       string             `json:"error,omitempty"`
+	Stale       bool               `json:"stale,omitempty"`
+	CachedAt    string             `json:"cachedAt,omitempty"`
 	Title       string             `json:"title,omitempty"`
 	Level       int                `json:"level,omitempty"`
 	Card        string             `json:"card,omitempty"`
@@ -57,6 +60,15 @@ func leagueChampIconPath(id int) string {
 // the banner.
 func leagueLoadoutRead(ctx context.Context) leagueLoadout {
 	out := leagueLoadout{Guns: []leagueLoadoutGun{}, Sprays: []any{}, Expressions: []any{}}
+	// With the League client closed, show the last saved Collection page
+	// (name, level, banner, champion cards) marked stale.
+	if _, _, open := leagueLockfile(); !open {
+		var saved leagueLoadout
+		if at, ok := leagueSideLoad("loadout", &saved); ok && len(saved.Guns) > 0 {
+			saved.OK, saved.Error, saved.Stale, saved.CachedAt = true, "", true, at
+			return saved
+		}
+	}
 	col := leagueCollectionRead(ctx)
 	if !col.OK {
 		out.Error = col.Error
@@ -127,6 +139,12 @@ func leagueLoadoutRead(ctx context.Context) leagueLoadout {
 	if len(out.Guns) == 0 && out.Error == "" {
 		out.Error = "No champions owned on this account yet."
 	}
+	if out.Error == "" && (len(out.Guns) > 0 || out.Title != "") {
+		out.OK = true
+		saved := out
+		saved.Stale, saved.CachedAt = false, ""
+		leagueSideSave("loadout", saved)
+	}
 	return out
 }
 
@@ -164,20 +182,65 @@ func leagueLoadoutSkins(ctx context.Context, weapon string) map[string]any {
 		return out
 	}
 	col := leagueCollectionRead(ctx)
+	out["stale"], out["cachedAt"] = col.Stale, col.CachedAt
 	skins := make([]map[string]any, 0)
 	seen := map[int]bool{}
+	for _, card := range col.ChampSkins[strconv.Itoa(id)] {
+		if seen[card.ID] {
+			continue
+		}
+		seen[card.ID] = true
+		row := map[string]any{"id": fmt.Sprint(card.ID), "name": card.Name, "owned": card.Owned, "base": card.Base}
+		if card.Rarity != "" {
+			row["rarity"] = card.Rarity
+		}
+		if card.Art != "" {
+			row["icon"] = card.Art
+		}
+		skins = append(skins, row)
+	}
+	// Older saved collections only carry the owned skins.
 	for _, sk := range col.Skins {
 		if sk.ChampionID != id || sk.Base || seen[sk.ID] {
 			continue
 		}
 		seen[sk.ID] = true
-		row := map[string]any{"id": fmt.Sprint(sk.ID), "name": sk.Name}
+		row := map[string]any{"id": fmt.Sprint(sk.ID), "name": sk.Name, "owned": true}
 		if sk.Tile != "" {
 			row["icon"] = leagueAssetPath(sk.Tile)
 		}
 		skins = append(skins, row)
 	}
 	out["skins"] = skins
+	return out
+}
+
+// leagueFlairRead is the Collection page's League extras: owned emotes, ward
+// skins and chromas instead of Valorant sprays and flex. Falls back to the
+// saved collection when the League client is closed.
+func leagueFlairRead(ctx context.Context) map[string]any {
+	col := leagueCollectionRead(ctx)
+	emotes, wards, chromas := col.Emotes, col.Wards, col.Chromas
+	if emotes == nil {
+		emotes = []leagueFlairItem{}
+	}
+	if wards == nil {
+		wards = []leagueFlairItem{}
+	}
+	if chromas == nil {
+		chromas = []leagueFlairItem{}
+	}
+	out := map[string]any{
+		"ok": col.OK, "emotes": emotes, "wards": wards, "chromas": chromas,
+		"stale": col.Stale, "cachedAt": col.CachedAt,
+		"slots": []any{}, "sprays": []any{}, "expressions": []any{},
+	}
+	if !col.OK {
+		out["error"] = col.Error
+		if str(out["error"]) == "" {
+			out["error"] = "League client is not open"
+		}
+	}
 	return out
 }
 
@@ -198,7 +261,7 @@ func registerLeaguePaneRoutes(mux *http.ServeMux) {
 		}
 		if weapon := strings.TrimSpace(r.URL.Query().Get("weapon")); weapon != "" {
 			if weapon == "flair" {
-				writeJSON(w, map[string]any{"error": "League has no spray slots.", "slots": []any{}, "sprays": []any{}, "expressions": []any{}})
+				writeJSON(w, leagueFlairRead(ctx))
 				return
 			}
 			writeJSON(w, leagueLoadoutSkins(ctx, weapon))
