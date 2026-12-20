@@ -1,8 +1,8 @@
 {
-  "version": 278,
-  "label": "1.10.54",
-  "name": "1.10.54",
-  "notes": "- LOLVET Seen keeps \"Right now\" and your own card when only the Riot Client is open and the League client is closed; it no longer shows \"Could not refresh client presence\" for fresh Riot presence. - LOLVET History and Queues stay League-only: Valvet's own match history no longer loads into League mode, so no Valorant matches appear and the queue filter only returns League games. - LOLVET Lineups is replaced by a Builds tab that opens champion builds on blitz.gg in your browser, with chips for your most-played champions. - The top update bar now says \"Release notes are in Notes.\" instead of repeating the whole release notes.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v278/Valvet.exe",
-  "sha256": "87b09e84e50080ab7200ee5024e396c3f162d8b9e48661c0837f75e29e72aac3"
+  "version": 279,
+  "label": "1.10.55",
+  "name": "1.10.55",
+  "notes": "- LOLVET Store is now Valvet's own Store page fed by the League client: wallet with Riot Points, Blue Essence and other essences, sale cards with pictures, discounts and RP prices, a featured offer poster, a loot and crafting grid, and a read-only note. With the League client closed it keeps the last saved store. - LOLVET Collection shows every skin for a champion when you click them (owned, default and not owned, with splash art), plus Emotes, Ward skins and Chromas instead of Valorant sprays and flex. With the client closed it keeps the last saved collection. - LOLVET History, Records, Highlights, Clutches, Coach, Rivals, Queues, Review splits and the weekly digest use League stats and wording: KDA instead of K/D, average damage and CS per minute instead of HS and ACS, LP change instead of RR, queues and champions instead of maps and agents. - New tracker-style stats: the expanded game scoreboard adds kill participation, damage per minute and gold per minute; Profile adds KDA, average damage, CS per minute, kill participation and MVP/SVP counts across your saved games. - League news feeds keep every bucket filled: news, esports and patches are merged, sorted and capped per bucket. - Go tests cover the League side caches: store, collection, champion skins, loadout, emotes, wards and chromas all keep working with the League client closed.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v279/Valvet.exe",
+  "sha256": "e83e36e0d604715d9a64e50f9bd9eea9550a27b5f8a09363ccd1b3c6311548b7"
 }
