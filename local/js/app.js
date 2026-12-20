@@ -13230,6 +13230,9 @@ function announce(text) {
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.56", title: "No more random close after an hour", lines: [
+          "Fixes the crash about an hour after launch (too many callback functions). The window tracker now reuses one Windows callback instead of creating a new one every 2 seconds.",
+        ] },
         { ver: "1.10.55", title: "LOLVET Store, Collection and League stats", lines: [
           "LOLVET Store is Valvet's own Store page from the League client: RP and Blue Essence wallet, current sales with pictures and prices, featured offer, loot and crafting, all read-only.",
           "Collection shows every skin for a champion when you click them, plus Emotes, Ward skins and Chromas. History, Records, Highlights, Clutches, Coach, Rivals, Queues and splits now speak League: KDA, average damage, CS/min, LP change, queues and champions.",

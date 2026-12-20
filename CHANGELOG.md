@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.10.56
+
+- Fixes the random crash about an hour after launch ("fatal error: too many callback functions"). The window tracker built a new Windows callback every 2 seconds and the runtime never frees callback slots; it now creates one callback once and reuses it. The Windows test suite calls the finder 3,000 times to catch regressions.
+
 ## 1.10.55
 
 - LOLVET Store is now Valvet's own Store page fed by the League client: wallet with Riot Points, Blue Essence and other essences, sale cards with pictures, discounts and RP prices, a featured offer poster, a loot and crafting grid, and a read-only note. With the League client closed it keeps the last saved store.

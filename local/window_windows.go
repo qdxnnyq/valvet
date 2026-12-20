@@ -102,32 +102,49 @@ type rawRect struct {
 	Left, Top, Right, Bottom int32
 }
 
+var (
+	findCBOnce  sync.Once
+	findCB      uintptr
+	findMu      sync.Mutex
+	findSelfPID uint32
+	findFound   uintptr
+)
+
+// enumValvetProc is the single EnumWindows callback for Valvet. Go's Windows
+// runtime keeps callbacks in a fixed table and syscall.NewCallback never frees
+// a slot, so creating one inside findValvet (called every 2 seconds by
+// trackWindow) exhausted the table after about an hour with "fatal error: too
+// many callback functions". It is created once in findValvet and reused.
+func enumValvetProc(hwnd, _ uintptr) uintptr {
+	var pid uint32
+	procGetWindowThreadID.Call(hwnd, uintptr(unsafe.Pointer(&pid)))
+	if pid != findSelfPID {
+		return 1
+	}
+	if vis, _, _ := procIsWindowVisible.Call(hwnd); vis == 0 {
+		return 1
+	}
+	var buf [64]uint16
+	n, _, _ := procGetWindowTextW.Call(hwnd, uintptr(unsafe.Pointer(&buf[0])), 64)
+	title := syscall.UTF16ToString(buf[:n])
+	if title == "Valvet" || strings.HasPrefix(title, "Valvet ") {
+		findFound = hwnd
+		return 0
+	}
+	return 1
+}
+
 // findValvet looks for this process's own visible top-level window. WebView2
 // copies the page title ("Valvet 1.10.32") to the window, so matching the exact
 // title "Valvet" missed it and the drag hook never attached.
 func findValvet() uintptr {
-	self := uint32(os.Getpid())
-	found := uintptr(0)
-	cb := syscall.NewCallback(func(hwnd, _ uintptr) uintptr {
-		var pid uint32
-		procGetWindowThreadID.Call(hwnd, uintptr(unsafe.Pointer(&pid)))
-		if pid != self {
-			return 1
-		}
-		if vis, _, _ := procIsWindowVisible.Call(hwnd); vis == 0 {
-			return 1
-		}
-		var buf [64]uint16
-		n, _, _ := procGetWindowTextW.Call(hwnd, uintptr(unsafe.Pointer(&buf[0])), 64)
-		title := syscall.UTF16ToString(buf[:n])
-		if title == "Valvet" || strings.HasPrefix(title, "Valvet ") {
-			found = hwnd
-			return 0
-		}
-		return 1
-	})
-	procEnumWindows.Call(cb, 0)
-	return found
+	findCBOnce.Do(func() { findCB = syscall.NewCallback(enumValvetProc) })
+	findMu.Lock()
+	defer findMu.Unlock()
+	findSelfPID = uint32(os.Getpid())
+	findFound = 0
+	procEnumWindows.Call(findCB, 0)
+	return findFound
 }
 
 func readValvet(hwnd uintptr) (winRect, bool) {
