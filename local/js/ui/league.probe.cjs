@@ -486,7 +486,24 @@ const mock = require('./fixture.cjs');
   const st = await page.evaluate(() => ({ set: !document.getElementById('pane-settings').hidden, lolHidden: document.getElementById('pane-lol-profile').hidden }));
   check('Settings is shared in League mode', st.set && st.lolHidden);
 
-  await page.evaluate(() => document.getElementById('game-switch').click()); await page.waitForTimeout(900);
+  // Valvet's own party is in the lobby when League mode hands the Live page back.
+  state.party = [
+    { name: 'You', tag: 'val', puuid: 'you-puuid', you: true, product: 'valorant', state: 'In lobby', rank: 'Ascendant 2', partySize: 2, maxParty: 5 },
+    { name: 'Mika', tag: 'mika', puuid: 'sim-m1', product: 'valorant', state: 'In lobby', rank: 'Diamond 1', partySize: 2, maxParty: 5 },
+  ];
+  await page.evaluate(() => document.getElementById('game-switch').click()); await page.waitForTimeout(1400);
+  const backParty = await page.evaluate(() => {
+    const stage = document.getElementById('stage');
+    const party = document.getElementById('party');
+    return {
+      cards: party.querySelectorAll('.pcard').length, names: [...party.querySelectorAll('.pcard b')].map((n) => clean(n.textContent)),
+      stageHidden: stage.hidden, stageCards: stage.children.length, stageText: clean(stage.textContent),
+      partyLive: document.getElementById('pane-live').classList.contains('party-live'),
+    };
+  });
+  check('switch back repaints Valvet party strip and stage heroes (untouched by League Live)',
+    backParty.cards === 2 && backParty.names.join(',') === 'You,Mika' && !backParty.stageHidden && backParty.stageCards === 2 && /Mika/.test(backParty.stageText) && backParty.partyLive,
+    JSON.stringify(backParty).slice(0, 220));
   const back = await page.evaluate(() => ({ game: document.body.getAttribute('data-game'), word: clean(document.querySelector('.logo .word').textContent), img: document.querySelector('.logo img').getAttribute('src'), lolNav: document.getElementById('lol-nav').hidden, lolPane: [...document.querySelectorAll('[id^="pane-lol-"]')].every((s) => s.hidden), anyVal: [...document.querySelectorAll('#main > section')].some((s) => !s.hidden && !s.id.startsWith('pane-lol-')) }));
   check('switch back restores VALVET', back.game === 'val' && back.word === 'VALVET' && /mark\.svg$/.test(back.img) && back.lolNav === true && back.lolPane === true && back.anyVal, JSON.stringify(back));
 

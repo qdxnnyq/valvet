@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.10.59
+
+- Fixed the Valorant party still staying half-painted after visiting LOLVET and switching back: League's Live pane had hidden the party hero cards, and Valvet kept skipping the repaint because its last-painted party matched. Switching back now clears those League leftovers and repaints your lobby strip, stage hero cards and Valorant friends from your own snapshot.
+
 ## 1.10.58
 
 - Valvet's party code is back to the way it was before LOLVET: the lobby strip, empty-lobby message and the Valorant online card are untouched by League mode again. League's party handling lives only in LOLVET's own code.

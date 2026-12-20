@@ -13130,6 +13130,9 @@ function announce(text) {
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.59", title: "Valorant party fully back after LOLVET", lines: [
+          "Switching back from LOLVET clears League's leftovers on Live and repaints your lobby strip, party hero cards and Valorant friends from your own snapshot.",
+        ] },
         { ver: "1.10.58", title: "Valvet party code untouched by LOLVET", lines: [
           "Valvet's party strip, empty-lobby message and Valorant online card are back to the original code; League's party handling is kept separate inside LOLVET.",
           "Switching back from LOLVET puts your Valvet snapshot and history back before the pages repaint.",
@@ -28498,6 +28501,11 @@ function lolPick(val, lolVal) {
     } else {
       try { rrPoints = []; weekRR = 0; } catch (e) {}
     }
+    // League's Live pane painted over Valvet's party strip, stage hero cards
+    // and Valorant friend bands. Drop Valvet's party caches and the League
+    // leftovers so the next Valvet draw rebuilds them from Valvet's snapshot,
+    // exactly like a fresh start.
+    lolResetValvetParty();
     const todayOff = document.getElementById("today");
     if (todayOff) todayOff.dataset.key = "";
     setRootTheme(savedValvetTheme());
@@ -28520,6 +28528,26 @@ function lolPick(val, lolVal) {
   let parkedTab = "live";
   let valvetHold = null;
   function currentValvetTab() { return parkedTab || "live"; }
+  // Put Valvet's party area back to its empty starting state. Valvet's own
+  // draw()/drawPeople() then repaint the lobby strip, the stage hero cards and
+  // the Valorant cards from Valvet's snapshot instead of skipping them because
+  // their last-painted keys still match League mode's paint.
+  function lolResetValvetParty() {
+    try { partyKey = ""; } catch (e) {}
+    try { lastPeople = null; } catch (e) {}
+    try { stageKey = ""; } catch (e) {}
+    const stage = document.getElementById("stage");
+    if (stage) { stage.hidden = true; stage.replaceChildren(); }
+    const party = document.getElementById("party");
+    if (party) party.replaceChildren();
+    const band = document.getElementById("live-valorant-band");
+    if (band) band.hidden = true;
+    const pane = document.getElementById("pane-live");
+    if (pane) {
+      try { delete pane.dataset.lolLive; } catch (e) {}
+      pane.classList.remove("match", "party-live");
+    }
+  }
 
   // ---------- hooks into Valvet ----------
   let baseTick = null;

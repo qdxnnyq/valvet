@@ -914,6 +914,9 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.59", title: "Valorant party fully back after LOLVET", lines: [
+          "Switching back from LOLVET clears League's leftovers on Live and repaints your lobby strip, party hero cards and Valorant friends from your own snapshot.",
+        ] },
         { ver: "1.10.58", title: "Valvet party code untouched by LOLVET", lines: [
           "Valvet's party strip, empty-lobby message and Valorant online card are back to the original code; League's party handling is kept separate inside LOLVET.",
           "Switching back from LOLVET puts your Valvet snapshot and history back before the pages repaint.",
