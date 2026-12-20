@@ -10,7 +10,6 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -147,8 +146,10 @@ func (c *riotClient) resolveMissingNames(ctx context.Context, sess riotSession, 
 	applyNames(players, book)
 	c.rememberNames(book)
 	// The name service does not always answer for a live lobby. Fall back to
-	// the Riot alias lookup and then vtl.lol, the same chain History uses, so
-	// live players get real names.
+	// the Riot alias lookup, the same chain History uses, so live players get
+	// real names. vtl.lol is never fetched: it answers with a Cloudflare
+	// challenge and repeated hits get the user's browser blocked. The vtl.lol
+	// button stays a manual browser link only.
 	left := make([]player, 0, len(players))
 	for _, p := range players {
 		if blankName(p.Name) && looksUUID(p.PUUID) {
@@ -213,8 +214,6 @@ func (c *riotClient) names(ctx context.Context, sess riotSession, ids []string) 
 	return book
 }
 
-var vtlName = regexp.MustCompile(`(?i)([^\s<>"#|]{2,24})#([A-Za-z0-9]{2,6})`)
-
 func (c *riotClient) fillMissingNames(ctx context.Context, sess riotSession, players []player) {
 	missing := []string{}
 	for _, p := range players {
@@ -233,38 +232,6 @@ func (c *riotClient) fillMissingNames(ctx context.Context, sess riotSession, pla
 	if aliasTrace != "" {
 		logNameMiss("alias lookup: " + aliasTrace)
 	}
-	still := []int{}
-	for i := range players {
-		if blankName(players[i].Name) && players[i].PUUID != "" {
-			still = append(still, i)
-		}
-	}
-	if len(still) == 0 {
-		return
-	}
-	hits := make([][2]string, len(players))
-	var wg sync.WaitGroup
-	sem := make(chan struct{}, 5)
-	for _, i := range still {
-		wg.Add(1)
-		go func(i int, id string) {
-			defer wg.Done()
-			sem <- struct{}{}
-			defer func() { <-sem }()
-			hits[i][0], hits[i][1] = nameFromVTL(ctx, c.remote, id)
-		}(i, players[i].PUUID)
-	}
-	wg.Wait()
-	found := map[string][2]string{}
-	for _, i := range still {
-		if blankName(hits[i][0]) {
-			continue
-		}
-		players[i].Name = hits[i][0]
-		players[i].Tag = hits[i][1]
-		found[strings.ToLower(players[i].PUUID)] = hits[i]
-	}
-	c.rememberNames(found)
 }
 
 func (c *riotClient) aliasNames(ctx context.Context, sess riotSession, ids []string) (map[string][2]string, string) {
@@ -332,35 +299,6 @@ func (c *riotClient) accountCall(ctx context.Context, sess riotSession, method, 
 	defer res.Body.Close()
 	payload, _ := io.ReadAll(io.LimitReader(res.Body, 4<<20))
 	return res.StatusCode, payload, nil
-}
-
-func nameFromVTL(ctx context.Context, client *http.Client, id string) (string, string) {
-	req, err := http.NewRequestWithContext(ctx, "GET", "https://vtl.lol/id/"+id, nil)
-	if err != nil {
-		return "", ""
-	}
-	req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
-	req.Header.Set("Accept", "text/html,application/json")
-	res, err := client.Do(req)
-	if err != nil {
-		return "", ""
-	}
-	defer res.Body.Close()
-	if res.StatusCode >= 400 {
-		return "", ""
-	}
-	payload, _ := io.ReadAll(io.LimitReader(res.Body, 200<<10))
-	if book := namesFromAliases(payload); len(book) > 0 {
-		for _, pair := range book {
-			if !blankName(pair[0]) {
-				return pair[0], pair[1]
-			}
-		}
-	}
-	if m := vtlName.FindSubmatch(payload); len(m) == 3 {
-		return string(m[1]), string(m[2])
-	}
-	return "", ""
 }
 
 func matchPlayers(rows []recentMatch) []profileMatch {

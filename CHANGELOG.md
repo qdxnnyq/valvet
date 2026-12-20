@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.65
+
+- The automatic vtl.lol lookup is gone for good: Valvet no longer fetches vtl.lol from the background at all, so it cannot get your browser blocked by Cloudflare. The vtl.lol button on a player card still opens the player page in your browser when you click it, and that is the only time vtl.lol is opened.
+- Name fallbacks now stop at Riot's own services (name service, then the account alias lookup) plus the names Valvet has saved from History in names.json.
+
 ## 1.10.64
 
 - Valvet keeps its own name book now: every name History shows is saved to names.json (without overwriting fresher names). Players who hide their name in a live game (Riot returns nothing for them, which is why 2 of 10 stayed blank) show up on the live board as soon as you have met them in any saved match.

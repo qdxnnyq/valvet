@@ -914,6 +914,10 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.65", title: "No more background vtl.lol fetches", lines: [
+          "Valvet never fetches vtl.lol in the background anymore, so it cannot trigger Cloudflare blocks on your browser. The vtl.lol button on a player card still opens the page in your browser when clicked.",
+          "Live name fallbacks stop at Riot's own name service and alias lookup plus the names saved from History.",
+        ] },
         { ver: "1.10.64", title: "Own name book from History", lines: [
           "Every name History shows is now saved to names.json. Players who hide their name in a live game (Riot returns nothing for them) show up on the live board once you have met them in any saved match.",
         ] },
