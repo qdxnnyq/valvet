@@ -2,14 +2,58 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/url"
+	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"sync"
 	"time"
 )
+
+// names.json keeps every puuid -> name#tag Valvet has learned (from match
+// history, profiles and live games). Without it a moved name is only known
+// while the app is open and a live game shows "Player" until the Riot lookup
+// answers, while History already shows the real name from its saved matches.
+func namesPath() string { return filepath.Join(valvetBase(), "names.json") }
+
+func (c *riotClient) loadNamesLocked() {
+	if c.namesLoaded {
+		return
+	}
+	c.namesLoaded = true
+	if c.knownNames == nil {
+		c.knownNames = map[string][2]string{}
+	}
+	raw, err := os.ReadFile(namesPath())
+	if err != nil || len(raw) == 0 || len(raw) > 4<<20 {
+		return
+	}
+	saved := map[string][2]string{}
+	if json.Unmarshal(raw, &saved) != nil {
+		return
+	}
+	for id, pair := range saved {
+		if !blankName(pair[0]) && !blankName(pair[1]) {
+			c.knownNames[strings.ToLower(id)] = pair
+		}
+	}
+}
+
+func (c *riotClient) saveNamesLocked() {
+	if len(c.knownNames) == 0 {
+		return
+	}
+	raw, err := json.Marshal(c.knownNames)
+	if err != nil || len(raw) > 4<<20 {
+		return
+	}
+	_ = os.MkdirAll(valvetBase(), 0o755)
+	_ = os.WriteFile(namesPath(), raw, 0o644)
+}
 
 func (c *riotClient) rememberNames(book map[string][2]string) {
 	if len(book) == 0 {
@@ -17,21 +61,27 @@ func (c *riotClient) rememberNames(book map[string][2]string) {
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.knownNames == nil {
-		c.knownNames = map[string][2]string{}
-	}
+	c.loadNamesLocked()
+	changed := false
 	for id, pair := range book {
 		if !blankName(pair[0]) {
-			c.knownNames[strings.ToLower(id)] = pair
+			key := strings.ToLower(id)
+			if c.knownNames[key] != pair {
+				c.knownNames[key] = pair
+				changed = true
+			}
 		}
+	}
+	if changed {
+		c.saveNamesLocked()
 	}
 }
 
 func (c *riotClient) applyKnownNames(players []player) {
 	c.mu.Lock()
-	book := c.knownNames
-	c.mu.Unlock()
-	applyNames(players, book)
+	defer c.mu.Unlock()
+	c.loadNamesLocked()
+	applyNames(players, c.knownNames)
 }
 
 func (c *riotClient) resolveMissingNames(ctx context.Context, sess riotSession, players []player) {
@@ -62,6 +112,22 @@ func (c *riotClient) resolveMissingNames(ctx context.Context, sess riotSession, 
 	cancel()
 	applyNames(players, book)
 	c.rememberNames(book)
+	// The name service does not always answer for a live lobby (it is the
+	// same story for History). Fall back to the Riot alias lookup and then
+	// vtl.lol, the same chain History uses, so live players get real names.
+	left := make([]player, 0, len(players))
+	for _, p := range players {
+		if blankName(p.Name) && looksUUID(p.PUUID) {
+			left = append(left, p)
+		}
+	}
+	if len(left) == 0 {
+		return
+	}
+	fbCtx, fbCancel := context.WithTimeout(ctx, 3500*time.Millisecond)
+	c.fillMissingNames(fbCtx, sess, left)
+	fbCancel()
+	c.applyKnownNames(players)
 }
 
 func (c *riotClient) names(ctx context.Context, sess riotSession, ids []string) map[string][2]string {

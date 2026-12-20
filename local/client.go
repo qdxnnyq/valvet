@@ -45,6 +45,7 @@ type riotClient struct {
 	rankBusy     bool
 	rankWait     []player
 	knownNames   map[string][2]string
+	namesLoaded  bool
 	nameLookupAt time.Time
 	session      riotSession
 	skins        map[string]agentInfo

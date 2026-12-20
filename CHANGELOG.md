@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.10.61
+
+- Live game players now get their real names instead of "Player": the live board falls back to the same Riot alias lookup and vtl.lol lookup that History uses when the PD name service does not answer, and every name Valvet has ever learned from History, profiles or live games is saved to names.json and reloaded on the next start. So puuids already in your saved games show real names in a live game straight away.
+
 ## 1.10.60
 
 - Notifications now only cover name changes, unfriends, Watch-list games and wishlist skins hitting the store. Saved games and rank/RR updates no longer appear in the bell; LOLVET's bell only shows Watch-list name changes and unfriends.

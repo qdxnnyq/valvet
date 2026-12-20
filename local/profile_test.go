@@ -90,6 +90,7 @@ func TestProfileFallsBackToCachedNameWhenNameServiceFails(t *testing.T) {
 // Another player's match details only carry subject ids, so profile() has to
 // ask the name service for the roster to keep the scoreboard readable.
 func TestProfileFillsRosterNamesInViewedPlayersMatches(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
 	const (
 		viewed = "cccccccc-cccc-cccc-cccc-cccccccccccc"
 		mate1  = "dddddddd-dddd-dddd-dddd-dddddddddddd"

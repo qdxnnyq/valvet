@@ -13130,6 +13130,10 @@ function announce(text) {
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.61", title: "Real names in live games", lines: [
+          "Live game players get their real name#tag now: when the name service misses, Valvet falls back to the Riot alias lookup and vtl.lol, just like History.",
+          "Learned names are saved to names.json and reloaded on start, so players already in your saved games show up named in a live game immediately.",
+        ] },
         { ver: "1.10.60", title: "Quiet bell, no P? badges, safer switch back", lines: [
           "The bell only shows name changes, unfriends, Watch-list games and wishlist skins in the store. Saved games and rank updates are gone.",
           "Players without a party no longer get a P? / Party ? marker on Live or scoreboards.",

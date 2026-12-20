@@ -395,6 +395,7 @@ func TestTypedSessionPayloads(t *testing.T) {
 }
 
 func TestResolveMissingLiveNamesUsesNameServiceAndCachesResults(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
 	const missingID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
 	requests := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
