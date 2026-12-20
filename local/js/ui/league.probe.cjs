@@ -109,6 +109,15 @@ const mock = require('./fixture.cjs');
     { id: 'champ-103', name: 'Ahri', icon: '/api/league/champimg?p=Ahri.png', skin: '1 of 1 skins owned', buddy: 'Mastery 9 · 184,300 points' },
     { id: 'champ-22', name: 'Ashe', icon: '/api/league/champimg?p=Ashe.png', skin: 'Free to play this week' },
   ] };
+  const lolSkins = { ok: true, champion: 'Ahri', skins: [
+    { id: '103000', name: 'Ahri', base: true, icon: '/api/league/champimg?p=Ahri.png' },
+    { id: '103001', name: 'Dynasty Ahri', rarity: 'Epic', icon: '/api/league/champimg?p=Ahri.png' },
+    { id: '103002', name: 'Star Guardian Ahri', rarity: 'Legendary', owned: true, icon: '/api/league/champimg?p=Ahri.png' },
+  ] };
+  const lolFlairBook = { ok: true, stale: false, slots: [], sprays: [], expressions: [],
+    emotes: [{ name: 'Heart Emote', rarity: 'Rare', type: 'EMOTE', icon: '/api/league/champimg?p=Ahri.png' }],
+    wards: [{ name: 'Arcade Ward', rarity: 'Epic', type: 'WARD_SKIN', icon: '/api/league/champimg?p=Ahri.png' }],
+    chromas: [{ name: 'Ruby Ahri', rarity: 'Rare', type: 'CHROMA', icon: '/api/league/champimg?p=Ahri.png' }] };
   const socialBook = {
     watch: [{ name: 'Kai', tag: 'mid', when: new Date(Date.now() - 600000).toISOString() }],
     unfriends: [{ puuid: 'p-98', name: 'OldPal', tag: 'x', when: new Date(Date.now() - 86400000).toISOString() }],
@@ -165,7 +174,12 @@ const mock = require('./fixture.cjs');
     if (/\/api\/league\/patch\b/.test(u)) return json(r, { title: 'League of Legends Patch 26.24 Notes', body: '§Summary\n• Balance changes and fixes.' });
     if (/\/api\/league\/esports/.test(u)) return json(r, { events: esportsEvents, offers: [], catalog: [], error: '' });
     if (/\/api\/league\/agents/.test(u)) return json(r, { agents: agentCards });
-    if (/\/api\/league\/loadout/.test(u)) return json(r, loadout);
+    if (/\/api\/league\/loadout/.test(u)) {
+      const w = decodeURIComponent((u.match(/[?&]weapon=([^&]+)/) || [])[1] || '');
+      if (w === 'flair') return json(r, lolFlairBook);
+      if (w === 'champ-103') return json(r, lolSkins);
+      return json(r, loadout);
+    }
     if (/\/api\/league\/social/.test(u)) return json(r, socialBook);
     if (/\/api\/state/.test(u)) return json(r, state);
     if (/\/api\/history/.test(u)) return json(r, { matches: mock.historyRows });
@@ -338,6 +352,36 @@ const mock = require('./fixture.cjs');
   await page.waitForTimeout(350);
   const coFilt = await page.evaluate(() => ({ shown: [...document.querySelectorAll('#loadout .skin.weapon')].filter((n) => !n.hidden).map((n) => clean(n.textContent)), count: clean((document.getElementById('collect-count') || {}).textContent || '') }));
   check('collection: search narrows to the matching champion', coFilt.shown.length === 1 && /Ashe/.test(coFilt.shown[0]) && coFilt.count === '1 match', JSON.stringify(coFilt).slice(0, 220));
+
+  // Clicking a champion opens their whole skin rail: default, not owned and owned.
+  await page.evaluate(() => { const i = document.querySelector('#loadout .collect-find input'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); });
+  await page.waitForTimeout(250);
+  await page.evaluate(() => { const c = document.querySelector('#loadout .skin.weapon'); if (c) c.click(); });
+  await page.waitForTimeout(700);
+  const arm = await page.evaluate(() => {
+    const a = document.getElementById('armory');
+    return {
+      h2: clean((a.querySelector('h2') || {}).textContent || ''),
+      sub: clean((a.querySelector('.sub') || {}).textContent || ''),
+      cards: [...a.querySelectorAll('.lol-skin')].map((n) => clean(n.textContent)),
+      imgs: a.querySelectorAll('.lol-skin img').length,
+      owned: a.querySelectorAll('.lol-skin.owned').length,
+    };
+  });
+  check('collection: clicking a champion opens every skin, default, not owned and owned', arm.h2 === 'Ahri \u00b7 skins' && /Every skin for Ahri/.test(arm.sub) && /equipped in the League client/.test(arm.sub) && arm.cards.length === 3 && arm.imgs === 3 && arm.owned === 1 && /Base skin/.test(arm.cards[0]) && /Default/.test(arm.cards[0]) && /Epic/.test(arm.cards[1]) && /Dynasty Ahri/.test(arm.cards[1]) && /Not owned/.test(arm.cards[1]) && /Legendary/.test(arm.cards[2]) && /Star Guardian Ahri/.test(arm.cards[2]) && /Owned/.test(arm.cards[2]), JSON.stringify(arm).slice(0, 360));
+
+  // Emotes, ward skins and chromas replace Valorant sprays and flex.
+  await page.waitForSelector('#expressions .lol-collect', { timeout: 4000 }).catch(() => {});
+  const ex = await page.evaluate(() => {
+    const root = document.getElementById('expressions');
+    return {
+      heads: [...root.querySelectorAll('h3')].map((n) => clean(n.textContent)),
+      cards: [...root.querySelectorAll('.lol-collect')].map((n) => clean(n.textContent)),
+      imgs: root.querySelectorAll('.lol-collect img').length,
+      text: clean(root.textContent).slice(0, 300),
+    };
+  });
+  check('collection: emotes, ward skins and chromas replace sprays and flex', /Emotes, wards and chromas/.test(ex.text) && ex.heads.join('|') === 'Emotes|Ward skins|Chromas' && ex.cards.length === 3 && ex.imgs === 3 && /Heart Emote/.test(ex.cards[0]) && /rare \u00b7 emote/i.test(ex.cards[0]) && /Arcade Ward/.test(ex.cards[1]) && /epic \u00b7 ward skin/i.test(ex.cards[1]) && /Ruby Ahri/.test(ex.cards[2]) && /rare \u00b7 chroma/i.test(ex.cards[2]) && !/Sprays|Flex/i.test(ex.heads.join('|')), JSON.stringify(ex).slice(0, 360));
 
   const cx = await tabText('clash', 800);
   check('clash: tier, tickets and check-in state', cx.shown && /Clash tier/.test(cx.text) && /Checked into a Clash tournament/.test(cx.text) && /Primary role/.test(cx.text) && /Mid/.test(cx.text) && /1 tournament/.test(cx.text), cx.text.slice(0, 240));
