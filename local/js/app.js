@@ -8134,8 +8134,7 @@ function announce(text) {
         friends.replaceChildren();
         const title = document.getElementById(partyTitle);
         if (title) title.textContent = listParty.length ? "Your lobby" : "Lobby";
-        const lolMode = !!(window.valvetIsLol && window.valvetIsLol());
-        if (!listParty.length) party.append(el("div", "empty", lolMode ? "Open the Riot Client or the League client to sign in. Your lobby shows up here while either client is open." : "Open the Riot Client to sign in. Your lobby shows up here even if Valorant is closed."));
+        if (!listParty.length) party.append(el("div", "empty", "Open the Riot Client to sign in. Your lobby shows up here even if Valorant is closed."));
         for (const person of pinnedFirst(listParty)) party.append(personCard(person));
         const friendsHead = document.getElementById(friendsTitle);
         const band = friends.closest(".friend-band");
@@ -8206,7 +8205,6 @@ function announce(text) {
       }
       function drawPeople(data) {
         lastPeople = data;
-        const lolMode = !!(window.valvetIsLol && window.valvetIsLol());
         const partySrc = data.party || [];
         const allFriends = data.friends || [];
         const offlineSrc = allFriends.filter((person) => String(person.state || "").toLowerCase() === "offline");
@@ -8231,9 +8229,7 @@ function announce(text) {
         }
         if (key === partyKey) return;
         partyKey = key;
-        // League mode: your lobby strip is the real party, including people
-        // whose presence says League (the old filter dropped your own card).
-        const party = lolMode ? partySrc.slice() : partySrc.filter((person) => !isLeague(person));
+        const party = partySrc.filter((person) => !isLeague(person));
         const online = (data.friends || []).filter((person) => !isLeague(person) && !isRiot(person));
         const mates = party.filter((person) => !person.you);
         const valorantLive = friendsSrc.filter((person) => !isLeague(person) && !isRiot(person));
@@ -8264,7 +8260,7 @@ function announce(text) {
             friends2.append(grid);
           } else if (q) friends2.append(el("div", "empty", "No friends match that."));
         }
-        if (valorantCard) valorantCard.hidden = lolMode || (!valorantShown.length && !q);
+        if (valorantCard) valorantCard.hidden = !valorantShown.length && !q;
         paintLeague(league);
         if (leagueCard) leagueCard.hidden = !league.length;
         paintLiveLeague(leagueLive);
@@ -8313,97 +8309,7 @@ function announce(text) {
         if (offlineBtn) offlineBtn.classList.toggle("solid", showOfflineFriends);
         pingCareQueue([...party, ...online, ...league]);
       }
-      // League Store in Valvet's own Store layout: the same hero, wallet,
-      // .shop grid and .skin cards, filled with RP, Blue Essence, the sales
-      // from the League client and the loot tab. Read-only.
-      function drawStoreLol(shop) {
-        const root = document.getElementById("store");
-        if (!root) return;
-        const key = "lol|" + JSON.stringify(shop);
-        if (key === storeKey) return;
-        storeKey = key;
-        const fmt = (n) => String(Number(n) || 0).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-        const when = (iso) => {
-          const d = new Date(iso || "");
-          if (isNaN(d.getTime())) return "";
-          return d.toLocaleDateString([], { month: "short", day: "numeric" }) + " " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-        };
-        root.replaceChildren();
-        if (shop.pending) {
-          root.append(el("div", "empty", "Reading your wallet, sales and loot from the League client…"));
-          return;
-        }
-        if (shop.error) {
-          root.append(el("div", "empty", (shop.error || "League client is not open") + " — open League and sign in, then reopen Store. Everything here is read from the League client on this PC."));
-          return;
-        }
-        const hero = el("div", "shop-hero");
-        const copy = el("div", "copy");
-        copy.append(el("div", "eyebrow", "Daily store"));
-        copy.append(el("h1", null, "Featured"));
-        const wallet = el("div", "wallet");
-        wallet.append(el("span", null, fmt(shop.rp) + " Riot Points"), el("span", null, fmt(shop.be) + " Blue Essence"));
-        if (shop.oe) wallet.append(el("span", null, fmt(shop.oe) + " Orange Essence"));
-        if (shop.me) wallet.append(el("span", null, fmt(shop.me) + " Mythic Essence"));
-        copy.append(wallet);
-        if (shop.stale) copy.append(el("p", "wish-note", "League client is closed · showing the last saved store" + (shop.cachedAt ? " from " + when(shop.cachedAt) : "") + "."));
-        hero.append(copy);
-        root.append(hero);
-        root.append(el("h2", null, "On sale now · " + (shop.sales || []).length));
-        const grid = el("div", "shop");
-        if (!(shop.sales || []).length) grid.append(el("div", "empty", "No League store sales right now. Open League and check back after the next store refresh."));
-        for (const x of shop.sales || []) {
-          const card = el("article", "skin");
-          if (x.tile) {
-            const img = document.createElement("img");
-            img.alt = "";
-            img.src = x.tile;
-            card.append(img);
-          }
-          const body = el("div");
-          if (x.discount) body.append(el("span", "new-tag", "−" + x.discount + "%"));
-          body.append(el("b", null, x.name || "Store item"));
-          const sub = [x.champion, x.kind === "CHAMPION_SKIN" ? "Skin" : String(x.kind || "").replace(/_/g, " ").toLowerCase()].filter(Boolean).join(" · ");
-          if (sub) body.append(el("div", "sub", sub));
-          const price = el("div", "price");
-          if (x.original && x.original > x.price) price.append(el("s", null, fmt(x.original) + " RP"));
-          price.append(document.createTextNode(fmt(x.price) + " RP"));
-          body.append(price);
-          card.append(body);
-          grid.append(card);
-        }
-        root.append(grid);
-        const heads = ["Loot & crafting", fmt(shop.chests) + (Number(shop.chests) === 1 ? " chest" : " chests"), fmt(shop.keys) + (Number(shop.keys) === 1 ? " key" : " keys")];
-        root.append(el("h2", null, heads.join(" · ")));
-        const lootGrid = el("div", "shop");
-        if (!(shop.loot || []).length) lootGrid.append(el("div", "empty", "Nothing in the loot tab."));
-        for (const x of shop.loot || []) {
-          const card = el("article", "skin");
-          if (x.tile) {
-            const img = document.createElement("img");
-            img.alt = "";
-            img.src = x.tile;
-            card.append(img);
-          }
-          const body = el("div");
-          body.append(el("b", null, (x.name || "Loot") + (Number(x.count) > 1 ? " ×" + x.count : "")));
-          const bits = [];
-          if (x.type) bits.push(String(x.type).replace(/_/g, " ").toLowerCase());
-          if (x.rarity && x.rarity !== "None") bits.push(String(x.rarity).toLowerCase());
-          if (x.value) bits.push(x.value + " orange essence each");
-          if (bits.length) body.append(el("div", "sub", bits.join(" · ")));
-          const price = el("div", "price");
-          price.textContent = "×" + (Number(x.count) || 1);
-          body.append(price);
-          card.append(body);
-          lootGrid.append(card);
-        }
-        root.append(lootGrid);
-        const foot = el("p", "lol-note lol-footnote", "The store tab is read-only: LOLVET shows your wallet, current sales and loot from the League client's local API. Nothing here buys, opens chests or crafts, and nothing is sent anywhere.");
-        root.append(foot);
-      }
       function drawStore(shop) {
-        if (shop && shop.lol) { drawStoreLol(shop); return; }
         nightEnds = Number(shop && shop.nightEnds) || 0;
         nightOpen = ((shop && shop.night) || []).length > 0;
         const key = JSON.stringify(shop || {}) + "|" + ownedNames.join("|");
@@ -26745,8 +26651,24 @@ function lolPick(val, lolVal) {
   // In League mode a fresh Riot Client lobby is still a real observation while
   // the League client itself is closed, so hand drawPeople an ok copy of it.
   function lolPeople(s) {
-    if (!s || s.ok || !s.presenceFresh) return s;
-    return Object.assign({}, s, { ok: true });
+    let out = (!s || s.ok || !s.presenceFresh) ? s : Object.assign({}, s, { ok: true });
+    // Valvet's drawPeople drops party cards whose product says League. In
+    // League mode your lobby strip is the real party, so mark those cards as
+    // ordinary for Valvet's own, untouched party code.
+    if (out && Array.isArray(out.party)) {
+      const party = out.party.map((p) => (p && String(p.product || "").toLowerCase() === "league" ? Object.assign({}, p, { product: "" }) : p));
+      if (party.some((p, i) => p !== out.party[i])) out = Object.assign({}, out, { party });
+    }
+    return out;
+  }
+  // Valvet's party/friends code stays untouched; League only adjusts the copy
+  // and hides Valvet's own Valorant online card after Valvet painted it.
+  function lolAfterPeople() {
+    const empty = document.querySelector("#party .empty");
+    if (empty) empty.textContent = "Open the Riot Client or the League client to sign in. Your lobby shows up here while either client is open.";
+    const friends2 = document.getElementById("friends-2");
+    const valorantCard = friends2 ? friends2.closest(".desk-card") : null;
+    if (valorantCard) valorantCard.hidden = true;
   }
 
   // ---------- rendering ----------
@@ -27110,7 +27032,7 @@ function lolPick(val, lolVal) {
   // the match list, and put Valvet's own state back afterwards.
   function lolHold(smart) {
     if (lolHistSaved) return;
-    lolHistSaved = { rows: Array.isArray(history) ? history : [], smart: smart || "", valvetState: latestState };
+    lolHistSaved = { rows: (valvetHold && Array.isArray(valvetHold.history)) ? valvetHold.history : (Array.isArray(history) ? history : []), smart: smart || "", valvetState: (valvetHold && valvetHold.state) ? valvetHold.state : latestState };
   }
   // Every paint() runs on each poll (about every 3-4 s). Re-opening Valvet's
   // pane each time made it replay its page-in animation and reload its data,
@@ -27680,6 +27602,7 @@ function lolPick(val, lolVal) {
 
     // Valvet's own renderer fills the lobby strip and every friend band.
     if (typeof drawPeople === "function") drawPeople(lolPeople(s));
+    lolAfterPeople();
 
     // The stage hero strip is a Valorant party thing; Valvet's notice bars
     // carry Valorant-only messages, so they stay hidden in League mode.
@@ -28293,6 +28216,7 @@ function lolPick(val, lolVal) {
     } else if (tab === "friends" || tab === "seen") {
       // Valvet's own Friends and Seen pages, painted from the League snapshot.
       if (typeof drawPeople === "function") drawPeople(lolPeople(s));
+      lolAfterPeople();
       if (tab === "seen" && typeof paintSeen === "function") paintSeen();
     } else {
       const root = document.getElementById("lol-" + tab);
@@ -28536,6 +28460,15 @@ function lolPick(val, lolVal) {
     try { esportCache = null; } catch (e) {}
     paintBrand();
     if (on) {
+      // Keep Valvet's own snapshot, history and RR aside before League mode
+      // feeds its data into Valvet's saved-game painters. Switching back puts
+      // these exact values back, even if a League page repainted meanwhile.
+      valvetHold = {
+        state: typeof latestState !== "undefined" ? latestState : null,
+        history: typeof history !== "undefined" && Array.isArray(history) ? history : [],
+        rr: typeof rrPoints !== "undefined" && Array.isArray(rrPoints) ? rrPoints : [],
+        weekRR: typeof weekRR === "number" ? weekRR : 0,
+      };
       setRootTheme(LOL_THEME);
       paintSettingsLook();
       sig = "";
@@ -28551,22 +28484,37 @@ function lolPick(val, lolVal) {
     TABS.forEach((t) => { const p = document.getElementById("pane-lol-" + t); if (p) p.hidden = true; });
     lolLeaveHistory();
     lolRestoreCopy();
-    // League mode fed League Points into Valvet's RR slots for the today bar;
-    // clear them so Valvet's own RR fetch paints fresh values.
-    try { rrPoints = []; weekRR = 0; } catch (e) {}
+    // Put Valvet's own snapshot and history back before Valvet repaints, so
+    // Profile, Records and the today bar never paint from the League snapshot.
+    if (valvetHold) {
+      try { if (valvetHold.state) latestState = valvetHold.state; } catch (e) {}
+      try { if (Array.isArray(valvetHold.history)) history = valvetHold.history; } catch (e) {}
+      try { rrPoints = valvetHold.rr || []; weekRR = valvetHold.weekRR || 0; } catch (e) {}
+      valvetHold = null;
+    } else {
+      try { rrPoints = []; weekRR = 0; } catch (e) {}
+    }
     const todayOff = document.getElementById("today");
     if (todayOff) todayOff.dataset.key = "";
     setRootTheme(savedValvetTheme());
     paintSettingsLook();
     restoreValvet();
-    try { if (baseSetTab) baseSetTab(parkedTab || "live"); } catch (e) {}
-    // Valvet's poll went quiet during League mode; refresh it straight away.
-    try { if (baseTick) baseTick(); } catch (e) {}
+    const want = parkedTab || "live";
+    try { if (baseSetTab) baseSetTab(want); } catch (e) {}
+    // Valvet's poll went quiet during League mode; refresh it straight away
+    // and repaint the open tab once the fresh Valvet state is in.
+    const again = () => { try { if (baseSetTab && tab === want) baseSetTab(want); } catch (e) {} };
+    try {
+      const p = baseTick ? baseTick() : null;
+      if (p && typeof p.then === "function") p.then(again, again);
+      else again();
+    } catch (e) { again(); }
   }
 
   // 05-rest.js keeps the current Valvet tab in `tab`; when League mode is on
   // that same variable is parked on the last Valvet tab, so remember it here.
   let parkedTab = "live";
+  let valvetHold = null;
   function currentValvetTab() { return parkedTab || "live"; }
 
   // ---------- hooks into Valvet ----------
