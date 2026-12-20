@@ -1,8 +1,8 @@
 {
-  "version": 279,
-  "label": "1.10.55",
-  "name": "1.10.55",
-  "notes": "- LOLVET Store is now Valvet's own Store page fed by the League client: wallet with Riot Points, Blue Essence and other essences, sale cards with pictures, discounts and RP prices, a featured offer poster, a loot and crafting grid, and a read-only note. With the League client closed it keeps the last saved store. - LOLVET Collection shows every skin for a champion when you click them (owned, default and not owned, with splash art), plus Emotes, Ward skins and Chromas instead of Valorant sprays and flex. With the client closed it keeps the last saved collection. - LOLVET History, Records, Highlights, Clutches, Coach, Rivals, Queues, Review splits and the weekly digest use League stats and wording: KDA instead of K/D, average damage and CS per minute instead of HS and ACS, LP change instead of RR, queues and champions instead of maps and agents. - New tracker-style stats: the expanded game scoreboard adds kill participation, damage per minute and gold per minute; Profile adds KDA, average damage, CS per minute, kill participation and MVP/SVP counts across your saved games. - League news feeds keep every bucket filled: news, esports and patches are merged, sorted and capped per bucket. - Go tests cover the League side caches: store, collection, champion skins, loadout, emotes, wards and chromas all keep working with the League client closed.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v279/Valvet.exe",
-  "sha256": "e83e36e0d604715d9a64e50f9bd9eea9550a27b5f8a09363ccd1b3c6311548b7"
+  "version": 280,
+  "label": "1.10.56",
+  "name": "1.10.56",
+  "notes": "- Fixes the random crash about an hour after launch (\"fatal error: too many callback functions\"). The window tracker built a new Windows callback every 2 seconds and the runtime never frees callback slots; it now creates one callback once and reuses it. The Windows test suite calls the finder 3,000 times to catch regressions.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v280/Valvet.exe",
+  "sha256": "36cbfc3aa90ccb4e6219a7cb7580eb31ad2c37e739d04e64710c0e3b853c10b5"
 }
