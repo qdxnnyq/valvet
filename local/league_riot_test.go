@@ -111,19 +111,33 @@ func TestLeagueReadRiotOnlyFriends(t *testing.T) {
 	resetLeagueStore(t)
 	const kai = "11111111-1111-1111-1111-111111111111"
 	const rin = "22222222-2222-2222-2222-222222222222"
+	const me = "99999999-9999-9999-9999-999999999999"
+	const party = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+	pty := func(ids ...string) string {
+		list := make([]map[string]any, 0, len(ids))
+		for _, id := range ids {
+			list = append(list, map[string]any{"puuid": id})
+		}
+		b, _ := json.Marshal(map[string]any{"partyId": party, "summoners": list})
+		return string(b)
+	}
 	mux := http.NewServeMux()
 	write := func(w http.ResponseWriter, v any) {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(v)
 	}
+	mux.HandleFunc("/chat/v1/session", func(w http.ResponseWriter, r *http.Request) {
+		write(w, map[string]any{"puuid": me, "game_name": "Mira", "game_tag": "cat"})
+	})
 	mux.HandleFunc("/chat/v4/presences", func(w http.ResponseWriter, r *http.Request) {
 		if !strings.HasPrefix(r.Header.Get("Authorization"), "Basic ") {
 			http.Error(w, "no auth", http.StatusUnauthorized)
 			return
 		}
 		write(w, map[string]any{"presences": []any{
-			riotPresenceRow(kai, "league_of_legends", "chat", map[string]any{"dat": map[string]any{"gameStatus": "inGame", "gameQueueType": "ARAM"}}),
-			riotPresenceRow(rin, "league_of_legends", "dnd", map[string]any{"dat": map[string]any{"gameStatus": "outOfGame"}}),
+			riotPresenceRow(me, "league_of_legends", "chat", map[string]any{"dat": map[string]any{"gameStatus": "inGame", "gameQueueType": "ARAM"}, "pty": pty(me, kai)}),
+			riotPresenceRow(kai, "league_of_legends", "chat", map[string]any{"dat": map[string]any{"gameStatus": "inGame", "gameQueueType": "ARAM"}, "pty": pty(me, kai)}),
+			riotPresenceRow(rin, "league_of_legends", "dnd", map[string]any{"dat": map[string]any{"gameStatus": "outOfGame"}, "pty": pty(me, kai, rin)}),
 		}})
 	})
 	mux.HandleFunc("/chat/v4/friends", func(w http.ResponseWriter, r *http.Request) {
@@ -167,6 +181,54 @@ func TestLeagueReadRiotOnlyFriends(t *testing.T) {
 	}
 	if f := snap.Friends[0]; f.Name != "Kai" || !f.InGame || f.Game != "ingame" || f.Queue != "ARAM" {
 		t.Fatalf("first friend = %+v", f)
+	}
+	for _, f := range snap.Friends {
+		if f.Puuid == me {
+			t.Fatalf("your own presence leaked into the friends list: %+v", f)
+		}
+	}
+	// You and your lobby come from the Riot Client too: Riot ID and state
+	// from /chat/v1/session and your presence, people from the party blob.
+	if snap.You.Name != "Mira" || snap.You.Tag != "cat" || snap.You.Puuid != me || snap.You.State != "In game" {
+		t.Fatalf("you = %+v", snap.You)
+	}
+	if snap.Lobby == nil || len(snap.Lobby.Members) != 3 {
+		t.Fatalf("lobby = %+v", snap.Lobby)
+	}
+	if m := snap.Lobby.Members[0]; !m.Local || m.Name != "Mira" || m.Tag != "cat" || m.Puuid != me {
+		t.Fatalf("lobby self = %+v", m)
+	}
+	got := map[string]bool{}
+	for _, m := range snap.Lobby.Members {
+		got[m.Name] = true
+	}
+	if !got["Kai"] || !got["Rin"] {
+		t.Fatalf("lobby members = %+v", snap.Lobby.Members)
+	}
+}
+
+// TestLeagueRiotLobbyNeedsOthers pins the Lobby strip rule: with nobody else
+// in your party the Riot lobby is nil, so the page shows just you.
+func TestLeagueRiotLobbyNeedsOthers(t *testing.T) {
+	const me = "99999999-9999-9999-9999-999999999999"
+	you := leagueYou{Name: "Mira", Tag: "cat", Puuid: me}
+	d := leagueRiotData{OK: true, HasSess: true,
+		Session: riotChatSessionPayload{PUUID: me, GameName: "Mira", GameTag: "cat"},
+		Presences: []any{
+			riotPresenceRow(me, "league_of_legends", "chat", map[string]any{"dat": map[string]any{"gameStatus": "lobby"}}),
+		}}
+	if got := leagueRiotLobby(d, you, nil); got != nil {
+		t.Fatalf("solo presence should give no lobby, got %+v", got)
+	}
+	y := leagueRiotYou(d)
+	if y.Name != "Mira" || y.State != "In lobby" {
+		t.Fatalf("you = %+v", y)
+	}
+	if got := leagueRiotState(riotPresenceRow(me, "league_of_legends", "chat", map[string]any{"dat": map[string]any{"gameStatus": "championSelect"}})); got != "In champ select" {
+		t.Fatalf("champ select state = %q", got)
+	}
+	if got := leagueRiotState(riotPresenceRow(me, "league_of_legends", "chat", map[string]any{"dat": map[string]any{"gameStatus": "inQueue"}})); got != "In queue" {
+		t.Fatalf("queue state = %q", got)
 	}
 }
 

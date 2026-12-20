@@ -371,67 +371,31 @@
     return /^(ChampSelect|GameStart|InProgress|Reconnect)$/.test(String(s.phase || ""));
   }
 
-  // Valvet's "Open the Riot Client" card, rewritten for the League client:
-  // shown while the League client is not answering, with the three steps and
-  // a Check again button that asks the League reader once more.
-  function lolSetupScreen(s) {
-    const ask = document.getElementById("riot-ask");
-    if (!ask) return;
-    if (!ask.dataset.lol) {
-      ask.dataset.lol = "1";
-      const img = h("img");
-      img.src = "/brand/league"; img.alt = "";
-      img.addEventListener("error", () => { img.src = "/pack/mark.svg"; });
-      const body = h("div", "lol-setup");
-      body.append(
-        h("div", "eyebrow", "League of Legends"),
-        h("h2", null, "Open the League client to sign in"),
-        h("p", "sub", "LOLVET reads your account from the League client on this PC. It never asks for your password.")
-      );
-      const steps = h("ol", "first-run-steps lol-setup-steps");
-      [["Open League", "Start the League client and sign in."], ["Leave it running", "Keep the client open while you play. LOLVET only reads it on this PC."], ["Queue up", "Your lobby, champion select and the live score show up here by themselves."]].forEach((row, i) => {
-        const li = h("li");
-        const b = h("b", null, String(i + 1));
-        const d = h("div");
-        d.append(h("strong", null, row[0]), h("span", null, row[1]));
-        li.append(b, d);
-        steps.append(li);
-      });
-      const actions = h("div", "first-run-actions");
-      const again = h("button", "tiny first-run-go", "Check again");
-      again.type = "button";
-      again.addEventListener("click", () => {
-        ask.dataset.state = "checking";
-        paint(true);
-        refresh(true).then(() => { ask.dataset.state = ""; if (isLol()) paint(true); });
-      });
-      const note = h("span", "sub lol-setup-note");
-      actions.append(again, note);
-      body.append(steps, actions);
-      ask.replaceChildren(img, body);
-    }
-    const note = ask.querySelector(".lol-setup-note");
-    if (note) note.textContent = ask.dataset.state === "checking" ? "Looking for the League client…" : (s.pending ? "Looking for the League client on this PC…" : (s.error || "League client is not open"));
-  }
-
-  // The lobby band: Valvet's party strip, with the League lobby's members.
+  // The lobby band: Valvet's party strip. Your own card comes from the Riot
+  // Client when League is closed (or the League client when it is open) and
+  // everyone sharing your lobby follows it, read from the Riot Client.
   function lolPaintLobby(s) {
     const party = document.getElementById("party");
     const title = document.getElementById("party-title");
     if (!party || !title) return;
     const lb = s.lobby && Array.isArray(s.lobby.members) ? s.lobby.members : [];
+    const you = s.you && (s.you.name || s.you.puuid) ? s.you : null;
     party.replaceChildren();
-    if (!lb.length) {
+    if (!lb.length && !you) {
       if (title.textContent !== "Lobby") title.textContent = "Lobby";
-      party.append(h("div", "empty", s.ok ? "Not in a lobby yet. Your lobby shows up here as soon as you join one." : "Open the League client to sign in. Your lobby shows up here once you are in one."));
+      party.append(h("div", "empty", s.pending ? "Looking for the Riot Client on this PC…" : "Open the Riot Client to sign in. Your lobby shows up here even if League is closed."));
       return;
     }
-    title.textContent = "Your lobby";
-    lb.forEach((m, i) => {
+    title.textContent = lb.length ? "Your lobby" : "Lobby";
+    const rows = lb.length ? lb : [{ name: you.name, tag: you.tag, puuid: you.puuid, level: you.level, local: true }];
+    rows.forEach((m, i) => {
+      const self = !!m.local || !lb.length;
       const person = {
         puuid: m.puuid || ("lobby-" + i + "-" + (m.name || "player")), name: m.name || "Player", tag: m.tag || "",
-        state: "In lobby", product: "league", you: !!m.local,
-        mode: [m.position, m.champion].filter(Boolean).join(" · "), level: 0, rank: "",
+        state: self ? (you && you.state ? you.state : "Online") : "In lobby",
+        product: "league", you: self,
+        mode: [m.position, m.champion].filter(Boolean).join(" · "),
+        level: num(m.level, 0) || (self && you ? num(you.level, 0) : 0), rank: "",
       };
       let node = null;
       try { if (typeof personCard === "function") node = personCard(person); } catch (e) { node = null; }
@@ -475,6 +439,11 @@
     rrPoints = lolLpPoints(s);
     weekRR = lolWeekLp(s);
     paintToday(matches);
+    // No HS cell in League: headshots are a Valorant stat.
+    [...root.querySelectorAll(".today-cell")].forEach((cell) => {
+      const label = cell.querySelector("span");
+      if (label && label.textContent.trim() === "HS") cell.remove();
+    });
     const today = matches.filter((m) => matchStart(m) >= dayStart(Date.now()));
     [...root.querySelectorAll(".today-cell span")].forEach((label) => {
       if (label.textContent === "RR today") label.textContent = "LP today";
@@ -704,18 +673,28 @@
       try { paintMapArt(""); } catch (e) {}
     }
 
-    // Waiting card, same element and wording slots as Valvet Live.
-    const showSetup = !inMatch && !s.pending && !s.ok;
+    // Waiting card, same element and wording slots as Valvet Live. The scene
+    // always stays; when the League client is closed a small note says so
+    // instead of a big setup card.
+    const closed = !inMatch && !s.pending && !s.ok;
     if (wait) {
       wait.hidden = inMatch;
-      wait.classList.toggle("riot", showSetup);
+      wait.classList.remove("riot");
       const riotAsk = document.getElementById("riot-ask");
       const waitScene = wait.querySelector(".wait-scene");
       const firstRun = document.getElementById("first-run");
       if (firstRun) firstRun.hidden = true;
-      if (riotAsk) riotAsk.hidden = !showSetup;
-      if (waitScene) waitScene.hidden = showSetup;
-      if (showSetup) lolSetupScreen(s);
+      if (riotAsk) riotAsk.hidden = true;
+      if (waitScene) waitScene.hidden = false;
+      let clientNote = document.getElementById("lol-client-note");
+      if (!clientNote) {
+        clientNote = h("div", "lol-client-note");
+        clientNote.id = "lol-client-note";
+        wait.append(clientNote);
+      }
+      const noteText = closed ? (s.error && s.error !== "League client is not open" ? "League client is not open · " + s.error : "League client is not open") : "";
+      if (clientNote.textContent !== noteText) clientNote.textContent = noteText;
+      clientNote.hidden = !noteText;
     }
     if (waitSub) {
       let next = "";
@@ -1233,7 +1212,8 @@
     } else if (tab === "friends" || tab === "seen") {
       // Valvet's own Friends and Seen pages, painted from the League snapshot.
       if (typeof drawPeople === "function") drawPeople(lolAsValvet(s));
-      if (tab === "seen" && typeof window.paintSeen === "function") window.paintSeen();
+      if (tab === "friends") lolPaintLobby(s);
+      if (tab === "seen" && typeof paintSeen === "function") paintSeen();
     } else {
       const root = document.getElementById("lol-" + tab);
       if (root) {
@@ -1350,7 +1330,13 @@
     } finally {
       busy = false;
       lastAt = Date.now();
-      if (isLol()) paint(false);
+      if (isLol()) {
+        // Stamp Seen on every poll, whichever tab is open, the same way
+        // Valvet's own poll feeds drawPeople.
+        try { if (typeof drawPeople === "function") drawPeople(lolAsValvet(snap())); } catch (e) {}
+        if (tab === "seen" && typeof paintSeen === "function") { try { paintSeen(); } catch (e) {} }
+        paint(false);
+      }
     }
   }
 
@@ -1809,7 +1795,8 @@
     return {
       ok: !!(src.ok || src.riotClient),
       presenceAt: src.presenceAt || "",
-      presenceFresh: !!src.presenceFresh,
+      // Fake simulator states never stamp the real Seen book.
+      presenceFresh: !simKey && !!src.presenceFresh,
       friends,
       party: [],
       level: num(src.you && src.you.level, 0) || 0,
@@ -1837,216 +1824,6 @@
     card.append(body);
     wrap.append(card);
     return wrap;
-  }
-  // Uses Valvet's own personCard so the cards look and behave exactly like the
-  // ones on Valvet's Live and Friends pages, then adds the League-only details
-  // (queue and champion, last seen, status message).
-  function leaguePersonCard(f, note) {
-    const person = friendToPerson(f);
-    let node = null;
-    try { if (typeof personCard === "function") node = personCard(person); } catch (e) { node = null; }
-    if (!node) return plainPersonCard(person, note);
-    const dot = node.querySelector(".pill");
-    if (dot && String(person.state).toLowerCase() === "mobile") dot.className = "pill mobile";
-    if (dot && /^in valorant$/i.test(person.state)) dot.className = "pill ingame";
-    const body = node.querySelector(".body");
-    if (body) {
-      const nm = body.querySelector(".who-row b");
-      if (nm && f.tag) nm.textContent = (f.name || "Player") + "#" + f.tag;
-      if (person.mode) {
-        const bits = body.querySelector(".live-bits");
-        if (bits) bits.textContent = [person.mode, person.level ? "Lv " + person.level : ""].filter(Boolean).join(" · ");
-      }
-      if (note) {
-        const line = h("div", "subline", note);
-        const old = body.querySelector(".subline");
-        if (old) old.textContent = [old.textContent, note].filter(Boolean).join(" · "); else body.append(line);
-      }
-    }
-    return node;
-  }
-  function friendNoteLine(f) {
-    const state = friendState(f);
-    const bits = [];
-    if (f.status) bits.push(String(f.status));
-    if (state === "Offline" && num(f.lastSeen, 0)) bits.push("Last seen " + when(f.lastSeen));
-    if (state === "In lobby" && f.gameLabel && !/^in lobby/i.test(f.gameLabel)) bits.push(f.gameLabel);
-    return bits.filter(Boolean).join(" · ");
-  }
-  // One band of League friends: Valvet's desk-card with a head that counts
-  // people in game and online ("League · 4 · 3 in game, 1 online").
-  function peopleBand(title, friends, limit, liveBig) {
-    const sec = h("section", "desk-card lol-people-band");
-    sec.append(h("h2", null, title));
-    if (!friends.length) { sec.append(h("div", "empty", "No friends here right now.")); return sec; }
-    const grid = h("div", "friends" + (liveBig ? " live-friends" : ""));
-    const list = limit > 0 ? friends.slice(0, limit) : friends;
-    list.forEach((f) => grid.append(leaguePersonCard(f, friendNoteLine(f))));
-    sec.append(grid);
-    if (limit > 0 && friends.length > limit) {
-      const more = h("button", "tiny lol-more", "+" + (friends.length - limit) + " more on Friends →");
-      more.type = "button";
-      more.addEventListener("click", () => show("friends"));
-      sec.append(more);
-    }
-    return sec;
-  }
-  // Split the friend list the same way Valvet Live does: League, Valorant and
-  // Riot Mobile people, with the League band ordered in game → select → queue
-  // → lobby → the rest.
-  function friendBands(list) {
-    const online = list.filter((f) => friendState(f) !== "Offline");
-    const mob = online.filter((f) => friendState(f) === "Mobile");
-    const val = online.filter((f) => f.game === "valorant" && friendState(f) !== "Mobile");
-    const league = online.filter((f) => f.game !== "valorant" && friendState(f) !== "Mobile");
-    const rank = (f) => (typeof leagueStatusRank === "function" ? leagueStatusRank(friendToPerson(f)) : 4);
-    league.sort((a, b) => rank(a) - rank(b));
-    const offline = list.filter((f) => friendState(f) === "Offline");
-    const summary = (rows) => {
-      try { if (typeof friendBandSummary === "function") return friendBandSummary(rows.map(friendToPerson)); } catch (e) {}
-      return rows.length + " online";
-    };
-    return { league, val, mob, offline, summary };
-  }
-
-  // ---------- Friends ----------
-  function paintFriends(root, s) {
-    const list = s.friends || [];
-    const fromRiot = s.friendsFrom === "riot";
-    const live = s.ok || s.friendsFrom !== "" || s.riotClient;
-    const bands = friendBands(list);
-    const total = bands.league.length + bands.val.length + bands.mob.length;
-    root.append(head("People", "Friends", fromRiot
-      ? "Friends online in League, Valorant and Riot, read from the Riot Client on this PC — League does not need to be open"
-      : "Friends online in League, Valorant and Riot, read from the League client on this PC",
-      live ? [pill(total + " online", "live"), pill(bands.offline.length + " offline", "off")] : []));
-    if (!live) {
-      root.append(empty(s.pending ? "Checking the Riot Client" : "Riot Client is not open", (s.error || "Riot Client is not open") + ". Sign in to the Riot Client and your friends list loads here — League is not needed for this tab."));
-      return;
-    }
-    if (!list.length) { root.append(empty("No friends yet", "Friends added to your Riot account show up here with their queue, champion and status.")); return; }
-    const hero = root.firstElementChild;
-    const box = hero && hero.firstElementChild ? hero.firstElementChild : null;
-    // Same Online / Offline switch and search box as Valvet's Friends page.
-    const sw = h("div", "friend-switch");
-    sw.id = "lol-friend-switch";
-    const onBtn = h("button", "tiny" + (lolShowOffline ? "" : " solid"), "Online · " + total);
-    onBtn.type = "button"; onBtn.id = "lol-fr-online";
-    onBtn.addEventListener("click", () => { lolShowOffline = false; paint(true); });
-    const offBtn = h("button", "tiny" + (lolShowOffline ? " solid" : ""), bands.offline.length ? "Offline · " + bands.offline.length : "Offline");
-    offBtn.type = "button"; offBtn.id = "lol-fr-offline"; offBtn.hidden = !bands.offline.length;
-    offBtn.addEventListener("click", () => { lolShowOffline = true; paint(true); });
-    sw.append(onBtn, offBtn);
-    const q = h("label", "query");
-    const input = document.createElement("input");
-    input.id = "lol-friend-query"; input.type = "text"; input.placeholder = "Search friends"; input.spellcheck = false;
-    input.autocomplete = "off"; input.value = lolFriendQuery;
-    input.setAttribute("aria-label", "Search friends");
-    input.addEventListener("input", () => { lolFriendQuery = input.value; paint(true); });
-    q.append(input);
-    if (box) box.append(sw, q);
-    const needle = lolFriendQuery.trim().toLowerCase();
-    const hit = (f) => !needle || (String(f.name || "") + " #" + String(f.tag || "") + " " + String(f.queue || "") + " " + String(f.champion || "") + " " + friendState(f)).toLowerCase().indexOf(needle) >= 0;
-    const desk = h("div", "desk");
-    const league = bands.league.filter(hit), val = bands.val.filter(hit), mob = bands.mob.filter(hit), off = bands.offline.filter(hit);
-    if (!lolShowOffline) {
-      if (league.length) desk.append(peopleBand("League · " + bands.summary(league), league, 0, false));
-      if (val.length) desk.append(peopleBand("Valorant · " + bands.summary(val), val, 0, false));
-      if (mob.length) desk.append(peopleBand("Riot Mobile · " + mob.length, mob, 0, false));
-    }
-    if (lolShowOffline && off.length) desk.append(peopleBand("Offline · " + off.length, off, 0, false));
-    if (!desk.childNodes.length) desk.append(h("div", "empty", needle ? "No friends match that." : "No friends here right now."));
-    root.append(desk);
-    root.append(h("p", "lol-note lol-footnote", fromRiot
-      ? "Friends come from the Riot Client, so they load with League closed. Queue, champion, rank and last seen fill in from the League client once it is open."
-      : "Friends stay in this list after they go offline — last seen and rank come from the League client, and rank is only shown when they share it."));
-  }
-
-  // ---------- Seen ----------
-  function seenClock(at) {
-    const t = num(at, 0);
-    if (!t) return "";
-    const d = new Date(t);
-    const time = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
-    const today = new Date();
-    const yest = new Date(today);
-    yest.setDate(today.getDate() - 1);
-    if (d.toDateString() === today.toDateString()) return time;
-    if (d.toDateString() === yest.toDateString()) return "Yesterday " + time;
-    try { return d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + " " + time; } catch (e) { return time; }
-  }
-  function seenWhere(f, state) {
-    switch (state) {
-      case "In Valorant": return "Valorant";
-      case "Mobile": return "Riot Mobile";
-      case "AFK": return "AFK";
-      case "In game": return ["League · in game", f.queue, f.champion].filter(Boolean).join(" · ");
-      case "In champ select": return ["League · champ select", f.queue].filter(Boolean).join(" · ");
-      case "In queue": return ["League · in queue", f.queue].filter(Boolean).join(" · ");
-      case "In lobby": return ["League · in lobby", f.queue].filter(Boolean).join(" · ");
-      case "Online": return "League";
-      default: return "League";
-    }
-  }
-  // Valvet's Seen page (orbs for Right now / AFK / Last seen), fed by the
-  // League friends list and the Watch list saved on this PC.
-  function lolPaintSeen(root, s) {
-    const rows = [];
-    const seen = {};
-    (s.friends || []).forEach((f) => {
-      const state = friendState(f);
-      const online = state !== "Offline";
-      const at = online ? Date.now() : num(f.lastSeen, 0);
-      const key = String(f.puuid || "") + "|" + String(f.name || "").toLowerCase();
-      seen[key] = true;
-      if (!online && !at) return;
-      rows.push({ name: f.name, tag: f.tag, live: online, away: state === "AFK" || state === "Mobile", state, where: seenWhere(f, state), at, since: num(f.since, 0) });
-    });
-    (s.watch || []).forEach((r) => {
-      const key = String(r.puuid || "") + "|" + String(r.name || "").toLowerCase();
-      if (seen[key]) return;
-      const at = num(r.lastAt, 0);
-      if (!r.online && !at) return;
-      const where = r.source === "unfriended" ? "League · no longer on your list" : (r.queue ? "League · " + r.queue : "League");
-      rows.push({ name: r.name, tag: r.tag, live: !!r.online, away: false, state: r.game || (r.online ? "Online" : "Offline"), where, at: r.online ? Date.now() : at, since: 0 });
-    });
-    const liveNow = rows.filter((r) => r.live && !r.away);
-    const away = rows.filter((r) => r.live && r.away);
-    const past = rows.filter((r) => !r.live).sort((a, b) => num(b.at, 0) - num(a.at, 0));
-    root.append(head("Friends", "Seen", "A history of when each friend was last online, and where — in a League game, in the client, or away", rows.length ? [pill(liveNow.length + " online now", "live"), pill(past.length + " last seen", "off")] : []));
-    if (!rows.length) {
-      root.append(h("div", "empty", "Shows when a friend is online, in a game or AFK in the Riot Client or League. Riot Mobile friends are listed as Mobile."));
-      return;
-    }
-    const orb = (row) => {
-      const age = row.at ? (Date.now() - row.at) / 3600000 : 48;
-      const tone = row.live && row.away ? "afk" : row.live ? "live" : age < 6 ? "recent" : "old";
-      const playing = row.live && !row.away && /in game|champ select|in queue/i.test(String(row.state || ""));
-      const art = h("article", "seen-orb " + tone + (playing ? " ingame" : ""));
-      const halo = h("div", "halo");
-      halo.append(h("div", "face", initial(row.name)));
-      art.append(halo, h("b", null, row.name || "Friend"));
-      if (row.live) art.append(h("span", "live-tag", row.away ? "AFK" : "Now"), h("span", "where", row.where));
-      else art.append(h("time", null, seenClock(row.at)), h("span", "where", "Was " + row.where));
-      const label = [fullName(row, "Friend"), row.live ? "Online now" : "Last seen " + seenClock(row.at), row.where].filter(Boolean).join(" · ");
-      art.title = label; art.setAttribute("aria-label", label);
-      return art;
-    };
-    const split = h("div", "seen-split");
-    const section = (title, list, cls) => {
-      if (!list.length) return;
-      const block = h("section", cls || "");
-      block.append(h("h2", null, title));
-      const grid = h("div", "seen-orbs");
-      list.forEach((row) => grid.append(orb(row)));
-      block.append(grid);
-      split.append(block);
-    };
-    section("Right now", liveNow, "now");
-    section("AFK", away, "away");
-    section("Last seen", past, "");
-    root.append(split);
-    root.append(h("p", "lol-note lol-footnote", "Online friends come from the Riot Client's presence (the same source as Valvet's Seen page). Last seen is saved on this PC each time LOLVET reads the client; friends on Riot Mobile are listed as Mobile."));
   }
 
   // ---------- Watch list ----------
@@ -2642,7 +2419,7 @@
   }
 
   const BUILDERS = {
-    live: lolPaintLivePane, friends: paintFriends, seen: lolPaintSeen, history: paintHistory, queues: lolPaintQueues, champions: paintChampions,
+    live: lolPaintLivePane, history: paintHistory, queues: lolPaintQueues, champions: paintChampions,
     records: lolPaintRecords, highlights: paintHighlights, clutches: lolPaintClutches, coach: lolPaintCoach, rivals: lolPaintRivals,
     profile: lolPaintProfile, news: lolPaintNews, esports: lolPaintEsports, store: paintStore, collection: paintCollection,
     watch: paintWatch, clash: paintClash, game: paintGame,
@@ -2899,9 +2676,10 @@
   }
   // Saved page caches: "valvet-cache-*" and the patch picker's "valvet-my-agents"
   // are stored under a League key while League mode is on.
+  const LOL_BOOKS = { "valvet-last-seen": 1, "valvet-friend-notes": 1, "valvet-friends-offline": 1, "valvet-pinned-duo": 1, "valvet-avoid": 1 };
   function lolKey(key) {
     if (typeof key !== "string" || !isLol()) return key;
-    if (key.startsWith("valvet-cache-") || key === "valvet-my-agents") return "lol-" + key;
+    if (key.startsWith("valvet-cache-") || key === "valvet-my-agents" || LOL_BOOKS[key]) return "lol-" + key;
     return key;
   }
   try {

@@ -327,7 +327,7 @@
         const label = statusText(state);
         if (label === "Offline") return "offline";
         if (label === "In game") return "ingame";
-        if (label === "Agent select") return "select";
+        if (label === "Agent select" || label === "In champ select") return "select";
         if (label === "In queue") return "queue";
         if (label === "AFK") return "afk";
         if (label === "Online") return "online";

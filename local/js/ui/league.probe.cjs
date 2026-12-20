@@ -115,7 +115,9 @@ const mock = require('./fixture.cjs');
   // Only the Riot Client is open: League is closed, presence still arrives.
   const riotOnly = {
     ok: false, riotClient: true, friendsFrom: 'riot', error: 'League client is not open',
-    history: lol.history, stats: lol.stats, you: {},
+    presenceAt: new Date().toISOString(), presenceFresh: true,
+    history: lol.history, stats: lol.stats,
+    you: { name: 'Mira', tag: 'cat', puuid: 'p-self', level: 212, state: 'Online' },
     friendsOnline: 2,
     friends: [
       { puuid: 'p-98', name: 'Kai', tag: 'mid', online: true, inGame: true, game: 'ingame', gameLabel: 'In game · Ranked Solo · Ahri', queue: 'Ranked Solo', level: 180, lastSeen: 0 },
@@ -187,6 +189,8 @@ const mock = require('./fixture.cjs');
   check('League nav shown, Valvet nav hidden, League pane shown', after.lolNavHidden === false && after.valNavShown === 'none' && after.pane === true);
   check('live shows Mayhem, champion select, pick helper', after.match && /Mayhem/.test(after.live) && /Champion select/.test(after.live) && /Your pick: Ahri/.test(after.live) && /Ornn/.test(after.live) && /no tank/.test(after.live), after.live.slice(0, 260));
   check('sidebar identity is the summoner', /Mira#cat/.test(after.you), after.you);
+  const todayCells = await page.evaluate(() => [...document.querySelectorAll('#today .today-cell span')].map((n) => clean(n.textContent)));
+  check('Live today bar has no HS cell in League mode', todayCells.length > 0 && !todayCells.includes('HS'), JSON.stringify(todayCells));
 
   // Settings follows the active game: in League mode it uses the League
   // palette, while Valvet mode keeps Valvet's own pink.
@@ -454,25 +458,38 @@ const mock = require('./fixture.cjs');
   closedNow = true;
   await page.evaluate(() => window.LOLVET.show('live')); await page.waitForTimeout(800);
   const shut = await page.evaluate(() => {
-    const wait = document.getElementById('wait'), ask = document.getElementById('riot-ask');
+    const wait = document.getElementById('wait'), ask = document.getElementById('riot-ask'), note = document.getElementById('lol-client-note');
     return {
-      riot: wait.classList.contains('riot'), askShown: !ask.hidden, sceneHidden: document.querySelector('#wait .wait-scene').hidden,
-      subHidden: document.getElementById('wait-sub').hidden,
-      ask: clean(ask.textContent), note: clean((ask.querySelector('.lol-setup-note') || {}).textContent || ''),
-      steps: ask.querySelectorAll('.lol-setup-steps li').length,
+      waitShown: !wait.hidden, sceneShown: !document.querySelector('#wait .wait-scene').hidden,
+      riot: wait.classList.contains('riot'), askShown: !ask.hidden,
+      note: clean(note ? note.textContent : ''), noteShown: !!(note && !note.hidden),
+      h1: clean(wait.querySelector('h1').textContent),
     };
   });
-  check('closed client falls back to the League setup card', shut.riot && shut.askShown && shut.sceneHidden && shut.subHidden && /Open the League client to sign in/.test(shut.ask) && /League client is not open/.test(shut.note) && shut.steps === 3, JSON.stringify(shut).slice(0, 300));
+  check('closed client keeps the waiting scene with a small League client note (no setup card)', shut.waitShown && shut.sceneShown && !shut.riot && !shut.askShown && shut.noteShown && shut.note === 'League client is not open' && shut.h1 === 'Waiting for a live game', JSON.stringify(shut));
 
-  // Only the Riot Client open: friends and presence work without League.
+  // Only the Riot Client open: friends, presence and your own lobby card work without League.
   riotNow = true;
-  await page.evaluate(() => window.LOLVET.show('live')); await page.waitForTimeout(800);
+  await page.evaluate(() => window.LOLVET.show('live')); await page.waitForTimeout(900);
+  const rl0 = await page.evaluate(() => {
+    const title = document.getElementById('party-title'), party = document.getElementById('party');
+    return { title: clean(title.textContent), cards: [...party.querySelectorAll('.pcard')].map((n) => clean(n.textContent)), tit: [...party.querySelectorAll('.pcard b')].map((n) => n.title) };
+  });
+  check('Lobby shows you from the Riot Client when the League client is closed', /Lobby/.test(rl0.title) && rl0.cards.length === 1 && /Mira/.test(rl0.cards[0]) && /Online/.test(rl0.cards[0]), JSON.stringify(rl0));
   await page.evaluate(() => window.LOLVET.show('friends')); await page.waitForTimeout(600);
   const rf = await page.evaluate(() => ({ text: clean(document.getElementById('pane-friends').textContent), rows: document.querySelectorAll('#pane-friends .desk-card:not([hidden]) .pcard').length, titles: [...document.querySelectorAll('#pane-friends .desk-card:not([hidden]) .pcard b')].map((n) => n.title), shown: !document.getElementById('pane-friends').hidden }));
   check('Riot Client alone fills Friends without the League client', rf.shown && rf.rows === 2 && rf.titles.includes('Kai#mid') && /In game/.test(rf.text) && /Ranked Solo · Ahri/.test(rf.text) && !/League client is not open/.test(rf.text), rf.text.slice(0, 260));
-  await page.evaluate(() => window.LOLVET.show('live')); await page.waitForTimeout(800);
-  const rl = await page.evaluate(() => { const wait = document.getElementById('wait'), ask = document.getElementById('riot-ask'); return { riot: wait.classList.contains('riot'), askShown: !ask.hidden, text: clean(ask.textContent), note: clean((ask.querySelector('.lol-setup-note') || {}).textContent || '') }; });
-  check('Riot-only Live shows the League setup card and says League is not open', rl.riot && rl.askShown && /Open the League client to sign in/.test(rl.text) && /League client is not open/.test(rl.note), rl.text.slice(0, 200) + ' | ' + rl.note);
+  await page.evaluate(() => window.LOLVET.show('live')); await page.waitForTimeout(900);
+  const rl = await page.evaluate(() => {
+    const wait = document.getElementById('wait'), ask = document.getElementById('riot-ask'), note = document.getElementById('lol-client-note');
+    return {
+      waitShown: !wait.hidden, sceneShown: !document.querySelector('#wait .wait-scene').hidden,
+      riot: wait.classList.contains('riot'), askShown: !ask.hidden,
+      note: clean(note ? note.textContent : ''), noteShown: !!(note && !note.hidden),
+      h1: clean(wait.querySelector('h1').textContent),
+    };
+  });
+  check('Riot-only Live keeps the waiting scene with the small League client note', rl.waitShown && rl.sceneShown && !rl.riot && !rl.askShown && rl.noteShown && rl.note === 'League client is not open' && rl.h1 === 'Waiting for a live game', JSON.stringify(rl));
   riotNow = false; closedNow = false;
 
   // League dev simulators (Settings > Developer): fake League states, exit restores the real read.

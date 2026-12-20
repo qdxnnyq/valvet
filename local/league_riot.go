@@ -251,38 +251,338 @@ func leagueRiotLocalGet(ctx context.Context, port, auth, method, path string) (m
 	return out, nil
 }
 
-// leagueFriendsFromRiot reads friends and presence from the Riot Client's
-// local API. It returns false when the Riot Client is not running.
-func leagueFriendsFromRiot(ctx context.Context) ([]leagueFriend, bool) {
+// leagueRiotData is one read of the Riot Client's local API: presence, the
+// friend list (names and tags) and the signed-in chat session.
+type leagueRiotData struct {
+	Presences any
+	Friends   any
+	Session   riotChatSessionPayload
+	HasSess   bool
+	OK        bool
+}
+
+// leagueRiotRead reads presence, friends and the signed-in account from the
+// Riot Client. OK is false when the Riot Client is not running.
+func leagueRiotRead(ctx context.Context) leagueRiotData {
 	port, password, err := readLockfile()
 	if err != nil || port == "" {
-		return nil, false
+		return leagueRiotData{}
 	}
 	auth := "Basic " + base64.StdEncoding.EncodeToString([]byte("riot:"+password))
-	var presences any
+	out := leagueRiotData{}
 	for _, path := range []string{"/chat/v4/presences", "/chat/v5/presences", "/chat/v6/presences"} {
 		body, err := leagueRiotLocalGet(ctx, port, auth, http.MethodGet, path)
 		if err != nil {
 			continue
 		}
 		if rows := pick(body, "presences", "Presences"); rows != nil {
-			presences = rows
+			out.Presences = rows
+			out.OK = true
 			break
 		}
 	}
-	if presences == nil {
-		return nil, false
+	if sess, err := leagueRiotLocalGet(ctx, port, auth, http.MethodGet, "/chat/v1/session"); err == nil {
+		out.Session = riotChatSessionPayload{
+			PUUID: str(sess["puuid"]), Subject: str(sess["subject"]),
+			GameName: str(sess["game_name"]), GameNameAlt: str(sess["gameName"]),
+			GameTag: str(sess["game_tag"]), GameTagAlt: str(sess["tagLine"]),
+		}
+		out.HasSess = out.Session.PUUID != "" || out.Session.Subject != "" || out.Session.GameName != "" || out.Session.GameNameAlt != ""
 	}
-	var friends any
+	if !out.OK {
+		return out
+	}
 	for _, path := range []string{"/chat/v4/friends", "/chat/v5/friends", "/chat/v6/friends"} {
 		body, err := leagueRiotLocalGet(ctx, port, auth, http.MethodGet, path)
 		if err != nil {
 			continue
 		}
 		if rows := pick(body, "friends", "Friends"); rows != nil {
-			friends = rows
+			out.Friends = rows
 			break
 		}
 	}
-	return leagueRiotFriends(presences, friends, lolStore.championsSnapshot()), true
+	return out
+}
+
+// leaguePresenceGrouped indexes flattened presence rows by puuid, keeping the
+// order the Riot Client sent them in.
+func leaguePresenceGrouped(presences any) (map[string][]map[string]any, []string) {
+	grouped := map[string][]map[string]any{}
+	order := []string{}
+	for _, raw := range asList(presences) {
+		p := asMap(raw)
+		if p == nil {
+			continue
+		}
+		for _, flat := range flattenPresence(p) {
+			id := strings.ToLower(str(pick(flat, "puuid", "Puuid", "PUUID", "subject", "Subject")))
+			if !looksUUID(id) {
+				continue
+			}
+			if _, seen := grouped[id]; !seen {
+				order = append(order, id)
+			}
+			grouped[id] = append(grouped[id], flat)
+		}
+	}
+	return grouped, order
+}
+
+// leaguePresenceName returns the Riot ID a presence row carries, if any.
+func leaguePresenceName(row map[string]any) (string, string) {
+	if row == nil {
+		return "", ""
+	}
+	name := strings.TrimSpace(str(pick(row, "game_name", "gameName", "name")))
+	tag := strings.TrimSpace(str(pick(row, "game_tag", "gameTag", "tagLine")))
+	if i := strings.LastIndex(name, "#"); i > 0 && tag == "" {
+		name, tag = name[:i], name[i+1:]
+	}
+	return name, tag
+}
+
+// leaguePartyBlob reads Riot's League party blob ("pty") from a presence: the
+// party ID and the puuids of everyone sitting in that lobby.
+func leaguePartyBlob(priv map[string]any) (string, []string) {
+	raw := strings.TrimSpace(str(presencePick(priv, "pty", "party")))
+	if raw == "" || !strings.HasPrefix(raw, "{") {
+		return "", nil
+	}
+	var body map[string]any
+	if json.Unmarshal([]byte(raw), &body) != nil {
+		return "", nil
+	}
+	id := str(pick(body, "partyId", "partyID", "PartyID", "PartyId", "id", "ID"))
+	if !validPartyID(id) {
+		id = ""
+	}
+	members := []string{}
+	for _, item := range asArr(pick(body, "summoners", "members", "Members", "players")) {
+		row := asMap(item)
+		if row == nil {
+			continue
+		}
+		if pid := strings.ToLower(str(pick(row, "puuid", "PUUID", "Puuid", "subject", "Subject"))); looksUUID(pid) {
+			members = append(members, pid)
+		}
+	}
+	return strings.ToLower(id), members
+}
+
+// leagueRiotState is the label for a League presence row, using the same
+// buckets Valvet uses for friends (Online, In lobby, In queue, In champ
+// select, In game, In Valorant, AFK).
+func leagueRiotState(row map[string]any) string {
+	if row == nil {
+		return ""
+	}
+	chat := strings.ToLower(strings.TrimSpace(str(pick(row, "state", "show"))))
+	if chat == "offline" {
+		return "Offline"
+	}
+	if riotMobilePresence(row) {
+		return "Mobile"
+	}
+	prod := strings.ToLower(str(pick(row, "product", "productName", "Product")))
+	if !leagueClient(row) {
+		if prod == "valorant" {
+			return "In Valorant"
+		}
+		if chat == "away" || chat == "idle" {
+			return "AFK"
+		}
+		return "Online"
+	}
+	priv := presenceBlob(row)
+	rawStatus := strings.ToLower(strings.TrimSpace(str(leagueField(priv))))
+	switch {
+	case strings.Contains(rawStatus, "champ") || strings.Contains(rawStatus, "select"):
+		return "In champ select"
+	case leagueGameLabel(priv) == "In game":
+		return "In game"
+	case strings.Contains(rawStatus, "hosting"):
+		return "In lobby"
+	case leagueGameLabel(priv) == "In queue":
+		return "In queue"
+	case rawStatus == "lobby":
+		return "In lobby"
+	}
+	if chat == "away" || chat == "idle" || chat == "dnd" {
+		return "AFK"
+	}
+	return "Online"
+}
+
+// leagueRiotSelf picks the signed-in player's own presence: the League one
+// when Riot publishes it, otherwise any other live presence.
+func leagueRiotSelf(grouped map[string][]map[string]any, puuid string) map[string]any {
+	rows := grouped[strings.ToLower(puuid)]
+	if len(rows) == 0 {
+		return nil
+	}
+	live := func(row map[string]any) bool {
+		return strings.ToLower(str(pick(row, "state", "show"))) != "offline"
+	}
+	if league := bestPresence(rows, func(row map[string]any) bool { return live(row) && leagueClient(row) }); league != nil {
+		return league
+	}
+	return bestPresence(rows, live)
+}
+
+// leagueRiotYou is the signed-in League account as the Riot Client knows it:
+// the Riot ID and puuid from /chat/v1/session, and the League level, icon and
+// current state from the player's own presence when Riot publishes one.
+func leagueRiotYou(d leagueRiotData) leagueYou {
+	if !d.HasSess && !d.OK {
+		return leagueYou{}
+	}
+	sess := d.Session.session()
+	you := leagueYou{Name: strings.TrimSpace(sess.name), Tag: strings.TrimSpace(sess.tag), Puuid: sess.puuid}
+	grouped, _ := leaguePresenceGrouped(d.Presences)
+	if self := leagueRiotSelf(grouped, you.Puuid); self != nil {
+		priv := presenceBlob(self)
+		if you.Level == 0 {
+			you.Level = num(presencePick(priv, "accountLevel", "AccountLevel"))
+		}
+		if you.Icon == 0 {
+			you.Icon = asInt(presencePick(priv, "summonerIconId", "profileIconId", "profileIcon"))
+		}
+		you.State = leagueRiotState(self)
+		if you.Name == "" {
+			you.Name, you.Tag = leaguePresenceName(self)
+		}
+	}
+	if you.State == "" && you.Puuid != "" {
+		you.State = "Online"
+	}
+	return you
+}
+
+// leagueRiotLobby builds the League lobby from Riot presence alone. Your own
+// League presence names the party (its "pty" blob lists the summoners, and
+// friends whose presence carries the same party ID belong to it too). It is
+// nil when nobody else shares the party: the Lobby strip then shows just you.
+func leagueRiotLobby(d leagueRiotData, you leagueYou, champs map[int]leagueChampion) *leagueLobby {
+	if !d.OK || !looksUUID(you.Puuid) {
+		return nil
+	}
+	grouped, order := leaguePresenceGrouped(d.Presences)
+	selfID := strings.ToLower(you.Puuid)
+	selfRow := leagueRiotSelf(grouped, selfID)
+	if selfRow == nil || !leagueClient(selfRow) {
+		return nil
+	}
+	selfPriv := presenceBlob(selfRow)
+	partyID, partyMembers := leaguePartyBlob(selfPriv)
+	if partyID == "" {
+		partyID = partyKey(selfPriv)
+	}
+	if !validPartyID(partyID) {
+		partyID = ""
+	}
+	leagueRow := func(id string) map[string]any {
+		return bestPresence(grouped[id], func(row map[string]any) bool {
+			return strings.ToLower(str(pick(row, "state", "show"))) != "offline" && leagueClient(row)
+		})
+	}
+	names := map[string][2]string{}
+	for _, raw := range asList(d.Friends) {
+		row := asMap(raw)
+		if row == nil {
+			continue
+		}
+		id := strings.ToLower(str(pick(row, "puuid")))
+		if !looksUUID(id) {
+			if pid := str(pick(row, "pid")); strings.Contains(pid, "@") {
+				id = strings.ToLower(pid[:strings.Index(pid, "@")])
+			}
+		}
+		if !looksUUID(id) {
+			continue
+		}
+		name, tag := leaguePresenceName(row)
+		names[id] = [2]string{name, tag}
+	}
+	for _, id := range order {
+		if _, ok := names[id]; ok {
+			continue
+		}
+		if name, tag := leaguePresenceName(leagueRow(id)); name != "" {
+			names[id] = [2]string{name, tag}
+		}
+	}
+	inParty := map[string]bool{selfID: true}
+	order2 := []string{}
+	add := func(id string) {
+		id = strings.ToLower(id)
+		if !looksUUID(id) || inParty[id] {
+			return
+		}
+		inParty[id] = true
+		order2 = append(order2, id)
+	}
+	for _, id := range partyMembers {
+		add(id)
+	}
+	if partyID != "" {
+		for _, id := range order {
+			if inParty[id] {
+				continue
+			}
+			row := leagueRow(id)
+			if row == nil {
+				continue
+			}
+			pr := presenceBlob(row)
+			pid, _ := leaguePartyBlob(pr)
+			if pid == "" {
+				pid = partyKey(pr)
+			}
+			if strings.EqualFold(pid, partyID) {
+				add(id)
+			}
+		}
+	}
+	if len(order2) == 0 {
+		return nil
+	}
+	priv := selfPriv
+	prod := strings.ToLower(str(pick(selfRow, "product", "productName", "Product")))
+	queue := leagueMode(priv, prod)
+	out := &leagueLobby{Queue: queue, MaxSize: 5}
+	if _, max := leagueParty(priv); max > 0 {
+		out.MaxSize = max
+	}
+	selfMember := leaguePlayer{Name: you.Name, Tag: you.Tag, Puuid: you.Puuid, Level: you.Level, Icon: you.Icon, Local: true, Team: 100}
+	out.Members = append(out.Members, selfMember)
+	if cid := asInt(presencePick(priv, "championId", "ChampionId")); cid > 0 {
+		out.Members[0].ChampionID = cid
+		out.Members[0].Champion = leagueChampName(champs, cid)
+	}
+	for _, id := range order2 {
+		name, tag := names[id][0], names[id][1]
+		if name == "" {
+			continue
+		}
+		member := leaguePlayer{Name: name, Tag: tag, Puuid: id, Level: num(presencePick(priv, "accountLevel", "AccountLevel")), Team: 100}
+		if row := leagueRow(id); row != nil {
+			rp := presenceBlob(row)
+			member.Level = num(presencePick(rp, "accountLevel", "AccountLevel"))
+			if cid := asInt(presencePick(rp, "championId", "ChampionId")); cid > 0 {
+				member.ChampionID = cid
+				member.Champion = leagueChampName(champs, cid)
+			}
+		}
+		out.Members = append(out.Members, member)
+	}
+	if out.Members[0].Level == 0 {
+		for _, row := range grouped[selfID] {
+			if lvl := num(presencePick(presenceBlob(row), "accountLevel", "AccountLevel")); lvl > 0 {
+				out.Members[0].Level = lvl
+				break
+			}
+		}
+	}
+	return out
 }

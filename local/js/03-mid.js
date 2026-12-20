@@ -914,6 +914,11 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.51", big: true, title: "LOLVET", lines: [
+          "LOLVET Friends and Seen are now exact copies of Valvet's pages: same bands, same cards, same last-seen book (kept separately from Valvet), stamped on every poll so history is never missed. League friends come first, then Valorant, Riot and Riot Mobile, with every status read from the Riot Client's presence.",
+          "LOLVET Live always shows Waiting for a live game and only adds a small League client is not open note when the client is closed. Headshots are gone from League's today bar.",
+          "LOLVET Lobby shows you from the Riot Client even when the League client is closed, and lists the people sharing your lobby.",
+        ] },
         { ver: "1.10.50", big: true, title: "Valvet", lines: [
           "Valvet now writes its own error output to stderr.log in its data folder. A hard crash of the program itself (a fatal error, an uncaught panic in any goroutine or an access violation) now leaves a full stack trace, and crashes in WebView2 callbacks are recorded there with the exception code and address. The crash report includes it.",
           "On start Valvet notes when the previous run ended without an exit line, and the crash report also lists Windows sleep, resume and shutdown events, so a gap in the log caused by the PC sleeping is told apart from Valvet dying.",

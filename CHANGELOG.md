@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.10.51
+
+- LOLVET Friends is now a copy of Valvet's Friends page: Valvet's own friend bands and cards, fed from the Riot Client, with League first and then Valorant, Riot, Riot Mobile and Offline. Statuses (In game, In champ select, In queue, In lobby, In Valorant, AFK, Mobile, Offline) come from the Riot Client's presence, so nobody shows online unless they actually are.
+- LOLVET Seen now runs Valvet's Seen page as is: it stamps every poll whichever tab is open, and keeps its own last-seen and friend-note books so Valvet and LOLVET never mix their history.
+- LOLVET Live always shows Waiting for a live game. When the League client is closed a small note on that card says League client is not open instead of the big setup card, and the HS (headshot) cell is gone from the today bar.
+- LOLVET Lobby shows you from the Riot Client when the League client is closed, and everyone sharing your lobby when others are in it, read from Riot's presence. Your own presence no longer appears in your friends list.
+
 ## 1.10.50
 
 - Valvet now writes its own error output to stderr.log in its data folder, so a hard crash of the program itself (a Go runtime fatal error, an uncaught panic in any goroutine outside the web server, or an access violation in Go code, which all used to vanish because a windowed app has no console) leaves a full stack trace of every goroutine behind. A crash on a thread that is not running Go code, for example inside a WebView2 callback, is recorded there too with its exception code and fault address. The crash report includes this file.

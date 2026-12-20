@@ -568,3 +568,12 @@ body[data-game="lol"] #hist-picks select[aria-label="Mode"] { display: none !imp
 #pane-live.match .expect { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: center; gap: 8px; margin: 0 0 4px; cursor: help; }
 #pane-live.match .expect b { font-size: 42px; line-height: .9; letter-spacing: -0.05em; color: var(--accent); }
 #pane-live.match .expect span { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint, var(--muted)); font-weight: 750; }
+
+/* Small client-closed note on Valvet's waiting card (no big setup card). */
+body[data-game="lol"] #pane-live > .wait .lol-client-note {
+  position: absolute; top: 12px; right: 14px; z-index: 2;
+  padding: 4px 11px; border-radius: 99px; font-size: 12px; font-weight: 700;
+  color: var(--ink); background: color-mix(in srgb, var(--accent) 20%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+}
+body[data-game="lol"] #pane-live > .wait .lol-client-note[hidden] { display: none !important; }

@@ -44,6 +44,7 @@ type leagueYou struct {
 	Icon     int    `json:"icon,omitempty"`
 	Summoner string `json:"summoner,omitempty"`
 	Puuid    string `json:"puuid,omitempty"`
+	State    string `json:"state,omitempty"`
 }
 
 type leaguePlayer struct {
@@ -1475,19 +1476,68 @@ func leagueRead(ctx context.Context) leagueSnapshot {
 		snap.History = lolStore.syncHistory(ctx, port, password, me, accountID, me.Puuid, champs)
 		snap.Queues = leagueQueueRead(ctx, port, password)
 	}
-	// The Riot Client is enough to show friends and presence, exactly like
-	// Valvet does, so LOLVET does not ask for the League client for that.
-	if snap.FriendsFrom == "" {
-		if rf, rok := leagueFriendsFromRiot(ctx); rok {
-			snap.RiotClient = true
-			snap.Friends = rf
-			snap.FriendsFrom = "riot"
-			snap.PresenceFresh = true
-			snap.FriendsOnline = 0
+	// The Riot Client is enough to show friends, presence, your identity and
+	// your lobby, exactly like Valvet does, so LOLVET reads it on every poll.
+	// One read supplies all of it.
+	rd := leagueRiotRead(ctx)
+	if rd.OK {
+		snap.RiotClient = true
+	}
+	// Your own identity, state and lobby from the Riot Client. When the
+	// League client is open its summoner wins; the Riot presence fills in the
+	// state, and the lobby's people come from Riot either way.
+	ry := leagueRiotYou(rd)
+	// Friends from the Riot Client when the League client did not answer.
+	// Your own presence is not a friend.
+	if snap.FriendsFrom == "" && rd.OK {
+		rf := leagueRiotFriends(rd.Presences, rd.Friends, champs)
+		if ry.Puuid != "" {
+			keep := rf[:0]
 			for _, f := range rf {
-				if f.Online {
-					snap.FriendsOnline++
+				if !strings.EqualFold(f.Puuid, ry.Puuid) {
+					keep = append(keep, f)
 				}
+			}
+			rf = keep
+		}
+		snap.Friends = rf
+		snap.FriendsFrom = "riot"
+		snap.PresenceFresh = true
+		snap.FriendsOnline = 0
+		for _, f := range rf {
+			if f.Online {
+				snap.FriendsOnline++
+			}
+		}
+	}
+	if snap.You.Name == "" && snap.You.Puuid == "" {
+		snap.You = ry
+	} else {
+		if snap.You.Puuid == "" {
+			snap.You.Puuid = ry.Puuid
+		}
+		if ry.State != "" {
+			snap.You.State = ry.State
+		}
+	}
+	if rl := leagueRiotLobby(rd, snap.You, champs); rl != nil {
+		if snap.Lobby == nil {
+			snap.Lobby = rl
+		} else {
+			have := map[string]bool{}
+			for _, m := range snap.Lobby.Members {
+				have[strings.ToLower(m.Puuid)] = true
+			}
+			for _, m := range rl.Members {
+				id := strings.ToLower(m.Puuid)
+				if id == "" || have[id] {
+					continue
+				}
+				have[id] = true
+				snap.Lobby.Members = append(snap.Lobby.Members, m)
+			}
+			if snap.Lobby.Queue == "" {
+				snap.Lobby.Queue = rl.Queue
 			}
 		}
 	}
