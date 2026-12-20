@@ -7762,7 +7762,6 @@ function announce(text) {
             if (player.ult === "ready") side.append(el("span", "ult-badge ready", "ULT"));
             else if (player.ult) side.append(el("span", "ult-badge", "ULT " + player.ult));
             if (tone) side.append(el("span", "squad s" + tone, "P" + tone));
-            else if (player.party === "?") side.append(el("span", "squad unknown", "P?"));
             row.append(img, id, side);
             host.append(row);
           }
@@ -7937,7 +7936,7 @@ function announce(text) {
         if (player && player.party && colors && colors[player.party]) {
           const mark = colors[player.party];
           chips.append(el("span", "squad s" + mark, "Party " + mark));
-        } else if (player && player.party === "?") chips.append(el("span", "squad unknown", "Party ?"));
+        }
         return chips;
       }
       function sideList(players, team, tone, colors, titleText, sortFn, opts) {
@@ -8442,6 +8441,7 @@ function announce(text) {
         const sig = hits.slice().sort().join("|") + "|" + ((shop && shop.resets) || "");
         if (hits.length && localStorage.getItem("valvet-wish-sig") !== sig) {
           localStorage.setItem("valvet-wish-sig", sig);
+          if (typeof polishBellPushWish === "function") polishBellPushWish(hits);
           playWish();
           if (localStorage.getItem("valvet-wish-note") === "on") {
             fetch("/api/notify", {
@@ -13130,6 +13130,11 @@ function announce(text) {
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.60", title: "Quiet bell, no P? badges, safer switch back", lines: [
+          "The bell only shows name changes, unfriends, Watch-list games and wishlist skins in the store. Saved games and rank updates are gone.",
+          "Players without a party no longer get a P? / Party ? marker on Live or scoreboards.",
+          "Switching back from LOLVET Live repaints your Valvet Live page from your own snapshot right away, so your party is back immediately.",
+        ] },
         { ver: "1.10.59", title: "Valorant party fully back after LOLVET", lines: [
           "Switching back from LOLVET clears League's leftovers on Live and repaints your lobby strip, party hero cards and Valorant friends from your own snapshot.",
         ] },
@@ -16049,6 +16054,7 @@ function announce(text) {
         unfriends = nextGone;
         unfriendReady = true;
         window.__valvetSocial = data;
+        if (typeof polishBellPaint === "function") polishBellPaint();
         const list = document.getElementById("watch-list");
         const gone = document.getElementById("unfriends");
         if (!list || !gone) return;
@@ -21377,31 +21383,83 @@ function polishBellSeen() {
   return now;
 }
 
+// The bell is only for social and store hits: name changes, unfriends,
+// Watch-list games and wishlist skins showing up in the store. Saved games and
+// rank updates are not notifications.
+function polishBellWhen(value) {
+  if (value == null || value === "") return 0;
+  if (typeof value === "number") return value > 0 && value < 1e12 ? value * 1000 : value;
+  const at = new Date(value).getTime();
+  return Number.isNaN(at) ? 0 : at;
+}
+
+function polishBellWishEvents() {
+  try {
+    const rows = JSON.parse(localStorage.getItem("valvet-bell-wish") || "[]");
+    return Array.isArray(rows) ? rows : [];
+  } catch (e) { return []; }
+}
+
+function polishBellPushWish(names) {
+  const clean = (Array.isArray(names) ? names : []).map((name) => String(name || "").trim()).filter(Boolean);
+  if (!clean.length) return;
+  const rows = polishBellWishEvents();
+  rows.unshift({ when: Date.now(), names: clean.slice(0, 8) });
+  try { localStorage.setItem("valvet-bell-wish", JSON.stringify(rows.slice(0, 20))); } catch (e) {}
+  polishTry(polishBellPaint);
+}
+
 function polishBellItems(since) {
   const seen = Number(since || 0);
   const out = [];
-  for (const match of history || []) {
-    const when = matchStart(match);
+  const social = window.__valvetSocial || {};
+  for (const item of social.renames || []) {
+    const when = polishBellWhen(item.when);
     if (!when || when <= seen) continue;
-    const won = resultOf(match);
-    const you = (match.players || []).find((player) => player && player.you) || {};
-    const map = (typeof mapName === "function" && mapName(match.map || "")) || match.map || "Match";
+    const from = (item.from || "Player") + (item.fromTag ? "#" + item.fromTag : "");
+    const to = (item.to || "Player") + (item.toTag ? "#" + item.toTag : "");
     out.push({
       when,
-      title: "Saved: " + map + " " + score(match.score1) + "–" + score(match.score2),
-      sub: [won === true ? "Win" : won === false ? "Loss" : "", polishRealAgent(you.agent), fmtDate(new Date(when), { month: "short", day: "numeric" })].filter(Boolean).join(" · "),
-      go: () => { setTab("history", true); },
+      title: from + " → " + to,
+      sub: "Name change · " + fmtDate(new Date(when), { month: "short", day: "numeric" }),
+      go: () => { setTab("alerts", true); },
     });
   }
-  for (const point of rrPoints || []) {
-    const when = Number(point.when || 0);
+  for (const item of social.unfriends || []) {
+    const when = polishBellWhen(item.when);
     if (!when || when <= seen) continue;
-    const earned = Number(point.earned) || 0;
+    const who = (item.name || "Player") + (item.tag ? "#" + item.tag : "");
     out.push({
       when,
-      title: "Rank points " + (earned > 0 ? "+" : "") + earned + " RR",
-      sub: [point.rank, point.rr != null ? point.rr + " RR" : ""].filter(Boolean).join(" · ") || "Rank update",
-      go: () => { setTab("session", true); },
+      title: who + " is no longer a friend",
+      sub: "Unfriended · " + fmtDate(new Date(when), { month: "short", day: "numeric" }),
+      go: () => { setTab("alerts", true); },
+    });
+  }
+  let hits = {};
+  try { hits = traceBook() || {}; } catch (e) { hits = {}; }
+  for (const key of Object.keys(hits)) {
+    const hit = hits[key] || {};
+    const when = Number(hit.at) || 0;
+    if (!when || when <= seen) continue;
+    const map = hit.map ? ((typeof mapName === "function" && mapName(hit.map)) || hit.map) : "";
+    out.push({
+      when,
+      title: (hit.name || key) + " finished a game",
+      sub: ["Watch list", map].filter(Boolean).join(" · "),
+      go: () => { setTab("alerts", true); },
+    });
+  }
+  for (const event of polishBellWishEvents()) {
+    const when = Number(event.when) || 0;
+    if (!when || when <= seen) continue;
+    const names = Array.isArray(event.names) ? event.names : [];
+    if (!names.length) continue;
+    out.push({
+      when,
+      title: "Wishlist skin in the store",
+      sub: names.slice(0, 3).join(", ") + (names.length > 3 ? " +" + (names.length - 3) + " more" : ""),
+      go: () => { setTab("store", true); },
     });
   }
   return out.sort((a, b) => b.when - a.when).slice(0, 14);
@@ -21445,7 +21503,7 @@ function polishBellOpen() {
   head.append(close);
   pop.append(head);
   if (!items.length) {
-    pop.append(el("p", "sub bell-empty", "Nothing new yet. Saved games and rank changes show up here while Valvet is open."));
+    pop.append(el("p", "sub bell-empty", "Nothing new yet. Name changes, unfriends, Watch-list games and wishlist hits show up here while Valvet is open."));
   } else {
     const list = el("div", "bell-list");
     for (const item of items) {
@@ -28487,31 +28545,50 @@ function lolPick(val, lolVal) {
       return;
     }
     // Back to Valvet: tuck the League panes away and reopen the Valvet tab
-    // that was last active before the switch.
-    TABS.forEach((t) => { const p = document.getElementById("pane-lol-" + t); if (p) p.hidden = true; });
-    lolLeaveHistory();
-    lolRestoreCopy();
+    // that was last active before the switch. Every step is guarded so one
+    // League leftover can never leave the Valvet window half-switched with
+    // no panes, no party and no poll running.
+    const held = valvetHold;
+    const want = parkedTab || "live";
+    try {
+      TABS.forEach((t) => { const p = document.getElementById("pane-lol-" + t); if (p) p.hidden = true; });
+      lolLeaveHistory();
+      lolRestoreCopy();
+    } catch (e) {}
     // Put Valvet's own snapshot and history back before Valvet repaints, so
     // Profile, Records and the today bar never paint from the League snapshot.
-    if (valvetHold) {
-      try { if (valvetHold.state) latestState = valvetHold.state; } catch (e) {}
-      try { if (Array.isArray(valvetHold.history)) history = valvetHold.history; } catch (e) {}
-      try { rrPoints = valvetHold.rr || []; weekRR = valvetHold.weekRR || 0; } catch (e) {}
-      valvetHold = null;
-    } else {
-      try { rrPoints = []; weekRR = 0; } catch (e) {}
-    }
+    try {
+      if (held) {
+        if (held.state) latestState = held.state;
+        if (Array.isArray(held.history)) history = held.history;
+        rrPoints = held.rr || [];
+        weekRR = held.weekRR || 0;
+        valvetHold = null;
+      } else {
+        rrPoints = [];
+        weekRR = 0;
+      }
+    } catch (e) {}
     // League's Live pane painted over Valvet's party strip, stage hero cards
     // and Valorant friend bands. Drop Valvet's party caches and the League
-    // leftovers so the next Valvet draw rebuilds them from Valvet's snapshot,
-    // exactly like a fresh start.
-    lolResetValvetParty();
-    const todayOff = document.getElementById("today");
-    if (todayOff) todayOff.dataset.key = "";
-    setRootTheme(savedValvetTheme());
-    paintSettingsLook();
-    restoreValvet();
-    const want = parkedTab || "live";
+    // leftovers so Valvet's draw rebuilds them from Valvet's snapshot, exactly
+    // like a fresh start.
+    try { lolResetValvetParty(); } catch (e) {}
+    try {
+      const todayOff = document.getElementById("today");
+      if (todayOff) todayOff.dataset.key = "";
+      setRootTheme(savedValvetTheme());
+      paintSettingsLook();
+      restoreValvet();
+    } catch (e) {}
+    try { if (baseSetTab) baseSetTab(want); } catch (e) {}
+    // Repaint Valvet from the last real Valvet snapshot straight away, without
+    // waiting for the next /api/state poll (which can be slow or fail while
+    // the Riot Client is busy). That puts the lobby strip, party hero cards,
+    // friends, stage and board back the moment the switch is flipped.
+    try {
+      if (held && held.state && typeof baseDraw === "function") baseDraw(held.state);
+    } catch (e) {}
     try { if (baseSetTab) baseSetTab(want); } catch (e) {}
     // Valvet's poll went quiet during League mode; refresh it straight away
     // and repaint the open tab once the fresh Valvet state is in.
@@ -28553,9 +28630,8 @@ function lolPick(val, lolVal) {
   let baseTick = null;
   let baseTickRR = null;
   let baseDraw = null;
-  // Recent activity in League mode is not "a game was saved": it only flags
-  // coach goals being reached and Watch list changes (name changes, someone
-  // added or no longer on the friends list), which is what the bell is for.
+  // Recent activity in League mode is only Watch list changes (name changes
+  // and people no longer on the friends list). No saved games, no coach goals.
   const LOL_GOALS_KEY = "lol-bell-goals";
   function lolWeekStats(s) {
     const keep = history;
@@ -28572,35 +28648,14 @@ function lolPick(val, lolVal) {
     for (const r of (Array.isArray(s.watch) ? s.watch : [])) {
       for (const ch of (r.changes || [])) {
         const kind = ch.kind || "";
-        if (kind !== "name" && kind !== "unfriended" && kind !== "added") continue;
+        if (kind !== "name" && kind !== "unfriended") continue;
         const at = num(ch.at, 0);
         if (!at || at <= seen) continue;
         const who = fullName(r, "Player");
-        const title = kind === "name" ? who + " changed name" : kind === "unfriended" ? who + " is no longer a friend" : who + " added to Watch";
+        const title = kind === "name" ? who + " changed name" : who + " is no longer a friend";
         out.push({ when: at, title, sub: ch.text || "", go: () => { show("watch"); } });
       }
     }
-    try {
-      const week = lolWeekStats(s);
-      const goals = [{ key: "wins", label: "Win 5 games", value: num(week.wins, 0), target: 5, text: num(week.wins, 0) + " / 5 wins" }];
-      if (num(week.hsN, 0) > 0) {
-        const hs = week.hsSum / week.hsN;
-        goals.push({ key: "hs", label: "Keep headshots at 25% or more", value: hs, target: 25, text: Math.round(hs) + "% average" });
-      }
-      const kd = week.deaths ? week.kills / week.deaths : num(week.kills, 0);
-      goals.push({ key: "kd", label: "K/D of 1.0 or better", value: week.games ? kd : 0, target: 1, text: kd.toFixed(2) + " K/D" });
-      let saved = {};
-      try { saved = JSON.parse(localStorage.getItem(LOL_GOALS_KEY) || "{}") || {}; } catch (e) { saved = {}; }
-      let changed = false;
-      for (const g of goals) {
-        const done = g.value >= g.target;
-        if (done && !saved[g.key]) { saved[g.key] = Date.now(); changed = true; }
-        else if (!done && saved[g.key]) { delete saved[g.key]; changed = true; }
-        const at = num(saved[g.key], 0);
-        if (done && at > seen) out.push({ when: at, title: "Coach goal reached", sub: g.label + " · " + g.text, go: () => { show("coach"); } });
-      }
-      if (changed) { try { localStorage.setItem(LOL_GOALS_KEY, JSON.stringify(saved)); } catch (e) {} }
-    } catch (e) {}
     return out.sort((a, b) => b.when - a.when).slice(0, 14);
   }
 

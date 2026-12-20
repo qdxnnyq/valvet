@@ -2036,31 +2036,50 @@ function lolPick(val, lolVal) {
       return;
     }
     // Back to Valvet: tuck the League panes away and reopen the Valvet tab
-    // that was last active before the switch.
-    TABS.forEach((t) => { const p = document.getElementById("pane-lol-" + t); if (p) p.hidden = true; });
-    lolLeaveHistory();
-    lolRestoreCopy();
+    // that was last active before the switch. Every step is guarded so one
+    // League leftover can never leave the Valvet window half-switched with
+    // no panes, no party and no poll running.
+    const held = valvetHold;
+    const want = parkedTab || "live";
+    try {
+      TABS.forEach((t) => { const p = document.getElementById("pane-lol-" + t); if (p) p.hidden = true; });
+      lolLeaveHistory();
+      lolRestoreCopy();
+    } catch (e) {}
     // Put Valvet's own snapshot and history back before Valvet repaints, so
     // Profile, Records and the today bar never paint from the League snapshot.
-    if (valvetHold) {
-      try { if (valvetHold.state) latestState = valvetHold.state; } catch (e) {}
-      try { if (Array.isArray(valvetHold.history)) history = valvetHold.history; } catch (e) {}
-      try { rrPoints = valvetHold.rr || []; weekRR = valvetHold.weekRR || 0; } catch (e) {}
-      valvetHold = null;
-    } else {
-      try { rrPoints = []; weekRR = 0; } catch (e) {}
-    }
+    try {
+      if (held) {
+        if (held.state) latestState = held.state;
+        if (Array.isArray(held.history)) history = held.history;
+        rrPoints = held.rr || [];
+        weekRR = held.weekRR || 0;
+        valvetHold = null;
+      } else {
+        rrPoints = [];
+        weekRR = 0;
+      }
+    } catch (e) {}
     // League's Live pane painted over Valvet's party strip, stage hero cards
     // and Valorant friend bands. Drop Valvet's party caches and the League
-    // leftovers so the next Valvet draw rebuilds them from Valvet's snapshot,
-    // exactly like a fresh start.
-    lolResetValvetParty();
-    const todayOff = document.getElementById("today");
-    if (todayOff) todayOff.dataset.key = "";
-    setRootTheme(savedValvetTheme());
-    paintSettingsLook();
-    restoreValvet();
-    const want = parkedTab || "live";
+    // leftovers so Valvet's draw rebuilds them from Valvet's snapshot, exactly
+    // like a fresh start.
+    try { lolResetValvetParty(); } catch (e) {}
+    try {
+      const todayOff = document.getElementById("today");
+      if (todayOff) todayOff.dataset.key = "";
+      setRootTheme(savedValvetTheme());
+      paintSettingsLook();
+      restoreValvet();
+    } catch (e) {}
+    try { if (baseSetTab) baseSetTab(want); } catch (e) {}
+    // Repaint Valvet from the last real Valvet snapshot straight away, without
+    // waiting for the next /api/state poll (which can be slow or fail while
+    // the Riot Client is busy). That puts the lobby strip, party hero cards,
+    // friends, stage and board back the moment the switch is flipped.
+    try {
+      if (held && held.state && typeof baseDraw === "function") baseDraw(held.state);
+    } catch (e) {}
     try { if (baseSetTab) baseSetTab(want); } catch (e) {}
     // Valvet's poll went quiet during League mode; refresh it straight away
     // and repaint the open tab once the fresh Valvet state is in.
@@ -2102,9 +2121,8 @@ function lolPick(val, lolVal) {
   let baseTick = null;
   let baseTickRR = null;
   let baseDraw = null;
-  // Recent activity in League mode is not "a game was saved": it only flags
-  // coach goals being reached and Watch list changes (name changes, someone
-  // added or no longer on the friends list), which is what the bell is for.
+  // Recent activity in League mode is only Watch list changes (name changes
+  // and people no longer on the friends list). No saved games, no coach goals.
   const LOL_GOALS_KEY = "lol-bell-goals";
   function lolWeekStats(s) {
     const keep = history;
@@ -2121,35 +2139,14 @@ function lolPick(val, lolVal) {
     for (const r of (Array.isArray(s.watch) ? s.watch : [])) {
       for (const ch of (r.changes || [])) {
         const kind = ch.kind || "";
-        if (kind !== "name" && kind !== "unfriended" && kind !== "added") continue;
+        if (kind !== "name" && kind !== "unfriended") continue;
         const at = num(ch.at, 0);
         if (!at || at <= seen) continue;
         const who = fullName(r, "Player");
-        const title = kind === "name" ? who + " changed name" : kind === "unfriended" ? who + " is no longer a friend" : who + " added to Watch";
+        const title = kind === "name" ? who + " changed name" : who + " is no longer a friend";
         out.push({ when: at, title, sub: ch.text || "", go: () => { show("watch"); } });
       }
     }
-    try {
-      const week = lolWeekStats(s);
-      const goals = [{ key: "wins", label: "Win 5 games", value: num(week.wins, 0), target: 5, text: num(week.wins, 0) + " / 5 wins" }];
-      if (num(week.hsN, 0) > 0) {
-        const hs = week.hsSum / week.hsN;
-        goals.push({ key: "hs", label: "Keep headshots at 25% or more", value: hs, target: 25, text: Math.round(hs) + "% average" });
-      }
-      const kd = week.deaths ? week.kills / week.deaths : num(week.kills, 0);
-      goals.push({ key: "kd", label: "K/D of 1.0 or better", value: week.games ? kd : 0, target: 1, text: kd.toFixed(2) + " K/D" });
-      let saved = {};
-      try { saved = JSON.parse(localStorage.getItem(LOL_GOALS_KEY) || "{}") || {}; } catch (e) { saved = {}; }
-      let changed = false;
-      for (const g of goals) {
-        const done = g.value >= g.target;
-        if (done && !saved[g.key]) { saved[g.key] = Date.now(); changed = true; }
-        else if (!done && saved[g.key]) { delete saved[g.key]; changed = true; }
-        const at = num(saved[g.key], 0);
-        if (done && at > seen) out.push({ when: at, title: "Coach goal reached", sub: g.label + " · " + g.text, go: () => { show("coach"); } });
-      }
-      if (changed) { try { localStorage.setItem(LOL_GOALS_KEY, JSON.stringify(saved)); } catch (e) {} }
-    } catch (e) {}
     return out.sort((a, b) => b.when - a.when).slice(0, 14);
   }
 

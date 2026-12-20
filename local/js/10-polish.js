@@ -74,31 +74,83 @@ function polishBellSeen() {
   return now;
 }
 
+// The bell is only for social and store hits: name changes, unfriends,
+// Watch-list games and wishlist skins showing up in the store. Saved games and
+// rank updates are not notifications.
+function polishBellWhen(value) {
+  if (value == null || value === "") return 0;
+  if (typeof value === "number") return value > 0 && value < 1e12 ? value * 1000 : value;
+  const at = new Date(value).getTime();
+  return Number.isNaN(at) ? 0 : at;
+}
+
+function polishBellWishEvents() {
+  try {
+    const rows = JSON.parse(localStorage.getItem("valvet-bell-wish") || "[]");
+    return Array.isArray(rows) ? rows : [];
+  } catch (e) { return []; }
+}
+
+function polishBellPushWish(names) {
+  const clean = (Array.isArray(names) ? names : []).map((name) => String(name || "").trim()).filter(Boolean);
+  if (!clean.length) return;
+  const rows = polishBellWishEvents();
+  rows.unshift({ when: Date.now(), names: clean.slice(0, 8) });
+  try { localStorage.setItem("valvet-bell-wish", JSON.stringify(rows.slice(0, 20))); } catch (e) {}
+  polishTry(polishBellPaint);
+}
+
 function polishBellItems(since) {
   const seen = Number(since || 0);
   const out = [];
-  for (const match of history || []) {
-    const when = matchStart(match);
+  const social = window.__valvetSocial || {};
+  for (const item of social.renames || []) {
+    const when = polishBellWhen(item.when);
     if (!when || when <= seen) continue;
-    const won = resultOf(match);
-    const you = (match.players || []).find((player) => player && player.you) || {};
-    const map = (typeof mapName === "function" && mapName(match.map || "")) || match.map || "Match";
+    const from = (item.from || "Player") + (item.fromTag ? "#" + item.fromTag : "");
+    const to = (item.to || "Player") + (item.toTag ? "#" + item.toTag : "");
     out.push({
       when,
-      title: "Saved: " + map + " " + score(match.score1) + "–" + score(match.score2),
-      sub: [won === true ? "Win" : won === false ? "Loss" : "", polishRealAgent(you.agent), fmtDate(new Date(when), { month: "short", day: "numeric" })].filter(Boolean).join(" · "),
-      go: () => { setTab("history", true); },
+      title: from + " → " + to,
+      sub: "Name change · " + fmtDate(new Date(when), { month: "short", day: "numeric" }),
+      go: () => { setTab("alerts", true); },
     });
   }
-  for (const point of rrPoints || []) {
-    const when = Number(point.when || 0);
+  for (const item of social.unfriends || []) {
+    const when = polishBellWhen(item.when);
     if (!when || when <= seen) continue;
-    const earned = Number(point.earned) || 0;
+    const who = (item.name || "Player") + (item.tag ? "#" + item.tag : "");
     out.push({
       when,
-      title: "Rank points " + (earned > 0 ? "+" : "") + earned + " RR",
-      sub: [point.rank, point.rr != null ? point.rr + " RR" : ""].filter(Boolean).join(" · ") || "Rank update",
-      go: () => { setTab("session", true); },
+      title: who + " is no longer a friend",
+      sub: "Unfriended · " + fmtDate(new Date(when), { month: "short", day: "numeric" }),
+      go: () => { setTab("alerts", true); },
+    });
+  }
+  let hits = {};
+  try { hits = traceBook() || {}; } catch (e) { hits = {}; }
+  for (const key of Object.keys(hits)) {
+    const hit = hits[key] || {};
+    const when = Number(hit.at) || 0;
+    if (!when || when <= seen) continue;
+    const map = hit.map ? ((typeof mapName === "function" && mapName(hit.map)) || hit.map) : "";
+    out.push({
+      when,
+      title: (hit.name || key) + " finished a game",
+      sub: ["Watch list", map].filter(Boolean).join(" · "),
+      go: () => { setTab("alerts", true); },
+    });
+  }
+  for (const event of polishBellWishEvents()) {
+    const when = Number(event.when) || 0;
+    if (!when || when <= seen) continue;
+    const names = Array.isArray(event.names) ? event.names : [];
+    if (!names.length) continue;
+    out.push({
+      when,
+      title: "Wishlist skin in the store",
+      sub: names.slice(0, 3).join(", ") + (names.length > 3 ? " +" + (names.length - 3) + " more" : ""),
+      go: () => { setTab("store", true); },
     });
   }
   return out.sort((a, b) => b.when - a.when).slice(0, 14);
@@ -142,7 +194,7 @@ function polishBellOpen() {
   head.append(close);
   pop.append(head);
   if (!items.length) {
-    pop.append(el("p", "sub bell-empty", "Nothing new yet. Saved games and rank changes show up here while Valvet is open."));
+    pop.append(el("p", "sub bell-empty", "Nothing new yet. Name changes, unfriends, Watch-list games and wishlist hits show up here while Valvet is open."));
   } else {
     const list = el("div", "bell-list");
     for (const item of items) {

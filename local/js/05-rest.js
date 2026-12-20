@@ -1705,6 +1705,7 @@
         unfriends = nextGone;
         unfriendReady = true;
         window.__valvetSocial = data;
+        if (typeof polishBellPaint === "function") polishBellPaint();
         const list = document.getElementById("watch-list");
         const gone = document.getElementById("unfriends");
         if (!list || !gone) return;

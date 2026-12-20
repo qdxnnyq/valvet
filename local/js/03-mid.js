@@ -914,6 +914,11 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.60", title: "Quiet bell, no P? badges, safer switch back", lines: [
+          "The bell only shows name changes, unfriends, Watch-list games and wishlist skins in the store. Saved games and rank updates are gone.",
+          "Players without a party no longer get a P? / Party ? marker on Live or scoreboards.",
+          "Switching back from LOLVET Live repaints your Valvet Live page from your own snapshot right away, so your party is back immediately.",
+        ] },
         { ver: "1.10.59", title: "Valorant party fully back after LOLVET", lines: [
           "Switching back from LOLVET clears League's leftovers on Live and repaints your lobby strip, party hero cards and Valorant friends from your own snapshot.",
         ] },

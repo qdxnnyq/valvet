@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.60
+
+- Notifications now only cover name changes, unfriends, Watch-list games and wishlist skins hitting the store. Saved games and rank/RR updates no longer appear in the bell; LOLVET's bell only shows Watch-list name changes and unfriends.
+- Unknown-party players no longer get a "P?" badge on the Live board or a "Party ?" chip on scoreboards; real party markers stay.
+- Switching back from LOLVET Live to Valvet repaints your own Live page straight from the last real Valvet snapshot, and the switch-back steps are individually guarded so a League leftover cannot leave Valvet half-switched.
+
 ## 1.10.59
 
 - Fixed the Valorant party still staying half-painted after visiting LOLVET and switching back: League's Live pane had hidden the party hero cards, and Valvet kept skipping the repaint because its last-painted party matched. Switching back now clears those League leftovers and repaints your lobby strip, stage hero cards and Valorant friends from your own snapshot.

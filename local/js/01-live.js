@@ -109,7 +109,6 @@
             if (player.ult === "ready") side.append(el("span", "ult-badge ready", "ULT"));
             else if (player.ult) side.append(el("span", "ult-badge", "ULT " + player.ult));
             if (tone) side.append(el("span", "squad s" + tone, "P" + tone));
-            else if (player.party === "?") side.append(el("span", "squad unknown", "P?"));
             row.append(img, id, side);
             host.append(row);
           }
@@ -284,7 +283,7 @@
         if (player && player.party && colors && colors[player.party]) {
           const mark = colors[player.party];
           chips.append(el("span", "squad s" + mark, "Party " + mark));
-        } else if (player && player.party === "?") chips.append(el("span", "squad unknown", "Party ?"));
+        }
         return chips;
       }
       function sideList(players, team, tone, colors, titleText, sortFn, opts) {
@@ -789,6 +788,7 @@
         const sig = hits.slice().sort().join("|") + "|" + ((shop && shop.resets) || "");
         if (hits.length && localStorage.getItem("valvet-wish-sig") !== sig) {
           localStorage.setItem("valvet-wish-sig", sig);
+          if (typeof polishBellPushWish === "function") polishBellPushWish(hits);
           playWish();
           if (localStorage.getItem("valvet-wish-note") === "on") {
             fetch("/api/notify", {
