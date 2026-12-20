@@ -142,7 +142,7 @@ const mock = require('./fixture.cjs');
   await page.route('**/api/**', (r) => {
     const u = r.request().url();
     if (/\/api\/art\?/.test(u)) return r.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"></svg>' });
-    if (/\/api\/league\/state/.test(u)) return json(r, idleNow ? idle : (riotNow ? riotOnly : (closedNow ? closed : lol)));
+    if (/\/api\/league\/state/.test(u)) return json(r, idleNow ? idle : (riotNow ? Object.assign({}, riotOnly, { presenceAt: new Date().toISOString() }) : (closedNow ? closed : lol)));
     if (/\/api\/league\/history/.test(u)) return json(r, { matches: [], stats: { games: 0, champions: [], modes: [] } });
     if (/\/api\/league\/feeds/.test(u)) return json(r, feeds);
     if (/\/api\/league\/store/.test(u)) return json(r, store);
@@ -231,7 +231,7 @@ const mock = require('./fixture.cjs');
   check('coach is Valvet\'s own Coach page with League games', co.shown && /Coach/.test(co.text) && /Your week at a glance/.test(co.text) && /Best game: 7 kills/.test(co.text) && /as Ahri/.test(co.text) && /Goals/.test(co.text) && /Win 5 games/.test(co.text) && /Journal/.test(co.text), co.text.slice(0, 260));
 
   // ---- the extra League tabs ----
-  const SHARED = { live: 'pane-live', friends: 'pane-friends', seen: 'pane-seen', history: 'pane-history', records: 'pane-records', highlights: 'pane-highlights', clutches: 'pane-clutches', coach: 'pane-coach', rivals: 'pane-rivals', queues: 'pane-queues', lineups: 'pane-lineups', news: 'pane-news', patches: 'pane-patches', esports: 'pane-esports', champions: 'pane-agents', profile: 'pane-profile', collection: 'pane-loadout', watch: 'pane-alerts' };
+  const SHARED = { live: 'pane-live', friends: 'pane-friends', seen: 'pane-seen', history: 'pane-history', records: 'pane-records', highlights: 'pane-highlights', clutches: 'pane-clutches', coach: 'pane-coach', rivals: 'pane-rivals', queues: 'pane-queues', builds: 'pane-lol-builds', news: 'pane-news', patches: 'pane-patches', esports: 'pane-esports', champions: 'pane-agents', profile: 'pane-profile', collection: 'pane-loadout', watch: 'pane-alerts' };
   const tabText = async (name, wait) => { await page.evaluate((t) => document.getElementById('loltab-' + t).click(), name); await page.waitForTimeout(wait || 450); return page.evaluate(([t, sharedId]) => { const pane = document.getElementById(sharedId || ('pane-lol-' + t)); const body = sharedId ? pane : document.getElementById('lol-' + t); return { shown: !pane.hidden, text: clean(body.textContent), html: body.innerHTML }; }, [name, SHARED[name] || '']); };
 
   await page.evaluate(() => document.getElementById('loltab-friends').click());
@@ -412,6 +412,7 @@ const mock = require('./fixture.cjs');
     };
   });
   check('history is Valvet\'s own History page with League games', h2.shown && h2.valHidden && /League games saved on this PC/.test(h2.hero) && h2.cards.length === 5 && h2.cards[0].map === 'ARAM: Mayhem' && /Ahri/.test(h2.cards[0].sub) && /win/.test(h2.cards[0].cls) && /loss/.test(h2.cards[1].cls) && h2.ph === 'Player, queue, champion, or tag', JSON.stringify({ cards: h2.cards.map((c) => c.map + '|' + c.wl + '|' + c.sub + '|' + c.cls + '|' + c.persons), hero: h2.hero.slice(0, 60), shown: h2.shown, val: h2.valHidden, ph: h2.ph }));
+  check('history never merges Valorant matches into League mode', !h2.cards.some((c) => /Ascent|Bind|Haven|Lotus|Jett|Reyna|Sova/.test(c.map + ' ' + c.sub)) && !h2.cards.some((c) => /Mate|You#val/.test(c.sub)), JSON.stringify(h2.cards.map((c) => c.map + '|' + c.sub)).slice(0, 300));
   check('history cards carry Brawl, Arena and TFT games too', h2.cards.some((c) => c.map === 'Brawl' && /Butcher's Bridge/.test(c.sub)) && h2.cards.some((c) => c.map === 'Arena' && /Rings of Wuju/.test(c.sub)) && h2.cards.some((c) => c.map === 'Teamfight Tactics'), JSON.stringify(h2.cards.map((c) => c.map + '|' + c.sub)));
   check('history filters are League worded, Valorant picks hidden', h2.queueFirst === 'Queue' && h2.queueOpts.includes('ARAM: Mayhem') && h2.queueOpts.includes('Brawl') && h2.queueOpts.includes('Arena') && h2.champFirst === 'Champion' && !h2.modeShown && !h2.actShown && h2.smart.includes('Wins') && h2.smart.includes('Big carry games (15+ kills, 1.5+ K/D)') && !h2.smart.some((t) => /13-11|HS|aim/i.test(t)), JSON.stringify({ q: h2.queueOpts, c: h2.champFirst, smart: h2.smart }));
 
@@ -438,6 +439,15 @@ const mock = require('./fixture.cjs');
 
   const qu2 = await tabText('queues', 700);
   check('queues is Valvet\'s own pane, not the old bespoke list', qu2.shown && !/lol-queue/.test(qu2.html) && /duo-card|duo-empty|No Riot friends/.test(qu2.html), qu2.text.slice(0, 160));
+  check('queues lists League duos only, no Valorant partners or maps', !/Mate1|Mate2|Ascent|Omen|Jett/.test(qu2.text) && /Kai/.test(qu2.text), qu2.text.slice(0, 240));
+
+  const bl = await tabText('builds', 600);
+  bl.noLineups = await page.evaluate(() => !document.getElementById('loltab-lineups') && !document.getElementById('loltab-builds').hidden);
+  check('builds replaces Lineups with the champion builds page link', bl.shown && bl.noLineups && /Champion builds/.test(bl.text) && /blitz\.gg\/lol\/champions\/overview/.test(bl.text) && /Your champions/.test(bl.text) && /Ahri/.test(bl.text), bl.text.slice(0, 240));
+  opens.length = 0;
+  await page.evaluate(() => document.querySelector('#pane-lol-builds .lol-builds-go').click());
+  await page.waitForTimeout(350);
+  check('builds: the open button sends blitz.gg builds to the browser', opens.includes('https://blitz.gg/lol/champions/overview'), JSON.stringify(opens));
 
   await page.evaluate(() => document.getElementById('loltab-live').click()); await page.waitForTimeout(900);
   const lv2 = await page.evaluate(() => {
@@ -490,6 +500,13 @@ const mock = require('./fixture.cjs');
   await page.evaluate(() => window.LOLVET.show('friends')); await page.waitForTimeout(600);
   const rf = await page.evaluate(() => ({ text: clean(document.getElementById('pane-friends').textContent), rows: document.querySelectorAll('#pane-friends .desk-card:not([hidden]) .pcard').length, titles: [...document.querySelectorAll('#pane-friends .desk-card:not([hidden]) .pcard b')].map((n) => n.title), shown: !document.getElementById('pane-friends').hidden }));
   check('Riot Client alone fills Friends without the League client', rf.shown && rf.rows === 2 && rf.titles.includes('Kai#mid') && /In game/.test(rf.text) && /Ranked Solo · Ahri/.test(rf.text) && !/League client is not open/.test(rf.text), rf.text.slice(0, 260));
+  await page.evaluate(() => window.LOLVET.show('seen')); await page.waitForTimeout(700);
+  const rs = await page.evaluate(() => {
+    const p = document.getElementById('pane-seen');
+    const t = clean(p.textContent);
+    return { shown: !p.hidden, text: t.slice(0, 500), rightNow: /Right now/.test(t), err: /Could not refresh client presence/.test(t), orbs: [...p.querySelectorAll('.seen-split .now .seen-orb')].map((n) => clean(n.textContent)), updated: /Client presence updated/.test(t) };
+  });
+  check('Riot-only Seen shows Right now with your own card, no refresh error', rs.shown && rs.rightNow && rs.updated && !rs.err && rs.orbs.length === 3 && rs.orbs.some((c) => c.includes('MiraNowRiot Client')) && rs.orbs.some((c) => c.includes('KaiNowLeague')), JSON.stringify(rs).slice(0, 420));
   await page.evaluate(() => window.LOLVET.show('live')); await page.waitForTimeout(900);
   const rl = await page.evaluate(() => {
     const wait = document.getElementById('wait'), ask = document.getElementById('riot-ask'), note = document.getElementById('lol-client-note');

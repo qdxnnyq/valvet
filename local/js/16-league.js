@@ -8,13 +8,13 @@
 (function () {
   const GAME_KEY = "valvet-game";
   const TAB_KEY = "valvet-lol-tab";
-  const TABS = ["live", "friends", "seen", "history", "queues", "lineups", "champions", "records", "highlights", "clutches", "coach", "rivals", "profile", "news", "patches", "esports", "store", "collection", "watch", "clash", "game"];
+  const TABS = ["live", "friends", "seen", "history", "queues", "builds", "champions", "records", "highlights", "clutches", "coach", "rivals", "profile", "news", "patches", "esports", "store", "collection", "watch", "clash", "game"];
   const MARK_VAL = "/pack/mark.svg";
   const MARK_LOL = "/pack/mark-lol.svg";
   const BASE_TITLE = document.title || "Valvet";
   const TITLE_LOL = BASE_TITLE.replace(/^Valvet/, "LOLVET");
   const LABELS = {
-    live: "League, live", friends: "League friends", seen: "Seen", history: "Match history", queues: "Queues", lineups: "Lineups",
+    live: "League, live", friends: "League friends", seen: "Seen", history: "Match history", queues: "Queues", builds: "Champion builds",
     champions: "Champions and builds", records: "Personal records", highlights: "Highlight moments",
     clutches: "Clutch games", coach: "What your games say", rivals: "Rivals", profile: "Your League profile",
     news: "League news", patches: "League patch notes", esports: "League esports", store: "League store", collection: "Collection",
@@ -178,6 +178,14 @@
       lpLog: Array.isArray(raw.lpLog) ? raw.lpLog : [], watch: Array.isArray(raw.watch) ? raw.watch : [],
       queues: Array.isArray(raw.queues) ? raw.queues : [],
     };
+  }
+
+  // Valvet's Seen only counts a fresh presence when the snapshot is "ok".
+  // In League mode a fresh Riot Client lobby is still a real observation while
+  // the League client itself is closed, so hand drawPeople an ok copy of it.
+  function lolPeople(s) {
+    if (!s || s.ok || !s.presenceFresh) return s;
+    return Object.assign({}, s, { ok: true });
   }
 
   // ---------- rendering ----------
@@ -558,28 +566,41 @@
     try { baseSetTab(name); } catch (e) {}
   }
 
-  // Lineups: Valvet's own Lineups page, read from the League games and the
-  // live pick. latestState carries the map and players so the default map and
-  // champion follow a game in progress, or else your most played ones.
-  function lolPaintLineupsPane(s) {
-    const rows = lolHistoryRows(s);
-    lolHold("");
-    let live = {};
-    try { live = lolLiveRows(s); } catch (e) { live = {}; }
-    try {
-      latestState = Object.assign({}, s, {
-        map: live.map || s.map || "", mode: s.queue || "", phase: s.phase || "",
-        players: Array.isArray(live.players) ? live.players : [],
+  // Builds: a pointer to the champion builds page, opened in the browser.
+  const BUILDS_URL = "https://blitz.gg/lol/champions/overview";
+  function lolOpenBuilds() {
+    try { fetch("/api/open?url=" + encodeURIComponent(BUILDS_URL)).catch(() => {}); } catch (e) {}
+  }
+  function lolPaintBuilds(root, s) {
+    root.textContent = "";
+    const pills = [];
+    if (s.ok) pills.push(pill("Client connected", "live"));
+    root.append(head("Builds", "Champion builds", "Item builds, runes and tier lists for every League champion, opened in your browser.", pills));
+    const c = card("Open champion builds");
+    const box = h("div", "lol-builds-open");
+    const copy = h("div", "who");
+    copy.append(h("b", null, "Blitz · League champion builds"), h("span", null, "Every champion's current item builds, runes and tier lists."));
+    const go = h("button", "lol-builds-go", "Open champion builds");
+    go.type = "button";
+    go.addEventListener("click", lolOpenBuilds);
+    box.append(copy, go);
+    c.append(box);
+    c.append(h("p", "lol-note", "Opens " + BUILDS_URL + " in your default browser. LOLVET never shows this page inside the app."));
+    root.append(c);
+    const pool = (s.stats && Array.isArray(s.stats.champions)) ? s.stats.champions.slice(0, 8) : [];
+    if (pool.length) {
+      const pc = card("Your champions");
+      const grid = h("div", "lol-builds-pool");
+      pool.forEach((ch) => {
+        const b = h("button", "lol-builds-chip");
+        b.type = "button";
+        b.append(slotFor(ch.champion), h("b", null, ch.champion || "Champion"), h("span", null, num(ch.games, 0) + (num(ch.games, 0) === 1 ? " game" : " games")));
+        b.addEventListener("click", lolOpenBuilds);
+        grid.append(b);
       });
-    } catch (e) {}
-    history = rows;
-    const root = document.getElementById("lineups");
-    if (root) root.dataset.sig = "";
-    const pane = document.getElementById("pane-lineups");
-    if (pane) pane.hidden = false;
-    try { baseSetTab("lineups"); } catch (e) {}
-    // baseSetTab can bail on hidden tabs; paint straight away as a fallback.
-    try { if (tab === "lineups" && typeof paintLineups === "function") paintLineups(); } catch (e) {}
+      pc.append(grid);
+      root.append(pc);
+    }
   }
 
   // The extra League information Valvet's board has no column for during
@@ -627,7 +648,7 @@
     if (bar) bar.hidden = true;
 
     // Valvet's own renderer fills the lobby strip and every friend band.
-    if (typeof drawPeople === "function") drawPeople(s);
+    if (typeof drawPeople === "function") drawPeople(lolPeople(s));
 
     // The stage hero strip is a Valorant party thing; Valvet's notice bars
     // carry Valorant-only messages, so they stay hidden in League mode.
@@ -1169,9 +1190,6 @@
     } else if (tab === "history") {
       // Valvet's own History page, fed League games in its match shape.
       lolPaintHistoryPane(s);
-    } else if (tab === "lineups") {
-      // Valvet's own Lineups page, fed League games and the live pick.
-      lolPaintLineupsPane(s);
     } else if (DESK_TABS[tab]) {
       // Valvet's own Records, Highlights, Clutches, Coach, Rivals and Queues.
       lolPaintDeskPane(s);
@@ -1180,7 +1198,7 @@
       lolPaintValvetPane(s);
     } else if (tab === "friends" || tab === "seen") {
       // Valvet's own Friends and Seen pages, painted from the League snapshot.
-      if (typeof drawPeople === "function") drawPeople(s);
+      if (typeof drawPeople === "function") drawPeople(lolPeople(s));
       if (tab === "seen" && typeof paintSeen === "function") paintSeen();
     } else {
       const root = document.getElementById("lol-" + tab);
@@ -1200,11 +1218,11 @@
   // Tabs that reuse Valvet's own pane and renderer word for word, with League
   // data painted into them. Everything else lives in its #pane-lol-* section.
   const SHARED_PANES = { live: "pane-live", friends: "pane-friends", seen: "pane-seen", history: "pane-history",
-    records: "pane-records", highlights: "pane-highlights", clutches: "pane-clutches", coach: "pane-coach", rivals: "pane-rivals", queues: "pane-queues", lineups: "pane-lineups",
+    records: "pane-records", highlights: "pane-highlights", clutches: "pane-clutches", coach: "pane-coach", rivals: "pane-rivals", queues: "pane-queues",
     news: "pane-news", patches: "pane-patches", esports: "pane-esports", champions: "pane-agents", profile: "pane-profile", collection: "pane-loadout", watch: "pane-alerts" };
   // Valvet's saved-game desk pages, all painted by its own code from the
   // match list; League mode feeds them League matches in the same shape.
-  const DESK_TABS = { history: 1, records: 1, highlights: 1, clutches: 1, coach: 1, rivals: 1, queues: 1, lineups: 1 };
+  const DESK_TABS = { history: 1, records: 1, highlights: 1, clutches: 1, coach: 1, rivals: 1, queues: 1 };
   // League tab -> Valvet's own tab whose page is reused word for word (News,
   // Patches, Esports, Agents as Champions, Profile, Collection as Loadout,
   // Watch as Alerts). The hero wording changes to League, the layout does not.
@@ -1301,7 +1319,7 @@
       if (isLol()) {
         // Stamp Seen on every poll, whichever tab is open, the same way
         // Valvet's own poll feeds drawPeople.
-        try { if (typeof drawPeople === "function") drawPeople(snap()); } catch (e) {}
+        try { if (typeof drawPeople === "function") drawPeople(lolPeople(snap())); } catch (e) {}
         if (tab === "seen" && typeof paintSeen === "function") { try { paintSeen(); } catch (e) {} }
         paint(false);
       }
@@ -2306,7 +2324,7 @@
   }
 
   const BUILDERS = {
-    live: lolPaintLivePane, history: paintHistory, queues: lolPaintQueues, champions: paintChampions,
+    live: lolPaintLivePane, history: paintHistory, queues: lolPaintQueues, champions: paintChampions, builds: lolPaintBuilds,
     records: lolPaintRecords, highlights: paintHighlights, clutches: lolPaintClutches, coach: lolPaintCoach, rivals: lolPaintRivals,
     profile: lolPaintProfile, news: lolPaintNews, esports: lolPaintEsports, store: paintStore, collection: paintCollection,
     watch: paintWatch, clash: paintClash, game: paintGame,
@@ -2542,6 +2560,15 @@
           const path = cut < 0 ? raw : raw.slice(0, cut);
           const query = cut < 0 ? "" : raw.slice(cut + 1);
           if (path === "/api/card") return Promise.resolve(lolJson(lolCard()));
+          if (path === "/api/history") {
+            let rows = lolHistoryRows(snap());
+            const qm = /(?:^|&)queue=([^&]*)/.exec(query);
+            if (qm && qm[1]) {
+              const want = decodeURIComponent(qm[1]).toLowerCase();
+              rows = rows.filter((r) => String(r.map || "").toLowerCase() === want);
+            }
+            return Promise.resolve(lolJson({ matches: rows, league: true }));
+          }
           const mapped = LOL_API[path];
           if (mapped) {
             let q = query;

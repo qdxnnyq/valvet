@@ -207,7 +207,7 @@
         if (bar) {
           bar.hidden = false;
           const text = document.getElementById("update-bar-text");
-          if (text) text.textContent = label + (data.notes ? " · " + data.notes : "");
+          if (text) text.textContent = label + (data.notes ? " · Release notes are in Notes." : "");
         }
         const barGo = document.getElementById("update-go");
         if (barGo) barGo.onclick = () => installUpdate(barGo);

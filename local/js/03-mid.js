@@ -914,6 +914,10 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.54", title: "LOLVET Seen, History and Builds", lines: [
+          "LOLVET Seen keeps Right now and your own card when only the Riot Client is open. History and Queues stay League-only, so Valorant matches no longer show up there.",
+          "Lineups is replaced by Builds, which opens blitz.gg champion builds in your browser. The top update bar no longer repeats the release notes.",
+        ] },
         { ver: "1.10.53", title: "LOLVET Friends and Seen", lines: [
           "LOLVET Friends and Seen now run Valvet's own Riot Client lobby reader and Valvet's own Friends/Seen pages end to end, fed by League data. The separate League friends and seen copy is gone, and Seen, notes, offline, pinned and avoid books are the same books Valvet uses in both modes.",
           "When Riot stops answering, the last good lobby is kept so Seen keeps its saved times. Also fixes the Windows staticcheck build error.",

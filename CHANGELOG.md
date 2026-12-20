@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.10.54
+
+- LOLVET Seen keeps "Right now" and your own card when only the Riot Client is open and the League client is closed; it no longer shows "Could not refresh client presence" for fresh Riot presence.
+- LOLVET History and Queues stay League-only: Valvet's own match history no longer loads into League mode, so no Valorant matches appear and the queue filter only returns League games.
+- LOLVET Lineups is replaced by a Builds tab that opens champion builds on blitz.gg in your browser, with chips for your most-played champions.
+- The top update bar now says "Release notes are in Notes." instead of repeating the whole release notes.
+
 ## 1.10.53
 
 - LOLVET Friends and Seen now run Valvet's own Riot Client lobby reader and Valvet's own Friends/Seen pages end to end, fed by League data. The separate League friends/seen copy in Go and in the frontend is deleted: League's snapshot carries Valvet's lobby party and friends, and Seen, notes, offline, pinned and avoid books are the same books Valvet uses in both modes. When Riot stops answering, the last good lobby is kept and Seen keeps its saved times.
