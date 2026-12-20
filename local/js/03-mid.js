@@ -914,6 +914,9 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.64", title: "Own name book from History", lines: [
+          "Every name History shows is now saved to names.json. Players who hide their name in a live game (Riot returns nothing for them) show up on the live board once you have met them in any saved match.",
+        ] },
         { ver: "1.10.63", title: "Live names: detached lookup, full alias headers, clear logs", lines: [
           "The live name lookup now finishes in the background even if the poll request ends early, and saves what it finds to names.json for the next poll.",
           "The Riot alias fallback sends full auth headers now, and valvet.log records the exact name-service status, alias attempts and session fields when a live player stays unnamed.",

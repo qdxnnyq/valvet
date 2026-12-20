@@ -15,3 +15,19 @@ func TestKnownNamesPersistAcrossClients(t *testing.T) {
 		t.Fatalf("saved live name not loaded: %+v", players[0])
 	}
 }
+
+func TestHistoryNamesAreRememberedForLiveGames(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	const hidden = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+	client := &riotClient{}
+	rows := []profileMatch{{Players: []player{
+		{PUUID: hidden, Name: "Quiet", Tag: "hide"},
+		{PUUID: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", Name: "Loud", Tag: "one"},
+	}}}
+	client.fillRosterNames(t.Context(), riotSession{}, rows)
+	live := []player{{PUUID: hidden, Name: "Player"}}
+	client.applyKnownNames(live)
+	if live[0].Name != "Quiet" || live[0].Tag != "hide" {
+		t.Fatalf("history name not remembered for live: %+v", live[0])
+	}
+}

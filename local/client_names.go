@@ -141,6 +141,9 @@ func (c *riotClient) resolveMissingNames(ctx context.Context, sess riotSession, 
 	nameCtx, cancel := context.WithTimeout(base, 2500*time.Millisecond)
 	book := c.names(nameCtx, sess, ids)
 	cancel()
+	if len(book) < len(ids) {
+		logNameMiss(fmt.Sprintf("name-service resolved %d/%d requested", len(book), len(ids)))
+	}
 	applyNames(players, book)
 	c.rememberNames(book)
 	// The name service does not always answer for a live lobby. Fall back to
@@ -369,6 +372,30 @@ func matchPlayers(rows []recentMatch) []profileMatch {
 }
 
 func (c *riotClient) fillRosterNames(ctx context.Context, sess riotSession, matches []profileMatch) {
+	// Remember names History shows for players not in the book yet. Some
+	// players hide their name in a live game (Riot returns nothing for them),
+	// but a saved match where the name was visible keeps it available for the
+	// live board later. Known names are never overwritten by cached rows.
+	c.mu.Lock()
+	c.loadNamesLocked()
+	have := make(map[string]bool, len(c.knownNames))
+	for id := range c.knownNames {
+		have[id] = true
+	}
+	c.mu.Unlock()
+	learned := map[string][2]string{}
+	for _, match := range matches {
+		for _, p := range match.Players {
+			id := strings.ToLower(p.PUUID)
+			if looksUUID(id) && !blankName(p.Name) && !have[id] {
+				if _, ok := learned[id]; !ok {
+					learned[id] = [2]string{p.Name, p.Tag}
+					have[id] = true
+				}
+			}
+		}
+	}
+	c.rememberNames(learned)
 	c.mu.Lock()
 	known := c.knownNames
 	c.mu.Unlock()

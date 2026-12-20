@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.64
+
+- Valvet keeps its own name book now: every name History shows is saved to names.json (without overwriting fresher names). Players who hide their name in a live game (Riot returns nothing for them, which is why 2 of 10 stayed blank) show up on the live board as soon as you have met them in any saved match.
+- valvet.log also notes how many of the requested live names the Riot name service actually returned.
+
 ## 1.10.63
 
 - Live name lookup keeps going even when the poll request ends early (hidden window, UI timer, handler deadline): the Riot name-service call and its fallbacks run detached and save what they find to names.json, so the next poll shows the names.
