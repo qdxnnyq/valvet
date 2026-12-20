@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 func TestLeagueInstallDirsFromInstalls(t *testing.T) {
@@ -47,70 +48,53 @@ func riotPresenceRow(puuid, product, state string, priv map[string]any) map[stri
 	return row
 }
 
-func TestLeagueRiotFriendsMapping(t *testing.T) {
-	const (
-		kai   = "11111111-1111-1111-1111-111111111111"
-		rin   = "22222222-2222-2222-2222-222222222222"
-		old   = "33333333-3333-3333-3333-333333333333"
-		val   = "44444444-4444-4444-4444-444444444444"
-		plain = "55555555-5555-5555-5555-555555555555"
-	)
-	presences := []any{
-		riotPresenceRow(kai, "league_of_legends", "chat", map[string]any{"dat": map[string]any{"gameStatus": "inGame", "gameQueueType": "RANKED_SOLO_5x5", "championId": 103}}),
-		riotPresenceRow(rin, "league_of_legends", "dnd", map[string]any{"dat": map[string]any{"gameStatus": "championSelect", "gameQueueType": "ARAM"}}),
-		riotPresenceRow(plain, "league_of_legends", "chat", map[string]any{"gameStatus": "inQueue", "gameQueueType": "RANKED_FLEX_SR"}),
-		riotPresenceRow(val, "valorant", "chat", map[string]any{"gameStatus": "inGame"}),
-		riotPresenceRow(old, "league_of_legends", "offline", nil),
-	}
-	friends := []any{
-		map[string]any{"puuid": kai, "game_name": "Kai", "game_tag": "mid"},
-		map[string]any{"puuid": rin, "game_name": "Rin", "game_tag": "sup"},
-		map[string]any{"puuid": old, "game_name": "OldPal", "game_tag": "x"},
-		map[string]any{"puuid": plain, "game_name": "Quinn", "game_tag": "jg"},
-	}
-	champs := map[int]leagueChampion{103: {ID: 103, Name: "Ahri"}}
-	rows := leagueRiotFriends(presences, friends, champs)
-	if len(rows) != 5 {
-		t.Fatalf("got %d friends, want 5: %+v", len(rows), rows)
+// TestLeagueWatchFriendsFrom checks the Watch list rows built from Valvet's
+// friend output when the League client is not open.
+func TestLeagueWatchFriendsFrom(t *testing.T) {
+	rows := leagueWatchFriendsFrom([]friend{
+		{Name: "Mira", Tag: "cat", PUUID: "me", State: "In game", You: true},
+		{Name: "Kai", Tag: "mid", PUUID: "kai", State: "In game", Mode: "ARAM", Product: "league"},
+		{Name: "Rin", Tag: "sup", PUUID: "rin", State: "In champ select", Product: "league"},
+		{Name: "Sol", Tag: "top", PUUID: "sol", State: "In queue", Mode: "Ranked Solo", Product: "league"},
+		{Name: "OldPal", Tag: "x", PUUID: "old", State: "Offline", Product: "riot"},
+	})
+	if len(rows) != 4 {
+		t.Fatalf("got %d rows, want 4 (self skipped): %+v", len(rows), rows)
 	}
 	by := map[string]leagueFriend{}
 	for _, r := range rows {
 		by[r.Puuid] = r
 	}
-	if f := by[kai]; !f.Online || !f.InGame || f.Game != "ingame" || f.Queue != "Ranked Solo" || f.Champion != "Ahri" || !strings.Contains(f.GameLabel, "Ranked Solo") || f.Name != "Kai" || f.Tag != "mid" {
-		t.Fatalf("in-game friend = %+v", f)
+	if k := by["kai"]; !k.Online || !k.InGame || k.Game != "ingame" || k.Queue != "ARAM" || k.GameLabel != "In game" {
+		t.Fatalf("in-game row = %+v", k)
 	}
-	if f := by[rin]; !f.InGame || f.Game != "championselect" || !strings.Contains(f.GameLabel, "In champ select") || f.Queue != "ARAM" {
-		t.Fatalf("champ-select friend = %+v", f)
+	if r := by["rin"]; !r.InGame || r.Game != "championselect" {
+		t.Fatalf("champ select row = %+v", r)
 	}
-	if f := by[plain]; f.InGame || f.Game != "inqueue" || !strings.Contains(f.GameLabel, "In queue") || f.Queue != "Ranked Flex" {
-		t.Fatalf("in-queue friend = %+v", f)
+	if r := by["sol"]; !r.Online || r.InGame || r.Game != "inqueue" {
+		t.Fatalf("queue row = %+v", r)
 	}
-	if f := by[val]; !f.Online || f.GameLabel != "In Valorant" {
-		t.Fatalf("valorant friend = %+v", f)
-	}
-	if f := by[old]; f.Online || f.Name != "OldPal" {
-		t.Fatalf("offline friend = %+v", f)
-	}
-	// Friends in game or champ select sort ahead of queue, online and offline.
-	if rows[0].Puuid != kai || rows[len(rows)-1].Puuid != old {
-		t.Fatalf("order wrong: first=%s last=%s", rows[0].Name, rows[len(rows)-1].Name)
+	if o := by["old"]; o.Online || o.InGame {
+		t.Fatalf("offline row = %+v", o)
 	}
 }
 
-func TestLeagueRiotFriendsNeedsPresence(t *testing.T) {
-	// The pure mapping returns an empty list; the network path decides ok.
-	if rows := leagueRiotFriends(nil, nil, nil); len(rows) != 0 {
-		t.Fatalf("empty presence should map to no friends, got %d", len(rows))
-	}
+// resetLeagueRiot forgets the cached Riot lobby read between tests.
+func resetLeagueRiot(t *testing.T) {
+	t.Helper()
+	leagueRiot.mu.Lock()
+	leagueRiot.party, leagueRiot.friends, leagueRiot.at, leagueRiot.ok = nil, nil, time.Time{}, false
+	leagueRiot.mu.Unlock()
 }
 
-// TestLeagueReadRiotOnlyFriends checks the Riot Client alone is enough for
-// LOLVET friends: no League client lockfile, only the Riot Client lockfile.
+// TestLeagueReadRiotOnlyFriends checks LOLVET friends come from Valvet's own
+// Riot Client lobby reader: no League client lockfile, only the Riot Client.
 func TestLeagueReadRiotOnlyFriends(t *testing.T) {
 	resetLeagueStore(t)
+	resetLeagueRiot(t)
 	const kai = "11111111-1111-1111-1111-111111111111"
 	const rin = "22222222-2222-2222-2222-222222222222"
+	const sol = "44444444-4444-4444-4444-444444444444"
 	const me = "99999999-9999-9999-9999-999999999999"
 	const party = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
 	pty := func(ids ...string) string {
@@ -129,6 +113,21 @@ func TestLeagueReadRiotOnlyFriends(t *testing.T) {
 	mux.HandleFunc("/chat/v1/session", func(w http.ResponseWriter, r *http.Request) {
 		write(w, map[string]any{"puuid": me, "game_name": "Mira", "game_tag": "cat"})
 	})
+	mux.HandleFunc("/entitlements/v1/token", func(w http.ResponseWriter, r *http.Request) {
+		write(w, map[string]any{"subject": me, "accessToken": "access", "token": "entitlement"})
+	})
+	mux.HandleFunc("/riotclient/region-locale", func(w http.ResponseWriter, r *http.Request) {
+		write(w, map[string]any{"region": "EU"})
+	})
+	mux.HandleFunc("/parties/v1/players/", func(w http.ResponseWriter, r *http.Request) {
+		write(w, map[string]any{"CurrentPartyID": party})
+	})
+	mux.HandleFunc("/parties/v1/parties/", func(w http.ResponseWriter, r *http.Request) {
+		write(w, map[string]any{"PartySize": 2, "MaxPartySize": 5, "Members": []any{
+			map[string]any{"Subject": me, "GameName": "Mira", "TagLine": "cat", "IsOwner": true},
+			map[string]any{"Subject": kai, "GameName": "Kai", "TagLine": "mid"},
+		}})
+	})
 	mux.HandleFunc("/chat/v4/presences", func(w http.ResponseWriter, r *http.Request) {
 		if !strings.HasPrefix(r.Header.Get("Authorization"), "Basic ") {
 			http.Error(w, "no auth", http.StatusUnauthorized)
@@ -137,22 +136,31 @@ func TestLeagueReadRiotOnlyFriends(t *testing.T) {
 		write(w, map[string]any{"presences": []any{
 			riotPresenceRow(me, "league_of_legends", "chat", map[string]any{"dat": map[string]any{"gameStatus": "inGame", "gameQueueType": "ARAM"}, "pty": pty(me, kai)}),
 			riotPresenceRow(kai, "league_of_legends", "chat", map[string]any{"dat": map[string]any{"gameStatus": "inGame", "gameQueueType": "ARAM"}, "pty": pty(me, kai)}),
-			riotPresenceRow(rin, "league_of_legends", "dnd", map[string]any{"dat": map[string]any{"gameStatus": "outOfGame"}, "pty": pty(me, kai, rin)}),
+			riotPresenceRow(rin, "league_of_legends", "dnd", map[string]any{"dat": map[string]any{"gameStatus": "outOfGame"}}),
+			riotPresenceRow(sol, "league_of_legends", "chat", map[string]any{"dat": map[string]any{"gameStatus": "outOfGame"}}),
 		}})
 	})
 	mux.HandleFunc("/chat/v4/friends", func(w http.ResponseWriter, r *http.Request) {
 		write(w, map[string]any{"friends": []any{
 			map[string]any{"puuid": kai, "game_name": "Kai", "game_tag": "mid"},
 			map[string]any{"puuid": rin, "game_name": "Rin", "game_tag": "sup"},
+			map[string]any{"puuid": sol, "game_name": "Sol", "game_tag": "top"},
 		}})
 	})
 	srv := httptest.NewTLSServer(mux)
 	defer srv.Close()
 	port := strings.TrimPrefix(srv.URL, "https://127.0.0.1:")
 
-	oldClient := lolRiotLocal
-	lolRiotLocal = srv.Client()
-	defer func() { lolRiotLocal = oldClient }()
+	target := strings.TrimPrefix(srv.URL, "https://")
+	remote := &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		clone := req.Clone(req.Context())
+		clone.URL.Scheme, clone.URL.Host = "https", target
+		return srv.Client().Transport.RoundTrip(clone)
+	})}
+	oldClient := leagueRiot.client
+	leagueRiot.client = &riotClient{local: srv.Client(), remote: remote, rankIcons: map[int]string{}, version: "test-ver", versionAt: time.Now()}
+	leagueRiot.once.Do(func() {})
+	defer func() { leagueRiot.client = oldClient }()
 
 	base := t.TempDir()
 	cfg := filepath.Join(base, "Riot Games", "Riot Client", "Config")
@@ -173,62 +181,44 @@ func TestLeagueReadRiotOnlyFriends(t *testing.T) {
 	if !strings.Contains(snap.Error, "not open") {
 		t.Fatalf("error = %q", snap.Error)
 	}
-	if !snap.RiotClient || snap.FriendsFrom != "riot" {
-		t.Fatalf("riotClient=%v friendsFrom=%q, want true / riot", snap.RiotClient, snap.FriendsFrom)
+	if !snap.RiotClient || !snap.PresenceFresh || snap.PresenceAt == "" {
+		t.Fatalf("riotClient=%v fresh=%v at=%q, want true / true / stamp", snap.RiotClient, snap.PresenceFresh, snap.PresenceAt)
+	}
+	// Valvet's lobby: you and your party mates sit in Party, the rest in Friends.
+	if len(snap.Party) != 2 {
+		t.Fatalf("party = %+v, want you and Kai", snap.Party)
+	}
+	if snap.Party[0].PUUID != me || !snap.Party[0].You || snap.Party[0].State != "In game" || snap.Party[0].Name != "Mira" || snap.Party[0].PartySize != 2 {
+		t.Fatalf("party self = %+v", snap.Party[0])
+	}
+	if snap.Party[1].PUUID != kai || snap.Party[1].State != "In game" || snap.Party[1].Mode != "ARAM" || snap.Party[1].Name != "Kai" || snap.Party[1].Tag != "mid" {
+		t.Fatalf("party mate = %+v", snap.Party[1])
 	}
 	if len(snap.Friends) != 2 || snap.FriendsOnline != 2 {
 		t.Fatalf("friends = %+v online=%d", snap.Friends, snap.FriendsOnline)
 	}
-	if f := snap.Friends[0]; f.Name != "Kai" || !f.InGame || f.Game != "ingame" || f.Queue != "ARAM" {
-		t.Fatalf("first friend = %+v", f)
-	}
 	for _, f := range snap.Friends {
-		if f.Puuid == me {
-			t.Fatalf("your own presence leaked into the friends list: %+v", f)
+		if f.PUUID == me || f.PUUID == kai {
+			t.Fatalf("party presence leaked into the friends list: %+v", f)
 		}
 	}
-	// You and your lobby come from the Riot Client too: Riot ID and state
-	// from /chat/v1/session and your presence, people from the party blob.
+	// You come from Valvet's self row: Riot ID, puuid and state.
 	if snap.You.Name != "Mira" || snap.You.Tag != "cat" || snap.You.Puuid != me || snap.You.State != "In game" {
 		t.Fatalf("you = %+v", snap.You)
 	}
-	if snap.Lobby == nil || len(snap.Lobby.Members) != 3 {
-		t.Fatalf("lobby = %+v", snap.Lobby)
+	// Watch still tracks friends on the Riot-only path.
+	if len(snap.Watch) == 0 {
+		t.Fatal("watch list should be ticked from the Riot friend rows")
 	}
-	if m := snap.Lobby.Members[0]; !m.Local || m.Name != "Mira" || m.Tag != "cat" || m.Puuid != me {
-		t.Fatalf("lobby self = %+v", m)
+	// Riot stops answering: the last good read stays, marked not fresh, so
+	// Seen keeps its saved times instead of stamping stale data.
+	srv.Close()
+	again := leagueRead(context.Background())
+	if again.PresenceFresh {
+		t.Fatalf("cached read should not be fresh: %+v", again.PresenceFresh)
 	}
-	got := map[string]bool{}
-	for _, m := range snap.Lobby.Members {
-		got[m.Name] = true
-	}
-	if !got["Kai"] || !got["Rin"] {
-		t.Fatalf("lobby members = %+v", snap.Lobby.Members)
-	}
-}
-
-// TestLeagueRiotLobbyNeedsOthers pins the Lobby strip rule: with nobody else
-// in your party the Riot lobby is nil, so the page shows just you.
-func TestLeagueRiotLobbyNeedsOthers(t *testing.T) {
-	const me = "99999999-9999-9999-9999-999999999999"
-	you := leagueYou{Name: "Mira", Tag: "cat", Puuid: me}
-	d := leagueRiotData{OK: true, HasSess: true,
-		Session: riotChatSessionPayload{PUUID: me, GameName: "Mira", GameTag: "cat"},
-		Presences: []any{
-			riotPresenceRow(me, "league_of_legends", "chat", map[string]any{"dat": map[string]any{"gameStatus": "lobby"}}),
-		}}
-	if got := leagueRiotLobby(d, you, nil); got != nil {
-		t.Fatalf("solo presence should give no lobby, got %+v", got)
-	}
-	y := leagueRiotYou(d)
-	if y.Name != "Mira" || y.State != "In lobby" {
-		t.Fatalf("you = %+v", y)
-	}
-	if got := leagueRiotState(riotPresenceRow(me, "league_of_legends", "chat", map[string]any{"dat": map[string]any{"gameStatus": "championSelect"}})); got != "In champ select" {
-		t.Fatalf("champ select state = %q", got)
-	}
-	if got := leagueRiotState(riotPresenceRow(me, "league_of_legends", "chat", map[string]any{"dat": map[string]any{"gameStatus": "inQueue"}})); got != "In queue" {
-		t.Fatalf("queue state = %q", got)
+	if len(again.Party) != 2 || len(again.Friends) != 2 || again.PresenceAt == "" {
+		t.Fatalf("cached read lost its lobby: party=%d friends=%d at=%q", len(again.Party), len(again.Friends), again.PresenceAt)
 	}
 }
 

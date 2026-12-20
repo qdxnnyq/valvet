@@ -39,7 +39,7 @@ const titleHeight = 36
 func frameHit(hwnd, msg, wp, lp uintptr) uintptr {
 	switch msg {
 	case 0x0002, 0x0010, 0x0011, 0x0016, 0x0082, 0x0112:
-		noteWindowMsgEx(hwnd, msg, wp, lp)
+		noteWindowMsg(hwnd, msg, wp, lp)
 	}
 	if msg == 0x0084 && prevWndProc != 0 {
 		x := int32(int16(lp & 0xffff))

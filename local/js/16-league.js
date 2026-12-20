@@ -155,8 +155,10 @@
     if (!Array.isArray(stats.modes)) stats.modes = [];
     const pending = !src && !fetchError;
     return {
-      pending, ok: !!raw.ok, riotClient: !!raw.riotClient, friendsFrom: raw.friendsFrom || "",
-      presenceAt: raw.presenceAt || "", presenceFresh: !!raw.presenceFresh,
+      pending, ok: !!raw.ok, riotClient: !!raw.riotClient,
+      // Presence and friends are Valvet's own: a fake simulator state never
+      // stamps the real Seen book.
+      presenceAt: raw.presenceAt || "", presenceFresh: !simKey && !!raw.presenceFresh,
       error: raw.error || (fetchError ? "Valvet's League reader is not answering" : (pending ? "Checking the League client" : "League client is not open")),
       phase: raw.phase || "", phaseLabel: raw.phaseLabel || "", queue: raw.queue || "", queueId: num(raw.queueId, 0),
       modeLabel: raw.modeLabel || "", map: raw.map || "", you: raw.you && typeof raw.you === "object" ? raw.you : {},
@@ -165,6 +167,7 @@
       history: Array.isArray(raw.history) ? raw.history : [], stats,
       insights: Array.isArray(raw.insights) ? raw.insights : [],
       suggest: Array.isArray(raw.suggest) ? raw.suggest : [],
+      party: Array.isArray(raw.party) ? raw.party : [],
       friends: Array.isArray(raw.friends) ? raw.friends : [], friendsOnline: num(raw.friendsOnline, 0),
       ranked: raw.ranked && typeof raw.ranked === "object" && raw.ranked ? raw.ranked : { entries: [] },
       lobby: raw.lobby && typeof raw.lobby === "object" ? raw.lobby : null,
@@ -371,38 +374,6 @@
     return /^(ChampSelect|GameStart|InProgress|Reconnect)$/.test(String(s.phase || ""));
   }
 
-  // The lobby band: Valvet's party strip. Your own card comes from the Riot
-  // Client when League is closed (or the League client when it is open) and
-  // everyone sharing your lobby follows it, read from the Riot Client.
-  function lolPaintLobby(s) {
-    const party = document.getElementById("party");
-    const title = document.getElementById("party-title");
-    if (!party || !title) return;
-    const lb = s.lobby && Array.isArray(s.lobby.members) ? s.lobby.members : [];
-    const you = s.you && (s.you.name || s.you.puuid) ? s.you : null;
-    party.replaceChildren();
-    if (!lb.length && !you) {
-      if (title.textContent !== "Lobby") title.textContent = "Lobby";
-      party.append(h("div", "empty", s.pending ? "Looking for the Riot Client on this PC…" : "Open the Riot Client to sign in. Your lobby shows up here even if League is closed."));
-      return;
-    }
-    title.textContent = lb.length ? "Your lobby" : "Lobby";
-    const rows = lb.length ? lb : [{ name: you.name, tag: you.tag, puuid: you.puuid, level: you.level, local: true }];
-    rows.forEach((m, i) => {
-      const self = !!m.local || !lb.length;
-      const person = {
-        puuid: m.puuid || ("lobby-" + i + "-" + (m.name || "player")), name: m.name || "Player", tag: m.tag || "",
-        state: self ? (you && you.state ? you.state : "Online") : "In lobby",
-        product: "league", you: self,
-        mode: [m.position, m.champion].filter(Boolean).join(" · "),
-        level: num(m.level, 0) || (self && you ? num(you.level, 0) : 0), rank: "",
-      };
-      let node = null;
-      try { if (typeof personCard === "function") node = personCard(person); } catch (e) { node = null; }
-      party.append(node || plainPersonCard(person));
-    });
-  }
-
   // League history in the shape Valvet's today bar and week recap read.
   function lolAsMatches(s) {
     return (s.history || []).map((m) => {
@@ -550,15 +521,15 @@
   // Valvet's friend-based pages (Queues, "With a friend", stacked parties) read
   // latestState.friends: hand them the League friends while League mode holds
   // the match list, and put Valvet's own state back afterwards.
-  function lolHold(s, smart) {
+  function lolHold(smart) {
     if (lolHistSaved) return;
     lolHistSaved = { rows: Array.isArray(history) ? history : [], smart: smart || "", valvetState: latestState };
   }
   function lolPaintHistoryPane(s) {
     const rows = lolHistoryRows(s);
     const smart = document.getElementById("hist-smart");
-    lolHold(s, smart ? smart.value : "");
-    latestState = lolAsValvet(s);
+    lolHold(smart ? smart.value : "");
+    latestState = s;
     history = rows;
     try { recentKey = ""; } catch (e) {}
     try { baseSetTab("history"); } catch (e) {}
@@ -570,8 +541,8 @@
   function lolPaintDeskPane(s) {
     const name = tab;
     const rows = lolHistoryRows(s);
-    lolHold(s, "");
-    latestState = lolAsValvet(s);
+    lolHold("");
+    latestState = s;
     history = rows;
     const root = document.getElementById(name);
     if (root) root.dataset.sig = "";
@@ -592,11 +563,11 @@
   // champion follow a game in progress, or else your most played ones.
   function lolPaintLineupsPane(s) {
     const rows = lolHistoryRows(s);
-    lolHold(s, "");
+    lolHold("");
     let live = {};
     try { live = lolLiveRows(s); } catch (e) { live = {}; }
     try {
-      latestState = Object.assign(lolAsValvet(s), {
+      latestState = Object.assign({}, s, {
         map: live.map || s.map || "", mode: s.queue || "", phase: s.phase || "",
         players: Array.isArray(live.players) ? live.players : [],
       });
@@ -655,10 +626,8 @@
     const bar = document.getElementById("live-only-bar");
     if (bar) bar.hidden = true;
 
-    // People bands first: Valvet's own renderer fills the League and Valorant
-    // friend bands; the lobby strip gets the League lobby.
-    if (typeof drawPeople === "function") drawPeople(lolAsValvet(s));
-    lolPaintLobby(s);
+    // Valvet's own renderer fills the lobby strip and every friend band.
+    if (typeof drawPeople === "function") drawPeople(s);
 
     // The stage hero strip is a Valorant party thing; Valvet's notice bars
     // carry Valorant-only messages, so they stay hidden in League mode.
@@ -1211,8 +1180,7 @@
       lolPaintValvetPane(s);
     } else if (tab === "friends" || tab === "seen") {
       // Valvet's own Friends and Seen pages, painted from the League snapshot.
-      if (typeof drawPeople === "function") drawPeople(lolAsValvet(s));
-      if (tab === "friends") lolPaintLobby(s);
+      if (typeof drawPeople === "function") drawPeople(s);
       if (tab === "seen" && typeof paintSeen === "function") paintSeen();
     } else {
       const root = document.getElementById("lol-" + tab);
@@ -1273,7 +1241,7 @@
   // League equivalents, and Valvet's caches live under separate League keys.
   function lolPaintValvetPane(s) {
     const name = VALVET_TABS[tab];
-    latestState = lolAsValvet(s);
+    latestState = s;
     history = lolHistoryRows(s);
     if (name === "profile") { try { rrPoints = lolLpPoints(s); } catch (e) {} }
     if (name === "patches" || name === "agents") { try { loadChampBook(false); } catch (e) {} }
@@ -1333,7 +1301,7 @@
       if (isLol()) {
         // Stamp Seen on every poll, whichever tab is open, the same way
         // Valvet's own poll feeds drawPeople.
-        try { if (typeof drawPeople === "function") drawPeople(lolAsValvet(snap())); } catch (e) {}
+        try { if (typeof drawPeople === "function") drawPeople(snap()); } catch (e) {}
         if (tab === "seen" && typeof paintSeen === "function") { try { paintSeen(); } catch (e) {} }
         paint(false);
       }
@@ -1743,87 +1711,6 @@
     const c = h("section", "lol-card lol-wait");
     c.append(h("b", null, "One moment"), h("span", null, what || "Reading the League client on this PC…"));
     return c;
-  }
-
-  // ---------- Valvet person cards for League friends ----------
-  // Same state rules as Valvet: Mobile, AFK, In lobby, In queue, In champ
-  // select, In game, In Valorant and Offline are each their own state and
-  // never folded into Online.
-  function friendState(f) {
-    const given = String((f && f.state) || "").trim();
-    if (given) return given;
-    if (!f || !f.online) return "Offline";
-    if (f.mobile) return "Mobile";
-    if (f.game === "ingame") return "In game";
-    if (f.game === "championselect") return "In champ select";
-    if (f.game === "inqueue") return "In queue";
-    if (f.game === "lobby" || f.game === "hostinggame") return "In lobby";
-    if (f.game === "valorant") return "In Valorant";
-    if (f.away || /^afk$/i.test(String(f.gameLabel || ""))) return "AFK";
-    return "Online";
-  }
-  // A League friend in the exact shape Valvet's personCard/drawPeople expects.
-  // product splits the pages the same way Valvet does: league, valorant (Riot
-  // friends in a Valorant game), riot (Riot Mobile shows in its own card).
-  function friendToPerson(f) {
-    const state = friendState(f);
-    const mobile = !!f.mobile || /^mobile$/i.test(String(f.game || ""));
-    let product = "league";
-    if (mobile) product = "riot";
-    else if (/^valorant$/i.test(String(f.game || ""))) product = "valorant";
-    const bits = [];
-    if (f.queue && /^(ingame|championselect|inqueue|lobby|hostinggame)$/.test(String(f.game || ""))) bits.push(f.queue);
-    let champion = f.champion || "";
-    if (!champion && / · /.test(String(f.gameLabel || ""))) {
-      const parts = String(f.gameLabel).split(" · ");
-      if (parts.length >= 3) champion = parts[parts.length - 1];
-    }
-    if (champion) bits.push(champion);
-    const rank = f.rank ? f.rank + (num(f.lp, 0) ? " · " + num(f.lp, 0) + " LP" : "") : "";
-    return {
-      puuid: f.puuid || "", name: f.name || "Player", tag: f.tag || "", state,
-      product, level: num(f.level, 0) || 0, mode: bits.join(" · "), rank, map: "", score: "",
-      you: false, mobile: mobile || undefined, card: "", away: !!f.away || undefined,
-    };
-  }
-  // The League snapshot as the object Valvet's drawPeople reads: friends in
-  // Valvet's person shape plus the presence stamp Seen needs. The League
-  // lobby is not passed as a Valorant party, so #party stays for Valorant.
-  function lolAsValvet(s) {
-    const src = s || {};
-    const friends = (Array.isArray(src.friends) ? src.friends : []).map(friendToPerson);
-    return {
-      ok: !!(src.ok || src.riotClient),
-      presenceAt: src.presenceAt || "",
-      // Fake simulator states never stamp the real Seen book.
-      presenceFresh: !simKey && !!src.presenceFresh,
-      friends,
-      party: [],
-      level: num(src.you && src.you.level, 0) || 0,
-    };
-  }
-  function plainPersonCard(person, note) {
-    const wrap = h("div", "pcard-wrap");
-    const offline = person.state === "Offline";
-    const card = h("button", "pcard" + (offline ? " offline" : ""));
-    card.type = "button";
-    const art = h("img", "art");
-    art.alt = ""; art.src = "/brand/riot"; art.onerror = () => art.remove();
-    card.append(art);
-    const body = h("div", "body");
-    const row = h("div", "who-row"); row.append(h("b", null, person.name + (person.tag ? "#" + person.tag : ""))); body.append(row);
-    const status = h("div", "status-line");
-    const cls = String(person.state || "").toLowerCase();
-    const pillCls = cls === "mobile" ? "mobile" : cls === "in game" ? "ingame" : cls === "in queue" ? "queue" : cls === "in champ select" ? "select" : cls === "in lobby" ? "inlobby" : cls === "afk" ? "afk" : offline ? "offline" : cls === "in valorant" ? "ingame" : "online";
-    status.append(h("span", "pill " + pillCls, person.state));
-    body.append(status);
-    const bits = [person.mode, person.level ? "Lv " + person.level : ""].filter(Boolean).join(" · ");
-    if (bits) body.append(h("div", "live-bits", bits));
-    const sub = [person.rank, note].filter(Boolean).join(" · ");
-    if (sub) body.append(h("div", "subline", sub));
-    card.append(body);
-    wrap.append(card);
-    return wrap;
   }
 
   // ---------- Watch list ----------
@@ -2455,25 +2342,21 @@
   // Fake League client states for the Developer tab in Settings, built in the
   // same shape the Go server's /api/league/state returns. Nothing is sent to
   // Riot and the real state returns the moment the simulator is exited.
+  // Friends in Valvet's own friend shape (the object /api/state returns).
   function simFriends() {
-    const now = Date.now();
     const rows = [
-      ["Kai", "mid", "ingame", "ARAM: Mayhem", "Ornn", "Gold II", 42, 180],
-      ["Rin", "sup", "championselect", "Ranked Solo", "Nautilus", "Platinum IV", 12, 305],
-      ["Sol", "top", "inqueue", "Ranked Flex", "", "Gold I", 88, 150],
-      ["Mika", "adc", "lobby", "ARAM", "", "Silver II", 4, 96],
-      ["Ash", "jgl", "valorant", "", "", "Diamond I", 0, 210],
-      ["Nori", "mid", "afk", "ARAM: Mayhem", "", "", 0, 120],
-      ["Pip", "sup", "online", "", "", "Bronze III", 40, 45],
-      ["OldPal", "x", "offline", "", "", "Gold III", 0, 260],
+      ["Kai", "mid", "In game", "league", "ARAM: Mayhem · Ornn", "Gold II · 42 LP", 180],
+      ["Rin", "sup", "In champ select", "league", "Ranked Solo", "Platinum IV · 12 LP", 305],
+      ["Sol", "top", "In queue", "league", "Ranked Flex", "Gold I · 88 LP", 150],
+      ["Mika", "adc", "In lobby", "league", "ARAM", "Silver II · 4 LP", 96],
+      ["Ash", "jgl", "In Valorant", "valorant", "", "Diamond I", 210],
+      ["Nori", "mid", "AFK", "league", "ARAM: Mayhem", "", 120],
+      ["Pip", "sup", "Online", "league", "", "Bronze III · 40 LP", 45],
+      ["OldPal", "x", "Offline", "riot", "", "Gold III", 260],
     ];
-    const label = { ingame: "In game", championselect: "In champ select", inqueue: "In queue", lobby: "In lobby", valorant: "In Valorant", afk: "AFK", online: "Online", offline: "Offline" };
-    return rows.map(([name, tag, game, queue, champion, rank, lp, level], i) => ({
-      name, tag, online: game !== "offline", inGame: game === "ingame", game,
-      gameLabel: game === "ingame" ? "In game · " + queue + (champion ? " · " + champion : "") : game === "offline" ? "Offline" : game === "online" ? "Online" : label[game],
-      status: game === "online" ? "back in a bit" : "", queue: queue || "", champion: champion || "",
-      rank: rank || "", lp, level, lastSeen: game === "offline" ? now - 26 * 3600e3 : 0, puuid: "sim-lol-f" + (i + 1),
-      mobile: false, away: game === "afk", state: label[game],
+    return rows.map(([name, tag, state, product, mode, rank, level], i) => ({
+      name, tag, puuid: "sim-lol-f" + (i + 1), state, product, you: false,
+      mode, rank, level, map: "", score: "", card: "", idle: state === "AFK" || undefined,
     }));
   }
   function simRoster() {
@@ -2511,8 +2394,8 @@
     const you = { name: "SimTester", tag: "lol", level: 212, summoner: "SimTester", icon: 0 };
     const queues = Array.isArray(base.queues) && base.queues.some((q) => q && /mayhem/i.test(q.name || "")) ? base.queues : simQueues();
     const common = {
-      you, history: hist, stats, queues, friends, friendsOnline: 7,
-      presenceAt: new Date().toISOString(), presenceFresh: true,
+      you, history: hist, stats, queues, friends, friendsOnline: 7, party: [], level: 212,
+      presenceAt: new Date().toISOString(), presenceFresh: false,
       ranked: base.ranked && base.ranked.entries && base.ranked.entries.length ? base.ranked : { entries: [{ queue: "RANKED_SOLO_5x5", label: "Solo/Duo", tier: "PLATINUM", division: "II", lp: 64, wins: 41, losses: 33, winRate: 55, hotStreak: true }], topQueue: "RANKED_SOLO_5x5", topTier: "PLATINUM", topDivision: "II", topLp: 64, peakTier: "DIAMOND", peakDivision: "IV" },
       masteries: [{ championId: 103, champion: "Ahri", level: 9, points: 184300, grade: "S+" }],
       rivals: [{ key: "puuid:sim-r1", name: "Nemesis", tag: "euw", games: 3, wins: 1, losses: 2, champion: "Yasuo", lastAt: now - 3600e3 }],
@@ -2522,13 +2405,13 @@
       records: [{ label: "Most kills in a game", value: "7", detail: "7/4/15", champion: "Ahri", championId: 103 }],
     };
     if (key === "lol-closed") {
-      return Object.assign({}, common, { ok: false, riotClient: true, friendsFrom: "riot", error: "League client is not open", phase: "None", phaseLabel: "None", queue: "", map: "", champSelect: null, game: null, lobby: null, live: null, watch: [], friendsOnline: 2, friends: friends.slice(0, 3).map((f, i) => Object.assign({}, f, { online: i < 2, state: i < 2 ? f.state : "Offline", game: i < 2 ? f.game : "offline" })) });
+      return Object.assign({}, common, { ok: false, riotClient: true, error: "League client is not open", phase: "None", phaseLabel: "None", queue: "", map: "", champSelect: null, game: null, lobby: null, live: null, watch: [], friendsOnline: 2, friends: friends.slice(0, 3).map((f, i) => Object.assign({}, f, i < 2 ? {} : { state: "Offline", product: "riot" })) });
     }
     if (key === "lol-friends") {
       const all = friends.concat([
-        { name: "Mobile Mia", tag: "app", online: true, inGame: false, game: "mobile", gameLabel: "Riot Mobile", mobile: true, queue: "", rank: "Gold IV", lp: 10, level: 77, lastSeen: 0, puuid: "sim-lol-f9", state: "Mobile", away: false },
+        { name: "Mobile Mia", tag: "app", puuid: "sim-lol-f9", state: "Mobile", product: "riot", mobile: true, mode: "", rank: "Gold IV · 10 LP", level: 77 },
       ]);
-      return Object.assign({}, common, { ok: false, riotClient: true, friendsFrom: "riot", error: "League client is not open", friends: all, friendsOnline: 8 });
+      return Object.assign({}, common, { ok: false, riotClient: true, error: "League client is not open", friends: all, friendsOnline: 8 });
     }
     if (key === "lol-select") {
       return Object.assign({}, common, {
@@ -2676,10 +2559,9 @@
   }
   // Saved page caches: "valvet-cache-*" and the patch picker's "valvet-my-agents"
   // are stored under a League key while League mode is on.
-  const LOL_BOOKS = { "valvet-last-seen": 1, "valvet-friend-notes": 1, "valvet-friends-offline": 1, "valvet-pinned-duo": 1, "valvet-avoid": 1 };
   function lolKey(key) {
     if (typeof key !== "string" || !isLol()) return key;
-    if (key.startsWith("valvet-cache-") || key === "valvet-my-agents" || LOL_BOOKS[key]) return "lol-" + key;
+    if (key.startsWith("valvet-cache-") || key === "valvet-my-agents") return "lol-" + key;
     return key;
   }
   try {

@@ -1143,3 +1143,63 @@ func (s *leagueStore) liveRead(ctx context.Context, champs map[int]leagueChampio
 	s.mu.Unlock()
 	return out
 }
+
+// leagueFriendState gives every League client friend the same status label
+// Valvet uses, so the Watch page can apply Valvet's rules.
+func leagueFriendState(f *leagueFriend) string {
+	switch {
+	case !f.Online:
+		return "Offline"
+	case f.Game == "ingame":
+		return "In game"
+	case f.Game == "championselect":
+		return "In champ select"
+	case f.Game == "inqueue":
+		return "In queue"
+	case f.Game == "lobby", f.Game == "hostinggame":
+		return "In lobby"
+	case f.Mobile:
+		return "Mobile"
+	case f.Away || strings.EqualFold(f.GameLabel, "AFK"):
+		return "AFK"
+	case f.Game == "valorant":
+		return "In Valorant"
+	}
+	return "Online"
+}
+
+func sortLeagueFriends(out []leagueFriend) []leagueFriend {
+	for i := range out {
+		out[i].State = leagueFriendState(&out[i])
+	}
+	rank := func(r leagueFriend) int {
+		if !r.Online {
+			return 0
+		}
+		switch r.Game {
+		case "ingame", "championselect":
+			return 5
+		case "hostinggame":
+			return 4
+		case "inqueue":
+			return 3
+		case "lobby":
+			return 2
+		}
+		return 1
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		ri, rj := rank(out[i]), rank(out[j])
+		if ri != rj {
+			return ri > rj
+		}
+		if out[i].Online != out[j].Online {
+			return out[i].Online
+		}
+		if out[i].LastSeen != out[j].LastSeen {
+			return out[i].LastSeen > out[j].LastSeen
+		}
+		return strings.ToLower(out[i].Name) < strings.ToLower(out[j].Name)
+	})
+	return out
+}

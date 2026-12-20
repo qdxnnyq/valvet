@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.53
+
+- LOLVET Friends and Seen now run Valvet's own Riot Client lobby reader and Valvet's own Friends/Seen pages end to end, fed by League data. The separate League friends/seen copy in Go and in the frontend is deleted: League's snapshot carries Valvet's lobby party and friends, and Seen, notes, offline, pinned and avoid books are the same books Valvet uses in both modes. When Riot stops answering, the last good lobby is kept and Seen keeps its saved times.
+- Windows staticcheck fix: an unused window message helper no longer fails the build.
+
 ## 1.10.52
 
 - Crash report now opens with plain run verdicts: whether the last runs were closed on purpose (in-app close button, tray menu Close, the X button, Alt+F4 / taskbar Close window, Windows shutdown or sign-out, an update restart or the uninstaller) or died (Go fatal error / panic line, native exception, WebView2 browser process exit, or no trace at all with the last heartbeat and the gap to the next launch). Every launch also writes one "previous run: ..." verdict line to valvet.log, not only when the exit line is missing.

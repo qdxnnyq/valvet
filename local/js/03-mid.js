@@ -914,6 +914,10 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.53", title: "LOLVET Friends and Seen", lines: [
+          "LOLVET Friends and Seen now run Valvet's own Riot Client lobby reader and Valvet's own Friends/Seen pages end to end, fed by League data. The separate League friends and seen copy is gone, and Seen, notes, offline, pinned and avoid books are the same books Valvet uses in both modes.",
+          "When Riot stops answering, the last good lobby is kept so Seen keeps its saved times. Also fixes the Windows staticcheck build error.",
+        ] },
         { ver: "1.10.52", title: "Crash verdicts", lines: [
           "The crash report now says for each recent run whether it was closed on purpose (which button or menu), Windows shut it down, or it died: Go fatal error, native exception, WebView2 browser exit, or no trace with the last heartbeat and the gap to the next launch.",
           "The close source is identified (X button, Alt+F4 or taskbar Close window, tray Close, in-app button), WebView2 exits are marked as not a user close, sleep gaps are logged, and the report keeps the top of stderr.log so the fatal error line is never cut off.",

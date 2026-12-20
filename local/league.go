@@ -169,12 +169,14 @@ type leaguePick struct {
 }
 
 type leagueSnapshot struct {
-	OK          bool   `json:"ok"`
-	Error       string `json:"error,omitempty"`
-	RiotClient  bool   `json:"riotClient,omitempty"`
-	FriendsFrom string `json:"friendsFrom,omitempty"`
-	// PresenceAt/PresenceFresh mirror Valvet's snapshot so the Seen page can
-	// tell a fresh friends read from cached data (session-logic.js).
+	OK         bool   `json:"ok"`
+	Error      string `json:"error,omitempty"`
+	RiotClient bool   `json:"riotClient,omitempty"`
+	// Party/Friends are Valvet's own friend rows (lobby.go) and
+	// PresenceAt/PresenceFresh its presence stamp, so drawPeople and the Seen
+	// page run Valvet's code untouched.
+	Party         []friend           `json:"party"`
+	Level         int                `json:"level,omitempty"`
 	PresenceAt    string             `json:"presenceAt,omitempty"`
 	PresenceFresh bool               `json:"presenceFresh,omitempty"`
 	Phase         string             `json:"phase"`
@@ -193,7 +195,7 @@ type leagueSnapshot struct {
 	Suggest       []leaguePick       `json:"suggest,omitempty"`
 	ReadAt        string             `json:"readAt,omitempty"`
 
-	Friends       []leagueFriend    `json:"friends"`
+	Friends       []friend          `json:"friends"`
 	FriendsOnline int               `json:"friendsOnline"`
 	Ranked        leagueRanked      `json:"ranked"`
 	Lobby         *leagueLobby      `json:"lobby,omitempty"`
@@ -1354,7 +1356,7 @@ func leagueSuggestForPicks(st leagueStats, team []leaguePlayer, benchIDs []int, 
 func leagueRead(ctx context.Context) leagueSnapshot {
 	snap := leagueSnapshot{
 		History: []leagueMatch{},
-		Friends: []leagueFriend{}, Ranked: leagueRanked{Entries: []leagueRankEntry{}}, Now: time.Now().UnixMilli(),
+		Party:   []friend{}, Friends: []friend{}, Ranked: leagueRanked{Entries: []leagueRankEntry{}}, Now: time.Now().UnixMilli(),
 		ReadAt:     time.Now().UTC().Format(time.RFC3339),
 		PresenceAt: time.Now().UTC().Format(time.RFC3339),
 	}
@@ -1363,6 +1365,7 @@ func leagueRead(ctx context.Context) leagueSnapshot {
 	me := leagueYou{}
 	accountID := ""
 	masteryLevels := map[int]int{}
+	var leagueFriends []leagueFriend
 	if !ok {
 		snap.Error = "League client is not open"
 	} else {
@@ -1460,87 +1463,67 @@ func leagueRead(ctx context.Context) leagueSnapshot {
 			}
 			snap.Masteries = masList
 		}
-		// Friends list from the League client (rank and mastery included).
+		// The League client's friend list adds rank and LP to the Watch page.
+		// What the Friends and Seen pages show comes from Valvet's own Riot
+		// Client reader below, exactly like /api/state.
 		if list, err := lolStore.get(ctx, port, password, "/lol-chat/v1/friends"); err == nil {
-			snap.Friends = leagueFriendsFrom(list, champs)
-			snap.FriendsFrom = "league"
-			snap.PresenceFresh = true
-			for _, f := range snap.Friends {
-				if f.Online {
-					snap.FriendsOnline++
-				}
-			}
+			leagueFriends = leagueFriendsFrom(list, champs)
 		}
 		// Match history comes from the client, so games played before LOLVET
 		// was installed show up too, not only games watched live.
 		snap.History = lolStore.syncHistory(ctx, port, password, me, accountID, me.Puuid, champs)
 		snap.Queues = leagueQueueRead(ctx, port, password)
 	}
-	// The Riot Client is enough to show friends, presence, your identity and
-	// your lobby, exactly like Valvet does, so LOLVET reads it on every poll.
-	// One read supplies all of it.
-	rd := leagueRiotRead(ctx)
-	if rd.OK {
-		snap.RiotClient = true
+	// Friends, lobby and presence: Valvet's own Riot Client reader, the same
+	// call that fills Valvet's /api/state.
+	party, friends, presenceAt, presenceFresh, riotOpen := leagueRiotLobbyRead(ctx)
+	snap.RiotClient = riotOpen
+	snap.Party = party
+	if friends != nil {
+		snap.Friends = friends
 	}
-	// Your own identity, state and lobby from the Riot Client. When the
-	// League client is open its summoner wins; the Riot presence fills in the
-	// state, and the lobby's people come from Riot either way.
-	ry := leagueRiotYou(rd)
-	// Friends from the Riot Client when the League client did not answer.
-	// Your own presence is not a friend.
-	if snap.FriendsFrom == "" && rd.OK {
-		rf := leagueRiotFriends(rd.Presences, rd.Friends, champs)
-		if ry.Puuid != "" {
-			keep := rf[:0]
-			for _, f := range rf {
-				if !strings.EqualFold(f.Puuid, ry.Puuid) {
-					keep = append(keep, f)
+	snap.PresenceFresh = presenceFresh
+	if !presenceAt.IsZero() {
+		snap.PresenceAt = presenceAt.UTC().Format(time.RFC3339)
+	}
+	for _, f := range snap.Friends {
+		if !strings.EqualFold(f.State, "Offline") && f.State != "" {
+			snap.FriendsOnline++
+		}
+	}
+	// Your own card is the "you" row of Valvet's lobby.
+	self := friend{}
+	for _, f := range snap.Party {
+		if f.You {
+			self = f
+			break
+		}
+	}
+	if self.PUUID == "" {
+		for _, p := range [][]friend{snap.Party, snap.Friends} {
+			for _, f := range p {
+				if f.You {
+					self = f
+					break
 				}
 			}
-			rf = keep
-		}
-		snap.Friends = rf
-		snap.FriendsFrom = "riot"
-		snap.PresenceFresh = true
-		snap.FriendsOnline = 0
-		for _, f := range rf {
-			if f.Online {
-				snap.FriendsOnline++
-			}
 		}
 	}
-	if snap.You.Name == "" && snap.You.Puuid == "" {
-		snap.You = ry
-	} else {
+	if self.PUUID != "" || self.Name != "" {
+		if snap.You.Name == "" {
+			snap.You.Name, snap.You.Tag = self.Name, self.Tag
+		}
 		if snap.You.Puuid == "" {
-			snap.You.Puuid = ry.Puuid
+			snap.You.Puuid = self.PUUID
 		}
-		if ry.State != "" {
-			snap.You.State = ry.State
+		if snap.You.Level == 0 {
+			snap.You.Level = self.Level
 		}
-	}
-	if rl := leagueRiotLobby(rd, snap.You, champs); rl != nil {
-		if snap.Lobby == nil {
-			snap.Lobby = rl
-		} else {
-			have := map[string]bool{}
-			for _, m := range snap.Lobby.Members {
-				have[strings.ToLower(m.Puuid)] = true
-			}
-			for _, m := range rl.Members {
-				id := strings.ToLower(m.Puuid)
-				if id == "" || have[id] {
-					continue
-				}
-				have[id] = true
-				snap.Lobby.Members = append(snap.Lobby.Members, m)
-			}
-			if snap.Lobby.Queue == "" {
-				snap.Lobby.Queue = rl.Queue
-			}
+		if self.State != "" {
+			snap.You.State = self.State
 		}
 	}
+	snap.Level = snap.You.Level
 	if snap.History == nil {
 		snap.History = []leagueMatch{}
 	}
@@ -1556,8 +1539,11 @@ func leagueRead(ctx context.Context) leagueSnapshot {
 	snap.Highlights = leagueHighlightsFrom(snap.History)
 	snap.Records = leagueRecordsFrom(snap.History)
 	snap.Insights = leagueInsightsFrom(snap.Stats)
-	if snap.FriendsFrom != "" {
-		snap.Watch = leagueWatchTick(snap.Friends, snap.Rivals, time.Now())
+	if len(leagueFriends) == 0 {
+		leagueFriends = leagueWatchFriendsFrom(snap.Friends)
+	}
+	if len(leagueFriends) > 0 {
+		snap.Watch = leagueWatchTick(leagueFriends, snap.Rivals, time.Now())
 	}
 	if snap.Watch == nil {
 		snap.Watch = leagueSortWatch(readLeagueWatch().Rows)

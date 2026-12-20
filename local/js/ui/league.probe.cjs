@@ -37,10 +37,11 @@ const mock = require('./fixture.cjs');
   Object.assign(lol, {
     friendsOnline: 2,
     presenceAt: new Date().toISOString(), presenceFresh: true,
+    party: [{ puuid: 'p-self', name: 'Mira', tag: 'cat', state: 'Online', you: true, product: 'riot', level: 212, partySize: 2, maxParty: 5 }],
     friends: [
-      { puuid: 'p-40', name: 'Kai', tag: 'mid', online: true, inGame: true, game: 'ingame', gameLabel: 'In game · ARAM: Mayhem · Ornn', status: 'climbing', queue: 'ARAM: Mayhem', rank: 'Gold II', lp: 42, level: 180, lastSeen: 0 },
-      { puuid: 'p-41', name: 'Rin', tag: 'sup', online: true, game: 'lobby', gameLabel: 'In lobby · ARAM', status: '', level: 305 },
-      { puuid: 'p-42', name: 'OldPal', tag: 'x', online: false, lastSeen: ago(86400000), status: 'back later' },
+      { puuid: 'p-40', name: 'Kai', tag: 'mid', state: 'In game', mode: 'ARAM: Mayhem · Ornn', rank: 'Gold II · 42 LP', level: 180, product: 'league', partySize: 2, maxParty: 5 },
+      { puuid: 'p-41', name: 'Rin', tag: 'sup', state: 'In lobby', mode: 'ARAM', level: 305, product: 'league' },
+      { puuid: 'p-42', name: 'OldPal', tag: 'x', state: 'Offline', product: 'riot' },
     ],
     ranked: { entries: [{ queue: 'RANKED_SOLO_5x5', label: 'Solo/Duo', tier: 'PLATINUM', division: 'II', lp: 64, wins: 41, losses: 33, winRate: 55, hotStreak: true }], topQueue: 'RANKED_SOLO_5x5', topTier: 'PLATINUM', topDivision: 'II', topLp: 64, peakTier: 'DIAMOND', peakDivision: 'IV' },
     lpLog: [{ at: ago(3600000), queue: 'RANKED_SOLO_5x5', label: 'Solo/Duo', tier: 'PLATINUM', division: 'II', lp: 43, delta: 19, text: '+19 LP' }, { at: ago(600000), queue: 'RANKED_SOLO_5x5', label: 'Solo/Duo', tier: 'PLATINUM', division: 'II', lp: 64, delta: 21, text: '+21 LP' }],
@@ -111,24 +112,26 @@ const mock = require('./fixture.cjs');
     renames: [{ puuid: 'p-98', from: 'OldKai', fromTag: 'mid', to: 'Kai', toTag: 'mid', when: new Date(Date.now() - 3600000).toISOString() }],
   };
   const state = mock.mkState('Menu');
-  const closed = { ok: false, error: 'League client is not open', history: [], stats: { games: 0, champions: [], modes: [] }, you: {}, friends: [], watch: [], queues: [], ranked: { entries: [] } };
+  const closed = { ok: false, error: 'League client is not open', history: [], stats: { games: 0, champions: [], modes: [] }, you: {}, party: [], friends: [], watch: [], queues: [], ranked: { entries: [] } };
   // Only the Riot Client is open: League is closed, presence still arrives.
   const riotOnly = {
-    ok: false, riotClient: true, friendsFrom: 'riot', error: 'League client is not open',
+    ok: false, riotClient: true, error: 'League client is not open',
     presenceAt: new Date().toISOString(), presenceFresh: true,
     history: lol.history, stats: lol.stats,
     you: { name: 'Mira', tag: 'cat', puuid: 'p-self', level: 212, state: 'Online' },
     friendsOnline: 2,
+    party: [{ puuid: 'p-self', name: 'Mira', tag: 'cat', state: 'Online', you: true, product: 'riot', level: 212 }],
     friends: [
-      { puuid: 'p-98', name: 'Kai', tag: 'mid', online: true, inGame: true, game: 'ingame', gameLabel: 'In game · Ranked Solo · Ahri', queue: 'Ranked Solo', level: 180, lastSeen: 0 },
-      { puuid: 'p-99', name: 'Rin', tag: 'sup', online: true, game: 'outofgame', gameLabel: 'Online', lastSeen: 0 },
-      { puuid: 'p-100', name: 'OldPal', tag: 'x', online: false, lastSeen: ago(86400000) },
+      { puuid: 'p-98', name: 'Kai', tag: 'mid', state: 'In game', mode: 'Ranked Solo · Ahri', level: 180, product: 'league' },
+      { puuid: 'p-99', name: 'Rin', tag: 'sup', state: 'Online', product: 'league' },
+      { puuid: 'p-100', name: 'OldPal', tag: 'x', state: 'Offline', product: 'riot' },
     ],
     watch: [], rivals: [], ranked: { entries: [] }, queues: [],
   };
   // League open, sitting in the client with no game: the Live tab should idle.
   const idle = {
-    ok: true, phase: 'None', phaseLabel: 'None', friendsFrom: 'league', you: lol.you,
+    ok: true, phase: 'None', phaseLabel: 'None', presenceAt: new Date().toISOString(), presenceFresh: true, you: lol.you,
+    party: lol.party,
     history: lol.history, stats: lol.stats, friends: lol.friends, friendsOnline: lol.friendsOnline,
     watch: [], rivals: [], ranked: { entries: [] }, queues: lol.queues,
   };
@@ -267,12 +270,12 @@ const mock = require('./fixture.cjs');
 
   // Rin goes offline: the next fresh presence read moves her to Last seen.
   await page.evaluate(() => window.LOLVET.show('friends')); await page.waitForTimeout(300);
-  lol.friends[1].online = false; lol.friends[1].game = 'outofgame'; lol.friends[1].state = 'Offline';
+  lol.friends[1].state = 'Offline';
   lol.presenceAt = new Date().toISOString();
   await page.evaluate(() => window.LOLVET.show('seen')); await page.waitForTimeout(600);
   const snOff = await page.evaluate(() => ({ text: clean(document.getElementById('pane-seen').textContent), heads: [...document.querySelectorAll('#pane-seen .seen-split h2')].map((n) => clean(n.textContent)), last: clean((document.querySelector('#pane-seen .seen-split section:last-child') || {}).textContent || '') }));
   check('seen: a friend who goes offline moves to Last seen', snOff.heads.includes('Last seen') && /Rin/.test(snOff.last) && /Was League/.test(snOff.last), JSON.stringify(snOff.heads) + ' | ' + snOff.last.slice(0, 120));
-  lol.friends[1].online = true; lol.friends[1].game = 'lobby'; delete lol.friends[1].state;
+  lol.friends[1].state = 'In lobby';
   await page.evaluate(() => window.LOLVET.show('friends')); await page.waitForTimeout(300);
 
   const wt = await tabText('watch', 800);
@@ -483,7 +486,7 @@ const mock = require('./fixture.cjs');
     const title = document.getElementById('party-title'), party = document.getElementById('party');
     return { title: clean(title.textContent), cards: [...party.querySelectorAll('.pcard')].map((n) => clean(n.textContent)), tit: [...party.querySelectorAll('.pcard b')].map((n) => n.title) };
   });
-  check('Lobby shows you from the Riot Client when the League client is closed', /Lobby/.test(rl0.title) && rl0.cards.length === 1 && /Mira/.test(rl0.cards[0]) && /Online/.test(rl0.cards[0]), JSON.stringify(rl0));
+  check('Lobby shows you from the Riot Client when the League client is closed', /Your lobby/.test(rl0.title) && rl0.cards.length === 1 && /Mira/.test(rl0.cards[0]) && /Online/.test(rl0.cards[0]), JSON.stringify(rl0));
   await page.evaluate(() => window.LOLVET.show('friends')); await page.waitForTimeout(600);
   const rf = await page.evaluate(() => ({ text: clean(document.getElementById('pane-friends').textContent), rows: document.querySelectorAll('#pane-friends .desk-card:not([hidden]) .pcard').length, titles: [...document.querySelectorAll('#pane-friends .desk-card:not([hidden]) .pcard b')].map((n) => n.title), shown: !document.getElementById('pane-friends').hidden }));
   check('Riot Client alone fills Friends without the League client', rf.shown && rf.rows === 2 && rf.titles.includes('Kai#mid') && /In game/.test(rf.text) && /Ranked Solo · Ahri/.test(rf.text) && !/League client is not open/.test(rf.text), rf.text.slice(0, 260));

@@ -60,9 +60,6 @@ func noteClose(key, text string) {
 	appendAppLog("window: " + text)
 }
 
-// noteWindowMsg records the window messages that mean the window is closing.
-func noteWindowMsg(msg uintptr) { noteWindowMsgEx(0, msg, 0, 0) }
-
 var (
 	procGetCursorPos     = user32.NewProc("GetCursorPos")
 	procGetForegroundWin = user32.NewProc("GetForegroundWindow")
@@ -96,9 +93,10 @@ func closeButtonHit(hwnd uintptr) bool {
 	return pt.Y-rc.Top >= 0 && pt.Y-rc.Top < h && rc.Right-pt.X <= w
 }
 
-// noteWindowMsgEx is noteWindowMsg with the message parameters and the window
-// handle, so the log can say where a close came from.
-func noteWindowMsgEx(hwnd, msg, wp, lp uintptr) {
+// noteWindowMsg records the window messages that mean the window is closing,
+// with the window handle and message parameters, so the log can say where a
+// close came from.
+func noteWindowMsg(hwnd, msg, wp, lp uintptr) {
 	switch msg {
 	case 0x0010:
 		src := "WM_CLOSE received (close request)"
