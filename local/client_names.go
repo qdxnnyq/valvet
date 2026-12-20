@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -86,6 +87,31 @@ func (c *riotClient) applyKnownNames(players []player) {
 
 func (c *riotClient) resolveMissingNames(ctx context.Context, sess riotSession, players []player) {
 	c.applyKnownNames(players)
+	// The poll's session can be thin right after the game starts (the Riot
+	// Client briefly answers without a region/shard or a client version).
+	// Reuse the last complete session so the name lookup still goes out.
+	c.mu.Lock()
+	last := c.session
+	version := c.version
+	c.mu.Unlock()
+	if sess.shard == "" {
+		sess.shard = last.shard
+	}
+	if sess.region == "" {
+		sess.region = last.region
+	}
+	if sess.access == "" {
+		sess.access = last.access
+	}
+	if sess.entitlement == "" {
+		sess.entitlement = last.entitlement
+	}
+	if sess.version == "" {
+		sess.version = last.version
+	}
+	if sess.version == "" {
+		sess.version = version
+	}
 	if sess.shard == "" || sess.access == "" || sess.entitlement == "" {
 		return
 	}
@@ -100,21 +126,21 @@ func (c *riotClient) resolveMissingNames(ctx context.Context, sess riotSession, 
 	}
 	now := time.Now()
 	c.mu.Lock()
-	if !c.nameLookupAt.IsZero() && now.Sub(c.nameLookupAt) < 10*time.Second {
+	if !c.nameLookupAt.IsZero() && now.Sub(c.nameLookupAt) < 5*time.Second {
 		c.mu.Unlock()
 		return
 	}
 	c.nameLookupAt = now
 	c.mu.Unlock()
 
-	nameCtx, cancel := context.WithTimeout(ctx, 1500*time.Millisecond)
+	nameCtx, cancel := context.WithTimeout(ctx, 2500*time.Millisecond)
 	book := c.names(nameCtx, sess, ids)
 	cancel()
 	applyNames(players, book)
 	c.rememberNames(book)
-	// The name service does not always answer for a live lobby (it is the
-	// same story for History). Fall back to the Riot alias lookup and then
-	// vtl.lol, the same chain History uses, so live players get real names.
+	// The name service does not always answer for a live lobby. Fall back to
+	// the Riot alias lookup and then vtl.lol, the same chain History uses, so
+	// live players get real names.
 	left := make([]player, 0, len(players))
 	for _, p := range players {
 		if blankName(p.Name) && looksUUID(p.PUUID) {
@@ -124,10 +150,37 @@ func (c *riotClient) resolveMissingNames(ctx context.Context, sess riotSession, 
 	if len(left) == 0 {
 		return
 	}
-	fbCtx, fbCancel := context.WithTimeout(ctx, 3500*time.Millisecond)
+	fbCtx, fbCancel := context.WithTimeout(ctx, 3*time.Second)
 	c.fillMissingNames(fbCtx, sess, left)
 	fbCancel()
 	c.applyKnownNames(players)
+	for _, p := range players {
+		if blankName(p.Name) && looksUUID(p.PUUID) {
+			leftCount := 0
+			for _, q := range players {
+				if blankName(q.Name) && looksUUID(q.PUUID) {
+					leftCount++
+				}
+			}
+			logNameMiss(fmt.Sprintf("%d live players still unnamed after alias and vtl fallbacks", leftCount))
+			break
+		}
+	}
+}
+
+var nameLogMu sync.Mutex
+var nameLogAt time.Time
+
+// One line every 30 seconds in valvet.log when live names stay unresolved, so
+// a silent name-service refusal is not invisible.
+func logNameMiss(what string) {
+	nameLogMu.Lock()
+	defer nameLogMu.Unlock()
+	if time.Since(nameLogAt) < 30*time.Second {
+		return
+	}
+	nameLogAt = time.Now()
+	appLog("Live name lookup: " + what)
 }
 
 func (c *riotClient) names(ctx context.Context, sess riotSession, ids []string) map[string][2]string {
@@ -145,6 +198,7 @@ func (c *riotClient) names(ctx context.Context, sess riotSession, ids []string) 
 	}
 	status, payload, err := c.remoteCall(ctx, sess, "PUT", "https://pd."+sess.shard+".a.pvp.net/name-service/v2/players", clean)
 	if err != nil || status >= 400 {
+		logNameMiss(fmt.Sprintf("name-service status=%d err=%v ids=%d", status, err, len(clean)))
 		return nil
 	}
 	return parseNames(payload)

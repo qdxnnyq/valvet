@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.62
+
+- Live game names: the live name lookup is more stubborn now. When the Riot Client briefly answers without a region/shard or client version at game start, Valvet reuses the last complete session instead of skipping the lookup; the name-service call gets longer to answer, retries on the next poll, then falls back to the Riot alias lookup and vtl.lol. Names learned from History, profiles and earlier live games are reused straight away from names.json.
+- If live players are still unnamed after all fallbacks, one line every 30 seconds goes to valvet.log ("Live name lookup: ...") so the actual reason is visible instead of silent.
+
 ## 1.10.61
 
 - Live game players now get their real names instead of "Player": the live board falls back to the same Riot alias lookup and vtl.lol lookup that History uses when the PD name service does not answer, and every name Valvet has ever learned from History, profiles or live games is saved to names.json and reloaded on the next start. So puuids already in your saved games show real names in a live game straight away.

@@ -914,6 +914,10 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.62", title: "Live names: more retries, session fallback", lines: [
+          "The live name lookup now reuses the last complete Riot session when the client answers thinly at game start, waits longer, retries on the next poll, then falls back to the Riot alias lookup and vtl.lol.",
+          "Names already learned from History, profiles or earlier live games come straight from names.json. Failures are logged to valvet.log so the cause is visible.",
+        ] },
         { ver: "1.10.61", title: "Real names in live games", lines: [
           "Live game players get their real name#tag now: when the name service misses, Valvet falls back to the Riot alias lookup and vtl.lol, just like History.",
           "Learned names are saved to names.json and reloaded on start, so players already in your saved games show up named in a live game immediately.",
