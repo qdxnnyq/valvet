@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.58
+
+- Valvet's party code is back to the way it was before LOLVET: the lobby strip, empty-lobby message and the Valorant online card are untouched by League mode again. League's party handling lives only in LOLVET's own code.
+- Switching back from LOLVET restores your Valvet snapshot, history and RR before repainting, so the today bar and saved pages do not paint from the League snapshot.
+
 ## 1.10.57
 
 - LOLVET builds are now inside the app: a champion search, a mode dropdown (ARAM Mayhem on top, ARAM, Ranked Solo/Duo with a role picker, URF), real item sets, runes, shards, spells, skill order and ARAM Mayhem weapons and augments, with item and rune names written out. The open button sends the exact page (e.g. the champion's ARAM Mayhem page) to your browser. Builds come through Valvet's own server, cached for 30 minutes.

@@ -914,6 +914,10 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.58", title: "Valvet party code untouched by LOLVET", lines: [
+          "Valvet's party strip, empty-lobby message and Valorant online card are back to the original code; League's party handling is kept separate inside LOLVET.",
+          "Switching back from LOLVET puts your Valvet snapshot and history back before the pages repaint.",
+        ] },
         { ver: "1.10.57", title: "LOLVET builds, champion skins and real friend status", lines: [
           "Builds opens inside LOLVET with a champion search and a mode dropdown (ARAM Mayhem first, then ARAM, Ranked Solo/Duo with roles, URF): item sets, runes, shards, spells, skill order, Mayhem weapons and augments. The open button sends the exact Blitz page to your browser.",
           "Champions open their own page with every skin and the recommended items. Collection lays out emotes, ward skins and chromas in a grid.",
