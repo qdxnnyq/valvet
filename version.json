@@ -1,8 +1,8 @@
 {
-  "version": 281,
-  "label": "1.10.57",
-  "name": "1.10.57",
-  "notes": "- LOLVET builds are now inside the app: a champion search, a mode dropdown (ARAM Mayhem on top, ARAM, Ranked Solo/Duo with a role picker, URF), real item sets, runes, shards, spells, skill order and ARAM Mayhem weapons and augments, with item and rune names written out. The open button sends the exact page (e.g. the champion's ARAM Mayhem page) to your browser. Builds come through Valvet's own server, cached for 30 minutes. - LOLVET champions open their own page with every skin (default, not owned, owned) and the recommended items, instead of Valvet's Agents page. - LOLVET Watch rows show what a friend is really doing: In game / In queue / In lobby, the queue, the champion, rank and LP, LP change and last seen. In-game and in-queue friends are listed first on the Live page too, so a friend in a League game no longer reads as just \"Online\". - LOLVET Records adds average gold, CS, vision and damage, MVP / SVP, multikills, first bloods and best spree. - LOLVET Profile no longer shows match history (it lives on History); Store is removed from LOLVET. - LOLVET Collection puts emotes, ward skins and chromas in a clean grid, and opening a champion's skins scrolls them into view instead of being hidden by the search box. - LOLVET History smart filters only offer League options, and the scoreboard shows kill participation, damage per minute and gold per minute. - LOLVET pages no longer move or repaint on their own while idle: the 5 s state poll only repaints when something changed, and Watch only re-reads while you are on the Watch page.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v281/Valvet.exe",
-  "sha256": "c9132a9b6470fa1c9e6571fc20572db44ee667d428df6480ef33723608c602e6"
+  "version": 282,
+  "label": "1.10.58",
+  "name": "1.10.58",
+  "notes": "- Valvet's party code is back to the way it was before LOLVET: the lobby strip, empty-lobby message and the Valorant online card are untouched by League mode again. League's party handling lives only in LOLVET's own code. - Switching back from LOLVET restores your Valvet snapshot, history and RR before repainting, so the today bar and saved pages do not paint from the League snapshot.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v282/Valvet.exe",
+  "sha256": "7eef79e8b03dec6b6e36f9baefe40296fc24e6213753809c4e8e48b6d723a380"
 }
