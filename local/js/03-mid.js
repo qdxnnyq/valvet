@@ -914,6 +914,10 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.63", title: "Live names: detached lookup, full alias headers, clear logs", lines: [
+          "The live name lookup now finishes in the background even if the poll request ends early, and saves what it finds to names.json for the next poll.",
+          "The Riot alias fallback sends full auth headers now, and valvet.log records the exact name-service status, alias attempts and session fields when a live player stays unnamed.",
+        ] },
         { ver: "1.10.62", title: "Live names: more retries, session fallback", lines: [
           "The live name lookup now reuses the last complete Riot session when the client answers thinly at game start, waits longer, retries on the next poll, then falls back to the Riot alias lookup and vtl.lol.",
           "Names already learned from History, profiles or earlier live games come straight from names.json. Failures are logged to valvet.log so the cause is visible.",

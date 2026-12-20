@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -133,7 +134,11 @@ func (c *riotClient) resolveMissingNames(ctx context.Context, sess riotSession, 
 	c.nameLookupAt = now
 	c.mu.Unlock()
 
-	nameCtx, cancel := context.WithTimeout(ctx, 2500*time.Millisecond)
+	// The poll request can end early (window hidden, UI timer, handler
+	// deadline) while the name lookup is still in flight. Detach so the
+	// lookup finishes and its result lands in names.json for the next poll.
+	base := context.WithoutCancel(ctx)
+	nameCtx, cancel := context.WithTimeout(base, 2500*time.Millisecond)
 	book := c.names(nameCtx, sess, ids)
 	cancel()
 	applyNames(players, book)
@@ -150,21 +155,18 @@ func (c *riotClient) resolveMissingNames(ctx context.Context, sess riotSession, 
 	if len(left) == 0 {
 		return
 	}
-	fbCtx, fbCancel := context.WithTimeout(ctx, 3*time.Second)
+	fbCtx, fbCancel := context.WithTimeout(base, 3*time.Second)
 	c.fillMissingNames(fbCtx, sess, left)
 	fbCancel()
 	c.applyKnownNames(players)
-	for _, p := range players {
-		if blankName(p.Name) && looksUUID(p.PUUID) {
-			leftCount := 0
-			for _, q := range players {
-				if blankName(q.Name) && looksUUID(q.PUUID) {
-					leftCount++
-				}
-			}
-			logNameMiss(fmt.Sprintf("%d live players still unnamed after alias and vtl fallbacks", leftCount))
-			break
+	leftCount := 0
+	for _, q := range players {
+		if blankName(q.Name) && looksUUID(q.PUUID) {
+			leftCount++
 		}
+	}
+	if leftCount > 0 {
+		logNameMiss(fmt.Sprintf("%d/%d live players still unnamed (shard=%s region=%s version=%t ids=%d)", leftCount, len(players), sess.shard, sess.region, sess.version != "", len(ids)))
 	}
 }
 
@@ -197,11 +199,15 @@ func (c *riotClient) names(ctx context.Context, sess riotSession, ids []string) 
 		return nil
 	}
 	status, payload, err := c.remoteCall(ctx, sess, "PUT", "https://pd."+sess.shard+".a.pvp.net/name-service/v2/players", clean)
-	if err != nil || status >= 400 {
-		logNameMiss(fmt.Sprintf("name-service status=%d err=%v ids=%d", status, err, len(clean)))
+	if err != nil || status < 200 || status >= 400 {
+		logNameMiss(fmt.Sprintf("name-service status=%d err=%v ids=%d body=%.100s", status, err, len(clean), strings.TrimSpace(string(payload))))
 		return nil
 	}
-	return parseNames(payload)
+	book := parseNames(payload)
+	if len(book) == 0 {
+		logNameMiss(fmt.Sprintf("name-service %d returned no names body=%.100s", status, strings.TrimSpace(string(payload))))
+	}
+	return book
 }
 
 var vtlName = regexp.MustCompile(`(?i)([^\s<>"#|]{2,24})#([A-Za-z0-9]{2,6})`)
@@ -218,9 +224,12 @@ func (c *riotClient) fillMissingNames(ctx context.Context, sess riotSession, pla
 	}
 	ctx, cancel := context.WithTimeout(ctx, 2500*time.Millisecond)
 	defer cancel()
-	book := c.aliasNames(ctx, sess, missing)
+	book, aliasTrace := c.aliasNames(ctx, sess, missing)
 	applyNames(players, book)
 	c.rememberNames(book)
+	if aliasTrace != "" {
+		logNameMiss("alias lookup: " + aliasTrace)
+	}
 	still := []int{}
 	for i := range players {
 		if blankName(players[i].Name) && players[i].PUUID != "" {
@@ -255,9 +264,9 @@ func (c *riotClient) fillMissingNames(ctx context.Context, sess riotSession, pla
 	c.rememberNames(found)
 }
 
-func (c *riotClient) aliasNames(ctx context.Context, sess riotSession, ids []string) map[string][2]string {
+func (c *riotClient) aliasNames(ctx context.Context, sess riotSession, ids []string) (map[string][2]string, string) {
 	if sess.access == "" || len(ids) == 0 {
-		return nil
+		return nil, "no access token"
 	}
 	q := url.Values{}
 	for _, id := range ids {
@@ -271,16 +280,55 @@ func (c *riotClient) aliasNames(ctx context.Context, sess riotSession, ids []str
 		{"POST", "https://api.account.riotgames.com/aliases/v1/aliases", ids},
 		{"PUT", "https://api.account.riotgames.com/aliases/v1/aliases", ids},
 	}
+	var trace []string
 	for _, try := range tries {
-		status, payload, err := c.do(ctx, c.remote, try.method, try.url, "Bearer "+sess.access, "", try.body)
-		if err != nil || status >= 400 {
+		status, payload, err := c.accountCall(ctx, sess, try.method, try.url, try.body)
+		if err != nil {
+			trace = append(trace, fmt.Sprintf("%s err=%v", try.method, err))
+			continue
+		}
+		if status < 200 || status >= 400 {
+			trace = append(trace, fmt.Sprintf("%s %d", try.method, status))
 			continue
 		}
 		if book := namesFromAliases(payload); len(book) > 0 {
-			return book
+			return book, ""
 		}
+		trace = append(trace, fmt.Sprintf("%s %d no names %.60s", try.method, status, strings.TrimSpace(string(payload))))
 	}
-	return nil
+	return nil, strings.Join(trace, "; ")
+}
+
+// accountCall talks to Riot's account API with the same auth headers the PD
+// name service needs (bearer, entitlements, client platform, client version).
+func (c *riotClient) accountCall(ctx context.Context, sess riotSession, method, url string, body any) (int, []byte, error) {
+	var reader io.Reader
+	if body != nil {
+		b, _ := json.Marshal(body)
+		reader = bytes.NewReader(b)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, url, reader)
+	if err != nil {
+		return 0, nil, err
+	}
+	req.Header.Set("Authorization", "Bearer "+sess.access)
+	if sess.entitlement != "" {
+		req.Header.Set("X-Riot-Entitlements-JWT", sess.entitlement)
+	}
+	req.Header.Set("X-Riot-ClientPlatform", clientPlatform)
+	if sess.version != "" {
+		req.Header.Set("X-Riot-ClientVersion", sess.version)
+	}
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	res, err := c.remote.Do(req)
+	if err != nil {
+		return 0, nil, err
+	}
+	defer res.Body.Close()
+	payload, _ := io.ReadAll(io.LimitReader(res.Body, 4<<20))
+	return res.StatusCode, payload, nil
 }
 
 func nameFromVTL(ctx context.Context, client *http.Client, id string) (string, string) {
