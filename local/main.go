@@ -29,12 +29,16 @@ func validPUUID(id string) bool {
 }
 
 func main() {
+	// Read the previous run's stderr.log before this run's capture takes it
+	// over: a Go fatal error or native exception left there is the verdict.
+	prevStderrCrash = previousStderrCrash()
 	startStdioCapture()
-	notePreviousRun()
 	startLog()
+	notePreviousRun()
 	defer func() {
 		if r := recover(); r != nil {
 			crashLog("main", r)
+			exitLog("panic", fmt.Sprintf("unhandled panic in main: %v", r))
 			os.Exit(3)
 		}
 	}()

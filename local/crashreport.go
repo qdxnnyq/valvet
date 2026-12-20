@@ -24,12 +24,14 @@ var clientLogCount atomic.Int32
 const (
 	reportLogTail   = 60000
 	reportPrevTail  = 12000
-	reportStdioTail = 16000
+	reportStdioHead = 14000
+	reportStdioTail = 8000
 )
 
 var (
 	logStartRe = regexp.MustCompile(`^(\S+) start v(\d+) (\S+) pid (\d+)$`)
-	logExitRe  = regexp.MustCompile(`^\S+ exit \(`)
+	logExitRe  = regexp.MustCompile(`^(\S+) exit \(([^ )]+) after [^)]*\): (.*)$`)
+	logAliveRe = regexp.MustCompile(`^(\S+) alive (\S+):`)
 )
 
 // logRun is one launch found in valvet.log, from its "start" line to the
@@ -37,7 +39,11 @@ var (
 type logRun struct {
 	stamp, ver, label, pid string
 	exited                 bool
+	exitWhere, exitWhy     string
 	last                   string
+	lastAlive              string   // timestamp of the last heartbeat
+	lastAliveFor           string   // "alive 1h2m3s" of the last heartbeat
+	crashes                []string // "crash in ..." lines logged by this run
 }
 
 func parseLogRuns(text string) []logRun {
@@ -55,12 +61,224 @@ func parseLogRuns(text string) []logRun {
 			continue
 		}
 		r := &runs[len(runs)-1]
-		if logExitRe.MatchString(line) {
+		if m := logExitRe.FindStringSubmatch(line); m != nil && !r.exited {
 			r.exited = true
+			r.exitWhere = m[2]
+			r.exitWhy = m[3]
+		}
+		if m := logAliveRe.FindStringSubmatch(line); m != nil {
+			r.lastAlive = m[1]
+			r.lastAliveFor = "alive " + m[2]
+		}
+		if i := strings.Index(line, " crash in "); i > 0 && len(r.crashes) < 3 {
+			head := line
+			if j := strings.IndexByte(head, '\n'); j > 0 {
+				head = head[:j]
+			}
+			r.crashes = append(r.crashes, oneLine(head[i+1:], 140))
+		}
+		if !strings.Contains(line, " crash in ") && len(r.crashes) > 0 && !hasStamp(line) {
+			// stack trace continuation lines are not "last log line"
+			continue
 		}
 		r.last = line
 	}
 	return runs
+}
+
+// hasStamp reports whether a log line starts with an RFC3339 timestamp
+// (YYYY-MM-DDTHH:MM:SS). Continuation lines of a stack trace do not.
+func hasStamp(line string) bool {
+	if len(line) < 19 || line[4] != '-' || line[7] != '-' || line[10] != 'T' || line[13] != ':' || line[16] != ':' {
+		return false
+	}
+	for _, i := range []int{0, 1, 2, 3, 5, 6, 8, 9, 11, 12, 14, 15, 17, 18} {
+		if line[i] < '0' || line[i] > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+// closeSource pulls the human source out of an exit reason such as
+// "window.Run returned after window: WM_CLOSE received (title-bar close button) at 12:00:00".
+func closeSource(why string) (kind, source string) {
+	lower := strings.ToLower(why)
+	switch {
+	case strings.Contains(lower, "closed on purpose: in-app close button"), strings.Contains(lower, "close from the in-app title bar button"):
+		return "intentional", "the in-app close button"
+	case strings.Contains(lower, "closed on purpose: tray menu"), strings.Contains(lower, "close from the tray menu"):
+		return "intentional", "the tray menu → Close"
+	case strings.Contains(lower, "closed on purpose: window close button"), strings.Contains(lower, "title-bar close button"):
+		return "intentional", "the window close button (X)"
+	case strings.Contains(lower, "closed on purpose: alt+f4"), strings.Contains(lower, "sc_close"):
+		return "intentional", "Alt+F4, the window menu or the taskbar's Close window"
+	case strings.Contains(lower, "closed via wm_close from outside"):
+		return "intentional", "a WM_CLOSE message from another program or a script"
+	case strings.Contains(lower, "windows is ending the session"), strings.Contains(lower, "windows session ending"),
+		strings.Contains(lower, "wm_queryendsession"), strings.Contains(lower, "wm_endsession"):
+		return "system", "Windows shut down, restarted or signed out"
+	case strings.Contains(lower, "wm_close received"):
+		return "intentional", "a close request (WM_CLOSE)"
+	case strings.Contains(lower, "not a user close"), strings.Contains(lower, "webview2 browser process exited"), strings.Contains(lower, "browser#"):
+		return "crash", "the WebView2 browser process exited — not a user close"
+	}
+	return "", ""
+}
+
+// classifyRun says how one run ended: kind is "intentional" (a person closed
+// it), "system" (Windows shut down / signed out), "update", "uninstall",
+// "handover" (a second copy started and handed over), "crash" (the process
+// died: Go fatal error, native exception or WebView2 exit) or "notrace" (no
+// exit line and no crash record: killed, power loss or hard shutdown).
+func classifyRun(r logRun, stderrCrash, nextStart string) (kind, reason string) {
+	if r.exited {
+		where := r.exitWhere
+		why := r.exitWhy
+		switch where {
+		case "update":
+			return "update", "restarted into an update on purpose"
+		case "uninstall":
+			return "uninstall", "handed over to the uninstaller on purpose"
+		case "main":
+			if strings.Contains(why, "already running") || strings.Contains(why, "handed over") {
+				return "handover", "a second copy started and handed over — not a close"
+			}
+		case "tray":
+			return "intentional", "closed from the tray menu → Close"
+		case "window":
+			if k, src := closeSource(why); k != "" {
+				if k == "crash" {
+					return "crash", src + " (" + oneLine(why, 160) + ")"
+				}
+				return k, "closed via " + src
+			}
+			return "notrace", "window closed with no recorded close message (" + oneLine(why, 140) + ")"
+		}
+		return "intentional", "exit (" + where + "): " + oneLine(why, 140)
+	}
+	if stderrCrash != "" {
+		return "crash", stderrCrash + " (in stderr.log; no exit line)"
+	}
+	if len(r.crashes) > 0 {
+		return "crash", r.crashes[0] + " (no exit line)"
+	}
+	if r.lastAlive != "" {
+		gap := ""
+		if nextStart != "" {
+			if a, errA := time.Parse(time.RFC3339, r.lastAlive); errA == nil {
+				if b, errB := time.Parse(time.RFC3339, nextStart); errB == nil && b.After(a) {
+					gap = " — next launch " + shortGap(b.Sub(a)) + " later"
+				}
+			}
+		}
+		return "notrace", "no exit line and no crash record — last heartbeat " + r.lastAliveFor + " at " + r.lastAlive + gap + "; the process was killed from outside, or the PC lost power or shut down hard"
+	}
+	return "notrace", "no exit line and no crash record — the process vanished"
+}
+
+func shortGap(d time.Duration) string {
+	d = d.Round(time.Second)
+	if d >= time.Hour {
+		return fmt.Sprintf("%dh%dm%ds", int(d/time.Hour), int(d%time.Hour/time.Minute), int(d%time.Minute/time.Second))
+	}
+	if d >= time.Minute {
+		return fmt.Sprintf("%dm%ds", int(d/time.Minute), int(d%time.Minute/time.Second))
+	}
+	return d.String()
+}
+
+// runVerdictLine renders one run's ending for the report and valvet.log.
+func runVerdictLine(r logRun, stderrCrash, nextStart string) string {
+	kind, reason := classifyRun(r, stderrCrash, nextStart)
+	head := fmt.Sprintf("v%s %s pid %s started %s: ", r.ver, r.label, r.pid, r.stamp)
+	switch kind {
+	case "intentional", "system", "update", "uninstall", "handover":
+		return head + "NOT A CRASH — " + reason
+	case "crash":
+		return head + "CRASH — " + reason
+	}
+	return head + "NO TRACE — " + reason
+}
+
+// verdictLines lists the last few finished runs in the log with their verdicts,
+// oldest first. prevStderrCrash belongs to the run before this process only.
+func verdictLines(text string, selfPid int, prevStderrCrash string) []string {
+	runs := parseLogRuns(text)
+	if len(runs) == 0 {
+		return nil
+	}
+	selfIdx := -1
+	for i := len(runs) - 1; i >= 0; i-- {
+		if selfPid > 0 && runs[i].pid == fmt.Sprint(selfPid) {
+			selfIdx = i
+			break
+		}
+	}
+	prevIdx := len(runs) - 1
+	if selfIdx >= 0 {
+		prevIdx = selfIdx - 1
+	}
+	end := len(runs)
+	if selfIdx >= 0 {
+		end = selfIdx // the current process is reported by currentRunLine
+	}
+	start := end - 3
+	if start < 0 {
+		start = 0
+	}
+	out := []string{}
+	for i := start; i < end; i++ {
+		next := ""
+		if i+1 < len(runs) {
+			next = runs[i+1].stamp
+		}
+		sc := ""
+		if i == prevIdx {
+			sc = prevStderrCrash
+		}
+		out = append(out, runVerdictLine(runs[i], sc, next))
+	}
+	return out
+}
+
+// currentRunLine says this process is alive and answering the request.
+func currentRunLine() string {
+	return fmt.Sprintf("v%d %s pid %d (this process): still running, alive %s", appVersion, appLabel, os.Getpid(), shortGap(time.Since(runStarted)))
+}
+
+// prevStderrCrash remembers the crash line found in stderr.log at launch,
+// before the current run's capture replaced it.
+var prevStderrCrash string
+
+// previousStderrCrash looks at stderr.log as the previous run left it and
+// returns the fatal error / panic / native exception line, if any.
+func previousStderrCrash() string {
+	p := stderrLogPath()
+	if p == "" {
+		return ""
+	}
+	raw, err := os.ReadFile(p)
+	if err != nil || len(raw) == 0 {
+		return ""
+	}
+	text := string(raw)
+	if i := strings.LastIndex(text, "=== stderr capture started "); i > 0 {
+		text = text[i:]
+	}
+	if len(text) > 2<<20 {
+		text = text[:2<<20]
+	}
+	for _, rawLine := range strings.Split(text, "\n") {
+		line := strings.TrimSpace(rawLine)
+		if strings.HasPrefix(line, "fatal error:") || strings.HasPrefix(line, "panic:") || strings.HasPrefix(line, "throw:") {
+			return oneLine(line, 180)
+		}
+		if i := strings.Index(line, " unhandled exception 0x"); i >= 0 {
+			return oneLine("native "+line[i+1:], 180)
+		}
+	}
+	return ""
 }
 
 // uncleanRun describes the last run before the current process that has no
@@ -79,6 +297,8 @@ func uncleanRun(text string, selfPid int) string {
 		return ""
 	}
 	out := fmt.Sprintf("run started %s (v%s %s pid %s) ended without an exit line", r.stamp, r.ver, r.label, r.pid)
+	_, reason := classifyRun(r, prevStderrCrash, "")
+	out += " — " + reason
 	if r.last != "" {
 		when, msg := r.last, ""
 		if i := strings.IndexByte(r.last, ' '); i > 0 {
@@ -112,6 +332,31 @@ func recentLogText(max int) string {
 	return text
 }
 
+// previousRunVerdict describes how the run before this process ended, whether
+// that was a deliberate close or a crash, or returns "" when there is no
+// earlier run in the log.
+func previousRunVerdict() string {
+	if logFilePath() == "" {
+		return ""
+	}
+	runs := parseLogRuns(recentLogText(200000))
+	self := os.Getpid()
+	idx := -1
+	for i := len(runs) - 1; i >= 0; i-- {
+		if runs[i].pid == fmt.Sprint(self) {
+			idx = i - 1
+			break
+		}
+	}
+	if idx < 0 {
+		if len(runs) == 0 || (self > 0 && runs[len(runs)-1].pid == fmt.Sprint(self)) {
+			return ""
+		}
+		idx = len(runs) - 1
+	}
+	return runVerdictLine(runs[idx], prevStderrCrash, runs[idx].stamp)
+}
+
 // previousRunLine reports whether the run before this process ended without
 // an exit line.
 func previousRunLine() string {
@@ -122,10 +367,11 @@ func previousRunLine() string {
 }
 
 // notePreviousRun is written once at launch, before this run's start line:
-// if the previous run has no exit line, the log says so in plain words.
+// the log always gets one plain line saying whether the last run was closed
+// on purpose or died, so the question is answered without reading stacks.
 func notePreviousRun() {
-	if s := previousRunLine(); s != "" {
-		appendAppLog("previous " + s + " — the process was ended from outside or died hard (a normal close and caught crashes write an exit line)")
+	if s := previousRunVerdict(); s != "" {
+		appendAppLog("previous run: " + s)
 	}
 }
 
@@ -311,6 +557,29 @@ func tailText(path string, max int) string {
 	return string(raw)
 }
 
+// stdioReport returns the head and tail of a log file, skipping the tail
+// when the whole file already fits in the head. A Go runtime crash prints the
+// fatal error or panic line first and the goroutine stacks after it, so both
+// ends are needed: the head names the cause, the tail shows how far it got.
+func stdioReport(path string, headMax, tailMax int) (head, tail string) {
+	raw, err := os.ReadFile(path)
+	if err != nil || len(raw) == 0 {
+		return "", ""
+	}
+	if len(raw) <= headMax {
+		return string(raw), ""
+	}
+	h := string(raw[:headMax])
+	if i := strings.LastIndexByte(h, '\n'); i > 0 {
+		h = h[:i+1]
+	}
+	t := string(raw[len(raw)-tailMax:])
+	if i := strings.IndexByte(t, '\n'); i >= 0 && i < len(t)-1 {
+		t = t[i+1:]
+	}
+	return h, t
+}
+
 // buildCrashReport assembles the whole report as text.
 func buildCrashReport() string {
 	var b strings.Builder
@@ -331,6 +600,17 @@ func buildCrashReport() string {
 	if s := previousRunLine(); s != "" {
 		b.WriteString("previous " + s + "\r\n")
 	}
+	b.WriteString("\r\n=== run verdicts (was the app closed on purpose or did it die, oldest first) ===\r\n")
+	lines := verdictLines(recentLogText(200000), os.Getpid(), prevStderrCrash)
+	if len(lines) == 0 {
+		b.WriteString("(no earlier run in the log yet)\r\n")
+	}
+	for _, line := range lines {
+		b.WriteString(strings.ReplaceAll(line, "\n", " ") + "\r\n")
+	}
+	if cur := currentRunLine(); cur != "" {
+		b.WriteString(strings.ReplaceAll(cur, "\n", " ") + "\r\n")
+	}
 	b.WriteString("\r\n=== valvet.log (last " + fmt.Sprint(reportLogTail) + " chars) ===\r\n")
 	if text := tailText(logFilePath(), reportLogTail); text != "" {
 		b.WriteString(strings.ReplaceAll(text, "\n", "\r\n"))
@@ -342,9 +622,18 @@ func buildCrashReport() string {
 		b.WriteString(strings.ReplaceAll(prev, "\n", "\r\n"))
 	}
 	if p := stderrLogPath(); p != "" {
-		if text := tailText(p, reportStdioTail); text != "" {
-			b.WriteString("\r\n=== stderr.log (tail; stderr and stdout of Valvet, where Go runtime crashes print) ===\r\n")
-			b.WriteString(strings.ReplaceAll(text, "\n", "\r\n"))
+		head, tail := stdioReport(p, reportStdioHead, reportStdioTail)
+		if head != "" {
+			b.WriteString("\r\n=== stderr.log (head; a Go runtime crash prints its fatal error or panic line first) ===\r\n")
+			b.WriteString(strings.ReplaceAll(head, "\n", "\r\n"))
+		}
+		if tail != "" {
+			b.WriteString("\r\n=== stderr.log (tail; the last goroutine stacks) ===\r\n")
+			b.WriteString(strings.ReplaceAll(tail, "\n", "\r\n"))
+		}
+		if old, _ := stdioReport(p+".1", 4000, 1); old != "" {
+			b.WriteString("\r\n=== stderr.log.1 (rotated previous run, head) ===\r\n")
+			b.WriteString(strings.ReplaceAll(old, "\n", "\r\n"))
 		}
 	}
 	events, evErr := recentCrashEvents()

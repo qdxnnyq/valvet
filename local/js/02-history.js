@@ -739,6 +739,13 @@
       }
       function draw(data) {
         if (new URLSearchParams(location.search).has("demo")) return;
+        // League mode feeds Valvet's pages itself (lolAsValvet + drawPeople /
+        // paintSeen from the League poll). A stray Valvet /api/state draw must
+        // not replace latestState, history, Friends or Seen with Valorant data.
+        if (typeof window.valvetIsLol === "function" && window.valvetIsLol()) {
+          if (data && data.tray === "settings") setTab("settings");
+          return;
+        }
         latestState = data || {};
         data = latestState;
         try {

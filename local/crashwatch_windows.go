@@ -61,14 +61,79 @@ func noteClose(key, text string) {
 }
 
 // noteWindowMsg records the window messages that mean the window is closing.
-func noteWindowMsg(msg uintptr) {
+func noteWindowMsg(msg uintptr) { noteWindowMsgEx(0, msg, 0, 0) }
+
+var (
+	procGetCursorPos     = user32.NewProc("GetCursorPos")
+	procGetForegroundWin = user32.NewProc("GetForegroundWindow")
+)
+
+// closeButtonHit reports whether the mouse cursor is over the title-bar close
+// button (the top-right 44 CSS px square) of hwnd at the moment WM_CLOSE
+// arrives. That tells a click on X apart from Alt+F4, the taskbar's "Close
+// window" or WM_CLOSE sent by another program.
+func closeButtonHit(hwnd uintptr) bool {
+	if hwnd == 0 {
+		return false
+	}
+	var pt struct{ X, Y int32 }
+	if r, _, _ := procGetCursorPos.Call(uintptr(unsafe.Pointer(&pt))); r == 0 {
+		return false
+	}
+	var rc rawRect
+	if r, _, _ := procGetWindowRect.Call(hwnd, uintptr(unsafe.Pointer(&rc))); r == 0 {
+		return false
+	}
+	if pt.X < rc.Left || pt.X > rc.Right || pt.Y < rc.Top || pt.Y > rc.Bottom {
+		return false
+	}
+	scale := int32(96)
+	if dpi, _, _ := procGetDpiForWindow.Call(hwnd); dpi > 0 {
+		scale = int32(dpi)
+	}
+	h := titleHeight * scale / 96
+	w := 44 * scale / 96
+	return pt.Y-rc.Top >= 0 && pt.Y-rc.Top < h && rc.Right-pt.X <= w
+}
+
+// noteWindowMsgEx is noteWindowMsg with the message parameters and the window
+// handle, so the log can say where a close came from.
+func noteWindowMsgEx(hwnd, msg, wp, lp uintptr) {
 	switch msg {
 	case 0x0010:
-		noteClose("close", "WM_CLOSE received (close button, Alt+F4, or a close request)")
+		src := "WM_CLOSE received (close request)"
+		if closeButtonHit(hwnd) {
+			src = "WM_CLOSE received (title-bar close button)"
+		} else {
+			fg, _, _ := procGetForegroundWin.Call()
+			src = "WM_CLOSE received (Alt+F4, window menu, taskbar Close window, or another program; Valvet was not foreground)"
+			if fg == hwnd {
+				src = "WM_CLOSE received (Alt+F4 or window menu — Valvet was the foreground window)"
+			}
+		}
+		noteClose("close", src)
+	case 0x0112:
+		// WM_SYSCOMMAND: SC_CLOSE is what Alt+F4, the system menu and the
+		// taskbar's "Close window" send.
+		if wp&0xFFF0 == 0xF060 {
+			noteClose("scclose", "WM_SYSCOMMAND SC_CLOSE (Alt+F4, system menu Close, or taskbar Close window)")
+		}
 	case 0x0011:
-		noteClose("queryendsession", "WM_QUERYENDSESSION (Windows is asking apps to close: shutdown, restart or logoff)")
+		why := "shutdown or restart"
+		if lp&0x40000000 != 0 {
+			why = "critical shutdown (Windows is out of resources or a critical process ended)"
+		} else if wp&1 != 0 {
+			why = "logoff"
+		} else if lp&1 != 0 {
+			why = "application is being closed for an update/restart (ENDSESSION_CLOSEAPP)"
+		}
+		noteClose("queryendsession", "WM_QUERYENDSESSION (Windows is asking apps to close: "+why+")")
 	case 0x0016:
-		noteClose("endsession", "WM_ENDSESSION (Windows is ending the session)")
+		if wp == 0 {
+			noteClose("endsession", "WM_ENDSESSION with wParam=0 (the session end was cancelled, Windows is NOT closing Valvet)")
+		} else {
+			noteClose("endsession", "WM_ENDSESSION (Windows is ending the session: shutdown, restart or logoff)")
+		}
 	case 0x0002:
 		noteClose("destroy", "WM_DESTROY (window is being destroyed)")
 	case 0x0082:
@@ -328,7 +393,11 @@ func scanWebviewsOnce() {
 			line = fmt.Sprintf("BROWSER process pid %d exited %s after %s — WebView2 is gone, the window closes with it", pid, exitCodeLabel(code), time.Since(p.started).Round(time.Second))
 			wvBrowserExit = fmt.Sprintf("browser#%d exited %s", pid, exitCodeLabel(code))
 		} else {
-			line = fmt.Sprintf("%s pid %d exited %s after %s", p.kind, pid, exitCodeLabel(code), time.Since(p.started).Round(time.Second))
+			crash := ""
+			if code >= 0xC0000000 || code == 0x40000015 {
+				crash = " — CRASHED"
+			}
+			line = fmt.Sprintf("%s pid %d exited %s after %s%s", p.kind, pid, exitCodeLabel(code), time.Since(p.started).Round(time.Second), crash)
 		}
 		wvMu.Unlock()
 		if p != nil {
@@ -358,7 +427,17 @@ func scanWebviewsOnce() {
 func heartbeatLoop() {
 	ticker := time.NewTicker(time.Minute)
 	defer ticker.Stop()
+	last := time.Now()
 	for range ticker.C {
+		now := time.Now()
+		// Ticker ticks are dropped while the PC sleeps or the process is
+		// frozen. A gap well past a minute is logged so the next crash report
+		// shows suspend/resume around the time the window vanished.
+		if gap := now.Sub(last); gap > 100*time.Second {
+			appendAppLog(fmt.Sprintf("POWER/SUSPEND: heartbeat gap %s (PC went to sleep or Valvet was frozen between %s and %s)",
+				gap.Round(time.Second), last.Format("15:04:05"), now.Format("15:04:05")))
+		}
+		last = now
 		appendAppLog(fmt.Sprintf("alive %s: %s", time.Since(runStarted).Round(time.Second), procStatsLine()))
 	}
 }

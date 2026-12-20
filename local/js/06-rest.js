@@ -35,6 +35,18 @@
         target.textContent = parts.join(" · ");
       }
       async function tick() {
+        // League mode has its own poll (/api/league/state) and its own
+        // simulator. Valvet's /api/state must not run alongside it: draw()
+        // would put Valorant's latestState, history, Friends and Seen back
+        // over the League data. Only the tray's Settings command is read.
+        if (typeof window.valvetIsLol === "function" && window.valvetIsLol()) {
+          try {
+            const res = await fetch("/api/state" + stateQuery(), { cache: "no-store" });
+            const data = await res.json();
+            if (data && data.tray === "settings") setTab("settings");
+          } catch (e) {}
+          return;
+        }
         // While a developer simulator is running it owns the Live page; real
         // polls keep their timer but draw the simulated state instead.
         const mock = typeof simTick === "function" ? simTick() : null;

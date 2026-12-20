@@ -57,6 +57,7 @@ func openApp(url string) {
 	})
 	endPlaceHook()
 	if window == nil {
+		appendAppLog("window: WebView2 failed to start (webview2.NewWithOptions returned nil) — opened in the default browser instead; closing that browser does not close Valvet and this run is killed from Task Manager")
 		openBrowser(url)
 		select {}
 	}
@@ -88,14 +89,41 @@ func openApp(url string) {
 	trackWindow()
 	appLog("window opened")
 	window.Run()
-	reason := "window.Run returned (window closed or WebView2 ended)"
-	if note := lastCloseNote(); note != "" {
-		reason = "window.Run returned after " + note
-	} else if strings.Contains(webviewNowLine(), "exited") {
-		reason = "window.Run returned after the WebView2 browser process exited"
-	}
-	exitLog("window", reason)
+	exitLog("window", windowExitReason(lastCloseNote(), webviewNowLine()))
 	os.Exit(0)
+}
+
+// windowExitReason turns the close messages seen and the WebView2 state into
+// one plain sentence: closed on purpose (and from where) or not.
+func windowExitReason(note, wv string) string {
+	lower := strings.ToLower(note)
+	wvExit := ""
+	if i := strings.Index(wv, "browser#"); i >= 0 {
+		wvExit = wv[i:]
+		if j := strings.Index(wvExit, " · "); j > 0 {
+			wvExit = wvExit[:j]
+		}
+	}
+	switch {
+	case strings.Contains(lower, "close from the in-app title bar button"):
+		return "closed on purpose: in-app close button"
+	case strings.Contains(lower, "close from the tray menu"):
+		return "closed on purpose: tray menu → Close"
+	case strings.Contains(lower, "title-bar close button"):
+		return "closed on purpose: window close button (X) [" + note + "]"
+	case strings.Contains(lower, "wm_queryendsession") || strings.Contains(lower, "wm_endsession"):
+		return "Windows is ending the session (shutdown, restart or logoff) [" + note + "]"
+	case strings.Contains(lower, "alt+f4") || strings.Contains(lower, "sc_close"):
+		return "closed on purpose: Alt+F4 / window menu / taskbar Close window [" + note + "]"
+	case strings.Contains(lower, "wm_close received"):
+		return "closed via WM_CLOSE from outside [" + note + "]"
+	case wvExit != "":
+		return "NOT a user close: WebView2 browser process exited (" + wvExit + ")"
+	}
+	if note != "" {
+		return "window.Run returned after " + note
+	}
+	return "window.Run returned with no close message and no WebView2 exit recorded (unknown)"
 }
 
 func windowSize(name string) (int, int) {

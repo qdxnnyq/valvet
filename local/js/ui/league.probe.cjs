@@ -250,6 +250,14 @@ const mock = require('./fixture.cjs');
   await page.evaluate(() => document.getElementById('friends-online').click());
   await page.waitForTimeout(250);
 
+  // Valvet's own /api/state poll still ticks (the tray's Settings command
+  // rides on it) but in League mode it must never draw Valorant's friends
+  // (Mate1, Mate2 in the /api/state fixture) over the League Friends page.
+  await page.waitForTimeout(7000);
+  const frPoll = await page.evaluate(() => ({ text: clean(document.getElementById('pane-friends').textContent), cards: document.querySelectorAll('#pane-friends .desk-card:not([hidden]) .pcard').length, titles: [...document.querySelectorAll('#pane-friends .desk-card:not([hidden]) .pcard b')].map((n) => n.title) }));
+  check('friends: Valvet /api/state poll cannot overwrite League friends with Valorant friends',
+    frPoll.cards === 2 && frPoll.titles.includes('Kai#mid') && /In game/.test(frPoll.text) && !/Mate1|Mate2/.test(frPoll.text), JSON.stringify(frPoll).slice(0, 220));
+
   // Seen tab: Valvet's own Seen page (orbs for Right now / AFK / Last seen)
   // fed by League presence and the last-seen book it stamps.
   await page.evaluate(() => document.getElementById('loltab-seen').click());

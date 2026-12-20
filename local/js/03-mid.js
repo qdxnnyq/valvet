@@ -914,6 +914,10 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.52", title: "Crash verdicts", lines: [
+          "The crash report now says for each recent run whether it was closed on purpose (which button or menu), Windows shut it down, or it died: Go fatal error, native exception, WebView2 browser exit, or no trace with the last heartbeat and the gap to the next launch.",
+          "The close source is identified (X button, Alt+F4 or taskbar Close window, tray Close, in-app button), WebView2 exits are marked as not a user close, sleep gaps are logged, and the report keeps the top of stderr.log so the fatal error line is never cut off.",
+        ] },
         { ver: "1.10.51", big: true, title: "LOLVET", lines: [
           "LOLVET Friends and Seen are now exact copies of Valvet's pages: same bands, same cards, same last-seen book (kept separately from Valvet), stamped on every poll so history is never missed. League friends come first, then Valorant, Riot and Riot Mobile, with every status read from the Riot Client's presence.",
           "LOLVET Live always shows Waiting for a live game and only adds a small League client is not open note when the client is closed. Headshots are gone from League's today bar.",
