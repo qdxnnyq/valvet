@@ -10,10 +10,20 @@ import (
 )
 
 type friendNote struct {
-	PUUID string `json:"puuid,omitempty"`
-	Name  string `json:"name"`
-	Tag   string `json:"tag"`
-	When  string `json:"when,omitempty"`
+	PUUID    string `json:"puuid,omitempty"`
+	Name     string `json:"name"`
+	Tag      string `json:"tag"`
+	When     string `json:"when,omitempty"`
+	Online   bool   `json:"online,omitempty"`
+	InGame   bool   `json:"inGame,omitempty"`
+	State    string `json:"state,omitempty"`
+	Queue    string `json:"queue,omitempty"`
+	Champion string `json:"champion,omitempty"`
+	Rank     string `json:"rank,omitempty"`
+	LP       int    `json:"lp,omitempty"`
+	Delta    int    `json:"delta,omitempty"`
+	Level    int    `json:"level,omitempty"`
+	Source   string `json:"source,omitempty"`
 }
 
 type nameChange struct {

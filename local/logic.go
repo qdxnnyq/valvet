@@ -188,6 +188,7 @@ type friend struct {
 	MaxParty  int    `json:"maxParty,omitempty"`
 	Product   string `json:"product,omitempty"`
 	Mobile    bool   `json:"mobile,omitempty"`
+	Champion  string `json:"champion,omitempty"`
 }
 
 type storeItem struct {

@@ -1672,6 +1672,26 @@
         return "";
       }
       function paintSocialBook(data) {
+        const lolWatch = typeof window.valvetIsLol === "function" && window.valvetIsLol();
+        // The Watch list is re-read every 20 s. Only rebuild the rows when
+        // what they show actually changed, so the page sits still while open.
+        const stable = (v) => {
+          if (Array.isArray(v)) return v.map(stable);
+          if (v && typeof v === "object") {
+            const out = {};
+            for (const k of Object.keys(v)) {
+              if (k === "now" || k === "readAt" || k === "presenceAt" || k === "liveUpdatedAt") continue;
+              out[k] = stable(v[k]);
+            }
+            return out;
+          }
+          return v;
+        };
+        const watchSig = (lolWatch ? "lol|" : "val|") + JSON.stringify(stable({ w: data.watch || [], u: data.unfriends || [], r: data.renames || [] }));
+        const watchListEl = document.getElementById("watch-list");
+        const watchGoneEl = document.getElementById("unfriends");
+        if (window.__valvetWatchSig === watchSig && watchListEl && watchListEl.childElementCount && watchGoneEl && watchGoneEl.childElementCount) return;
+        window.__valvetWatchSig = watchSig;
         watch = data.watch || [];
         const nextGone = data.unfriends || [];
         const simulated = typeof devSim !== "undefined" && devSim && devSim.social;
@@ -1693,23 +1713,43 @@
         for (const item of watch) {
           const row = el("div", "alert-row");
           const copy = el("div");
-          copy.append(el("b", null, item.name + "#" + item.tag));
-          const key = String(item.name + "#" + item.tag).toLowerCase();
-          const hit = (readJSON("valvet-trace-hits") || {})[key] || {};
-          const seenAt = Number(localStorage.getItem("valvet-trace-seen") || 0);
-          if (hit.at && hit.at > seenAt) row.classList.add("fresh");
-          const last = hit.map ? "Last map " + hit.map : lastSeenMap(item);
-          const bits = [];
-          if (last) bits.push(last);
-          if (hit.finished) {
-            const when = new Date(hit.finished);
-            if (!Number.isNaN(when.getTime())) bits.push("Finished " + fmtDateTime(when));
+          copy.append(el("b", null, (item.name || "Player") + (item.tag ? "#" + item.tag : "")));
+          if (lolWatch) {
+            // League Watch rows carry real client status: In game / In queue /
+            // In lobby / Online, the queue and champion, plus rank and LP.
+            const state = item.state || (item.inGame ? "In game" : (item.online ? "Online" : ""));
+            const live = el("div", "watch-live");
+            if (state) {
+              const label = typeof statusText === "function" ? statusText(state) : state;
+              const cls = typeof statusClass === "function" ? statusClass(state) : "online";
+              live.append(el("span", "pill " + cls, label));
+            }
+            const activity = [];
+            if (item.queue) activity.push(item.queue);
+            if (item.champion) activity.push("playing " + item.champion);
+            if (activity.length) live.append(el("span", null, activity.join(" · ")));
+            if (item.rank) live.append(el("b", null, item.rank + (Number(item.lp) ? " · " + Number(item.lp) + " LP" : "")));
+            if (Number(item.delta)) live.append(el("span", null, (Number(item.delta) > 0 ? "+" : "") + Number(item.delta) + " LP"));
+            if (live.childNodes.length) copy.append(live);
+            if (item.when) copy.append(el("div", "sub", "Last seen " + item.when));
+          } else {
+            const key = String(item.name + "#" + item.tag).toLowerCase();
+            const hit = (readJSON("valvet-trace-hits") || {})[key] || {};
+            const seenAt = Number(localStorage.getItem("valvet-trace-seen") || 0);
+            if (hit.at && hit.at > seenAt) row.classList.add("fresh");
+            const last = hit.map ? "Last map " + hit.map : lastSeenMap(item);
+            const bits = [];
+            if (last) bits.push(last);
+            if (hit.finished) {
+              const when = new Date(hit.finished);
+              if (!Number.isNaN(when.getTime())) bits.push("Finished " + fmtDateTime(when));
+            }
+            if (bits.length) copy.append(el("div", "sub", bits.join(" · ")));
           }
-          if (bits.length) copy.append(el("div", "sub", bits.join(" · ")));
           row.append(copy);
           const remove = el("button", "tiny", "Remove");
           remove.type = "button";
-          remove.onclick = () => changeWatch("DELETE", item.name + "#" + item.tag);
+          remove.onclick = () => { window.__valvetWatchSig = ""; changeWatch("DELETE", item.name + (item.tag ? "#" + item.tag : "")); };
           row.append(remove);
           list.append(row);
         }
@@ -1724,7 +1764,7 @@
           const when = item.when ? new Date(item.when) : null;
           copy.append(el("div", "sub", when && !Number.isNaN(when.getTime()) ? fmtStamp(when) : "Removed"));
           row.append(copy);
-          if (item.puuid && !(typeof window.valvetIsLol === "function" && window.valvetIsLol())) {
+          if (item.puuid) {
             const open = el("button", "tiny", "Profile");
             open.type = "button";
             open.onclick = () => openPlayer({ puuid: item.puuid, name: item.name, tag: item.tag });
@@ -2528,6 +2568,7 @@
             }
             panel.replaceChildren(el("h2", null, heading), head, scroller(rail));
             filterCollection();
+            try { panel.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
           } catch {
             panel.replaceChildren(el("h2", null, heading), el("div", "empty", "Couldn't load this champion's skins."));
           }

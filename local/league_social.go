@@ -82,7 +82,27 @@ func leagueSocialBookView() leagueSocialView {
 		when := leagueWhen(r.LastAt)
 		switch r.Source {
 		case "friend", "manual":
-			view.Watch = append(view.Watch, friendNote{Name: r.Name, Tag: r.Tag, When: when})
+			// Carry the live status, rank and LP the watch tick recorded so
+			// the Watch rows match Valvet's: status pill, rank and last game.
+			// The tick stores the client's GameLabel ("In game · queue ·
+			// champion"), so read the queue and champion out of it.
+			state, queue, champ := leagueFriendActivity(leagueFriend{Online: r.Online, InGame: r.InGame, GameLabel: r.Game, Queue: r.Queue})
+			if r.InGame && (state == "" || state == "Online" || state == "Offline" || state == "Away") {
+				// Rows saved before GameLabel was stored only have the flag.
+				state = "In game"
+			}
+			if state == "" && r.Online {
+				state = "Online"
+			}
+			if queue == "" {
+				queue = strings.TrimSpace(r.Queue)
+			}
+			view.Watch = append(view.Watch, friendNote{
+				PUUID: r.Puuid, Name: r.Name, Tag: r.Tag, When: when,
+				Online: r.Online, InGame: r.InGame, State: state,
+				Queue: queue, Champion: champ, Rank: r.Rank, LP: r.LP,
+				Delta: r.Delta, Source: r.Source,
+			})
 		case "unfriended":
 			at := int64(0)
 			for _, c := range r.Changes {

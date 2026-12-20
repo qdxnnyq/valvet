@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.10.57
+
+- LOLVET builds are now inside the app: a champion search, a mode dropdown (ARAM Mayhem on top, ARAM, Ranked Solo/Duo with a role picker, URF), real item sets, runes, shards, spells, skill order and ARAM Mayhem weapons and augments, with item and rune names written out. The open button sends the exact page (e.g. the champion's ARAM Mayhem page) to your browser. Builds come through Valvet's own server, cached for 30 minutes.
+- LOLVET champions open their own page with every skin (default, not owned, owned) and the recommended items, instead of Valvet's Agents page.
+- LOLVET Watch rows show what a friend is really doing: In game / In queue / In lobby, the queue, the champion, rank and LP, LP change and last seen. In-game and in-queue friends are listed first on the Live page too, so a friend in a League game no longer reads as just "Online".
+- LOLVET Records adds average gold, CS, vision and damage, MVP / SVP, multikills, first bloods and best spree.
+- LOLVET Profile no longer shows match history (it lives on History); Store is removed from LOLVET.
+- LOLVET Collection puts emotes, ward skins and chromas in a clean grid, and opening a champion's skins scrolls them into view instead of being hidden by the search box.
+- LOLVET History smart filters only offer League options, and the scoreboard shows kill participation, damage per minute and gold per minute.
+- LOLVET pages no longer move or repaint on their own while idle: the 5 s state poll only repaints when something changed, and Watch only re-reads while you are on the Watch page.
+
 ## 1.10.56
 
 - Fixes the random crash about an hour after launch ("fatal error: too many callback functions"). The window tracker built a new Windows callback every 2 seconds and the runtime never frees callback slots; it now creates one callback once and reuses it. The Windows test suite calls the finder 3,000 times to catch regressions.

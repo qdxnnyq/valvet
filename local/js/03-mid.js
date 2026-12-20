@@ -914,6 +914,12 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.57", title: "LOLVET builds, champion skins and real friend status", lines: [
+          "Builds opens inside LOLVET with a champion search and a mode dropdown (ARAM Mayhem first, then ARAM, Ranked Solo/Duo with roles, URF): item sets, runes, shards, spells, skill order, Mayhem weapons and augments. The open button sends the exact Blitz page to your browser.",
+          "Champions open their own page with every skin and the recommended items. Collection lays out emotes, ward skins and chromas in a grid.",
+          "Live and Watch show friends In game, In queue or In lobby with queue, champion and rank instead of a flat Online. Records adds gold, CS, vision, damage, MVP, multikills, first bloods and spree. Profile no longer shows match history, and Store is gone from LOLVET.",
+          "Pages sit still while idle: polls only repaint when data changed, and History smart filters are League only.",
+        ] },
         { ver: "1.10.56", title: "No more random close after an hour", lines: [
           "Fixes the crash about an hour after launch (too many callback functions). The window tracker now reuses one Windows callback instead of creating a new one every 2 seconds.",
         ] },
@@ -1372,7 +1378,13 @@
         if (!root) return;
         const rows = agentRows();
         root.className = "";
-        const recSig = rows.map((row) => [row.name, row.games, row.wins, row.hs, row.acs].join(":")).join("|") + "|" + (localStorage.getItem("valvet-rec-sort") || "games") + "|" + ((history || []).length) + "|" + (localStorage.getItem("valvet-review-revision") || "");
+        // League stat lines arrive a few games per sync: fold their totals
+        // into the signature so newly enriched games repaint the page.
+        const lolStatSum = (history || []).filter(isLolRow).reduce((t, m) => {
+          const y = youOf(m) || {};
+          return t + lolNum(m.gold, 0) + lolNum(m.cs, 0) + lolNum(m.vision, 0) + lolNum(m.damage, 0) + lolNum(y.gold, 0) + lolNum(y.cs, 0) + lolNum(y.vision, 0) + lolNum(y.damage, 0) + lolNum(m.double, 0) + lolNum(m.triple, 0) + lolNum(m.quadra, 0) + lolNum(m.penta, 0) + lolNum(m.spree, 0) + (m.firstBlood ? 1 : 0) + (y.mvp ? 1 : 0) + (y.svp ? 1 : 0);
+        }, 0);
+        const recSig = rows.map((row) => [row.name, row.games, row.wins, row.hs, row.acs].join(":")).join("|") + "|" + (localStorage.getItem("valvet-rec-sort") || "games") + "|" + ((history || []).length) + "|" + lolStatSum + "|" + (localStorage.getItem("valvet-review-revision") || "");
         if (root.dataset.sig === recSig && root.querySelector(".rec-hero, .empty")) return;
         root.dataset.sig = recSig;
         root.replaceChildren();
@@ -1491,6 +1503,46 @@
           list.append(card);
         });
         root.append(hero, podium);
+        if (lolRec) {
+          const hr = (history || []).filter(isLolRow);
+          const acc = { n: 0, gold: 0, goldN: 0, cs: 0, csN: 0, vis: 0, visN: 0, dmg: 0, dmgN: 0, mvp: 0, svp: 0, dbl: 0, tri: 0, quad: 0, pent: 0, fb: 0, spree: 0 };
+          for (const m of hr) {
+            const y = youOf(m) || {};
+            acc.n += 1;
+            const g = lolNum(m.gold) || lolNum(y.gold), c = lolNum(m.cs) || lolNum(y.cs), v = lolNum(m.vision) || lolNum(y.vision), d = lolNum(m.damage) || lolNum(y.damage, 0);
+            if (g > 0) { acc.gold += g; acc.goldN += 1; }
+            if (c > 0) { acc.cs += c; acc.csN += 1; }
+            if (v > 0) { acc.vis += v; acc.visN += 1; }
+            if (d > 0) { acc.dmg += d; acc.dmgN += 1; }
+            if (y.mvp) acc.mvp += 1;
+            if (y.svp) acc.svp += 1;
+            acc.dbl += lolNum(m.double, 0); acc.tri += lolNum(m.triple, 0); acc.quad += lolNum(m.quadra, 0); acc.pent += lolNum(m.penta, 0);
+            if (m.firstBlood) acc.fb += 1;
+            acc.spree = Math.max(acc.spree, lolNum(m.spree, 0));
+          }
+          if (acc.n) {
+            const fmt = (v) => String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+            const multi = [acc.pent ? acc.pent + " Penta" : "", acc.quad ? acc.quad + " Quadra" : "", acc.tri ? acc.tri + " Triple" : "", acc.dbl ? acc.dbl + " Double" : ""].filter(Boolean).join(" · ") || "None yet";
+            const cells = [
+              [acc.goldN ? fmt(Math.round(acc.gold / acc.goldN)) : "—", "Avg gold"],
+              [acc.csN ? Math.round(acc.cs / acc.csN) : "—", "Avg CS"],
+              [acc.visN ? Math.round(acc.vis / acc.visN) : "—", "Avg vision"],
+              [acc.dmgN ? fmt(Math.round(acc.dmg / acc.dmgN)) : "—", "Avg damage"],
+              [acc.mvp + " / " + acc.svp, "MVP / SVP"],
+              [multi, "Multikills"],
+              [acc.fb + " / " + acc.n, "First bloods"],
+              [acc.spree ? acc.spree + " kills" : "—", "Best spree"],
+            ];
+            const extra = el("div", "rec-hero lol-rec-extra");
+            for (const [value, label] of cells) {
+              const c = el("article", "rec-stat");
+              c.append(el("b", null, String(value)));
+              c.append(el("span", null, label));
+              extra.append(c);
+            }
+            root.append(extra);
+          }
+        }
         if (form) root.append(form);
         root.append(listHead, list);
         paintReviewTools(root);

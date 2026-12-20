@@ -71,6 +71,7 @@ func main() {
 	registerLeagueTabRoutes(mux)
 	registerLeagueSocialRoutes(mux)
 	registerLeaguePaneRoutes(mux)
+	registerLeagueBuildRoutes(mux)
 	startBackupLoop()
 	port := 47823
 	var listener net.Listener

@@ -7,6 +7,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -168,6 +169,200 @@ func leagueSkinCards(ctx context.Context, catalog map[int]leagueOwnedSkin, champ
 		out[key] = append(out[key], card)
 	}
 	return out
+}
+
+// leagueFlairAsset turns a client asset path into the app-proxied URL.
+func leagueFlairAsset(p string) string {
+	p = strings.TrimSpace(p)
+	if p == "" || strings.Contains(p, "..") {
+		return ""
+	}
+	if !strings.HasPrefix(p, "/lol-game-data/assets/") {
+		if strings.HasPrefix(p, "/") {
+			p = "/lol-game-data/assets" + p
+		} else {
+			p = "/lol-game-data/assets/" + p
+		}
+	}
+	if len(p) > 290 {
+		return ""
+	}
+	return leagueAssetPath(p)
+}
+
+// leagueFlairFromClient collects the emotes, ward skins and chromas you own
+// from the client's real collection endpoints: the emote inventory, the ward
+// skin collection and each owned skin's chroma list. The loot tab does not
+// list owned collectibles, so it is only a fallback.
+func leagueFlairFromClient(ctx context.Context, port, password string, summonerID int, catalog map[int]leagueOwnedSkin, champs map[int]leagueChampion, owned map[int]bool) (emotes, wards, chromas []leagueFlairItem) {
+	// Emotes: owned inventory entries joined with the game-data catalog.
+	if v, err := lolStore.get(ctx, port, password, "/lol-inventory/v1/inventory/emotes"); err == nil {
+		names := map[int]string{}
+		icons := map[int]string{}
+		if cat, err := lolStore.get(ctx, port, password, "/lol-game-data/assets/v1/summoner-emotes.json"); err == nil {
+			for _, raw := range asList(cat) {
+				m := asMap(raw)
+				if m == nil {
+					continue
+				}
+				id := asInt(m["id"])
+				if id <= 0 {
+					continue
+				}
+				names[id] = strings.TrimSpace(str(m["name"]))
+				icons[id] = leagueFlairAsset(str(m["inventoryIcon"]))
+			}
+		}
+		seen := map[int]bool{}
+		for _, raw := range asList(v) {
+			m := asMap(raw)
+			if m == nil {
+				continue
+			}
+			id := asInt(m["itemId"])
+			if id <= 0 || seen[id] {
+				continue
+			}
+			if strings.EqualFold(strings.TrimSpace(str(m["ownershipType"])), "NONE") {
+				continue
+			}
+			seen[id] = true
+			name := names[id]
+			if name == "" {
+				name = "Emote " + strconv.Itoa(id)
+			}
+			emotes = append(emotes, leagueFlairItem{ID: strconv.Itoa(id), Name: name, Type: "EMOTE", Icon: icons[id]})
+		}
+		sort.SliceStable(emotes, func(i, j int) bool { return emotes[i].Name < emotes[j].Name })
+	}
+	// Ward skins: the collection endpoint already carries names and images.
+	if summonerID > 0 {
+		path := fmt.Sprintf("/lol-collections/v1/inventories/%d/ward-skins", summonerID)
+		if v, err := lolStore.get(ctx, port, password, path); err == nil {
+			seen := map[int]bool{}
+			for _, raw := range asList(v) {
+				m := asMap(raw)
+				if m == nil {
+					continue
+				}
+				id := asInt(m["id"])
+				if id <= 0 || seen[id] {
+					continue
+				}
+				own := asMap(m["ownership"])
+				if own != nil && own["owned"] != true {
+					continue
+				}
+				name := strings.TrimSpace(str(m["name"]))
+				if name == "" {
+					name = "Ward skin " + strconv.Itoa(id)
+				}
+				seen[id] = true
+				wards = append(wards, leagueFlairItem{ID: strconv.Itoa(id), Name: name, Type: "WARD_SKIN", Icon: leagueFlairAsset(str(m["wardImagePath"]))})
+			}
+			sort.SliceStable(wards, func(i, j int) bool { return wards[i].Name < wards[j].Name })
+		}
+	}
+	// Chromas: ask for each owned non-base skin (capped, a few at a time).
+	if summonerID > 0 {
+		type skinRef struct {
+			champID int
+			skinID  int
+			skin    string
+		}
+		refs := make([]skinRef, 0, 48)
+		ownedIDs := make([]int, 0, len(owned))
+		for id := range owned {
+			ownedIDs = append(ownedIDs, id)
+		}
+		sort.Ints(ownedIDs)
+		for _, id := range ownedIDs {
+			sk, ok := catalog[id]
+			if !ok || sk.ChampionID <= 0 || sk.Base || id%1000 == 0 {
+				continue
+			}
+			refs = append(refs, skinRef{champID: sk.ChampionID, skinID: id, skin: sk.Name})
+			if len(refs) >= 48 {
+				break
+			}
+		}
+		type chromaRes struct {
+			idx  int
+			rows []leagueFlairItem
+		}
+		jobs := make(chan int)
+		results := make(chan chromaRes, len(refs))
+		workers := 4
+		if len(refs) < workers {
+			workers = len(refs)
+		}
+		for w := 0; w < workers; w++ {
+			go func() {
+				for i := range jobs {
+					ref := refs[i]
+					path := fmt.Sprintf("/lol-champions/v1/inventories/%d/champions/%d/skins/%d/chromas", summonerID, ref.champID, ref.skinID)
+					v, err := lolStore.get(ctx, port, password, path)
+					if err != nil {
+						results <- chromaRes{idx: i}
+						continue
+					}
+					var rows []leagueFlairItem
+					champName := ""
+					if c, ok := champs[ref.champID]; ok {
+						champName = c.Name
+					}
+					for _, raw := range asList(v) {
+						m := asMap(raw)
+						if m == nil {
+							continue
+						}
+						own := asMap(m["ownership"])
+						if own != nil && own["owned"] != true {
+							continue
+						}
+						id := asInt(m["id"])
+						if id <= 0 {
+							continue
+						}
+						cname := strings.TrimSpace(str(m["name"]))
+						name := cname
+						if name == "" {
+							name = ref.skin + " Chroma"
+						} else if !strings.Contains(strings.ToLower(name), strings.ToLower(ref.skin)) {
+							name = ref.skin + " · " + name
+						}
+						if champName != "" {
+							name = champName + " — " + name
+						}
+						rows = append(rows, leagueFlairItem{ID: strconv.Itoa(id), Name: name, Type: "CHROMA", Icon: leagueFlairAsset(str(m["chromaPath"]))})
+					}
+					results <- chromaRes{idx: i, rows: rows}
+				}
+			}()
+		}
+		go func() {
+			for i := range refs {
+				jobs <- i
+			}
+			close(jobs)
+		}()
+		byIdx := make([][]leagueFlairItem, len(refs))
+		for range refs {
+			r := <-results
+			byIdx[r.idx] = r.rows
+		}
+		seen := map[string]bool{}
+		for _, rows := range byIdx {
+			for _, item := range rows {
+				if seen[item.ID] {
+					continue
+				}
+				seen[item.ID] = true
+				chromas = append(chromas, item)
+			}
+		}
+	}
+	return emotes, wards, chromas
 }
 
 // leagueFlairFromLoot collects the emotes, ward skins and chromas you own
@@ -538,7 +733,10 @@ func leagueCollectionRead(ctx context.Context) leagueCollection {
 	// Full skin lists for every champion's wardrobe (owned and not owned),
 	// plus the League collectibles that replace Valorant sprays and flex.
 	out.ChampSkins = leagueSkinCards(ctx, catalog, champs, owned)
-	out.Emotes, out.Wards, out.Chromas = leagueFlairFromLoot(ctx, port, password)
+	out.Emotes, out.Wards, out.Chromas = leagueFlairFromClient(ctx, port, password, summonerID, catalog, champs, owned)
+	if len(out.Emotes)+len(out.Wards)+len(out.Chromas) == 0 {
+		out.Emotes, out.Wards, out.Chromas = leagueFlairFromLoot(ctx, port, password)
+	}
 	saved := out
 	saved.Stale, saved.CachedAt = false, ""
 	leagueSideSave("collection", saved)

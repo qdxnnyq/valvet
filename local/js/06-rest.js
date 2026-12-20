@@ -265,7 +265,17 @@
       tickMastery();
       setInterval(tickMastery, 20000);
       setInterval(() => checkUpdate(false), 3600000);
-      setInterval(loadSocial, 20000);
+      // Watch is the only page that reads the social book. In League mode the
+      // 20 s re-read stops while you are on any other tab, so nothing
+      // refreshes in the background.
+      setInterval(() => {
+        if (typeof window.valvetIsLol === "function" && window.valvetIsLol()) {
+          let t = "";
+          try { t = localStorage.getItem("valvet-lol-tab") || ""; } catch (e) {}
+          if (t !== "watch") return;
+        }
+        loadSocial();
+      }, 20000);
       setInterval(() => { if (!tabHidden("profile") && !tabHidden("history")) tickRR(); }, 60000);
       if (!tabHidden("profile") && !tabHidden("history")) tickRR();
       setInterval(() => { statusKey = ""; }, 90000);

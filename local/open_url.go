@@ -52,9 +52,10 @@ func allowedOpenURL(raw string) (string, bool) {
 			return parsed.String(), true
 		}
 	case "blitz.gg":
-		// LOLVET's Builds tab opens this one page on Blitz; bare host only,
-		// exact path, no query and no fragment.
-		if path == "/lol/champions/overview" && parsed.RawQuery == "" && !parsed.ForceQuery && parsed.Fragment == "" && parsed.RawPath == "" {
+		// LOLVET's Builds tab can hand a champion's Blitz page to the browser;
+		// bare host only, a champion page or one of its game-mode pages, no
+		// query and no fragment.
+		if blitzLolPathOK(path) && parsed.RawQuery == "" && !parsed.ForceQuery && parsed.Fragment == "" && parsed.RawPath == "" {
 			return parsed.String(), true
 		}
 	case "vlr.gg", "www.vlr.gg":
@@ -113,4 +114,56 @@ func looklikeEmail(value string) bool {
 	}
 	at := strings.Index(value, "@")
 	return at > 0 && at < len(value)-3 && strings.Contains(value[at+1:], ".") && !strings.Contains(value[at+1:], "@")
+}
+
+// blitzLolPathOK matches the Blitz pages LOLVET links out to:
+// /lol/champions/overview, /lol/champions/<Champion>[/build[/<role>]|/aram|/aram-mayhem|/urf].
+func blitzLolPathOK(path string) bool {
+	if path == "/lol/champions/overview" {
+		return true
+	}
+	rest, ok := strings.CutPrefix(path, "/lol/champions/")
+	if !ok {
+		return false
+	}
+	parts := strings.Split(rest, "/")
+	if len(parts) == 1 {
+		return blitzChampionNameOK(parts[0])
+	}
+	if !blitzChampionNameOK(parts[0]) {
+		return false
+	}
+	switch parts[1] {
+	case "build":
+		if len(parts) == 2 {
+			return true
+		}
+		if len(parts) == 3 {
+			switch parts[2] {
+			case "top", "jungle", "mid", "bot", "support":
+				return true
+			}
+		}
+		return false
+	case "aram", "aram-mayhem", "urf":
+		return len(parts) == 2
+	}
+	return false
+}
+
+func blitzChampionNameOK(name string) bool {
+	if name == "" || len(name) > 24 {
+		return false
+	}
+	for i, r := range name {
+		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9') {
+			return false
+		}
+		// Champion pages are capitalised ("Ahri", "TwistedFate"); lowercase
+		// paths are not pages we link to.
+		if i == 0 && !(r >= 'A' && r <= 'Z') {
+			return false
+		}
+	}
+	return true
 }

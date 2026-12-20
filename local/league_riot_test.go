@@ -235,8 +235,8 @@ func TestLeagueFetchHistoryPages(t *testing.T) {
 		}
 		g["teams"] = []map[string]any{{"teamId": 100, "win": "Win"}, {"teamId": 200, "win": "Fail"}}
 		g["participants"] = []map[string]any{
-			{"participantId": 1, "championId": 103, "teamId": 100, "stats": map[string]any{"kills": 5, "deaths": 2, "assists": 7, "win": true}},
-			{"participantId": 2, "championId": 22, "teamId": 200, "stats": map[string]any{"kills": 1, "deaths": 4, "assists": 2}},
+			{"participantId": 1, "championId": 103, "teamId": 100, "stats": map[string]any{"kills": 5, "deaths": 2, "assists": 7, "win": true, "totalDamageDealtToChampions": 21400, "goldEarned": 11200, "totalMinionsKilled": 150, "neutralMinionsKilled": 12, "visionScore": 21, "champLevel": 14}},
+			{"participantId": 2, "championId": 22, "teamId": 200, "stats": map[string]any{"kills": 1, "deaths": 4, "assists": 2, "totalDamageDealtToChampions": 8200, "goldEarned": 7400, "totalMinionsKilled": 95, "visionScore": 9, "champLevel": 11}},
 		}
 		g["participantIdentities"] = []map[string]any{
 			{"participantId": 1, "player": map[string]any{"accountId": "acc-me", "gameName": "Mira", "tagLine": "cat"}},
@@ -270,6 +270,14 @@ func TestLeagueFetchHistoryPages(t *testing.T) {
 		case "20":
 			for i := 0; i < 4; i++ {
 				list = append(list, game(int64(900-i), 36000000+int64(i)*600000, true))
+			}
+		}
+		// List rows are summaries: players and KDA only, no scoreboard stats.
+		for _, g := range list {
+			if parts, ok := g["participants"].([]map[string]any); ok {
+				for _, p := range parts {
+					p["stats"] = map[string]any{"kills": p["stats"].(map[string]any)["kills"], "deaths": p["stats"].(map[string]any)["deaths"], "assists": p["stats"].(map[string]any)["assists"], "win": p["stats"].(map[string]any)["win"]}
+				}
 			}
 		}
 		write(w, map[string]any{"games": map[string]any{"gameCount": len(list), "games": list}})
@@ -312,8 +320,19 @@ func TestLeagueFetchHistoryPages(t *testing.T) {
 	if !foundFull {
 		t.Fatal("game 1004 should be filled in from its full record")
 	}
-	if got := atomic.LoadInt32(&fullCalls); got != 1 {
-		t.Fatalf("full game requests = %d, want 1", got)
+	// The list only carries summaries, so the full records for the unscored
+	// games are fetched up to the per-sync cap, the missing one first.
+	if got := atomic.LoadInt32(&fullCalls); got != 12 {
+		t.Fatalf("full game requests = %d, want 12", got)
+	}
+	foundStats := false
+	for _, m := range snap.History {
+		if m.ID == 1004 {
+			foundStats = m.Damage == 21400 && len(m.Players) == 2 && m.Players[0].Damage == 21400 && m.Players[0].CS == 162 && m.Players[0].Vision == 21 && m.Players[1].Gold == 7400
+		}
+	}
+	if !foundStats {
+		t.Fatalf("game 1004 should carry the full scoreboard stats, got %+v", snap.History[0])
 	}
 	if got := atomic.LoadInt32(&pageCalls); got != 2 {
 		t.Fatalf("page requests = %d, want 2", got)

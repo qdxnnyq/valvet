@@ -17,6 +17,11 @@ func TestAllowedOpenURL(t *testing.T) {
 		"https://lineupsvalorant.com/?id=67890",
 		"https://www.vlr.gg/event/1234",
 		"https://blitz.gg/lol/champions/overview",
+		"https://blitz.gg/lol/champions/Ahri/build/mid",
+		"https://blitz.gg/lol/champions/Rumble/build",
+		"https://blitz.gg/lol/champions/Rumble/aram-mayhem",
+		"https://blitz.gg/lol/champions/Ahri/aram",
+		"https://blitz.gg/lol/champions/Ahri/urf",
 	}
 	for _, raw := range ok {
 		if _, valid := allowedOpenURL(raw); !valid {
@@ -54,6 +59,11 @@ func TestAllowedOpenURL(t *testing.T) {
 		"https://blitz.gg/lol/champions",
 		"https://blitz.gg/lol/champions/ahri",
 		"https://blitz.gg/lol/champions/overview/../builds",
+		"https://blitz.gg/lol/champions/Ahri/build/mid/extra",
+		"https://blitz.gg/lol/champions/Ahri/build/mid?role=x",
+		"https://blitz.gg/lol/champions/Ahri/arena",
+		"https://blitz.gg/lol/champions/Ahri/build/evil",
+		"https://blitz.gg/lol/champions/../Ahri",
 		"https://blitz.gg/lol/champions/%6fverview",
 		"https://blitz.gg:8443/lol/champions/overview",
 		"https://user@blitz.gg/lol/champions/overview",

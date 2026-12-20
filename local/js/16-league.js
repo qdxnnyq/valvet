@@ -14,7 +14,7 @@ function lolPick(val, lolVal) {
 (function () {
   const GAME_KEY = "valvet-game";
   const TAB_KEY = "valvet-lol-tab";
-  const TABS = ["live", "friends", "seen", "history", "queues", "builds", "champions", "records", "highlights", "clutches", "coach", "rivals", "profile", "news", "patches", "esports", "store", "collection", "watch", "clash", "game"];
+  const TABS = ["live", "friends", "seen", "history", "queues", "builds", "champions", "records", "highlights", "clutches", "coach", "rivals", "profile", "news", "patches", "esports", "collection", "watch", "clash", "game"];
   const MARK_VAL = "/pack/mark.svg";
   const MARK_LOL = "/pack/mark-lol.svg";
   const BASE_TITLE = document.title || "Valvet";
@@ -23,12 +23,12 @@ function lolPick(val, lolVal) {
     live: "League, live", friends: "League friends", seen: "Seen", history: "Match history", queues: "Queues", builds: "Champion builds",
     champions: "Champions and builds", records: "Personal records", highlights: "Highlight moments",
     clutches: "Clutch games", coach: "What your games say", rivals: "Rivals", profile: "Your League profile",
-    news: "League news", patches: "League patch notes", esports: "League esports", store: "League store", collection: "Collection",
+    news: "League news", patches: "League patch notes", esports: "League esports", collection: "Collection",
     watch: "Watch list", clash: "Clash", game: "In game", settings: "Settings",
   };
   // Which tab needs which on-demand payload, and how long each stays fresh.
-  const EXTRA_FOR = { news: "feeds", esports: "feeds", store: "store", collection: "collection", clash: "clash" };
-  const EXTRA_TTL = { feeds: 10 * 60e3, store: 45e3, collection: 90e3, clash: 45e3 };
+  const EXTRA_FOR = { news: "feeds", esports: "feeds", collection: "collection", clash: "clash" };
+  const EXTRA_TTL = { feeds: 10 * 60e3, collection: 90e3, clash: 45e3 };
 
   let state = null;      // last /api/league/state payload, null before the first reply
   let fetchError = "";   // set when the request itself failed
@@ -53,6 +53,13 @@ function lolPick(val, lolVal) {
   let champQuery = "";
   let champPoolOnly = false;
   let champBook = null, champBookAt = 0, champBookErr = "", champBookBusy = false;
+  let champFocus = false;   // put the caret back in the champion search after a repaint
+  const champSkins = new Map(); // champion id -> { loading, skins, error, stale }
+  const champSkinsBusy = new Set();
+  // Builds tab: real Blitz builds fetched by the Go server, shown inside the app.
+  let blitzQuery = "", blitzChamp = 0, blitzMode = "mayhem", blitzPos = "";
+  let blitzData = null, blitzBusy = false, blitzErr = "", blitzReq = "", blitzAt = 0;
+  let blitzRefs = null;
   let lolFriendQuery = "";
   let lolShowOffline = false;
   let gameLoaded = false;   // Valvet's Game page loaded into the League Game tab
@@ -61,7 +68,7 @@ function lolPick(val, lolVal) {
 
   // On-demand payloads (news, store, collection, Clash). Each is fetched when
   // its tab opens and re-fetched after EXTRA_TTL; failures keep the last copy.
-  const EXTRA = { feeds: null, store: null, collection: null, clash: null, builds: {} };
+  const EXTRA = { feeds: null, collection: null, clash: null, builds: {} };
   const extraAt = {}, extraErr = {}, extraBusy = {};
   async function loadExtra(name, force) {
     if (!name || extraBusy[name]) return;
@@ -463,7 +470,9 @@ function lolPick(val, lolVal) {
   // back the moment you leave the tab or switch back to Valvet.
   let lolHistSaved = null;
   const lolSmartOrig = new Map();
+  let lolSmartAll = null; // every smart-filter option, put back when League mode ends
   const LOL_SMART_LABELS = { wins: "Wins", losses: "Losses", starred: "Starred", tagged: "Tagged", week: "This week", friend: "With a friend", bigkd: "Big carry games (8+ kills, 3.0+ KDA)", month: "Last 30 days" };
+  window.__lolSmartLabels = LOL_SMART_LABELS;
   function lolHistoryRows(s) {
     // League friends by name (and puuid) so Valvet's friend-based pages
     // (Queues, "With a friend", stacked parties) know who you queued with.
@@ -494,6 +503,9 @@ function lolPick(val, lolVal) {
         team1: "Blue", team2: "Red", score1: teamKills(100), score2: teamKills(200),
         won: !!m.win, when: new Date(num(m.at, 0)).toISOString(), duration: num(m.duration, 0),
         knownParty: true, players, rounds: [], kda: Math.round(kda * 100) / 100,
+        gold: num(m.gold, 0), cs: num(m.cs, 0), vision: num(m.vision, 0), damage: num(m.damage, 0),
+        double: num(m.doubleKills, 0), triple: num(m.tripleKills, 0), quadra: num(m.quadraKills, 0), penta: num(m.pentaKills, 0),
+        spree: num(m.spree, 0), firstBlood: !!m.firstBlood,
       };
     });
   }
@@ -520,12 +532,15 @@ function lolPick(val, lolVal) {
     if (actBtn && !actBtn.hidden) { actBtn.hidden = true; actBtn.dataset.lolHidden = "1"; }
     const smart = document.getElementById("hist-smart");
     if (smart) {
-      [...smart.options].forEach((o) => {
-        if (!lolSmartOrig.has(o.value)) lolSmartOrig.set(o.value, o.textContent);
-        const keep = LOL_SMART_LABELS[o.value];
-        if (keep) { o.hidden = false; o.disabled = false; o.textContent = keep; }
-        else if (o.value) { o.hidden = true; o.disabled = true; }
-      });
+      if (!lolSmartAll) lolSmartAll = [...smart.options].map((o) => o.cloneNode(true));
+      if (!smart.dataset.lolBuilt) {
+        // Windows WebViews still show options marked hidden/disabled, so the
+        // Valorant-only choices are taken out of the list entirely and put
+        // back when League mode is left.
+        [...smart.options].forEach((o) => { if (!o.value || !LOL_SMART_LABELS[o.value]) o.remove(); });
+        [...smart.options].forEach((o) => { if (LOL_SMART_LABELS[o.value]) o.textContent = LOL_SMART_LABELS[o.value]; });
+        smart.dataset.lolBuilt = "1";
+      }
       if (smart.value && !LOL_SMART_LABELS[smart.value]) {
         smart.value = "";
         try { localStorage.setItem("valvet-hist-smart", ""); } catch (e) {}
@@ -538,7 +553,8 @@ function lolPick(val, lolVal) {
     try { latestState = lolHistSaved.valvetState; } catch (e) {}
     const smart = document.getElementById("hist-smart");
     if (smart) {
-      [...smart.options].forEach((o) => { if (lolSmartOrig.has(o.value)) o.textContent = lolSmartOrig.get(o.value); o.hidden = false; o.disabled = false; });
+      if (lolSmartAll) smart.replaceChildren(...lolSmartAll.map((o) => o.cloneNode(true)));
+      delete smart.dataset.lolBuilt;
       smart.value = lolHistSaved.smart;
       try { localStorage.setItem("valvet-hist-smart", lolHistSaved.smart); } catch (e) {}
     }
@@ -562,7 +578,29 @@ function lolPick(val, lolVal) {
   // pane each time made it replay its page-in animation and reload its data,
   // which looked like the page refreshing itself. The pane is only re-opened
   // when what it shows actually changed.
-  let lolPaneSig = "";
+  // One signature per pane, so History, a desk page and a Valvet page never
+  // overwrite each other's "already painted" marker and force repaints.
+  const lolPaneSigs = new Map();
+  function lolPaneSeen(key, sig) {
+    if (lolPaneSigs.get(key) === sig) return true;
+    lolPaneSigs.set(key, sig);
+    return false;
+  }
+  // Deep copy of a payload without the fields that tick on every poll
+  // (timestamps), so identical content gives an identical signature.
+  const LOL_VOLATILE = { now: 1, readAt: 1, presenceAt: 1, liveUpdatedAt: 1, presenceFresh: 1, cachedAt: 0 };
+  function lolStable(v) {
+    if (Array.isArray(v)) return v.map(lolStable);
+    if (v && typeof v === "object") {
+      const out = {};
+      for (const k of Object.keys(v)) {
+        if (k === "now" || k === "readAt" || k === "presenceAt" || k === "liveUpdatedAt" || k === "presenceFresh") continue;
+        out[k] = lolStable(v[k]);
+      }
+      return out;
+    }
+    return v;
+  }
   function lolRowsSig(s, rows) {
     return (s.ok ? "1" : "0") + (s.stale ? "1" : "0") + (s.cachedAt || "") + "|" + JSON.stringify(rows);
   }
@@ -574,8 +612,7 @@ function lolPick(val, lolVal) {
     history = rows;
     lolHistoryCopy();
     const paneSig = "h|" + lolRowsSig(s, rows);
-    if (paneSig === lolPaneSig) return;
-    lolPaneSig = paneSig;
+    if (lolPaneSeen("history", paneSig)) return;
     try { recentKey = ""; } catch (e) {}
     try { baseSetTab("history"); } catch (e) {}
   }
@@ -589,8 +626,7 @@ function lolPick(val, lolVal) {
     latestState = s;
     history = rows;
     const paneSig = "d|" + name + "|" + lolRowsSig(s, rows);
-    if (paneSig === lolPaneSig) return;
-    lolPaneSig = paneSig;
+    if (lolPaneSeen("desk:" + name, paneSig)) return;
     const root = document.getElementById(name);
     if (root) root.dataset.sig = "";
     for (const id of ["bench-card", "coach", "rivals", "highlights", "records", "clutches", "queues"]) {
@@ -606,41 +642,458 @@ function lolPick(val, lolVal) {
     try { baseSetTab(name); } catch (e) {}
   }
 
-  // Builds: a pointer to the champion builds page, opened in the browser.
-  const BUILDS_URL = "https://blitz.gg/lol/champions/overview";
-  function lolOpenBuilds() {
-    try { fetch("/api/open?url=" + encodeURIComponent(BUILDS_URL)).catch(() => {}); } catch (e) {}
+  // ---------- Builds: real Blitz builds, inside the app ----------
+  // The Go server fetches Blitz's build feed and caches it; the app never
+  // loads a Blitz page itself. ARAM Mayhem is the default mode, with ARAM,
+  // Ranked Solo/Duo (with a role picker) and URF next to it.
+  const BLITZ_MODES = [["mayhem", "ARAM Mayhem"], ["aram", "ARAM"], ["solo", "Ranked Solo/Duo"], ["urf", "URF"]];
+  const BLITZ_POS = [["", "All roles"], ["TOP", "Top"], ["JUNGLE", "Jungle"], ["MIDDLE", "Mid"], ["BOTTOM", "Bot"], ["UTILITY", "Support"]];
+  function blitzPosLabel(pos) {
+    const hit = BLITZ_POS.find(([k]) => k && k === String(pos || "").toUpperCase());
+    return hit ? hit[1] : "";
+  }
+  function blitzModeLabel(mode) {
+    const hit = BLITZ_MODES.find(([k]) => k === mode);
+    return hit ? hit[1] : "ARAM Mayhem";
+  }
+  function blitzPct(v) {
+    const n = num(v, 0);
+    const p = n > 0 && n <= 1 ? n * 100 : n;
+    return (p > 0 ? p.toFixed(1).replace(/\.0$/, "") : "0") + "%";
+  }
+  function blitzPctNum(v) {
+    const n = num(v, 0);
+    return n > 0 && n <= 1 ? n * 100 : n;
+  }
+  function blitzCount(n) {
+    n = num(n, 0);
+    if (n < 1000) return String(n);
+    return (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, "") + "k";
+  }
+  function blitzClean(t) {
+    return String(t || "").replace(/%i:[^%]*%/g, "").replace(/\s+/g, " ").trim();
+  }
+  function blitzKey() { return blitzChamp + "|" + blitzMode + "|" + (blitzMode === "solo" ? blitzPos : ""); }
+  function blitzChampList() {
+    const s = snap();
+    const pool = new Map();
+    ((s && s.stats && s.stats.champions) || []).forEach((c) => pool.set(num(c.championId, 0), c));
+    const roster = (champBook && Array.isArray(champBook.champions)) ? champBook.champions : [];
+    return roster.map((c) => Object.assign({}, c, { played: pool.get(num(c.id, 0)) || null }));
+  }
+  function blitzPic(src, name, cls) {
+    if (!src) return slotFor(name);
+    const img = document.createElement("img");
+    img.className = cls || "";
+    img.alt = "";
+    img.loading = "lazy";
+    img.decoding = "async";
+    img.src = src;
+    img.addEventListener("error", () => { if (img.parentNode) img.replaceWith(slotFor(name)); });
+    return img;
+  }
+  function blitzIcon(item, cls) {
+    const wrap = h("span", "lol-bicon " + (cls || ""));
+    if (item && item.name) wrap.title = item.name;
+    if (item && item.icon) wrap.append(blitzPic(item.icon, item.name, ""));
+    else wrap.textContent = initial(item && item.name);
+    return wrap;
+  }
+  function blitzItemChips(items, max) {
+    const row = h("div", "lol-bitems");
+    (items || []).forEach((it, i) => { if (!max || i < max) row.append(blitzIcon(it)); });
+    return row;
+  }
+  function blitzSet(set) {
+    const box = h("div", "lol-bset");
+    box.append(blitzItemChips(set.items || []));
+    const names = (set.items || []).map((it) => it && it.name).filter(Boolean);
+    if (names.length) box.append(h("span", "lol-bnames", names.join(" · ")));
+    const bits = [];
+    if (num(set.pickRate, 0)) bits.push(blitzPct(set.pickRate) + " pick");
+    if (num(set.winRate, 0)) bits.push(blitzPct(set.winRate) + " win");
+    if (num(set.games, 0)) bits.push(blitzCount(set.games) + " games");
+    if (bits.length) box.append(h("span", "lol-bset-note", bits.join(" · ")));
+    return box;
+  }
+  function blitzNames(list) {
+    const names = (list || []).map((x) => x && x.name).filter(Boolean);
+    return names.length ? h("span", "lol-bnames", names.join(" · ")) : null;
+  }
+  function blitzRune(r, cls) {
+    const chip = h("span", "lol-brune " + (cls || ""));
+    if (r && r.name) chip.title = r.name + (r.tree ? " · " + r.tree : "");
+    chip.append(blitzPic(r && r.icon, r && r.name, ""));
+    return chip;
+  }
+  function blitzRow(row) {
+    const box = h("article", "lol-build-card");
+    const top = h("header", "lol-build-head");
+    const who = h("div", "lol-build-who");
+    who.append(h("b", null, row.rank || "All ranks"));
+    const sub = [blitzPosLabel(row.position), row.patch ? "Patch " + row.patch : ""].filter(Boolean).join(" · ");
+    if (sub) who.append(h("span", null, sub));
+    top.append(who);
+    const nums = h("div", "lol-build-nums");
+    const stat = (val, label, tone) => { const c = h("span", tone || ""); c.append(h("b", null, val), h("i", null, label)); return c; };
+    const wr = blitzPctNum(row.winRate);
+    nums.append(stat(blitzPct(row.winRate), "win", wr >= 55 ? "good" : (wr > 0 && wr < 45 ? "bad" : "")), stat(blitzPct(row.pickRate), "pick"), stat(blitzCount(row.games), "games"));
+    top.append(nums);
+    box.append(top);
+    if ((row.tags || []).length) {
+      const tags = h("div", "lol-build-tags");
+      row.tags.forEach((t) => tags.append(pill(String(t), "gold")));
+      box.append(tags);
+    }
+    const add = (title, node) => {
+      if (!node) return;
+      const sec = h("div", "lol-build-sec");
+      sec.append(h("h3", null, title), node);
+      box.append(sec);
+    };
+    const sets = (arr) => { const wrap = h("div", "lol-bsets"); (arr || []).forEach((set) => wrap.append(blitzSet(set))); return wrap; };
+    if ((row.starters || []).length) add("Starting items", sets(row.starters));
+    if ((row.core || []).length) add("Core build", sets(row.core));
+    if ((row.next || []).length) add("Next items", sets(row.next));
+    if ((row.situational || []).length) {
+      const wrap = h("div", "lol-bsit-list");
+      row.situational.forEach((it) => {
+        const line = h("div", "lol-bsit");
+        line.append(blitzIcon(it));
+        const bits = [it.name || "Item"];
+        if (num(it.pickRate, 0)) bits.push(blitzPct(it.pickRate) + " pick");
+        if (num(it.winRate, 0)) bits.push(blitzPct(it.winRate) + " win");
+        line.append(h("span", null, bits.join(" · ")));
+        wrap.append(line);
+      });
+      add("Situational", wrap);
+    }
+    // Runes, shards, spells and skill order.
+    const kit = h("div", "lol-bkit");
+    const runes = h("div", "lol-brunes");
+    const rTop = h("div", "lol-brune-row");
+    if (row.keystone) rTop.append(blitzRune(row.keystone, "keystone"));
+    if ((row.primary || []).length) {
+      const pr = h("span", "lol-brune-group");
+      row.primary.forEach((r) => pr.append(blitzRune(r)));
+      rTop.append(pr);
+    }
+    if (rTop.childNodes.length) {
+      const line = h("div", "lol-bline");
+      line.append(h("span", "lol-blabel", row.primaryTree || "Primary"), rTop);
+      const names = blitzNames([row.keystone].concat(row.primary || []));
+      if (names) line.append(names);
+      runes.append(line);
+    }
+    if ((row.secondary || []).length) {
+      const line = h("div", "lol-bline");
+      const sec = h("span", "lol-brune-group");
+      row.secondary.forEach((r) => sec.append(blitzRune(r)));
+      line.append(h("span", "lol-blabel", row.secondaryTree || "Secondary"), sec);
+      const names = blitzNames(row.secondary);
+      if (names) line.append(names);
+      runes.append(line);
+    }
+    if ((row.shards || []).length) {
+      const line = h("div", "lol-bline");
+      const sh = h("span", "lol-brune-group");
+      row.shards.forEach((r) => sh.append(blitzRune(r, "shard")));
+      line.append(h("span", "lol-blabel", "Shards"), sh);
+      const names = blitzNames(row.shards);
+      if (names) line.append(names);
+      runes.append(line);
+    }
+    if (runes.childNodes.length) {
+      const sec = h("div", "lol-build-sec");
+      sec.append(h("h3", null, "Runes"), runes);
+      kit.append(sec);
+    }
+    const casting = h("div", "lol-bcast");
+    if ((row.spells || []).length) {
+      const line = h("div", "lol-bline");
+      const sp = h("span", "lol-brune-group");
+      row.spells.forEach((x) => sp.append(blitzIcon(x, "spell")));
+      line.append(h("span", "lol-blabel", "Spells"), sp);
+      const names = blitzNames(row.spells);
+      if (names) line.append(names);
+      casting.append(line);
+    }
+    if ((row.skillOrder || []).length) {
+      const line = h("div", "lol-bline");
+      const order = h("span", "lol-bskills");
+      const LETTER = { 1: "Q", 2: "W", 3: "E", 4: "R" };
+      row.skillOrder.forEach((n, i) => {
+        const k = h("i", n === 4 ? "r" : "", LETTER[n] || "?");
+        k.title = "Level " + (i + 1);
+        if (i === 13 || i === 15) order.append(h("u", null, "›"));
+        order.append(k);
+      });
+      line.append(h("span", "lol-blabel", "Skill order"), order);
+      casting.append(line);
+    }
+    if (casting.childNodes.length) {
+      const sec = h("div", "lol-build-sec");
+      sec.append(h("h3", null, "Spells & skill order"), casting);
+      kit.append(sec);
+    }
+    if (kit.childNodes.length) box.append(kit);
+    return box;
+  }
+  function blitzMayhemCard(mh) {
+    const c = h("section", "lol-card lol-mayhem");
+    const title = h("h2", null, "ARAM Mayhem");
+    c.append(title);
+    const pills = h("div", "lol-pills");
+    if (num(mh.tier, 0)) pills.append(pill("Tier " + blitzTier(mh.tier), "gold"));
+    if ((mh.augments || []).length) pills.append(pill(num(mh.augments.length, 0) + " augments", "blue"));
+    c.append(pills);
+    if ((mh.weapons || []).length) {
+      const sec = h("div", "lol-build-sec");
+      sec.append(h("h3", null, "Weapons of Destiny"));
+      const row = h("div", "lol-bstack-inline");
+      mh.weapons.forEach((w) => {
+        const chip = h("span", "lol-bchip");
+        chip.append(blitzIcon(w), h("span", null, w.name || "Weapon"));
+        row.append(chip);
+      });
+      sec.append(row);
+      c.append(sec);
+    }
+    if ((mh.items || []).length) {
+      const sec = h("div", "lol-build-sec");
+      sec.append(h("h3", null, "Best items for this champion"));
+      const row = h("div", "lol-bstack-inline");
+      mh.items.forEach((w) => {
+        const chip = h("span", "lol-bchip");
+        chip.append(blitzIcon(w), h("span", null, w.name || "Item"));
+        row.append(chip);
+      });
+      sec.append(row);
+      c.append(sec);
+    }
+    if ((mh.augments || []).length) {
+      const sec = h("div", "lol-build-sec");
+      sec.append(h("h3", null, "Augments"));
+      const grid = h("div", "lol-aug-grid");
+      mh.augments.forEach((a) => {
+        const row = h("article", "lol-aug");
+        row.append(blitzIcon(a, "aug"));
+        const copy = h("div", "lol-aug-copy");
+        const nm = h("b", null, a.name || "Augment");
+        nm.append(h("i", "lol-aug-tier t" + Math.max(1, Math.min(4, num(a.tier, 1))), blitzTier(a.tier)));
+        copy.append(nm);
+        const desc = blitzClean(a.desc);
+        if (desc) copy.append(h("span", null, desc));
+        row.append(copy);
+        row.title = desc || a.name || "";
+        grid.append(row);
+      });
+      sec.append(grid);
+      c.append(sec);
+    }
+    return c;
+  }
+  function blitzTier(t) {
+    t = num(t, 0);
+    return t === 1 ? "Silver" : t === 2 ? "Gold" : t === 3 ? "Prismatic" : t >= 4 ? "Special" : "Augment";
+  }
+  function blitzRenderBody() {
+    const body = blitzRefs && blitzRefs.body;
+    if (!body || !body.isConnected) return;
+    body.replaceChildren();
+    const key = blitzKey();
+    if (!blitzChamp) {
+      body.append(pending(champBook ? "Search for a champion above to see their builds." : "Loading the champion list…"));
+      return;
+    }
+    if (blitzBusy && (!blitzData || blitzReq !== key)) {
+      body.append(pending("Fetching " + blitzModeLabel(blitzMode) + " builds for " + (blitzRefs.pickedName || "this champion") + " from Blitz…"));
+      return;
+    }
+    if (blitzErr) {
+      const box = empty("Could not load builds", blitzErr);
+      const retry = h("button", "tiny", "Try again");
+      retry.type = "button";
+      retry.addEventListener("click", () => blitzLoad(true));
+      box.append(retry);
+      body.append(box);
+      return;
+    }
+    if (!blitzData) { body.append(pending("Choose a mode and a champion.")); return; }
+    const d = blitzData;
+    if (d.error) { body.append(empty("No builds to show", d.error)); }
+    const info = h("p", "lol-note lol-build-meta");
+    info.textContent = [d.champion && d.champion.name, blitzModeLabel(d.mode), blitzPosLabel(d.position), d.rows && d.rows.length ? d.rows.length + (d.rows.length === 1 ? " build" : " builds") : ""].filter(Boolean).join(" · ");
+    body.append(info);
+    if (d.mode === "mayhem" && d.mayhem) {
+      const mh = blitzMayhemCard(d.mayhem);
+      if ((d.mayhem.augments || []).length || (d.mayhem.weapons || []).length) body.append(mh);
+    }
+    const rows = d.rows || [];
+    if (rows.length) {
+      const box = h("div", "lol-builds-rows");
+      rows.forEach((r) => box.append(blitzRow(r)));
+      body.append(box);
+    } else if (!d.error) {
+      body.append(empty("No " + blitzModeLabel(d.mode) + " builds yet", "Blitz has not published builds for this champion in this mode. Try another mode or role."));
+    }
+    if (d.blitzUrl) {
+      const foot = h("div", "lol-builds-foot");
+      const note = h("span", "lol-note", "Builds from Blitz · fetched by LOLVET's own server · cached for 30 minutes.");
+      const go = h("button", "lol-builds-go", "Open on Blitz in browser");
+      go.type = "button";
+      go.addEventListener("click", () => { try { fetch("/api/open?url=" + encodeURIComponent(d.blitzUrl)).catch(() => {}); } catch (e) {} });
+      foot.append(note, go);
+      body.append(foot);
+    }
+  }
+  async function blitzLoad(force) {
+    if (!blitzChamp) return;
+    const key = blitzKey();
+    if (!force && blitzData && blitzReq === key && Date.now() - blitzAt < 10 * 60e3) { blitzRenderBody(); return; }
+    if (blitzBusy && blitzReq === key) return;
+    blitzBusy = true;
+    blitzErr = "";
+    blitzReq = key;
+    const q = "champ=" + encodeURIComponent(blitzChamp) + "&mode=" + encodeURIComponent(blitzMode) + (blitzMode === "solo" && blitzPos ? "&pos=" + encodeURIComponent(blitzPos) : "");
+    blitzRenderBody();
+    try {
+      const res = await fetch("/api/league/blitz?" + q, { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      if (blitzReq !== key) { blitzBusy = false; return; }
+      blitzData = data && typeof data === "object" ? data : null;
+      blitzAt = Date.now();
+    } catch (e) {
+      if (blitzReq === key) { blitzData = null; blitzErr = "Blitz's build feed did not answer. Check your connection and try again."; }
+    }
+    blitzBusy = false;
+    if (blitzReq === key) blitzRenderBody();
+  }
+  function blitzSyncControls() {
+    if (!blitzRefs) return;
+    const r = blitzRefs;
+    if (r.pos) r.pos.hidden = blitzMode !== "solo";
+    if (r.pos && r.pos.value !== blitzPos) r.pos.value = blitzPos;
+    if (r.mode && r.mode.value !== blitzMode) r.mode.value = blitzMode;
+    const list = blitzChampList();
+    const pick = list.find((c) => num(c.id, 0) === blitzChamp);
+    r.pickedName = pick ? pick.name : "";
+    if (r.picked) {
+      r.picked.replaceChildren();
+      if (pick) {
+        r.picked.append(blitzPic(pick.image, pick.name, "lol-build-face"), h("b", null, pick.name));
+        const meta = [champRoleText(pick.roles), pick.title].filter(Boolean).join(" · ");
+        if (meta) r.picked.append(h("span", null, meta));
+        r.picked.hidden = false;
+      } else {
+        r.picked.hidden = true;
+      }
+    }
+    blitzSuggest();
+  }
+  function blitzSuggest() {
+    if (!blitzRefs || !blitzRefs.suggest) return;
+    const box = blitzRefs.suggest;
+    const q = blitzQuery.trim().toLowerCase();
+    if (!q) { box.hidden = true; box.replaceChildren(); return; }
+    const list = blitzChampList().filter((c) => (String(c.name || "") + " " + String(c.title || "")).toLowerCase().indexOf(q) >= 0).slice(0, 8);
+    box.replaceChildren();
+    list.forEach((c) => {
+      const b = h("button", "lol-build-hit");
+      b.type = "button";
+      b.append(blitzPic(c.image, c.name, "lol-build-face"));
+      const copy = h("span", null);
+      copy.append(h("b", null, c.name || "Champion"));
+      const sub = [c.title, champRoleText(c.roles), c.played ? num(c.played.games, 0) + " saved" : ""].filter(Boolean).join(" · ");
+      if (sub) copy.append(h("i", null, sub));
+      b.append(copy);
+      b.addEventListener("click", () => {
+        blitzChamp = num(c.id, 0);
+        blitzQuery = "";
+        blitzData = null;
+        blitzErr = "";
+        if (blitzRefs.query) blitzRefs.query.value = "";
+        blitzSyncControls();
+        blitzLoad(false);
+      });
+      box.append(b);
+    });
+    box.hidden = !list.length;
+  }
+  function lolBlitzRefresh() {
+    if (!champBook || Date.now() - champBookAt > 10 * 60e3) loadChampBook(true);
+    blitzData = null;
+    blitzLoad(true);
   }
   function lolPaintBuilds(root, s) {
-    root.textContent = "";
-    const pills = [];
-    if (s.ok) pills.push(pill("Client connected", "live"));
-    root.append(head("Builds", "Champion builds", "Item builds, runes and tier lists for every League champion, opened in your browser.", pills));
-    const c = card("Open champion builds");
-    const box = h("div", "lol-builds-open");
-    const copy = h("div", "who");
-    copy.append(h("b", null, "Blitz · League champion builds"), h("span", null, "Every champion's current item builds, runes and tier lists."));
-    const go = h("button", "lol-builds-go", "Open champion builds");
-    go.type = "button";
-    go.addEventListener("click", lolOpenBuilds);
-    box.append(copy, go);
-    c.append(box);
-    c.append(h("p", "lol-note", "Opens " + BUILDS_URL + " in your default browser. LOLVET never shows this page inside the app."));
-    root.append(c);
-    const pool = (s.stats && Array.isArray(s.stats.champions)) ? s.stats.champions.slice(0, 8) : [];
-    if (pool.length) {
-      const pc = card("Your champions");
-      const grid = h("div", "lol-builds-pool");
-      pool.forEach((ch) => {
-        const b = h("button", "lol-builds-chip");
-        b.type = "button";
-        b.append(slotFor(ch.champion), h("b", null, ch.champion || "Champion"), h("span", null, num(ch.games, 0) + (num(ch.games, 0) === 1 ? " game" : " games")));
-        b.addEventListener("click", lolOpenBuilds);
-        grid.append(b);
+    if (!champBook && !champBookBusy) loadChampBook(false);
+    if (!blitzRefs || root.dataset.built !== "1") {
+      root.textContent = "";
+      root.dataset.built = "1";
+      const again = h("button", "tiny", "Refresh");
+      again.type = "button";
+      again.title = "Fetch the builds again";
+      again.addEventListener("click", lolBlitzRefresh);
+      root.append(head("Builds", "Champion builds", "Real Blitz builds for ARAM Mayhem, ARAM, Ranked Solo/Duo and URF — items, runes, spells, skill order and Mayhem augments — shown inside LOLVET.", [again]));
+      const c = card("Pick a champion and mode");
+      const bar = h("div", "lol-build-bar");
+      const searchWrap = h("div", "lol-build-search");
+      const query = document.createElement("input");
+      query.id = "lol-build-query";
+      query.type = "search";
+      query.placeholder = "Search champion (e.g. Rumble)";
+      query.autocomplete = "off";
+      query.spellcheck = false;
+      query.setAttribute("aria-label", "Search champions for builds");
+      query.addEventListener("input", () => { blitzQuery = query.value; blitzSuggest(); });
+      query.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter") {
+          ev.preventDefault();
+          const first = blitzRefs.suggest && blitzRefs.suggest.querySelector("button");
+          if (first) first.click();
+        } else if (ev.key === "Escape") { blitzQuery = ""; query.value = ""; blitzSuggest(); }
       });
-      pc.append(grid);
-      root.append(pc);
+      const suggest = h("div", "lol-build-suggest");
+      suggest.id = "lol-build-suggest";
+      suggest.hidden = true;
+      searchWrap.append(query, suggest);
+      const mode = document.createElement("select");
+      mode.id = "lol-build-mode";
+      mode.setAttribute("aria-label", "Game mode");
+      BLITZ_MODES.forEach(([k, label]) => { const o = document.createElement("option"); o.value = k; o.textContent = label; mode.append(o); });
+      mode.value = blitzMode;
+      mode.addEventListener("change", () => { blitzMode = mode.value; blitzData = null; blitzErr = ""; blitzSyncControls(); blitzLoad(false); });
+      const pos = document.createElement("select");
+      pos.id = "lol-build-pos";
+      pos.setAttribute("aria-label", "Role");
+      BLITZ_POS.forEach(([k, label]) => { const o = document.createElement("option"); o.value = k; o.textContent = label; pos.append(o); });
+      pos.value = blitzPos;
+      pos.addEventListener("change", () => { blitzPos = pos.value; blitzData = null; blitzErr = ""; blitzLoad(false); });
+      bar.append(searchWrap, mode, pos);
+      const picked = h("div", "lol-build-picked");
+      picked.id = "lol-build-picked";
+      picked.hidden = true;
+      c.append(bar, picked);
+      root.append(c);
+      const body = h("div", "lol-builds-body");
+      body.id = "lol-builds-body";
+      root.append(body);
+      blitzRefs = { root, query, suggest, mode, pos, picked, body, pickedName: "" };
     }
+    // Default champion: your most-played saved champion, else the first in the book.
+    if (!blitzChamp) {
+      const pool = (s && s.stats && s.stats.champions) || [];
+      let id = num(pool[0] && pool[0].championId, 0);
+      if (!id && champBook && Array.isArray(champBook.champions)) {
+        const picked = champBook.champions.find((c) => /^rumble$/i.test(String(c.name || "")));
+        id = num((picked || champBook.champions[0] || {}).id, 0);
+      }
+      if (id) { blitzChamp = id; blitzData = null; }
+    }
+    blitzSyncControls();
+    if (blitzChamp && blitzReq !== blitzKey() && !blitzBusy) blitzLoad(false);
+    else blitzRenderBody();
   }
 
   // The extra League information Valvet's board has no column for during
@@ -908,6 +1361,24 @@ function lolPick(val, lolVal) {
     if (!Array.isArray(roles) || !roles.length) return "";
     return roles.map((r) => String(r || "").trim()).filter(Boolean).join(" · ");
   }
+  async function fetchChampSkins(id) {
+    id = num(id, 0);
+    if (!id || champSkinsBusy.has(id)) return;
+    const cur = champSkins.get(id);
+    if (cur && !cur.loading && (cur.skins || []).length) return;
+    champSkinsBusy.add(id);
+    champSkins.set(id, { loading: true, skins: [] });
+    try {
+      const res = await fetch("/api/loadout?weapon=champ-" + encodeURIComponent(id), { cache: "no-store" });
+      const data = await res.json();
+      champSkins.set(id, { loading: false, skins: Array.isArray(data.skins) ? data.skins : [], error: data.error || "", stale: !!data.stale });
+    } catch (e) {
+      champSkins.set(id, { loading: false, skins: [], error: "Couldn't load this champion's skins." });
+    }
+    champSkinsBusy.delete(id);
+    if (isLol() && tab === "champions") paint(true);
+  }
+
   // Valvet's Agents page, for League: a grid of every champion (portrait,
   // name, roles) fetched from Riot's Data Dragon by the Go server, and a
   // panel for the chosen champion with recommended items for each game mode.
@@ -952,7 +1423,8 @@ function lolPick(val, lolVal) {
     const input = document.createElement("input");
     input.id = "lol-champ-query"; input.type = "text"; input.placeholder = "Search champions or roles"; input.spellcheck = false;
     input.autocomplete = "off"; input.value = champQuery; input.setAttribute("aria-label", "Search champions");
-    input.addEventListener("input", () => { champQuery = input.value; paint(true); });
+    input.addEventListener("input", () => { champQuery = input.value; champFocus = true; paint(true); });
+    if (champFocus) { champFocus = false; try { input.focus(); input.setSelectionRange(input.value.length, input.value.length); } catch (e) {} }
     const poolBtn = h("button", "tiny" + (champPoolOnly ? " solid" : ""), "Played · " + playedCount);
     poolBtn.type = "button"; poolBtn.id = "lol-champ-pool";
     poolBtn.setAttribute("aria-pressed", champPoolOnly ? "true" : "false");
@@ -992,6 +1464,7 @@ function lolPick(val, lolVal) {
           paint(true);
           if (champPick) {
             fetchBuild(champPick, champFamily);
+            fetchChampSkins(champPick);
             const pan = document.querySelector("#lol-champions .lol-champ-panel");
             if (pan && pan.scrollIntoView) { try { pan.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {} }
           }
@@ -1043,6 +1516,43 @@ function lolPick(val, lolVal) {
       panel.append(fams);
       panel.append(buildPanel(sel.id, champFamily));
       if (!EXTRA.builds[buildKey(sel.id, champFamily)]) fetchBuild(sel.id, champFamily);
+      // Every skin for the champion, straight from the client, with owned
+      // skins marked. Clicking a champion above opens this panel.
+      const skCard = h("section", "lol-card lol-champ-skins");
+      skCard.append(h("h2", null, "Skins · " + (sel.name || "Champion")));
+      const skState = champSkins.get(sel.id);
+      if (!skState) {
+        skCard.append(pending("Loading every skin for " + (sel.name || "this champion") + "…"));
+        fetchChampSkins(sel.id);
+      } else if (skState.loading) {
+        skCard.append(pending("Loading skins…"));
+      } else if (!(skState.skins || []).length) {
+        const box = empty("No skins to show", skState.error || "Open the League client and sign in, then reopen this champion.");
+        const retry = h("button", "tiny", "Try again");
+        retry.type = "button";
+        retry.addEventListener("click", () => { champSkins.delete(sel.id); paint(true); });
+        box.append(retry);
+        skCard.append(box);
+      } else {
+        if (skState.stale) skCard.append(h("p", "lol-note lol-banner", "League client is closed · showing the last saved collection."));
+        const strip = h("div", "lol-skins lol-champ-skin-grid");
+        skState.skins.forEach((sk) => {
+          const cell = h("article", "lol-skin" + (sk.owned ? " owned" : ""));
+          if (sk.icon) {
+            const img = document.createElement("img");
+            img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.src = sk.icon;
+            img.addEventListener("error", () => img.replaceWith(slotFor(sk.name)));
+            cell.append(img);
+          } else cell.append(slotFor(sk.name));
+          const copy = h("div", "lol-skin-copy");
+          copy.append(h("b", null, sk.name || "Skin"));
+          copy.append(h("span", null, [sk.rarity, sk.owned ? "Owned" : (sk.base ? "Default" : "Not owned")].filter(Boolean).join(" · ")));
+          cell.append(copy);
+          strip.append(cell);
+        });
+        skCard.append(strip);
+      }
+      panel.append(skCard);
       root.append(panel);
     }
 
@@ -1059,7 +1569,7 @@ function lolPick(val, lolVal) {
         row.append(nm);
         const btn = h("button", "tiny", "Open");
         btn.type = "button";
-        btn.addEventListener("click", () => { champPick = num(m.championId, 0) || 0; if (champPick) fetchBuild(champPick, champFamily); paint(true); const pan = document.querySelector("#lol-champions .lol-champ-panel"); if (pan && pan.scrollIntoView) { try { pan.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {} } });
+        btn.addEventListener("click", () => { champPick = num(m.championId, 0) || 0; if (champPick) { fetchBuild(champPick, champFamily); fetchChampSkins(champPick); } paint(true); const pan = document.querySelector("#lol-champions .lol-champ-panel"); if (pan && pan.scrollIntoView) { try { pan.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {} } });
         row.append(btn);
         mc.append(row);
       });
@@ -1224,8 +1734,7 @@ function lolPick(val, lolVal) {
     // Timestamps tick on every poll; leave them out of the signature so a poll
     // with the same content never repaints the page (no bounce, no lost scroll
     // or folded cards).
-    const volatile = (k, v) => (k === "now" || k === "readAt" || k === "presenceAt" || k === "liveUpdatedAt") ? undefined : v;
-    const nextSig = [JSON.stringify(simState || state, volatile), fetchError, tab, filter, openId, simKey, s.stale ? 1 : 0, s.ok ? 1 : 0].join("|");
+    const nextSig = [JSON.stringify(lolStable(simState || state)), fetchError, tab, filter, openId, simKey, s.stale ? 1 : 0, s.ok ? 1 : 0].join("|");
     if (!force && nextSig === sig) return;
     sig = nextSig;
     try { if (typeof polishBellPaint === "function") polishBellPaint(); } catch (e) {}
@@ -1240,10 +1749,6 @@ function lolPick(val, lolVal) {
     } else if (DESK_TABS[tab]) {
       // Valvet's own Records, Highlights, Clutches, Coach, Rivals and Queues.
       lolPaintDeskPane(s);
-    } else if (tab === "store") {
-      // Valvet's own Store page (hero, wallet, offer cards, featured poster)
-      // drawn from the League wallet, sales and loot.
-      lolPaintStorePane();
     } else if (VALVET_TABS[tab]) {
       // Valvet's own News, Patches, Esports, Champions, Profile, Collection and Watch.
       lolPaintValvetPane(s);
@@ -1254,8 +1759,14 @@ function lolPick(val, lolVal) {
     } else {
       const root = document.getElementById("lol-" + tab);
       if (root) {
-        root.textContent = "";
-        (BUILDERS[tab] || lolPaintLivePane)(root, s);
+        if (tab === "builds" && root.dataset.built === "1") {
+          // The builds pane keeps its controls mounted so typing and the
+          // mode picker never lose focus; only the results body updates.
+          lolPaintBuilds(root, s);
+        } else {
+          root.textContent = "";
+          (BUILDERS[tab] || lolPaintLivePane)(root, s);
+        }
       }
     }
     paintYou(s);
@@ -1270,7 +1781,7 @@ function lolPick(val, lolVal) {
   // data painted into them. Everything else lives in its #pane-lol-* section.
   const SHARED_PANES = { live: "pane-live", friends: "pane-friends", seen: "pane-seen", history: "pane-history",
     records: "pane-records", highlights: "pane-highlights", clutches: "pane-clutches", coach: "pane-coach", rivals: "pane-rivals", queues: "pane-queues",
-    news: "pane-news", patches: "pane-patches", esports: "pane-esports", champions: "pane-agents", profile: "pane-profile", collection: "pane-loadout", watch: "pane-alerts", store: "pane-store" };
+    news: "pane-news", patches: "pane-patches", esports: "pane-esports", champions: "pane-lol-champions", profile: "pane-profile", collection: "pane-loadout", watch: "pane-alerts" };
   // Valvet's saved-game desk pages, all painted by its own code from the
   // match list; League mode feeds them League matches in the same shape.
   const DESK_TABS = { history: 1, records: 1, highlights: 1, clutches: 1, coach: 1, rivals: 1, queues: 1 };
@@ -1295,7 +1806,7 @@ function lolPick(val, lolVal) {
   // League tab -> Valvet's own tab whose page is reused word for word (News,
   // Patches, Esports, Agents as Champions, Profile, Collection as Loadout,
   // Watch as Alerts). The hero wording changes to League, the layout does not.
-  const VALVET_TABS = { news: "news", patches: "patches", esports: "esports", champions: "agents", profile: "profile", collection: "loadout", watch: "alerts" };
+  const VALVET_TABS = { news: "news", patches: "patches", esports: "esports", profile: "profile", collection: "loadout", watch: "alerts" };
   const VALVET_COPY = {
     news: ["News", "News", "League news and announcements from Riot's League of Legends site."],
     patches: ["Game", "Patches", "League patch notes. My champions shows only the notes that mention the champions you play."],
@@ -1304,7 +1815,6 @@ function lolPick(val, lolVal) {
     profile: ["You", "Profile", "Your League card, this season's ranked climb, and the acts you have played."],
     loadout: ["Collection", "Collection", "Champions and skins owned on this League account."],
     alerts: ["Trail", "Watch", "Players you follow, and what changed while you were away."],
-    store: ["Store", "Store", "Riot Points, Blue Essence, current sales and loot read from the League client. Watching only, nothing is bought here."],
   };
   let lolCopySaved = [];
   function lolPaneCopy(pane, key) {
@@ -1322,46 +1832,8 @@ function lolPick(val, lolVal) {
   function lolRestoreCopy() {
     lolCopySaved.forEach(([node, text]) => { if (node && node.isConnected) node.textContent = text; });
     lolCopySaved = [];
-    document.querySelectorAll("#pane-news .page-hero, #pane-patches .page-hero, #pane-esports .page-hero, #pane-agents .page-hero, #pane-profile .page-hero, #pane-loadout .page-hero, #pane-alerts .page-hero, #pane-store .page-hero").forEach((hero) => { delete hero.dataset.lol; });
+    document.querySelectorAll("#pane-news .page-hero, #pane-patches .page-hero, #pane-esports .page-hero, #pane-agents .page-hero, #pane-profile .page-hero, #pane-loadout .page-hero, #pane-alerts .page-hero").forEach((hero) => { delete hero.dataset.lol; });
     document.querySelectorAll("#pane-records .page-hero .sub, #pane-highlights .page-hero .sub, #pane-clutches .page-hero .sub, #pane-coach .page-hero .sub, #pane-rivals .page-hero .sub, #pane-queues .page-hero .sub").forEach((sub) => { delete sub.dataset.lol; });
-  }
-  // League wallet, sales and loot in the shape Valvet's own Store page
-  // (drawStore / drawBundle) reads, so the League Store is the same page:
-  // hero with wallet, offer cards with pictures and prices, featured poster.
-  function lolShop() {
-    const st = EXTRA.store;
-    const shop = { lol: true, pending: false, error: "", stale: false, cachedAt: "", offers: [], bundles: [], night: [], kingdom: [], kingdomLeft: "", resets: "" };
-    if (!st) { shop.pending = true; return shop; }
-    if (!st.ok) { shop.error = st.error || "League client is not open"; return shop; }
-    shop.stale = !!st.stale; shop.cachedAt = st.cachedAt || "";
-    shop.rp = num(st.rp, 0); shop.be = num(st.blueEssence, 0); shop.oe = num(st.orangeEssence, 0); shop.me = num(st.mythicEssence, 0);
-    shop.chests = num(st.chests, 0); shop.keys = num(st.keys, 0);
-    shop.sales = Array.isArray(st.sales) ? st.sales : [];
-    shop.loot = Array.isArray(st.loot) ? st.loot : [];
-    shop.offers = shop.sales.map((x) => ({ id: "sale-" + x.id, name: x.name, sub: x.champion, kind: x.kind, icon: x.tile, price: x.price, was: x.original && x.original > x.price ? x.original : 0, discount: x.discount, currency: "RP" }));
-    const top = shop.sales[0];
-    if (top) shop.bundles = [{ id: "sale-" + top.id, name: top.name, icon: top.tile, price: top.price, was: top.original && top.original > top.price ? top.original : 0, left: "", items: [] }];
-    return shop;
-  }
-  function lolPaintStorePane() {
-    const pane = document.getElementById("pane-store");
-    if (pane) { pane.hidden = false; lolPaneCopy(pane, "store"); }
-    const sec = document.getElementById("store-bundle");
-    if (sec && sec.dataset.lol !== "1") {
-      sec.dataset.lol = "1";
-      const eb = sec.querySelector(".eyebrow"), h2 = sec.querySelector("h2"), sub = sec.querySelector(".sub");
-      [[eb, "Featured"], [h2, "Featured offer"], [sub, "The best League store sale right now."]].forEach(([node, text]) => {
-        if (!node) return;
-        lolCopySaved.push([node, node.textContent]);
-        node.textContent = text;
-      });
-    }
-    const shop = lolShop();
-    const paneSig = "store|" + JSON.stringify(shop);
-    if (paneSig === lolPaneSig) return;
-    lolPaneSig = paneSig;
-    try { drawStore(shop); } catch (e) {}
-    try { drawBundle(shop); } catch (e) {}
   }
   // Valvet's own pages painted with League data. The page's loader runs through
   // baseSetTab; the window.fetch wrapper points its /api/* requests at the
@@ -1378,16 +1850,15 @@ function lolPick(val, lolVal) {
     const patchesRoot = document.getElementById("patches");
     if (name === "patches" && patchesRoot) patchesRoot.dataset.ready = "";
     // Re-open the Valvet pane only when its data changed (no reload every poll).
-    const volatile = (k, v) => (k === "now" || k === "readAt" || k === "presenceAt" || k === "liveUpdatedAt") ? undefined : v;
-    const paneSig = "v|" + tab + "|" + JSON.stringify(s, volatile);
-    if (paneSig === lolPaneSig) return;
-    lolPaneSig = paneSig;
+    // The League friend list / rank ticks are left out so a background poll
+    // never wipes an open skin rail or the Watch list while you read it.
+    const paneSig = "v|" + tab + "|" + JSON.stringify(lolStable(s)) + "|" + (EXTRA.collection ? JSON.stringify(lolStable(EXTRA.collection)) : "");
+    if (lolPaneSeen("valvet:" + tab, paneSig)) return;
     try { baseSetTab(name, true); } catch (e) {}
     // Valvet's setTab can bail on a hidden tab; the loaders are safe to call again.
     try {
       if (name === "patches" && typeof loadPatches === "function") loadPatches(true);
       else if (name === "esports" && typeof loadEsports === "function") loadEsports(true);
-      else if (name === "alerts" && typeof loadSocial === "function") loadSocial();
     } catch (e) {}
   }
   const paneFor = (name) => SHARED_PANES[name] || ("pane-lol-" + name);
@@ -1431,13 +1902,7 @@ function lolPick(val, lolVal) {
     } finally {
       busy = false;
       lastAt = Date.now();
-      if (isLol()) {
-        // Stamp Seen on every poll, whichever tab is open, the same way
-        // Valvet's own poll feeds drawPeople.
-        try { if (typeof drawPeople === "function") drawPeople(lolPeople(snap())); } catch (e) {}
-        if (tab === "seen" && typeof paintSeen === "function") { try { paintSeen(); } catch (e) {} }
-        paint(false);
-      }
+      if (isLol()) paint(false);
     }
   }
 
@@ -2173,75 +2638,6 @@ function lolPick(val, lolVal) {
     root.append(h("p", "lol-note lol-footnote", "LOLVET has no esports match feed for League; this tab collects Riot's own esports stories so you can catch up and jump to full articles."));
   }
 
-  // ---------- Store ----------
-  function paintStore(root, s) {
-    const st = EXTRA.store;
-    root.append(head("LOLVET Store", "League store", "Wallet, sales and loot read from the League client · LOLVET never buys anything", [refreshBtn("store")]));
-    if (!st) {
-      root.append(extraErr.store ? empty("Could not load the store", extraErr.store) : pending("Reading your wallet, sales and loot from the League client…"));
-      return;
-    }
-    if (!st.ok) {
-      root.append(empty(st.error || "League client is not open", "Open League and sign in, then reopen this tab. The store is read from the client running on this PC; nothing is bought or sent."));
-      return;
-    }
-    const tiles = h("div", "lol-stats");
-    const tile = (val, label, cls) => { const t = h("div", "lol-stat " + (cls || "")); t.append(h("b", null, big(val)), h("span", null, label)); return t; };
-    tiles.append(tile(st.rp, "Riot Points"), tile(st.blueEssence, "Blue Essence"), tile(st.orangeEssence || 0, "Orange Essence"), tile(st.mythicEssence || 0, "Mythic Essence"), tile(st.chests || 0, "Chests"), tile(st.keys || 0, "Keys"));
-    root.append(card(null, tiles));
-    const grid = h("div", "lol-grid lol-gap");
-    const left = h("div");
-    const sales = Array.isArray(st.sales) ? st.sales : [];
-    const sc = card("On sale now · " + sales.length);
-    if (sales.length) {
-      const list = h("div", "lol-sales");
-      sales.slice(0, 12).forEach((x) => {
-        const row = h("div", "lol-sale");
-        row.append(pic(x.tile, x.name, "tile"));
-        const who = h("div", "who");
-        who.append(h("b", null, x.name || "Store item"));
-        who.append(h("span", null, [x.champion, x.kind === "CHAMPION_SKIN" ? "Skin" : String(x.kind || "").replace(/_/g, " ").toLowerCase()].filter(Boolean).join(" · ")));
-        row.append(who);
-        const price = h("span", "tag");
-        if (x.discount) price.append(pill("−" + num(x.discount, 0) + "%", "live"));
-        price.append(h("b", null, big(x.price) + " RP"));
-        row.append(price);
-        list.append(row);
-      });
-      sc.append(list);
-    } else sc.append(h("p", "lol-empty-line", "No sales from the League client right now."));
-    left.append(sc);
-    grid.append(left);
-    const right = h("div");
-    const loot = Array.isArray(st.loot) ? st.loot : [];
-    const lc = card("Loot & crafting · " + loot.length);
-    if (loot.length) {
-      const list = h("div", "lol-loot");
-      loot.slice(0, 16).forEach((x) => {
-        const row = h("div", "lol-loot-row");
-        const who = h("div", "who");
-        who.append(h("b", null, (x.name || "Loot") + (num(x.count, 0) > 1 ? " ×" + x.count : "")));
-        const bits = [];
-        if (x.type) bits.push(String(x.type).replace(/_/g, " ").toLowerCase());
-        if (x.rarity && x.rarity !== "None") bits.push(x.rarity.toLowerCase());
-        if (x.value) bits.push(x.value + " orange essence each");
-        if (x.desc) bits.push(x.desc);
-        who.append(h("span", null, bits.join(" · ")));
-        row.append(who);
-        list.append(row);
-      });
-      lc.append(list);
-    } else lc.append(h("p", "lol-empty-line", "Nothing in the loot tab."));
-    const mini = h("div", "lol-mini-stats");
-    [pill("Skin permanents · " + num(st.skinPerms, 0)), pill("Champion permanents · " + num(st.champPerms, 0)),
-      pill("Champion shards worth " + big(st.championBlue || 0) + " BE"), pill("Event tokens · " + big(st.eventTokens || 0))].forEach((p) => mini.append(p));
-    lc.append(mini);
-    right.append(lc);
-    grid.append(right);
-    root.append(grid);
-    root.append(h("p", "lol-note lol-footnote", "The store tab is read-only: LOLVET shows your wallet, current sales and loot straight from the League client's local API. It has no way to buy, open chests or craft, and it does not send anything anywhere."));
-  }
-
   // ---------- Collection ----------
   function paintCollection(root, s) {
     const col = EXTRA.collection;
@@ -2441,7 +2837,7 @@ function lolPick(val, lolVal) {
   const BUILDERS = {
     live: lolPaintLivePane, history: paintHistory, queues: lolPaintQueues, champions: paintChampions, builds: lolPaintBuilds,
     records: lolPaintRecords, highlights: paintHighlights, clutches: lolPaintClutches, coach: lolPaintCoach, rivals: lolPaintRivals,
-    profile: lolPaintProfile, news: lolPaintNews, esports: lolPaintEsports, store: paintStore, collection: paintCollection,
+    profile: lolPaintProfile, news: lolPaintNews, esports: lolPaintEsports, collection: paintCollection,
     watch: paintWatch, clash: paintClash, game: paintGame,
   };
 

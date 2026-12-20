@@ -375,7 +375,7 @@ func leagueDDImagePathOK(path string) bool {
 	if len(parts) != 2 || !leagueDDVersionOK(parts[0]) {
 		return false
 	}
-	return strings.HasPrefix(parts[1], "img/champion/") || strings.HasPrefix(parts[1], "img/spell/") || strings.HasPrefix(parts[1], "img/passive/")
+	return strings.HasPrefix(parts[1], "img/champion/") || strings.HasPrefix(parts[1], "img/spell/") || strings.HasPrefix(parts[1], "img/passive/") || strings.HasPrefix(parts[1], "img/item/")
 }
 
 // leagueDDChampArt returns the app-proxied Data Dragon URL for a champion

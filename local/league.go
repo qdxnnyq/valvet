@@ -770,6 +770,37 @@ func writeLeagueHistory(rows []leagueMatch) {
 	}
 }
 
+// leagueMatchHasScore reports whether a saved game carries the full
+// scoreboard detail (damage, gold, CS, vision) instead of just KDA. List rows
+// from the client can lack participant stats even when every player is named.
+func leagueMatchHasScore(m leagueMatch) bool {
+	if len(m.Players) < 2 {
+		return false
+	}
+	if m.Damage > 0 || m.Gold > 0 || m.CS > 0 || m.Vision > 0 {
+		return true
+	}
+	for _, p := range m.Players {
+		if p.Damage > 0 || p.Gold > 0 || p.CS > 0 || p.Vision > 0 || p.Level > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// leagueStatInt reads the first numeric stat present under any of the keys
+// Riot has used for the same participant value across client versions.
+func leagueStatInt(stats map[string]any, keys ...string) int {
+	for _, k := range keys {
+		if v, ok := stats[k]; ok && v != nil {
+			if n := asInt(v); n != 0 {
+				return n
+			}
+		}
+	}
+	return 0
+}
+
 // mergeLeagueHistory adds newly seen matches (older ones are never rewritten)
 // and returns the full list, newest first.
 func mergeLeagueHistory(existing, fresh []leagueMatch) []leagueMatch {
@@ -788,7 +819,7 @@ func mergeLeagueHistory(existing, fresh []leagueMatch) []leagueMatch {
 		seen[m.ID] = true
 		// Upgrades a saved game stored without a full scoreboard or with the
 		// old millisecond duration, without touching complete rows.
-		if f, ok := freshByID[m.ID]; ok && (len(f.Players) > len(m.Players) || (m.Duration > 100000 && f.Duration <= 100000)) {
+		if f, ok := freshByID[m.ID]; ok && (len(f.Players) > len(m.Players) || (m.Duration > 100000 && f.Duration <= 100000) || (leagueMatchHasScore(f) && !leagueMatchHasScore(m))) {
 			m = f
 		}
 		out = append(out, m)
@@ -936,11 +967,12 @@ func leagueParseMatches(games any, me leagueYou, accountID, puuid string, champs
 				Kills:      asInt(stats["kills"]),
 				Deaths:     asInt(stats["deaths"]),
 				Assists:    asInt(stats["assists"]),
-				Level:      asInt(stats["champLevel"]),
-				Damage:     asInt(stats["totalDamageDealtToChampions"]),
-				Gold:       asInt(stats["goldEarned"]),
-				CS:         asInt(stats["totalMinionsKilled"]) + asInt(stats["neutralMinionsKilled"]),
-				Vision:     asInt(stats["visionScore"]),
+				Level:      leagueStatInt(stats, "champLevel", "level"),
+				Damage:     leagueStatInt(stats, "totalDamageDealtToChampions", "damageDealtToChampions", "totalDamageDealt"),
+				Gold:       leagueStatInt(stats, "goldEarned", "gold"),
+				CS:         leagueStatInt(stats, "totalMinionsKilled", "minionsKilled") + leagueStatInt(stats, "neutralMinionsKilled", "neutralMinions"),
+				Vision:     leagueStatInt(stats, "visionScore", "visionScoreAdvanced", "wardsPlaced"),
+				Position:   leaguePositionName(p["individualPosition"], p["teamPosition"], p["role"], p["lane"]),
 			}
 			if pid == mePID {
 				row.Local = true
@@ -953,10 +985,10 @@ func leagueParseMatches(games any, me leagueYou, accountID, puuid string, champs
 				} else {
 					m.Win = stats["win"] == true
 				}
-				m.Damage = asInt(stats["totalDamageDealtToChampions"])
-				m.Gold = asInt(stats["goldEarned"])
-				m.CS = asInt(stats["totalMinionsKilled"]) + asInt(stats["neutralMinionsKilled"])
-				m.Vision = asInt(stats["visionScore"])
+				m.Damage = row.Damage
+				m.Gold = row.Gold
+				m.CS = row.CS
+				m.Vision = row.Vision
 				m.Spree = asInt(stats["largestKillingSpree"])
 				m.DoubleKills = asInt(stats["doubleKills"])
 				m.TripleKills = asInt(stats["tripleKills"])
@@ -1053,40 +1085,209 @@ func (s *leagueStore) fetchHistory(ctx context.Context, port, password string, m
 		return nil, firstErr
 	}
 	rows := leagueParseMatches(all, me, accountID, puuid, champs)
-	have := map[int64]bool{}
-	kept := rows[:0]
+	byID := map[int64]leagueMatch{}
+	order := make([]int64, 0, len(rows))
 	for _, r := range rows {
-		if len(r.Players) >= 2 {
-			have[r.ID] = true
-			kept = append(kept, r)
+		if r.ID == 0 {
+			continue
 		}
+		if _, dup := byID[r.ID]; dup {
+			continue
+		}
+		byID[r.ID] = r
+		order = append(order, r.ID)
 	}
-	rows = kept
-	// Newer clients can list games without participants. Fetch the full
-	// record for those few instead of dropping them, newest first and capped
-	// so one sync stays quick; the rest are picked up on the next sync.
+	// The list endpoint can return players without their stat lines. Fetch
+	// the full record for those games (newest first, capped per sync so one
+	// sync stays quick); the rest are picked up on later syncs or by the
+	// saved-history enrichment in syncHistory.
 	seenID := map[int64]bool{}
-	missing := 0
-	for _, raw := range all {
-		g := asMap(raw)
-		id := int64(asFloat(g["gameId"]))
-		if id == 0 || have[id] || seenID[id] {
-			continue
-		}
-		seenID[id] = true
-		if missing >= 12 {
-			break
-		}
-		full, err := s.getMap(ctx, port, password, fmt.Sprintf("/lol-match-history/v1/games/%d", id))
-		if err != nil {
-			continue
-		}
-		missing++
-		if more := leagueParseMatches([]any{full}, me, accountID, puuid, champs); len(more) == 1 {
-			rows = append(rows, more[0])
+	fetched := 0
+	// Games the list did not describe at all come first so no playable
+	// history entry is dropped, then the ones listed without stat lines.
+	for pass := 0; pass < 2; pass++ {
+		for _, raw := range all {
+			g := asMap(raw)
+			id := int64(asFloat(g["gameId"]))
+			if id == 0 || seenID[id] {
+				continue
+			}
+			row, ok := byID[id]
+			if pass == 0 && ok {
+				continue
+			}
+			if pass == 1 && ok && leagueMatchHasScore(row) {
+				continue
+			}
+			if fetched >= 8 {
+				continue
+			}
+			full, err := s.getMap(ctx, port, password, fmt.Sprintf("/lol-match-history/v1/games/%d", id))
+			if err != nil {
+				continue
+			}
+			fetched++
+			seenID[id] = true
+			if more := leagueParseMatches([]any{full}, me, accountID, puuid, champs); len(more) == 1 && len(more[0].Players) >= 2 {
+				if !ok {
+					order = append(order, id)
+				}
+				byID[id] = more[0]
+			}
 		}
 	}
-	return rows, nil
+	out := make([]leagueMatch, 0, len(order))
+	for _, id := range order {
+		if m, ok := byID[id]; ok && len(m.Players) >= 2 {
+			out = append(out, m)
+		}
+	}
+	return out, nil
+}
+
+// leagueFriendActivity turns an LCU friend's status into the same State /
+// Mode / Map words the Live page uses, with GameLabel ("In game · ARAM ·
+// Ornn") as the fallback when the structured fields are empty.
+func leagueFriendActivity(lf leagueFriend) (state, mode, champ string) {
+	// The client keeps a stale GameLabel on people who went offline; an
+	// offline friend is just Offline whatever the label still says.
+	if !lf.Online && !lf.InGame {
+		return "Offline", "", ""
+	}
+	label := strings.TrimSpace(lf.GameLabel)
+	parts := strings.Split(label, " · ")
+	head := strings.ToLower(strings.TrimSpace(label))
+	switch {
+	case strings.HasPrefix(head, "in game"):
+		state = "In game"
+	case strings.HasPrefix(head, "in champ select"):
+		state = "In champ select"
+	case strings.HasPrefix(head, "in queue"):
+		state = "In queue"
+	case strings.HasPrefix(head, "in lobby"), strings.HasPrefix(head, "hosting"):
+		state = "In lobby"
+	case strings.HasPrefix(head, "left a game"):
+		state = ""
+	case lf.Away:
+		state = "Away"
+	case lf.Online:
+		state = "Online"
+	default:
+		state = "Offline"
+	}
+	mode = strings.TrimSpace(lf.Queue)
+	champ = strings.TrimSpace(lf.Champion)
+	if state == "In game" && len(parts) >= 2 {
+		if mode == "" {
+			mode = strings.TrimSpace(parts[1])
+		}
+		if champ == "" && len(parts) >= 3 {
+			champ = strings.TrimSpace(parts[2])
+		}
+	} else if (state == "In champ select" || state == "In queue" || state == "In lobby") && mode == "" && len(parts) >= 2 {
+		mode = strings.TrimSpace(parts[1])
+	}
+	return state, mode, champ
+}
+
+// leagueMergeFriendStatus folds the League client's friend list into the Riot
+// presence friend cards. Friends only the League client knows about are added
+// while they are online, so nothing is lost when Riot presence lags behind.
+func leagueMergeFriendStatus(friends []friend, lcu []leagueFriend) []friend {
+	if len(lcu) == 0 {
+		return friends
+	}
+	byPUUID := map[string]int{}
+	byName := map[string]int{}
+	for i, f := range friends {
+		if f.PUUID != "" {
+			byPUUID[strings.ToLower(f.PUUID)] = i
+		}
+		if f.Name != "" {
+			byName[strings.ToLower(f.Name+"#"+f.Tag)] = i
+			if f.Tag == "" {
+				byName[strings.ToLower(f.Name)] = i
+			}
+		}
+	}
+	for _, lf := range lcu {
+		if lf.Puuid == "" && lf.Name == "" {
+			continue
+		}
+		idx, found := -1, false
+		if lf.Puuid != "" {
+			idx, found = byPUUID[strings.ToLower(lf.Puuid)]
+		}
+		if !found && lf.Name != "" {
+			if i, ok := byName[strings.ToLower(lf.Name+"#"+lf.Tag)]; ok {
+				idx, found = i, true
+			} else if lf.Tag == "" {
+				idx, found = byName[strings.ToLower(lf.Name)]
+			}
+		}
+		state, mode, champ := leagueFriendActivity(lf)
+		if !found {
+			if state == "" || state == "Offline" {
+				continue
+			}
+			row := friend{
+				Name: lf.Name, Tag: lf.Tag, PUUID: lf.Puuid, Product: "league",
+				State: state, Mode: mode, Map: champ, Champion: champ,
+				Rank: lf.Rank, Level: lf.Level,
+			}
+			friends = append(friends, row)
+			byPUUID[strings.ToLower(lf.Puuid)] = len(friends) - 1
+			continue
+		}
+		f := &friends[idx]
+		if f.You || f.Owner {
+			continue
+		}
+		active := state == "In game" || state == "In champ select" || state == "In queue" || state == "In lobby"
+		if active {
+			// The League client is the source of truth for League activity.
+			f.Product = "league"
+			f.State = state
+			f.Mode = mode
+			f.Map = champ
+			f.Champion = champ
+			f.Idle = false
+			if f.Rank == "" && lf.Rank != "" {
+				f.Rank = lf.Rank
+			}
+			if f.Level == 0 {
+				f.Level = lf.Level
+			}
+			continue
+		}
+		if f.Product == "league" || f.Product == "" {
+			// Riot presence only knows "Online" for a League client sitting
+			// in menus; keep a more specific state if one was already known.
+			switch strings.ToLower(strings.TrimSpace(f.State)) {
+			case "", "online", "in game", "in queue", "in lobby", "in champ select":
+				if state == "" || state == "Offline" {
+					if lf.Online {
+						f.State = "Online"
+					} else {
+						f.State = "Offline"
+					}
+				} else {
+					f.State = state
+				}
+				f.Mode, f.Map = "", ""
+				if lf.Away && f.State == "Online" {
+					f.State = "Away"
+				}
+			}
+			if lf.Online && f.Level == 0 {
+				f.Level = lf.Level
+			}
+			if lf.Online && f.Rank == "" && lf.Rank != "" {
+				f.Rank = lf.Rank
+			}
+		}
+	}
+	return friends
 }
 
 // leagueSync saves any new games. It is throttled so the three-second poll
@@ -1105,14 +1306,59 @@ func (s *leagueStore) syncHistory(ctx context.Context, port, password string, me
 	if err != nil {
 		return readLeagueHistory()
 	}
-	merged := mergeLeagueHistory(readLeagueHistory(), fresh)
+	saved := readLeagueHistory()
+	merged := mergeLeagueHistory(saved, fresh)
+	// Saved games stored before the stat enrichment (or listed without stats)
+	// are filled in from their full record a few at a time, newest first.
+	// Games that already have a scoreboard are never re-fetched.
+	changed := len(fresh) > 0
+	if len(merged) > 0 {
+		refreshed := 0
+		for i := range merged {
+			if refreshed >= 4 {
+				break
+			}
+			if merged[i].ID == 0 || leagueMatchHasScore(merged[i]) {
+				continue
+			}
+			full, err := s.getMap(ctx, port, password, fmt.Sprintf("/lol-match-history/v1/games/%d", merged[i].ID))
+			if err != nil {
+				continue
+			}
+			refreshed++
+			if more := leagueParseMatches([]any{full}, me, accountID, puuid, champs); len(more) == 1 && len(more[0].Players) >= 2 && leagueMatchHasScore(more[0]) {
+				merged[i] = more[0]
+				changed = true
+			}
+		}
+	}
 	// Premade parties are derived from the saved matches themselves (the LCU
 	// payload has no party ids); unchanged rows are left untouched.
 	leagueMarkParties(merged)
-	if len(fresh) > 0 {
+	if changed || len(fresh) > 0 {
 		writeLeagueHistory(merged)
 	}
 	return merged
+}
+
+// leaguePositionName picks a readable lane label from the position fields the
+// match APIs use.
+func leaguePositionName(values ...any) string {
+	for _, v := range values {
+		switch strings.ToUpper(strings.TrimSpace(str(v))) {
+		case "TOP":
+			return "TOP"
+		case "JUNGLE":
+			return "JUNGLE"
+		case "MIDDLE", "MID":
+			return "MID"
+		case "BOTTOM", "ADC":
+			return "BOT"
+		case "UTILITY", "SUPPORT":
+			return "SUPPORT"
+		}
+	}
+	return ""
 }
 
 // leagueStatsFrom builds the summary tiles, champion table and mode split.
@@ -1533,6 +1779,10 @@ func leagueRead(ctx context.Context) leagueSnapshot {
 	if friends != nil {
 		snap.Friends = friends
 	}
+	// The League client's own friend list is richer than Riot presence: it
+	// knows about champion select, lobbies, the queue and the champion being
+	// played. Fold that into the Live friend cards.
+	snap.Friends = leagueMergeFriendStatus(snap.Friends, leagueFriends)
 	snap.PresenceFresh = presenceFresh
 	if !presenceAt.IsZero() {
 		snap.PresenceAt = presenceAt.UTC().Format(time.RFC3339)

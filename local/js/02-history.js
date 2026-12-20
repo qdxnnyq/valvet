@@ -344,7 +344,7 @@
           case "month": return Number.isFinite(t) && t >= Date.now() - 30 * 86400000;
           case "friend": return lolNum(you.party) >= 2;
           case "bigkd": return (lolNum(you.kills) >= 8 && lolKda(you) >= 3) || lolNum(you.damage) >= 25000;
-          default: return true;
+          default: return false;
         }
       }
       function lolChampFace(player, cls) {
@@ -1215,6 +1215,9 @@
         const nodes = document.querySelectorAll("#loadout .weapon, #loadout .flair-pick, #loadout .buddy-pick, #loadout .collect-card");
         let shown = 0;
         nodes.forEach((node) => {
+          // The open champion/weapon rail under the grid is never filtered:
+          // you opened it on purpose by clicking a card.
+          if (node.closest && node.closest("#armory")) { node.hidden = false; return; }
           const hide = !!q && !node.textContent.toLowerCase().includes(q);
           node.hidden = hide;
           if (!hide) shown += 1;
@@ -2095,15 +2098,6 @@
           grid.append(box("League Points", list));
         }
         if (grid.childNodes.length) root.append(grid);
-        const head = el("h2", "lp-sub", "Recent League games");
-        if (games.length) {
-          root.append(head);
-          const box2 = el("div", "lol-recent");
-          games.forEach((m, i) => box2.append(lolLeagueCard(m, i, "id:" + String(m.id) + "#0")));
-          root.append(box2);
-        } else {
-          root.append(head, el("p", "sub", "No League games are saved on this PC yet."));
-        }
       }
       function paintProfile(data) {
         const root = document.getElementById("profile");
