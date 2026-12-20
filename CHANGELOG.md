@@ -1,10 +1,12 @@
-# Changelog\n\n## 1.10.63
+# Changelog
+
+## 1.10.63
 
 - Live name lookup keeps going even when the poll request ends early (hidden window, UI timer, handler deadline): the Riot name-service call and its fallbacks run detached and save what they find to names.json, so the next poll shows the names.
 - The Riot alias fallback now sends the same auth headers as the PD name service (entitlements JWT, client platform, client version) instead of a bare bearer token.
 - valvet.log now records exactly why live names stayed unresolved: name-service status/error/body, each alias attempt, and the session fields used (shard, region, version present).
 
- 1.10.62
+## 1.10.62
 
 - Live game names: the live name lookup is more stubborn now. When the Riot Client briefly answers without a region/shard or client version at game start, Valvet reuses the last complete session instead of skipping the lookup; the name-service call gets longer to answer, retries on the next poll, then falls back to the Riot alias lookup and vtl.lol. Names learned from History, profiles and earlier live games are reused straight away from names.json.
 - If live players are still unnamed after all fallbacks, one line every 30 seconds goes to valvet.log ("Live name lookup: ...") so the actual reason is visible instead of silent.
