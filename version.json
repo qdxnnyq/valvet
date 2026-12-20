@@ -1,8 +1,8 @@
 {
-  "version": 275,
-  "label": "1.10.51",
-  "name": "1.10.51",
-  "notes": "- LOLVET Friends is now a copy of Valvet's Friends page: Valvet's own friend bands and cards, fed from the Riot Client, with League first and then Valorant, Riot, Riot Mobile and Offline. Statuses (In game, In champ select, In queue, In lobby, In Valorant, AFK, Mobile, Offline) come from the Riot Client's presence, so nobody shows online unless they actually are. - LOLVET Seen now runs Valvet's Seen page as is: it stamps every poll whichever tab is open, and keeps its own last-seen and friend-note books so Valvet and LOLVET never mix their history. - LOLVET Live always shows Waiting for a live game. When the League client is closed a small note on that card says League client is not open instead of the big setup card, and the HS (headshot) cell is gone from the today bar. - LOLVET Lobby shows you from the Riot Client when the League client is closed, and everyone sharing your lobby when others are in it, read from Riot's presence. Your own presence no longer appears in your friends list.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v275/Valvet.exe",
-  "sha256": "ab0e7a7630fda2f2831df575f2abfee1793bb082197d3f2d42496615a8ece01a"
+  "version": 276,
+  "label": "1.10.52",
+  "name": "1.10.52",
+  "notes": "- Crash report now opens with plain run verdicts: whether the last runs were closed on purpose (in-app close button, tray menu Close, the X button, Alt+F4 / taskbar Close window, Windows shutdown or sign-out, an update restart or the uninstaller) or died (Go fatal error / panic line, native exception, WebView2 browser process exit, or no trace at all with the last heartbeat and the gap to the next launch). Every launch also writes one \"previous run: ...\" verdict line to valvet.log, not only when the exit line is missing. - Close source is identified properly: the window hook checks whether the cursor was on the close button when WM_CLOSE arrived, WM_SYSCOMMAND SC_CLOSE (Alt+F4, window menu, taskbar Close window) is logged separately, and shutdown is told apart from logoff, a critical shutdown and a cancelled session end. A WebView2 browser exit reads \"NOT a user close\" with its exit code, crashed WebView2 helper processes are tagged CRASHED, the silent fallback to the default browser leaves a note, the minute heartbeat logs a POWER/SUSPEND line when ticks were dropped for more than 100 seconds, and the report keeps both the head and the tail of stderr.log plus the rotated stderr.log.1 head, so the fatal error line is never cut off. - LOLVET: Valvet's own state poll no longer runs its draw in League mode, so Valorant friends and history could no longer overwrite League's Friends and Seen pages between League polls.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v276/Valvet.exe",
+  "sha256": "52781b66efc94f4ac093d42963e0cc3ea2b554705e6f9c11ac06ac07add46fa0"
 }
