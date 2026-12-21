@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.10.66
+
+- The "League client is not open · showing saved data from …" note no longer shows up on the Live Valorant page. It was parked inside Valvet's shared waiting card and stayed behind after switching back from LOLVET; it is now removed when Valvet returns and can only appear in League mode.
+- Lineups open again when you click them in the Lineups tab. Clicking a tile there now pops open the step-by-step lineup view, and Back closes it back to the tab's list. Opening lineups from the Live page works the same as before.
+- Champion builds got a rework: a cleaner pick card (captioned Champion, Mode and Role controls with a larger champion portrait), build cards with win/pick/games stat tiles and bars, bigger item icons with pick/win meters, situational items laid out as cards, runes grouped into primary, secondary and shard tiles, and a colour-coded skill order.
+- ARAM Mayhem augments are no longer one flat list: they are grouped by tier with tier filter pills (with counts) and a search box, and Tier 5 augments get their own badge. Weapons of Destiny and best items show as their own showcase row.
+
 ## 1.10.65
 
 - The automatic vtl.lol lookup is gone for good: Valvet no longer fetches vtl.lol from the background at all, so it cannot get your browser blocked by Cloudflare. The vtl.lol button on a player card still opens the player page in your browser when you click it, and that is the only time vtl.lol is opened.

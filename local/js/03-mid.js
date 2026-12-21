@@ -914,6 +914,11 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.66", title: "Live fix, lineups open again, new Builds page", lines: [
+          "The League client is not open note stays in League mode now and no longer shows up on the Live Valorant page.",
+          "Clicking a lineup in the Lineups tab opens it again, with Back closing it back to the tab's list.",
+          "Champion builds got a rework: cleaner pick card, stat bars, grouped runes, colour-coded skill order, and Mayhem augments grouped by tier with tier filters and a search box.",
+        ] },
         { ver: "1.10.65", title: "No more background vtl.lol fetches", lines: [
           "Valvet never fetches vtl.lol in the background anymore, so it cannot trigger Cloudflare blocks on your browser. The vtl.lol button on a player card still opens the page in your browser when clicked.",
           "Live name fallbacks stop at Riot's own name service and alias lookup plus the names saved from History.",

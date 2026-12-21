@@ -13130,6 +13130,11 @@ function announce(text) {
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.66", title: "Live fix, lineups open again, new Builds page", lines: [
+          "The League client is not open note stays in League mode now and no longer shows up on the Live Valorant page.",
+          "Clicking a lineup in the Lineups tab opens it again, with Back closing it back to the tab's list.",
+          "Champion builds got a rework: cleaner pick card, stat bars, grouped runes, colour-coded skill order, and Mayhem augments grouped by tier with tier filters and a search box.",
+        ] },
         { ver: "1.10.65", title: "No more background vtl.lol fetches", lines: [
           "Valvet never fetches vtl.lol in the background anymore, so it cannot trigger Cloudflare blocks on your browser. The vtl.lol button on a player card still opens the page in your browser when clicked.",
           "Live name fallbacks stop at Riot's own name service and alias lookup plus the names saved from History.",
@@ -26587,6 +26592,7 @@ function lolPick(val, lolVal) {
   // Builds tab: real Blitz builds fetched by the Go server, shown inside the app.
   let blitzQuery = "", blitzChamp = 0, blitzMode = "mayhem", blitzPos = "";
   let blitzData = null, blitzBusy = false, blitzErr = "", blitzReq = "", blitzAt = 0;
+  let blitzAugTier = 0, blitzAugQuery = "";   // Mayhem augment tier filter (0 = all) and search text
   let blitzRefs = null;
   let lolFriendQuery = "";
   let lolShowOffline = false;
@@ -27243,22 +27249,10 @@ function lolPick(val, lolVal) {
     else wrap.textContent = initial(item && item.name);
     return wrap;
   }
-  function blitzItemChips(items, max) {
-    const row = h("div", "lol-bitems");
-    (items || []).forEach((it, i) => { if (!max || i < max) row.append(blitzIcon(it)); });
+  function blitzItemChips(items, max, cls) {
+    const row = h("div", "lol-bitems" + (cls ? " " + cls : ""));
+    (items || []).forEach((it, i) => { if (!max || i < max) row.append(blitzIcon(it, cls || "")); });
     return row;
-  }
-  function blitzSet(set) {
-    const box = h("div", "lol-bset");
-    box.append(blitzItemChips(set.items || []));
-    const names = (set.items || []).map((it) => it && it.name).filter(Boolean);
-    if (names.length) box.append(h("span", "lol-bnames", names.join(" · ")));
-    const bits = [];
-    if (num(set.pickRate, 0)) bits.push(blitzPct(set.pickRate) + " pick");
-    if (num(set.winRate, 0)) bits.push(blitzPct(set.winRate) + " win");
-    if (num(set.games, 0)) bits.push(blitzCount(set.games) + " games");
-    if (bits.length) box.append(h("span", "lol-bset-note", bits.join(" · ")));
-    return box;
   }
   function blitzNames(list) {
     const names = (list || []).map((x) => x && x.name).filter(Boolean);
@@ -27270,161 +27264,207 @@ function lolPick(val, lolVal) {
     chip.append(blitzPic(r && r.icon, r && r.name, ""));
     return chip;
   }
+  // Small value + label chip with an optional metre bar (pick / win / games).
+  function blitzMeter(val, label, pct, tone) {
+    const chip = h("span", "lol-bmeter " + (tone || ""));
+    chip.append(h("b", null, val), h("i", null, label));
+    if (pct != null) {
+      const track = h("span", "lol-bmeter-track");
+      const fill = h("i");
+      fill.style.width = Math.max(2, Math.min(100, pct)) + "%";
+      track.append(fill);
+      chip.append(track);
+    }
+    return chip;
+  }
+  function blitzSet(set, big) {
+    const box = h("div", "lol-bset" + (big ? " big" : ""));
+    box.append(blitzItemChips(set.items || [], 0, big ? "big" : ""));
+    const names = (set.items || []).map((it) => it && it.name).filter(Boolean);
+    if (names.length) box.append(h("span", "lol-bnames", names.join(" · ")));
+    const pick = blitzPctNum(set.pickRate), win = blitzPctNum(set.winRate);
+    const bits = h("div", "lol-bmeters");
+    if (num(set.pickRate, 0)) bits.append(blitzMeter(blitzPct(set.pickRate), "pick", pick, "pick"));
+    if (num(set.winRate, 0)) bits.append(blitzMeter(blitzPct(set.winRate), "win", win, win >= 55 ? "good" : (win > 0 && win < 45 ? "bad" : "")));
+    if (num(set.games, 0)) bits.append(blitzMeter(blitzCount(set.games), "games", null, ""));
+    if (bits.childNodes.length) box.append(bits);
+    return box;
+  }
   function blitzRow(row) {
     const box = h("article", "lol-build-card");
+    // Header: rank + role/patch, then win / pick / games with metre bars.
     const top = h("header", "lol-build-head");
     const who = h("div", "lol-build-who");
     who.append(h("b", null, row.rank || "All ranks"));
     const sub = [blitzPosLabel(row.position), row.patch ? "Patch " + row.patch : ""].filter(Boolean).join(" · ");
     if (sub) who.append(h("span", null, sub));
-    top.append(who);
-    const nums = h("div", "lol-build-nums");
-    const stat = (val, label, tone) => { const c = h("span", tone || ""); c.append(h("b", null, val), h("i", null, label)); return c; };
-    const wr = blitzPctNum(row.winRate);
-    nums.append(stat(blitzPct(row.winRate), "win", wr >= 55 ? "good" : (wr > 0 && wr < 45 ? "bad" : "")), stat(blitzPct(row.pickRate), "pick"), stat(blitzCount(row.games), "games"));
-    top.append(nums);
-    box.append(top);
     if ((row.tags || []).length) {
       const tags = h("div", "lol-build-tags");
       row.tags.forEach((t) => tags.append(pill(String(t), "gold")));
-      box.append(tags);
+      who.append(tags);
     }
-    const add = (title, node) => {
+    top.append(who);
+    const nums = h("div", "lol-build-nums");
+    const wr = blitzPctNum(row.winRate), pr = blitzPctNum(row.pickRate);
+    const stat = (val, label, pct, tone) => {
+      const c = h("span", "lol-bstat " + (tone || ""));
+      c.append(h("b", null, val), h("i", null, label));
+      const track = h("u", "lol-bstat-track");
+      const fill = h("s");
+      fill.style.width = Math.max(2, Math.min(100, pct || 0)) + "%";
+      track.append(fill);
+      c.append(track);
+      return c;
+    };
+    nums.append(
+      stat(blitzPct(row.winRate), "win rate", wr, wr >= 55 ? "good" : (wr > 0 && wr < 45 ? "bad" : "")),
+      stat(blitzPct(row.pickRate), "pick rate", pr, "pick"),
+      stat(blitzCount(row.games), "games", 0, "games")
+    );
+    top.append(nums);
+    box.append(top);
+
+    const add = (title, node, cls) => {
       if (!node) return;
-      const sec = h("div", "lol-build-sec");
+      const sec = h("div", "lol-build-sec" + (cls ? " " + cls : ""));
       sec.append(h("h3", null, title), node);
       box.append(sec);
     };
-    const sets = (arr) => { const wrap = h("div", "lol-bsets"); (arr || []).forEach((set) => wrap.append(blitzSet(set))); return wrap; };
-    if ((row.starters || []).length) add("Starting items", sets(row.starters));
-    if ((row.core || []).length) add("Core build", sets(row.core));
-    if ((row.next || []).length) add("Next items", sets(row.next));
+    const sets = (arr, big) => { const wrap = h("div", "lol-bsets"); (arr || []).forEach((set) => wrap.append(blitzSet(set, big))); return wrap; };
+    if ((row.starters || []).length) add("Starting items", sets(row.starters, false));
+    if ((row.core || []).length) add("Core build", sets(row.core, true));
+    if ((row.next || []).length) add("Next items", sets(row.next, false));
     if ((row.situational || []).length) {
-      const wrap = h("div", "lol-bsit-list");
+      const wrap = h("div", "lol-bsit-grid");
       row.situational.forEach((it) => {
         const line = h("div", "lol-bsit");
-        line.append(blitzIcon(it));
-        const bits = [it.name || "Item"];
+        line.append(blitzIcon(it, "sit"));
+        const copy = h("div", "lol-bsit-copy");
+        copy.append(h("b", null, it.name || "Item"));
+        const bits = [];
         if (num(it.pickRate, 0)) bits.push(blitzPct(it.pickRate) + " pick");
         if (num(it.winRate, 0)) bits.push(blitzPct(it.winRate) + " win");
-        line.append(h("span", null, bits.join(" · ")));
+        copy.append(h("span", null, bits.join(" · ") || (num(it.games, 0) ? blitzCount(it.games) + " games" : "")));
+        line.append(copy);
         wrap.append(line);
       });
       add("Situational", wrap);
     }
-    // Runes, shards, spells and skill order.
+
+    // Runes, spells and skill order.
     const kit = h("div", "lol-bkit");
     const runes = h("div", "lol-brunes");
-    const rTop = h("div", "lol-brune-row");
-    if (row.keystone) rTop.append(blitzRune(row.keystone, "keystone"));
-    if ((row.primary || []).length) {
-      const pr = h("span", "lol-brune-group");
-      row.primary.forEach((r) => pr.append(blitzRune(r)));
-      rTop.append(pr);
-    }
-    if (rTop.childNodes.length) {
-      const line = h("div", "lol-bline");
-      line.append(h("span", "lol-blabel", row.primaryTree || "Primary"), rTop);
+    if (row.keystone || (row.primary || []).length) {
+      const block = h("div", "lol-brune-block primary");
+      const head = h("div", "lol-bline");
+      head.append(h("span", "lol-blabel", row.primaryTree || "Primary"));
+      const grp = h("span", "lol-brune-group");
+      if (row.keystone) grp.append(blitzRune(row.keystone, "keystone"));
+      (row.primary || []).forEach((r) => grp.append(blitzRune(r)));
+      head.append(grp);
+      block.append(head);
       const names = blitzNames([row.keystone].concat(row.primary || []));
-      if (names) line.append(names);
-      runes.append(line);
+      if (names) block.append(names);
+      runes.append(block);
     }
     if ((row.secondary || []).length) {
-      const line = h("div", "lol-bline");
-      const sec = h("span", "lol-brune-group");
-      row.secondary.forEach((r) => sec.append(blitzRune(r)));
-      line.append(h("span", "lol-blabel", row.secondaryTree || "Secondary"), sec);
+      const block = h("div", "lol-brune-block");
+      const head = h("div", "lol-bline");
+      head.append(h("span", "lol-blabel", row.secondaryTree || "Secondary"));
+      const grp = h("span", "lol-brune-group");
+      row.secondary.forEach((r) => grp.append(blitzRune(r)));
+      head.append(grp);
+      block.append(head);
       const names = blitzNames(row.secondary);
-      if (names) line.append(names);
-      runes.append(line);
+      if (names) block.append(names);
+      runes.append(block);
     }
     if ((row.shards || []).length) {
-      const line = h("div", "lol-bline");
-      const sh = h("span", "lol-brune-group");
-      row.shards.forEach((r) => sh.append(blitzRune(r, "shard")));
-      line.append(h("span", "lol-blabel", "Shards"), sh);
+      const block = h("div", "lol-brune-block");
+      const head = h("div", "lol-bline");
+      head.append(h("span", "lol-blabel", "Shards"));
+      const grp = h("span", "lol-brune-group");
+      row.shards.forEach((r) => grp.append(blitzRune(r, "shard")));
+      head.append(grp);
+      block.append(head);
       const names = blitzNames(row.shards);
-      if (names) line.append(names);
-      runes.append(line);
+      if (names) block.append(names);
+      runes.append(block);
     }
     if (runes.childNodes.length) {
-      const sec = h("div", "lol-build-sec");
+      const sec = h("div", "lol-build-sec lol-bsec-runes");
       sec.append(h("h3", null, "Runes"), runes);
       kit.append(sec);
     }
     const casting = h("div", "lol-bcast");
     if ((row.spells || []).length) {
-      const line = h("div", "lol-bline");
-      const sp = h("span", "lol-brune-group");
-      row.spells.forEach((x) => sp.append(blitzIcon(x, "spell")));
-      line.append(h("span", "lol-blabel", "Spells"), sp);
-      const names = blitzNames(row.spells);
-      if (names) line.append(names);
-      casting.append(line);
+      const wrap = h("div", "lol-bspells");
+      row.spells.forEach((x) => {
+        const sp = h("span", "lol-bspell");
+        sp.title = x.name || "Spell";
+        sp.append(blitzIcon(x, "spell"), h("span", null, x.name || "Spell"));
+        wrap.append(sp);
+      });
+      casting.append(wrap);
     }
     if ((row.skillOrder || []).length) {
-      const line = h("div", "lol-bline");
+      const line = h("div", "lol-bline lol-bskill-line");
       const order = h("span", "lol-bskills");
       const LETTER = { 1: "Q", 2: "W", 3: "E", 4: "R" };
+      const CLS = { 1: "q", 2: "w", 3: "e", 4: "r" };
+      let prev = 0;
       row.skillOrder.forEach((n, i) => {
-        const k = h("i", n === 4 ? "r" : "", LETTER[n] || "?");
-        k.title = "Level " + (i + 1);
-        if (i === 13 || i === 15) order.append(h("u", null, "›"));
+        const lvl = i + 1;
+        if (prev && Math.floor((lvl - 1) / 6) !== Math.floor((prev - 1) / 6)) order.append(h("u", null, "›"));
+        prev = lvl;
+        const k = h("i", CLS[n] || "", LETTER[n] || "?");
+        k.title = "Level " + lvl + " · " + (LETTER[n] || "?");
         order.append(k);
       });
       line.append(h("span", "lol-blabel", "Skill order"), order);
       casting.append(line);
     }
     if (casting.childNodes.length) {
-      const sec = h("div", "lol-build-sec");
+      const sec = h("div", "lol-build-sec lol-bcast-sec");
       sec.append(h("h3", null, "Spells & skill order"), casting);
       kit.append(sec);
     }
     if (kit.childNodes.length) box.append(kit);
     return box;
   }
-  function blitzMayhemCard(mh) {
-    const c = h("section", "lol-card lol-mayhem");
-    const title = h("h2", null, "ARAM Mayhem");
-    c.append(title);
-    const pills = h("div", "lol-pills");
-    if (num(mh.tier, 0)) pills.append(pill("Tier " + blitzTier(mh.tier), "gold"));
-    if ((mh.augments || []).length) pills.append(pill(num(mh.augments.length, 0) + " augments", "blue"));
-    c.append(pills);
-    if ((mh.weapons || []).length) {
-      const sec = h("div", "lol-build-sec");
-      sec.append(h("h3", null, "Weapons of Destiny"));
-      const row = h("div", "lol-bstack-inline");
-      mh.weapons.forEach((w) => {
-        const chip = h("span", "lol-bchip");
-        chip.append(blitzIcon(w), h("span", null, w.name || "Weapon"));
-        row.append(chip);
-      });
-      sec.append(row);
-      c.append(sec);
-    }
-    if ((mh.items || []).length) {
-      const sec = h("div", "lol-build-sec");
-      sec.append(h("h3", null, "Best items for this champion"));
-      const row = h("div", "lol-bstack-inline");
-      mh.items.forEach((w) => {
-        const chip = h("span", "lol-bchip");
-        chip.append(blitzIcon(w), h("span", null, w.name || "Item"));
-        row.append(chip);
-      });
-      sec.append(row);
-      c.append(sec);
-    }
-    if ((mh.augments || []).length) {
-      const sec = h("div", "lol-build-sec");
-      sec.append(h("h3", null, "Augments"));
+  function blitzTier(t) {
+    t = num(t, 0);
+    return t >= 1 && t <= 5 ? "Tier " + t : "Augment";
+  }
+  function blitzAugTierOf(a) {
+    return Math.max(1, Math.min(5, num(a && a.tier, 1)));
+  }
+  // Fill the augment list for the current tier filter and search text.
+  function blitzPaintAugs(list, mh) {
+    if (!list) return;
+    list.replaceChildren();
+    const all = Array.isArray(mh && mh.augments) ? mh.augments : [];
+    const q = blitzAugQuery.trim().toLowerCase();
+    const tiers = [];
+    all.forEach((a) => { const t = blitzAugTierOf(a); if (tiers.indexOf(t) < 0) tiers.push(t); });
+    tiers.sort();
+    let shown = 0;
+    tiers.forEach((t) => {
+      if (blitzAugTier && blitzAugTier !== t) return;
+      const items = all.filter((a) => blitzAugTierOf(a) === t && (!q || ((a.name || "") + " " + blitzClean(a.desc)).toLowerCase().indexOf(q) >= 0));
+      if (!items.length) return;
+      shown += items.length;
+      const group = h("section", "lol-aug-group");
+      const gh = h("div", "lol-aug-group-head");
+      gh.append(h("span", "lol-aug-tier-dot t" + t), h("b", null, blitzTier(t)), h("i", null, items.length + (items.length === 1 ? " augment" : " augments")));
+      group.append(gh);
       const grid = h("div", "lol-aug-grid");
-      mh.augments.forEach((a) => {
-        const row = h("article", "lol-aug");
+      items.forEach((a) => {
+        const row = h("article", "lol-aug t" + t);
         row.append(blitzIcon(a, "aug"));
         const copy = h("div", "lol-aug-copy");
         const nm = h("b", null, a.name || "Augment");
-        nm.append(h("i", "lol-aug-tier t" + Math.max(1, Math.min(4, num(a.tier, 1))), blitzTier(a.tier)));
+        nm.append(h("i", "lol-aug-tier t" + t, blitzTier(a.tier)));
         copy.append(nm);
         const desc = blitzClean(a.desc);
         if (desc) copy.append(h("span", null, desc));
@@ -27432,14 +27472,102 @@ function lolPick(val, lolVal) {
         row.title = desc || a.name || "";
         grid.append(row);
       });
+      group.append(grid);
+      list.append(group);
+    });
+    if (!shown) {
+      list.append(h("p", "lol-note lol-aug-none", all.length ? "No augments match that search" + (blitzAugTier ? " in " + blitzTier(blitzAugTier) : "") + "." : "Blitz has not listed augments for this champion yet."));
+    }
+  }
+  function blitzMayhemCard(mh) {
+    const c = h("section", "lol-card lol-mayhem");
+    c.append(h("h2", null, "ARAM Mayhem"));
+    const all = Array.isArray(mh.augments) ? mh.augments : [];
+    const tierCounts = {};
+    all.forEach((a) => { const t = blitzAugTierOf(a); tierCounts[t] = (tierCounts[t] || 0) + 1; });
+    const tierKeys = Object.keys(tierCounts).map(Number).sort((a, b) => a - b);
+    if (blitzAugTier && tierKeys.indexOf(blitzAugTier) < 0) blitzAugTier = 0;
+    const pills = h("div", "lol-pills lol-mayhem-pills");
+    if (num(mh.tier, 0)) pills.append(pill(blitzTier(mh.tier), "gold"));
+    if (all.length) pills.append(pill(all.length + " augments", "blue"));
+    if ((mh.weapons || []).length) pills.append(pill(mh.weapons.length + (mh.weapons.length === 1 ? " weapon" : " weapons"), ""));
+    if ((mh.items || []).length) pills.append(pill(mh.items.length + " items", ""));
+    c.append(pills);
+
+    const showcase = h("div", "lol-bshowcase");
+    if ((mh.weapons || []).length) {
+      const sec = h("div", "lol-build-sec");
+      sec.append(h("h3", null, "Weapons of Destiny"));
+      const row = h("div", "lol-bshow-grid");
+      mh.weapons.forEach((w) => {
+        const chip = h("span", "lol-bshow");
+        chip.append(blitzIcon(w, "lg"), h("b", null, w.name || "Weapon"), h("i", null, "Weapon of Destiny"));
+        row.append(chip);
+      });
+      sec.append(row);
+      showcase.append(sec);
+    }
+    if ((mh.items || []).length) {
+      const sec = h("div", "lol-build-sec");
+      sec.append(h("h3", null, "Best items for this champion"));
+      const grid = h("div", "lol-bitem-grid");
+      mh.items.forEach((w) => {
+        const chip = h("span", "lol-bitem");
+        chip.title = w.name || "Item";
+        chip.append(blitzIcon(w, ""), h("span", null, w.name || "Item"));
+        grid.append(chip);
+      });
       sec.append(grid);
+      showcase.append(sec);
+    }
+    if (showcase.childNodes.length) c.append(showcase);
+
+    if (all.length) {
+      const sec = h("div", "lol-build-sec lol-aug-sec");
+      sec.append(h("h3", null, "Augments"));
+      const tools = h("div", "lol-aug-tools");
+      const filters = h("div", "lol-aug-filters");
+      filters.setAttribute("role", "group");
+      filters.setAttribute("aria-label", "Filter augments by tier");
+      const list = h("div", "lol-aug-list");
+      list.id = "lol-aug-list";
+      const buttons = [];
+      const mkFilter = (tier, label, count) => {
+        const b = h("button", "lol-aug-filter" + ((blitzAugTier || 0) === tier ? " on" : ""));
+        b.type = "button";
+        b.dataset.tier = String(tier);
+        b.setAttribute("aria-pressed", (blitzAugTier || 0) === tier ? "true" : "false");
+        b.append(h("span", null, label), h("i", null, String(count)));
+        b.addEventListener("click", () => {
+          blitzAugTier = tier;
+          buttons.forEach((x) => {
+            const on = num(x.dataset.tier, 0) === blitzAugTier;
+            x.classList.toggle("on", on);
+            x.setAttribute("aria-pressed", on ? "true" : "false");
+          });
+          blitzPaintAugs(list, mh);
+        });
+        buttons.push(b);
+        return b;
+      };
+      filters.append(mkFilter(0, "All", all.length));
+      tierKeys.forEach((t) => filters.append(mkFilter(t, blitzTier(t), tierCounts[t])));
+      const search = document.createElement("input");
+      search.id = "lol-aug-search";
+      search.type = "search";
+      search.placeholder = "Search augments";
+      search.autocomplete = "off";
+      search.spellcheck = false;
+      search.setAttribute("aria-label", "Search Mayhem augments");
+      search.value = blitzAugQuery;
+      search.addEventListener("input", () => { blitzAugQuery = search.value; blitzPaintAugs(list, mh); });
+      search.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && search.value) { ev.stopPropagation(); blitzAugQuery = ""; search.value = ""; blitzPaintAugs(list, mh); } });
+      tools.append(filters, search);
+      sec.append(tools, list);
+      blitzPaintAugs(list, mh);
       c.append(sec);
     }
     return c;
-  }
-  function blitzTier(t) {
-    t = num(t, 0);
-    return t === 1 ? "Silver" : t === 2 ? "Gold" : t === 3 ? "Prismatic" : t >= 4 ? "Special" : "Augment";
   }
   function blitzRenderBody() {
     const body = blitzRefs && blitzRefs.body;
@@ -27467,7 +27595,10 @@ function lolPick(val, lolVal) {
     const d = blitzData;
     if (d.error) { body.append(empty("No builds to show", d.error)); }
     const info = h("p", "lol-note lol-build-meta");
-    info.textContent = [d.champion && d.champion.name, blitzModeLabel(d.mode), blitzPosLabel(d.position), d.rows && d.rows.length ? d.rows.length + (d.rows.length === 1 ? " build" : " builds") : ""].filter(Boolean).join(" · ");
+    const lead = h("b", null, [d.champion && d.champion.name, blitzModeLabel(d.mode)].filter(Boolean).join(" · "));
+    info.append(lead);
+    const rest = [blitzPosLabel(d.position), d.rows && d.rows.length ? d.rows.length + (d.rows.length === 1 ? " build" : " builds") : ""].filter(Boolean).join(" · ");
+    if (rest) info.append(h("span", null, rest));
     body.append(info);
     if (d.mode === "mayhem" && d.mayhem) {
       const mh = blitzMayhemCard(d.mayhem);
@@ -27496,6 +27627,7 @@ function lolPick(val, lolVal) {
     const key = blitzKey();
     if (!force && blitzData && blitzReq === key && Date.now() - blitzAt < 10 * 60e3) { blitzRenderBody(); return; }
     if (blitzBusy && blitzReq === key) return;
+    if (blitzReq !== key) { blitzAugTier = 0; blitzAugQuery = ""; }
     blitzBusy = true;
     blitzErr = "";
     blitzReq = key;
@@ -27518,6 +27650,7 @@ function lolPick(val, lolVal) {
     if (!blitzRefs) return;
     const r = blitzRefs;
     if (r.pos) r.pos.hidden = blitzMode !== "solo";
+    if (r.posField) r.posField.hidden = blitzMode !== "solo";
     if (r.pos && r.pos.value !== blitzPos) r.pos.value = blitzPos;
     if (r.mode && r.mode.value !== blitzMode) r.mode.value = blitzMode;
     const list = blitzChampList();
@@ -27526,9 +27659,13 @@ function lolPick(val, lolVal) {
     if (r.picked) {
       r.picked.replaceChildren();
       if (pick) {
-        r.picked.append(blitzPic(pick.image, pick.name, "lol-build-face"), h("b", null, pick.name));
+        const face = h("span", "lol-build-picked-face");
+        face.append(blitzPic(pick.image, pick.name, "lol-build-face"));
+        const copy = h("span", "lol-build-picked-copy");
+        copy.append(h("b", null, pick.name));
         const meta = [champRoleText(pick.roles), pick.title].filter(Boolean).join(" · ");
-        if (meta) r.picked.append(h("span", null, meta));
+        if (meta) copy.append(h("span", null, meta));
+        r.picked.append(face, copy);
         r.picked.hidden = false;
       } else {
         r.picked.hidden = true;
@@ -27614,16 +27751,24 @@ function lolPick(val, lolVal) {
       BLITZ_POS.forEach(([k, label]) => { const o = document.createElement("option"); o.value = k; o.textContent = label; pos.append(o); });
       pos.value = blitzPos;
       pos.addEventListener("change", () => { blitzPos = pos.value; blitzData = null; blitzErr = ""; blitzLoad(false); });
-      bar.append(searchWrap, mode, pos);
+      const searchField = h("div", "lol-build-field lol-build-field-search");
+      searchField.append(h("span", "lol-build-cap", "Champion"), searchWrap);
+      const modeField = h("label", "lol-build-field");
+      modeField.append(h("span", "lol-build-cap", "Mode"), mode);
+      const posField = h("label", "lol-build-field");
+      posField.append(h("span", "lol-build-cap", "Role"), pos);
+      posField.hidden = blitzMode !== "solo";
+      bar.append(searchField, modeField, posField);
       const picked = h("div", "lol-build-picked");
       picked.id = "lol-build-picked";
       picked.hidden = true;
+      c.classList.add("lol-builds-pick");
       c.append(bar, picked);
       root.append(c);
       const body = h("div", "lol-builds-body");
       body.id = "lol-builds-body";
       root.append(body);
-      blitzRefs = { root, query, suggest, mode, pos, picked, body, pickedName: "" };
+      blitzRefs = { root, query, suggest, mode, pos, posField, picked, body, pickedName: "" };
     }
     // Default champion: your most-played saved champion, else the first in the book.
     if (!blitzChamp) {
@@ -28632,6 +28777,11 @@ function lolPick(val, lolVal) {
     try { partyKey = ""; } catch (e) {}
     try { lastPeople = null; } catch (e) {}
     try { stageKey = ""; } catch (e) {}
+    // The "League client is not open · showing saved data from …" note sits
+    // inside Valvet's shared #wait card. It belongs to League mode only, so
+    // take it out when Valvet's Live page comes back.
+    const staleClientNote = document.getElementById("lol-client-note");
+    if (staleClientNote) staleClientNote.remove();
     const stage = document.getElementById("stage");
     if (stage) { stage.hidden = true; stage.replaceChildren(); }
     const party = document.getElementById("party");
@@ -28710,6 +28860,10 @@ function lolPick(val, lolVal) {
       baseDraw = draw;
       draw = function (data) {
         if (isLol()) return undefined;
+        // League mode's client-closed note lives inside Valvet's shared #wait
+        // card; never let it show on Valvet's own Live page.
+        const stale = document.getElementById("lol-client-note");
+        if (stale) stale.remove();
         return baseDraw.apply(this, arguments);
       };
     }
@@ -29733,7 +29887,7 @@ function lolPick(val, lolVal) {
   let lastFocus = null;
   let optsKey = "";
   let scrollLock = false;
-  const cur = { map: "", agent: "", start: 0, total: 0, items: [], busy: false, seq: 0, detail: null, detailSeq: 0, error: "", note: "", popular: false };
+  const cur = { map: "", agent: "", start: 0, total: 0, items: [], busy: false, seq: 0, detail: null, detailSeq: 0, error: "", note: "", popular: false, fromEmbed: false };
 
   function n0(v) { const x = Number(v); return isFinite(x) ? x : 0; }
   function compact(n) {
@@ -29886,6 +30040,14 @@ function lolPick(val, lolVal) {
   }
 
   function backToList() {
+    // A lineup opened straight from the Lineups tab's own list has no list
+    // inside the viewer to go back to: closing returns to that tab.
+    if (cur.fromEmbed) {
+      cur.detail = null;
+      cur.detailSeq++;
+      close();
+      return;
+    }
     cur.detail = null;
     cur.detailSeq++;
     render();
@@ -30023,6 +30185,16 @@ function lolPick(val, lolVal) {
   function openItem(item) {
     const id = n0(item && item.id);
     if (!id) return;
+    // Tiles also live in the Lineups tab's embedded list, where the viewer
+    // has never been opened. Build and show it before rendering the detail,
+    // otherwise render() has nothing to paint into and the click does nothing.
+    const fromEmbed = !view || view.hidden;
+    if (fromEmbed) {
+      cur.fromEmbed = true;
+      showView();
+    } else {
+      cur.fromEmbed = false;
+    }
     cur.detail = { id: id, loading: true, item: item };
     const seq = ++cur.detailSeq;
     render();
@@ -30047,7 +30219,7 @@ function lolPick(val, lolVal) {
     const back = node("button", "tiny lu-back", "← Back to lineups");
     back.type = "button";
     back.id = "lineups-view-back";
-    back.addEventListener("click", () => { cur.detail = null; cur.detailSeq++; render(); const b = view.querySelector("#lineups-view-body"); if (b) b.scrollTop = cur.scrollTop || 0; });
+    back.addEventListener("click", backToList);
     body.append(back);
     const seed = d.item || {};
     const titleText = d.title || seed.title || "Lineup";
@@ -30147,20 +30319,30 @@ function lolPick(val, lolVal) {
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }
   }
 
-  function openLineups(map, agent) {
+  // Build (if needed), fill the filter lists and show the viewer. Shared by
+  // the Live/Lineups buttons and by a tile click in the embedded list.
+  function showView() {
     const root = build();
     fillFromPage(root);
+    if (root.hidden) {
+      lastFocus = document.activeElement;
+      root.hidden = false;
+      document.addEventListener("keydown", onKey, true);
+    }
+    return root;
+  }
+
+  function openLineups(map, agent) {
     cur.map = String(map || "").trim();
     cur.agent = String(agent || "").trim();
     cur.start = 0;
     cur.detail = null;
+    cur.fromEmbed = false;
     cur.items = [];
     cur.total = 0;
     cur.error = "";
     cur.note = "";
-    lastFocus = document.activeElement;
-    root.hidden = false;
-    document.addEventListener("keydown", onKey, true);
+    const root = showView();
     const closeBtn = root.querySelector("#lineups-view-close");
     if (closeBtn) closeBtn.focus();
     load();
@@ -30179,6 +30361,7 @@ function lolPick(val, lolVal) {
     document.removeEventListener("keydown", onKey, true);
     cur.seq++;
     cur.detailSeq++;
+    cur.fromEmbed = false;
     const back = lastFocus && document.contains(lastFocus) ? lastFocus : null;
     lastFocus = null;
     if (back && typeof back.focus === "function") { try { back.focus({ preventScroll: true }); } catch (e) {} }

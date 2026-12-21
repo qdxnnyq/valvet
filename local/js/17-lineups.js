@@ -12,7 +12,7 @@
   let lastFocus = null;
   let optsKey = "";
   let scrollLock = false;
-  const cur = { map: "", agent: "", start: 0, total: 0, items: [], busy: false, seq: 0, detail: null, detailSeq: 0, error: "", note: "", popular: false };
+  const cur = { map: "", agent: "", start: 0, total: 0, items: [], busy: false, seq: 0, detail: null, detailSeq: 0, error: "", note: "", popular: false, fromEmbed: false };
 
   function n0(v) { const x = Number(v); return isFinite(x) ? x : 0; }
   function compact(n) {
@@ -165,6 +165,14 @@
   }
 
   function backToList() {
+    // A lineup opened straight from the Lineups tab's own list has no list
+    // inside the viewer to go back to: closing returns to that tab.
+    if (cur.fromEmbed) {
+      cur.detail = null;
+      cur.detailSeq++;
+      close();
+      return;
+    }
     cur.detail = null;
     cur.detailSeq++;
     render();
@@ -302,6 +310,16 @@
   function openItem(item) {
     const id = n0(item && item.id);
     if (!id) return;
+    // Tiles also live in the Lineups tab's embedded list, where the viewer
+    // has never been opened. Build and show it before rendering the detail,
+    // otherwise render() has nothing to paint into and the click does nothing.
+    const fromEmbed = !view || view.hidden;
+    if (fromEmbed) {
+      cur.fromEmbed = true;
+      showView();
+    } else {
+      cur.fromEmbed = false;
+    }
     cur.detail = { id: id, loading: true, item: item };
     const seq = ++cur.detailSeq;
     render();
@@ -326,7 +344,7 @@
     const back = node("button", "tiny lu-back", "← Back to lineups");
     back.type = "button";
     back.id = "lineups-view-back";
-    back.addEventListener("click", () => { cur.detail = null; cur.detailSeq++; render(); const b = view.querySelector("#lineups-view-body"); if (b) b.scrollTop = cur.scrollTop || 0; });
+    back.addEventListener("click", backToList);
     body.append(back);
     const seed = d.item || {};
     const titleText = d.title || seed.title || "Lineup";
@@ -426,20 +444,30 @@
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }
   }
 
-  function openLineups(map, agent) {
+  // Build (if needed), fill the filter lists and show the viewer. Shared by
+  // the Live/Lineups buttons and by a tile click in the embedded list.
+  function showView() {
     const root = build();
     fillFromPage(root);
+    if (root.hidden) {
+      lastFocus = document.activeElement;
+      root.hidden = false;
+      document.addEventListener("keydown", onKey, true);
+    }
+    return root;
+  }
+
+  function openLineups(map, agent) {
     cur.map = String(map || "").trim();
     cur.agent = String(agent || "").trim();
     cur.start = 0;
     cur.detail = null;
+    cur.fromEmbed = false;
     cur.items = [];
     cur.total = 0;
     cur.error = "";
     cur.note = "";
-    lastFocus = document.activeElement;
-    root.hidden = false;
-    document.addEventListener("keydown", onKey, true);
+    const root = showView();
     const closeBtn = root.querySelector("#lineups-view-close");
     if (closeBtn) closeBtn.focus();
     load();
@@ -458,6 +486,7 @@
     document.removeEventListener("keydown", onKey, true);
     cur.seq++;
     cur.detailSeq++;
+    cur.fromEmbed = false;
     const back = lastFocus && document.contains(lastFocus) ? lastFocus : null;
     lastFocus = null;
     if (back && typeof back.focus === "function") { try { back.focus({ preventScroll: true }); } catch (e) {} }
