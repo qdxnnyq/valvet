@@ -119,12 +119,15 @@ const mock = require('./fixture.cjs');
     emotes: [{ name: 'Heart Emote', rarity: 'Rare', type: 'EMOTE', icon: '/api/league/champimg?p=Ahri.png' }],
     wards: [{ name: 'Arcade Ward', rarity: 'Epic', type: 'WARD_SKIN', icon: '/api/league/champimg?p=Ahri.png' }],
     chromas: [{ name: 'Ruby Ahri', rarity: 'Rare', type: 'CHROMA', icon: '/api/league/champimg?p=Ahri.png' }] };
+  // Valvet's own social book (/api/social): LOLVET's Watch tab reads the very
+  // same saved list, so these are Valvet-shaped rows.
   const socialBook = {
-    watch: [{ puuid: 'p-40', name: 'Kai', tag: 'mid', source: 'friend', online: true, inGame: true, state: 'In game', queue: 'ARAM: Mayhem', champion: 'Ornn', rank: 'Gold II', lp: 42, delta: 21, when: '5m ago' },
-      { puuid: 'p-97', name: 'Rin', tag: 'sup', source: 'friend', online: true, state: 'In queue', queue: 'Ranked Solo/Duo', rank: 'Platinum IV', lp: 12, when: '12m ago' }],
+    watch: [{ puuid: 'p-40', name: 'Kai', tag: 'mid', when: new Date(Date.now() - 300000).toISOString() },
+      { puuid: 'p-97', name: 'Rin', tag: 'sup', when: new Date(Date.now() - 720000).toISOString() }],
     unfriends: [{ puuid: 'p-98', name: 'OldPal', tag: 'x', when: new Date(Date.now() - 86400000).toISOString() }],
     renames: [{ puuid: 'p-98', from: 'OldKai', fromTag: 'mid', to: 'Kai', toTag: 'mid', when: new Date(Date.now() - 3600000).toISOString() }],
   };
+  const socialCalls = [];
   // Real Blitz builds fixture: one build row per mode plus Mayhem augments.
   const blitzImp = (name) => ({ id: 6653, name, icon: '/api/league/champimg?p=Ahri.png' });
   const blitzBook = (champId, mode, pos) => {
@@ -218,7 +221,16 @@ const mock = require('./fixture.cjs');
       if (w === 'champ-79') return json(r, { ok: true, champion: 'Ornn', skins: [{ id: '79000', name: 'Ornn', base: true, icon: '/api/league/champimg?p=Ornn.png' }] });
       return json(r, loadout);
     }
-    if (/\/api\/league\/social/.test(u)) return json(r, socialBook);
+    if (/\/api\/social(\?|$)/.test(u)) {
+      const call = r.request().method();
+      const m = /[?&]q=([^&]*)/.exec(u);
+      const q = m ? decodeURIComponent(m[1].replace(/\+/g, ' ')) : '';
+      socialCalls.push(call + ' ' + (q || 'list'));
+      if (call === 'DELETE') socialBook.watch = socialBook.watch.filter((w) => ((w.name + '#' + w.tag).toLowerCase() !== q.toLowerCase()));
+      if (call === 'POST' && q) socialBook.watch.unshift({ name: q.split('#')[0], tag: q.split('#')[1] || '', when: new Date().toISOString() });
+      return json(r, socialBook);
+    }
+    if (/\/api\/league\/social/.test(u)) return json(r, { watch: [], unfriends: [], renames: [] });
     if (/\/api\/state/.test(u)) return json(r, state);
     if (/\/api\/history/.test(u)) return json(r, { matches: mock.historyRows });
     if (/\/api\/rr/.test(u)) return json(r, mock.rr);
@@ -245,6 +257,8 @@ const mock = require('./fixture.cjs');
   }));
   check('click flips branding to LOLVET', after.game === 'lol' && after.word === 'LOLVET' && /mark-lol\.svg/.test(after.img) && after.title.startsWith('LOLVET'), JSON.stringify({ w: after.word, img: after.img, t: after.title }));
   check('League nav shown, Valvet nav hidden, League pane shown', after.lolNavHidden === false && after.valNavShown === 'none' && after.pane === true);
+  const lolLiveBands = await page.evaluate(() => [...document.querySelectorAll('#pane-live .friend-band')].map((n) => n.id));
+  check('live: LOLVET lists the League friends band above the Valorant band', lolLiveBands.join('|') === 'live-league-band|live-valorant-band', JSON.stringify(lolLiveBands));
   check('live shows Mayhem, champion select, pick helper', after.match && /Mayhem/.test(after.live) && /Champion select/.test(after.live) && /Your pick: Ahri/.test(after.live) && /Ornn/.test(after.live) && /no tank/.test(after.live), after.live.slice(0, 260));
   check('sidebar identity is the summoner', /Mira#cat/.test(after.you), after.you);
   const lvDom = await page.evaluate(() => {
@@ -351,18 +365,35 @@ const mock = require('./fixture.cjs');
   lol.friends[1].state = 'In lobby';
   await page.evaluate(() => window.LOLVET.show('friends')); await page.waitForTimeout(300);
 
+  // Valvet's trace hits (saved by its own polling) are what Valvet's Watch
+  // rows show; LOLVET's Watch tab reads the same list and the same hits.
+  await page.evaluate(() => {
+    localStorage.setItem('valvet-trace-hits', JSON.stringify({ 'kai#mid': { at: Date.now(), map: 'Ascent', finished: Date.now() - 600000 } }));
+    window.__valvetWatchSig = '';
+  });
   const wt = await tabText('watch', 800);
-  check('watch: Valvet\'s own Watch page with the League watch list, unfriends and name changes', wt.shown && /Kai#mid/.test(wt.text) && /Rin#sup/.test(wt.text) && /OldPal#x/.test(wt.text) && /OldKai#mid/.test(wt.text) && /Remove/.test(wt.html) && /Profile/.test(wt.html), wt.text.slice(0, 260));
+  check('watch: Valvet\'s own Watch page with the same saved watch list, unfriends and name changes', wt.shown && /Kai#mid/.test(wt.text) && /Rin#sup/.test(wt.text) && /OldPal#x/.test(wt.text) && /OldKai#mid/.test(wt.text) && /Last map Ascent/.test(wt.text) && /Remove/.test(wt.html) && /Profile/.test(wt.html), wt.text.slice(0, 260));
   const wtDom = await page.evaluate(() => {
     const rows = [...document.querySelectorAll('#watch-list .alert-row')];
     return rows.map((row) => ({
       text: clean(row.textContent),
-      pill: clean((row.querySelector('.pill') || {}).textContent || ''),
-      cls: (row.querySelector('.pill') || {}).className || '',
+      sub: clean((row.querySelector('.sub') || {}).textContent || ''),
+      pill: !!row.querySelector('.pill'),
       remove: !!row.querySelector('button.tiny'),
     }));
   });
-  check('watch: League rows show live status pill, queue, champion, rank and LP', wtDom.length === 2 && wtDom[0].pill === 'In game' && /ingame/.test(wtDom[0].cls) && /ARAM: Mayhem/.test(wtDom[0].text) && /playing Ornn/.test(wtDom[0].text) && /Gold II · 42 LP/.test(wtDom[0].text) && /\+21 LP/.test(wtDom[0].text) && wtDom[1].pill === 'In queue' && /queue/.test(wtDom[1].cls) && /Ranked Solo\/Duo/.test(wtDom[1].text) && /Platinum IV · 12 LP/.test(wtDom[1].text) && !/Last map/.test(wtDom[0].text), JSON.stringify(wtDom).slice(0, 420));
+  check('watch: LOLVET rows are Valvet rows one to one (name, last map, Remove; no League-only pills) and fetched from /api/social',
+    wtDom.length === 2 && wtDom[0].sub.startsWith('Last map Ascent · Finished ') && wtDom[0].remove && !wtDom[0].pill && wtDom[1].text === 'Rin#supRemove' && wtDom[1].sub === '' && !wtDom[1].pill && socialCalls.includes('GET list') && !socialCalls.some((c) => /league/.test(c)), JSON.stringify(wtDom).slice(0, 260) + ' | ' + JSON.stringify(socialCalls));
+
+  await page.evaluate(() => document.querySelector('#watch-list .alert-row button.tiny').click());
+  await page.waitForTimeout(400);
+  const wtRemoved = await page.evaluate(() => ({ rows: [...document.querySelectorAll('#watch-list .alert-row b')].map((n) => clean(n.textContent)), text: clean(document.getElementById('watch-list').textContent) }));
+  check('watch: Remove in LOLVET edits Valvet\'s own watch list (/api/social DELETE)', wtRemoved.rows.join('|') === 'Rin#sup' && socialCalls.includes('DELETE Kai#mid') && !socialCalls.some((c) => /league/.test(c)), JSON.stringify(wtRemoved) + ' | ' + JSON.stringify(socialCalls));
+  await page.fill('#watch-q', 'Kai#mid');
+  await page.evaluate(() => document.getElementById('watch-form').dispatchEvent(new Event('submit', { cancelable: true, bubbles: true })));
+  await page.waitForTimeout(400);
+  const wtAdded = await page.evaluate(() => [...document.querySelectorAll('#watch-list .alert-row b')].map((n) => clean(n.textContent)));
+  check('watch: Add in LOLVET saves to Valvet\'s own watch list (/api/social POST)', wtAdded.join('|') === 'Kai#mid|Rin#sup' && socialCalls.includes('POST Kai#mid') && !socialCalls.some((c) => /league/.test(c)), JSON.stringify(wtAdded) + ' | ' + JSON.stringify(socialCalls));
 
   await page.evaluate(() => document.querySelector('#watch-switch button[data-watch="activity"]').click());
   await page.waitForTimeout(250);
@@ -540,6 +571,13 @@ const mock = require('./fixture.cjs');
   }));
   check('Valvet friends put the Valorant band on top, online friends first',
     vf.party.join(',') === 'You,Mika' && /^Valorant · 2 · 1 in game, 1 online$/.test(vf.bands[0]) && /^League · 1 online$/.test(vf.bands[1]) && vf.titles.indexOf('Ace#val') >= 0 && vf.titles.indexOf('Ace#val') < vf.titles.indexOf('Lee#lol'), JSON.stringify(vf).slice(0, 260));
+  await page.evaluate(() => document.getElementById('tab-live').click());
+  await page.waitForTimeout(700);
+  const valLiveBands = await page.evaluate(() => ({
+    order: [...document.querySelectorAll('#pane-live .friend-band')].map((n) => n.id),
+    shown: [...document.querySelectorAll('#pane-live .friend-band:not([hidden])')].map((n) => n.id),
+  }));
+  check('live: Valvet lists the Valorant friends band above the League band', valLiveBands.order.join('|') === 'live-valorant-band|live-league-band' && valLiveBands.shown.join('|') === 'live-valorant-band|live-league-band', JSON.stringify(valLiveBands));
 
   // League mode and the last League tab survive a reload.
   await page.evaluate(() => document.getElementById('game-switch').click());

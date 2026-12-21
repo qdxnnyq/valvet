@@ -914,6 +914,11 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.69", title: "LOLVET Watch is Valvet's Watch, Live order fix", lines: [
+          "LOLVET Watch reads Valvet's own saved Watch list, so both modes show and edit the same players.",
+          "Last map hits match too; Activity keeps League Points and leaves out the Store wishlist.",
+          "Live shows the Valorant band on top in Valvet and the League band on top in LOLVET.",
+        ] },
         { ver: "1.10.68", title: "Friends on top, lobby fix, LOLVET Watch", lines: [
           "Friends sort the people playing first: in game, then select or queue, then in lobby, then online.",
           "LOLVET shows your Valorant friends under the League band right away, and keeps in-game League friends on top.",

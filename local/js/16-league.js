@@ -3326,7 +3326,7 @@ function lolPick(val, lolVal) {
   };
   const LOL_API = {
     "/api/news": "/api/league/news", "/api/patches": "/api/league/patches", "/api/patch": "/api/league/patch",
-    "/api/esports": "/api/league/esports", "/api/social": "/api/league/social", "/api/agents": "/api/league/agents",
+    "/api/esports": "/api/league/esports", "/api/agents": "/api/league/agents",
     "/api/loadout": "/api/league/loadout",
   };
   const baseFetch = typeof window.fetch === "function" ? window.fetch.bind(window) : null;

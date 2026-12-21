@@ -8226,6 +8226,11 @@ function announce(text) {
         // the same top-to-bottom order as the screen.
         const rows = lolMode ? [leagueCardEl, valorantCard, riot, mobile, offline] : [valorantCard, leagueCardEl, riot, mobile, offline];
         for (const card of rows) if (card && card.parentElement === desk) desk.appendChild(card);
+        // Same on the Live page: the active game's friends band sits on top.
+        const valBand = document.getElementById("live-valorant-band"), lolBand = document.getElementById("live-league-band");
+        if (valBand && lolBand && valBand.parentElement && valBand.parentElement === lolBand.parentElement) {
+          for (const band of (lolMode ? [lolBand, valBand] : [valBand, lolBand])) valBand.parentElement.appendChild(band);
+        }
       }
       function paintLiveLeague(list) {
         const root = document.getElementById("live-league");
@@ -13178,6 +13183,11 @@ function announce(text) {
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.69", title: "LOLVET Watch is Valvet's Watch, Live order fix", lines: [
+          "LOLVET Watch reads Valvet's own saved Watch list, so both modes show and edit the same players.",
+          "Last map hits match too; Activity keeps League Points and leaves out the Store wishlist.",
+          "Live shows the Valorant band on top in Valvet and the League band on top in LOLVET.",
+        ] },
         { ver: "1.10.68", title: "Friends on top, lobby fix, LOLVET Watch", lines: [
           "Friends sort the people playing first: in game, then select or queue, then in lobby, then online.",
           "LOLVET shows your Valorant friends under the League band right away, and keeps in-game League friends on top.",
@@ -16102,7 +16112,8 @@ function announce(text) {
         return "";
       }
       function paintSocialBook(data) {
-        const lolWatch = typeof window.valvetIsLol === "function" && window.valvetIsLol();
+        // Valvet and LOLVET share one Watch list, saved in the same place
+        // (/api/social), so the rows render the same in both modes.
         // The Watch list is re-read every 20 s. Only rebuild the rows when
         // what they show actually changed, so the page sits still while open.
         const stable = (v) => {
@@ -16117,7 +16128,7 @@ function announce(text) {
           }
           return v;
         };
-        const watchSig = (lolWatch ? "lol|" : "val|") + JSON.stringify(stable({ w: data.watch || [], u: data.unfriends || [], r: data.renames || [] }));
+        const watchSig = JSON.stringify(stable({ w: data.watch || [], u: data.unfriends || [], r: data.renames || [] }));
         const watchListEl = document.getElementById("watch-list");
         const watchGoneEl = document.getElementById("unfriends");
         if (window.__valvetWatchSig === watchSig && watchListEl && watchListEl.childElementCount && watchGoneEl && watchGoneEl.childElementCount) return;
@@ -16145,38 +16156,18 @@ function announce(text) {
           const row = el("div", "alert-row");
           const copy = el("div");
           copy.append(el("b", null, (item.name || "Player") + (item.tag ? "#" + item.tag : "")));
-          if (lolWatch) {
-            // League Watch rows carry real client status: In game / In queue /
-            // In lobby / Online, the queue and champion, plus rank and LP.
-            const state = item.state || (item.inGame ? "In game" : (item.online ? "Online" : ""));
-            const live = el("div", "watch-live");
-            if (state) {
-              const label = typeof statusText === "function" ? statusText(state) : state;
-              const cls = typeof statusClass === "function" ? statusClass(state) : "online";
-              live.append(el("span", "pill " + cls, label));
-            }
-            const activity = [];
-            if (item.queue) activity.push(item.queue);
-            if (item.champion) activity.push("playing " + item.champion);
-            if (activity.length) live.append(el("span", null, activity.join(" · ")));
-            if (item.rank) live.append(el("b", null, item.rank + (Number(item.lp) ? " · " + Number(item.lp) + " LP" : "")));
-            if (Number(item.delta)) live.append(el("span", null, (Number(item.delta) > 0 ? "+" : "") + Number(item.delta) + " LP"));
-            if (live.childNodes.length) copy.append(live);
-            if (item.when) copy.append(el("div", "sub", "Last seen " + item.when));
-          } else {
-            const key = String(item.name + "#" + item.tag).toLowerCase();
-            const hit = (readJSON("valvet-trace-hits") || {})[key] || {};
-            const seenAt = Number(localStorage.getItem("valvet-trace-seen") || 0);
-            if (hit.at && hit.at > seenAt) row.classList.add("fresh");
-            const last = hit.map ? "Last map " + hit.map : lastSeenMap(item);
-            const bits = [];
-            if (last) bits.push(last);
-            if (hit.finished) {
-              const when = new Date(hit.finished);
-              if (!Number.isNaN(when.getTime())) bits.push("Finished " + fmtDateTime(when));
-            }
-            if (bits.length) copy.append(el("div", "sub", bits.join(" · ")));
+          const key = String(item.name + "#" + item.tag).toLowerCase();
+          const hit = (readJSON("valvet-trace-hits") || {})[key] || {};
+          const seenAt = Number(localStorage.getItem("valvet-trace-seen") || 0);
+          if (hit.at && hit.at > seenAt) row.classList.add("fresh");
+          const last = hit.map ? "Last map " + hit.map : lastSeenMap(item);
+          const bits = [];
+          if (last) bits.push(last);
+          if (hit.finished) {
+            const when = new Date(hit.finished);
+            if (!Number.isNaN(when.getTime())) bits.push("Finished " + fmtDateTime(when));
           }
+          if (bits.length) copy.append(el("div", "sub", bits.join(" · ")));
           row.append(copy);
           const remove = el("button", "tiny", "Remove");
           remove.type = "button";
@@ -29916,7 +29907,7 @@ function lolPick(val, lolVal) {
   };
   const LOL_API = {
     "/api/news": "/api/league/news", "/api/patches": "/api/league/patches", "/api/patch": "/api/league/patch",
-    "/api/esports": "/api/league/esports", "/api/social": "/api/league/social", "/api/agents": "/api/league/agents",
+    "/api/esports": "/api/league/esports", "/api/agents": "/api/league/agents",
     "/api/loadout": "/api/league/loadout",
   };
   const baseFetch = typeof window.fetch === "function" ? window.fetch.bind(window) : null;

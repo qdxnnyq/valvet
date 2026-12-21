@@ -564,6 +564,11 @@
         // the same top-to-bottom order as the screen.
         const rows = lolMode ? [leagueCardEl, valorantCard, riot, mobile, offline] : [valorantCard, leagueCardEl, riot, mobile, offline];
         for (const card of rows) if (card && card.parentElement === desk) desk.appendChild(card);
+        // Same on the Live page: the active game's friends band sits on top.
+        const valBand = document.getElementById("live-valorant-band"), lolBand = document.getElementById("live-league-band");
+        if (valBand && lolBand && valBand.parentElement && valBand.parentElement === lolBand.parentElement) {
+          for (const band of (lolMode ? [lolBand, valBand] : [valBand, lolBand])) valBand.parentElement.appendChild(band);
+        }
       }
       function paintLiveLeague(list) {
         const root = document.getElementById("live-league");

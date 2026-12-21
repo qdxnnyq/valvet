@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.69
+
+- LOLVET's Watch tab is now a one-to-one copy of Valvet's: it reads and edits the same saved Watch list, Unfriended you and Name changes from Valvet, including last map hits, so adding or removing a player in either mode changes the other. Activity still shows League Points and every saved LP change, and the Store wishlist stays hidden in LOLVET.
+- Fixed the Live page order: Valvet puts the Valorant friends band back on top, LOLVET puts the League friends band on top.
+
 ## 1.10.68
 
 - Friends now put the people who are actually playing on top: in game, then agent select or queue, then in lobby, then online. Valvet lists the Valorant band first, and LOLVET lists the League band first with in-game friends ahead of people sitting in the client.
