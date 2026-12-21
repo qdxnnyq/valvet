@@ -1,8 +1,8 @@
 {
-  "version": 292,
-  "label": "1.10.68",
-  "name": "1.10.68",
-  "notes": "- Friends now put the people who are actually playing on top: in game, then agent select or queue, then in lobby, then online. Valvet lists the Valorant band first, and LOLVET lists the League band first with in-game friends ahead of people sitting in the client. - LOLVET's Friends page shows your Valorant friends again below the League band, right away, instead of hiding them until the tab is opened a second time. - Your own card stays in \"Your lobby\" on Valvet while the League client holds your presence, because the Riot Client is still signed in behind it. - LOLVET's Watch tab now matches Valvet's: same Watch list, Unfriended you and Name changes, while Activity shows your League Points and every saved LP change instead of the VP wallet, and the Store wishlist card is left out.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v292/Valvet.exe",
-  "sha256": "45ed9fc0dc7bbd28c8ec32e755f055032984c7a60db76448f67930d21c7e079f"
+  "version": 293,
+  "label": "1.10.69",
+  "name": "1.10.69",
+  "notes": "- LOLVET's Watch tab is now a one-to-one copy of Valvet's: it reads and edits the same saved Watch list, Unfriended you and Name changes from Valvet, including last map hits, so adding or removing a player in either mode changes the other. Activity still shows League Points and every saved LP change, and the Store wishlist stays hidden in LOLVET. - Fixed the Live page order: Valvet puts the Valorant friends band back on top, LOLVET puts the League friends band on top.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v293/Valvet.exe",
+  "sha256": "1fde0d5165dd804848bb1f7d2d59ef014dfe73adaf58d9162b6770fdcb3c5d7d"
 }
