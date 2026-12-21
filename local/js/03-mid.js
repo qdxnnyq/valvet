@@ -914,6 +914,9 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.67", title: "Translated recap and goal lines", lines: [
+          "The Weekly digest and Goals cards now translate their recap lines in every language, including Greek and Polish.",
+        ] },
         { ver: "1.10.66", title: "Live fix, lineups open again, new Builds page", lines: [
           "The League client is not open note stays in League mode now and no longer shows up on the Live Valorant page.",
           "Clicking a lineup in the Lineups tab opens it again, with Back closing it back to the tab's list.",

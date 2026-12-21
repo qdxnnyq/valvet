@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.10.67
+
+- The Weekly digest and Goals cards now translate their recap lines in every language (Greek and Polish were still showing English lines like "2 games · last week Jett" and "0 / 5 wins").
+
 ## 1.10.66
 
 - The "League client is not open · showing saved data from …" note no longer shows up on the Live Valorant page. It was parked inside Valvet's shared waiting card and stayed behind after switching back from LOLVET; it is now removed when Valvet returns and can only appear in League mode.
