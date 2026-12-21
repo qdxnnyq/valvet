@@ -42,6 +42,7 @@ const mock = require('./fixture.cjs');
       { puuid: 'p-40', name: 'Kai', tag: 'mid', state: 'In game', mode: 'ARAM: Mayhem · Ornn', rank: 'Gold II · 42 LP', level: 180, product: 'league', partySize: 2, maxParty: 5 },
       { puuid: 'p-41', name: 'Rin', tag: 'sup', state: 'In lobby', mode: 'ARAM', level: 305, product: 'league' },
       { puuid: 'p-42', name: 'OldPal', tag: 'x', state: 'Offline', product: 'riot' },
+      { puuid: 'p-43', name: 'Val', tag: 'v', state: 'Online', product: 'valorant' },
     ],
     ranked: { entries: [{ queue: 'RANKED_SOLO_5x5', label: 'Solo/Duo', tier: 'PLATINUM', division: 'II', lp: 64, wins: 41, losses: 33, winRate: 55, hotStreak: true }], topQueue: 'RANKED_SOLO_5x5', topTier: 'PLATINUM', topDivision: 'II', topLp: 64, peakTier: 'DIAMOND', peakDivision: 'IV' },
     lpLog: [{ at: ago(3600000), queue: 'RANKED_SOLO_5x5', label: 'Solo/Duo', tier: 'PLATINUM', division: 'II', lp: 43, delta: 19, text: '+19 LP' }, { at: ago(600000), queue: 'RANKED_SOLO_5x5', label: 'Solo/Duo', tier: 'PLATINUM', division: 'II', lp: 64, delta: 21, text: '+21 LP' }],
@@ -301,6 +302,10 @@ const mock = require('./fixture.cjs');
   const SHARED = { live: 'pane-live', friends: 'pane-friends', seen: 'pane-seen', history: 'pane-history', records: 'pane-records', highlights: 'pane-highlights', clutches: 'pane-clutches', coach: 'pane-coach', rivals: 'pane-rivals', queues: 'pane-queues', builds: 'pane-lol-builds', news: 'pane-news', patches: 'pane-patches', esports: 'pane-esports', champions: 'pane-lol-champions', profile: 'pane-profile', collection: 'pane-loadout', watch: 'pane-alerts' };
   const tabText = async (name, wait) => { await page.evaluate((t) => document.getElementById('loltab-' + t).click(), name); await page.waitForTimeout(wait || 450); return page.evaluate(([t, sharedId]) => { const pane = document.getElementById(sharedId || ('pane-lol-' + t)); const body = sharedId ? pane : document.getElementById('lol-' + t); return { shown: !pane.hidden, text: clean(body.textContent), html: body.innerHTML }; }, [name, SHARED[name] || '']); };
 
+  // Put Rin (In lobby) ahead of Kai (In game) in the payload: the League band
+  // must still show in-game friends first, then the Valorant band below it.
+  const lolFriendsOrder = lol.friends.slice();
+  lol.friends.sort((a, b) => (a.name === 'Rin' ? -1 : b.name === 'Rin' ? 1 : 0));
   await page.evaluate(() => document.getElementById('loltab-friends').click());
   await page.waitForTimeout(450);
   const fr = await page.evaluate(() => ({
@@ -312,7 +317,7 @@ const mock = require('./fixture.cjs');
     bands: [...document.querySelectorAll('#pane-friends .desk-card:not([hidden]) h2')].map((n) => clean(n.textContent)),
     titles: [...document.querySelectorAll('#pane-friends .desk-card:not([hidden]) .pcard b')].map((n) => n.title),
   }));
-  check('friends: Valvet Friends page, League card with in-game queue, champion and rank', fr.shown && fr.liveHidden && /In game/.test(fr.text) && /ARAM: Mayhem · Ornn/.test(fr.text) && /Gold II · 42 LP/.test(fr.text) && fr.cards === 2 && fr.pills.includes('In game') && fr.pills.includes('In lobby') && fr.bands.some((b) => /^League · 2 · /.test(b)) && fr.titles.includes('Kai#mid') && /Online/.test(fr.text), JSON.stringify({ cards: fr.cards, pills: fr.pills, bands: fr.bands, titles: fr.titles }).slice(0, 300));
+  check('friends: League band on top with in-game friends first, then Valorant friends online below', fr.shown && fr.liveHidden && /In game/.test(fr.text) && /ARAM: Mayhem · Ornn/.test(fr.text) && /Gold II · 42 LP/.test(fr.text) && fr.cards === 3 && fr.pills.includes('In game') && fr.pills.includes('In lobby') && fr.pills.includes('Online') && /^League · 2 · /.test(fr.bands[0]) && /^Valorant · 1 online$/.test(fr.bands[1]) && fr.titles.join('|') === 'Kai#mid|Rin#sup|Val#v' && /Online/.test(fr.text), JSON.stringify({ cards: fr.cards, pills: fr.pills, bands: fr.bands, titles: fr.titles }).slice(0, 300));
   await page.evaluate(() => document.getElementById('friends-offline').click());
   await page.waitForTimeout(300);
   const frOff = await page.evaluate(() => ({ text: clean(document.getElementById('pane-friends').textContent), titles: [...document.querySelectorAll('#pane-friends .desk-card:not([hidden]) .pcard b')].map((n) => n.title) }));
@@ -326,7 +331,8 @@ const mock = require('./fixture.cjs');
   await page.waitForTimeout(7000);
   const frPoll = await page.evaluate(() => ({ text: clean(document.getElementById('pane-friends').textContent), cards: document.querySelectorAll('#pane-friends .desk-card:not([hidden]) .pcard').length, titles: [...document.querySelectorAll('#pane-friends .desk-card:not([hidden]) .pcard b')].map((n) => n.title) }));
   check('friends: Valvet /api/state poll cannot overwrite League friends with Valorant friends',
-    frPoll.cards === 2 && frPoll.titles.includes('Kai#mid') && /In game/.test(frPoll.text) && !/Mate1|Mate2/.test(frPoll.text), JSON.stringify(frPoll).slice(0, 220));
+    frPoll.cards === 3 && frPoll.titles.includes('Kai#mid') && frPoll.titles.includes('Val#v') && /In game/.test(frPoll.text) && !/Mate1|Mate2/.test(frPoll.text), JSON.stringify(frPoll).slice(0, 220));
+  lolFriendsOrder.forEach((row, i) => { lol.friends[i] = row; });
 
   // Seen tab: Valvet's own Seen page (orbs for Right now / AFK / Last seen)
   // fed by League presence and the last-seen book it stamps.
@@ -357,6 +363,21 @@ const mock = require('./fixture.cjs');
     }));
   });
   check('watch: League rows show live status pill, queue, champion, rank and LP', wtDom.length === 2 && wtDom[0].pill === 'In game' && /ingame/.test(wtDom[0].cls) && /ARAM: Mayhem/.test(wtDom[0].text) && /playing Ornn/.test(wtDom[0].text) && /Gold II · 42 LP/.test(wtDom[0].text) && /\+21 LP/.test(wtDom[0].text) && wtDom[1].pill === 'In queue' && /queue/.test(wtDom[1].cls) && /Ranked Solo\/Duo/.test(wtDom[1].text) && /Platinum IV · 12 LP/.test(wtDom[1].text) && !/Last map/.test(wtDom[0].text), JSON.stringify(wtDom).slice(0, 420));
+
+  await page.evaluate(() => document.querySelector('#watch-switch button[data-watch="activity"]').click());
+  await page.waitForTimeout(250);
+  const wtAct = await page.evaluate(() => ({
+    shown: !document.getElementById('watch-tab-activity').hidden,
+    heading: clean((document.querySelector('#wallet-block h2') || {}).textContent || ''),
+    now: clean(document.getElementById('wallet-now').textContent),
+    log: clean(document.getElementById('wallet-log').textContent),
+    rows: document.querySelectorAll('#wallet-log .wallet-row').length,
+    wishHidden: !!document.getElementById('wishlist-card') && document.getElementById('wishlist-card').hidden,
+    wishShown: !!document.getElementById('wish-q') && !!document.getElementById('wish-q').offsetParent,
+  }));
+  check('watch: LOLVET Activity shows the League Points log and hides the Store wishlist', wtAct.shown && wtAct.heading === 'League Points' && /Platinum II · 64 LP/.test(wtAct.now) && wtAct.rows === 2 && /Solo\/Duo/.test(wtAct.log) && /\+19 LP/.test(wtAct.log) && /\+21 LP/.test(wtAct.log) && wtAct.wishHidden && !wtAct.wishShown, JSON.stringify(wtAct).slice(0, 300));
+  await page.evaluate(() => document.querySelector('#watch-switch button[data-watch="list"]').click());
+  await page.waitForTimeout(200);
 
   const qu = await tabText('queues');
   check('queues: Valvet\'s own Queues page lists the friends you queued with', qu.shown && /duo-card/.test(qu.html) && /Most games together/.test(qu.text) && /Kai/.test(qu.text) && /1 game together|1 game/.test(qu.text), qu.text.slice(0, 240));
@@ -491,6 +512,10 @@ const mock = require('./fixture.cjs');
     { name: 'You', tag: 'val', puuid: 'you-puuid', you: true, product: 'valorant', state: 'In lobby', rank: 'Ascendant 2', partySize: 2, maxParty: 5 },
     { name: 'Mika', tag: 'mika', puuid: 'sim-m1', product: 'valorant', state: 'In lobby', rank: 'Diamond 1', partySize: 2, maxParty: 5 },
   ];
+  state.friends = [
+    { name: 'Lee', tag: 'lol', puuid: 'l-lee', product: 'league', state: 'Online' },
+    { name: 'Ace', tag: 'val', puuid: 'v-ace', product: 'valorant', state: 'In game', rank: 'Radiant' },
+  ];
   await page.evaluate(() => document.getElementById('game-switch').click()); await page.waitForTimeout(1400);
   const backParty = await page.evaluate(() => {
     const stage = document.getElementById('stage');
@@ -506,6 +531,15 @@ const mock = require('./fixture.cjs');
     JSON.stringify(backParty).slice(0, 220));
   const back = await page.evaluate(() => ({ game: document.body.getAttribute('data-game'), word: clean(document.querySelector('.logo .word').textContent), img: document.querySelector('.logo img').getAttribute('src'), lolNav: document.getElementById('lol-nav').hidden, lolPane: [...document.querySelectorAll('[id^="pane-lol-"]')].every((s) => s.hidden), anyVal: [...document.querySelectorAll('#main > section')].some((s) => !s.hidden && !s.id.startsWith('pane-lol-')) }));
   check('switch back restores VALVET', back.game === 'val' && back.word === 'VALVET' && /mark\.svg$/.test(back.img) && back.lolNav === true && back.lolPane === true && back.anyVal, JSON.stringify(back));
+  await page.evaluate(() => document.getElementById('tab-friends').click());
+  await page.waitForTimeout(700);
+  const vf = await page.evaluate(() => ({
+    bands: [...document.querySelectorAll('#pane-friends .desk-card:not([hidden]) h2')].map((n) => clean(n.textContent)),
+    titles: [...document.querySelectorAll('#pane-friends .desk-card:not([hidden]) .pcard b')].map((n) => n.title),
+    party: [...document.querySelectorAll('#party .pcard b')].map((n) => clean(n.textContent)),
+  }));
+  check('Valvet friends put the Valorant band on top, online friends first',
+    vf.party.join(',') === 'You,Mika' && /^Valorant · 2 · 1 in game, 1 online$/.test(vf.bands[0]) && /^League · 1 online$/.test(vf.bands[1]) && vf.titles.indexOf('Ace#val') >= 0 && vf.titles.indexOf('Ace#val') < vf.titles.indexOf('Lee#lol'), JSON.stringify(vf).slice(0, 260));
 
   // League mode and the last League tab survive a reload.
   await page.evaluate(() => document.getElementById('game-switch').click());
@@ -724,7 +758,7 @@ const mock = require('./fixture.cjs');
   await page.waitForTimeout(500);
   await page.evaluate(() => window.LOLVET.show('friends')); await page.waitForTimeout(500);
   const simFr = await page.evaluate(() => ({ pills: [...document.querySelectorAll('#pane-friends .desk-card:not([hidden]) .pcard .pill')].map((n) => clean(n.textContent)), all: [...document.querySelectorAll('#pane-friends .pcard .pill')].map((n) => clean(n.textContent)), text: clean(document.getElementById('pane-friends').textContent), bands: [...document.querySelectorAll('#pane-friends .desk-card:not([hidden]) h2')].map((n) => clean(n.textContent)) }));
-  check('simulator: friend states are each their own pill (Mobile, AFK, select, queue, lobby) with no Valorant pill in League mode', ['In game', 'In champ select', 'In queue', 'In lobby', 'AFK'].every((x) => simFr.pills.includes(x)) && simFr.all.includes('Mobile') && !simFr.pills.includes('In Valorant') && simFr.bands.some((b) => /^Riot Mobile · 1/.test(b)) && simFr.bands.some((b) => /^League · 6/.test(b)) && /Mobile Mia/.test(simFr.text), JSON.stringify(simFr.pills) + ' | ' + JSON.stringify(simFr.bands));
+  check('simulator: friend states are each their own pill (Mobile, AFK, select, queue, lobby), League band on top and Valorant friends shown below', ['In game', 'In champ select', 'In queue', 'In lobby', 'AFK'].every((x) => simFr.pills.includes(x)) && simFr.all.includes('Mobile') && simFr.pills.includes('In Valorant') && /^League · 6/.test(simFr.bands[0]) && simFr.bands.some((b) => /^Valorant · 1 online$/.test(b)) && simFr.bands.some((b) => /^Riot Mobile · 1/.test(b)) && /Mobile Mia/.test(simFr.text), JSON.stringify(simFr.pills) + ' | ' + JSON.stringify(simFr.bands));
   await page.evaluate(() => document.getElementById('sim-exit').click());
   await page.waitForTimeout(500);
   const simOff = await page.evaluate(() => ({ key: window.LOLVET.simKey(), exit: document.getElementById('sim-exit').hidden, on: document.querySelectorAll('#lol-sim-grid button.on').length }));

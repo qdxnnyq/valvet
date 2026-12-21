@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.10.68
+
+- Friends now put the people who are actually playing on top: in game, then agent select or queue, then in lobby, then online. Valvet lists the Valorant band first, and LOLVET lists the League band first with in-game friends ahead of people sitting in the client.
+- LOLVET's Friends page shows your Valorant friends again below the League band, right away, instead of hiding them until the tab is opened a second time.
+- Your own card stays in "Your lobby" on Valvet while the League client holds your presence, because the Riot Client is still signed in behind it.
+- LOLVET's Watch tab now matches Valvet's: same Watch list, Unfriended you and Name changes, while Activity shows your League Points and every saved LP change instead of the VP wallet, and the Store wishlist card is left out.
+
 ## 1.10.67
 
 - The Weekly digest and Goals cards now translate their recap lines in every language (Greek and Polish were still showing English lines like "2 games · last week Jett" and "0 / 5 wins").

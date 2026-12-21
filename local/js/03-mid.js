@@ -914,6 +914,12 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.68", title: "Friends on top, lobby fix, LOLVET Watch", lines: [
+          "Friends sort the people playing first: in game, then select or queue, then in lobby, then online.",
+          "LOLVET shows your Valorant friends under the League band right away, and keeps in-game League friends on top.",
+          "Your own card no longer disappears from Your lobby while the League client is open.",
+          "LOLVET Watch shows League Points in Activity and leaves out the Store wishlist.",
+        ] },
         { ver: "1.10.67", title: "Translated recap and goal lines", lines: [
           "The Weekly digest and Goals cards now translate their recap lines in every language, including Greek and Polish.",
         ] },

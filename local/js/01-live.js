@@ -491,7 +491,7 @@
         if (band) band.hidden = false;
         if (friendsHead) friendsHead.textContent = "Valorant · " + friendBandSummary(listFriends);
         const grid = el("div", "friends");
-        for (const person of pinnedFirst(listFriends)) grid.append(personCard(person));
+        for (const person of onlineFirst(listFriends)) grid.append(personCard(person));
         friends.append(grid);
       }
       function isLeague(person) {
@@ -515,7 +515,7 @@
         // League friends read the same as the Valorant band: "League · 4 · 3 in game, 1 online".
         title.textContent = label + " · " + (summary || list.length);
         const grid = el("div", "friends");
-        for (const person of list) grid.append(personCard(person));
+        for (const person of onlineFirst(list)) grid.append(personCard(person));
         root.append(grid);
       }
       function paintLeague(list) {
@@ -530,6 +530,40 @@
         if (cls === "queue") return 2;
         if (cls === "inlobby") return 3;
         return 4;
+      }
+      // Online friends on top inside every band: in game first, then select,
+      // queue and lobby, then people just sitting online. A pinned duo still
+      // jumps to the front of its band.
+      function friendStatusRank(person) {
+        const cls = statusClass(person && person.state);
+        if (cls === "ingame") return 0;
+        if (cls === "select") return 1;
+        if (cls === "queue") return 2;
+        if (cls === "inlobby") return 3;
+        if (cls === "lobby") return 4;
+        if (cls === "online") return 5;
+        if (cls === "afk") return 6;
+        if (cls === "offline") return 7;
+        return 5;
+      }
+      function onlineFirst(rows) {
+        return pinnedFirst([...(rows || [])].sort((a, b) => friendStatusRank(a) - friendStatusRank(b)));
+      }
+      // The active game's online band sits on top: Valorant in Valvet, League
+      // in LOLVET. .desk is a flex column, so CSS order does the move.
+      function orderFriendCards() {
+        const lolMode = typeof window.valvetIsLol === "function" && window.valvetIsLol();
+        const friends2 = document.getElementById("friends-2");
+        const valorantCard = friends2 ? friends2.closest(".desk-card") : null;
+        const leagueRoot = document.getElementById("league");
+        const leagueCardEl = document.getElementById("league-card") || (leagueRoot ? leagueRoot.closest(".desk-card") : null);
+        const riot = document.getElementById("riot-card"), mobile = document.getElementById("mobile-card"), offline = document.getElementById("offline-card");
+        const desk = leagueCardEl ? leagueCardEl.parentElement : (valorantCard ? valorantCard.parentElement : null);
+        if (!desk) return;
+        // Move the cards in the DOM too, so screen readers and copy/paste read
+        // the same top-to-bottom order as the screen.
+        const rows = lolMode ? [leagueCardEl, valorantCard, riot, mobile, offline] : [valorantCard, leagueCardEl, riot, mobile, offline];
+        for (const card of rows) if (card && card.parentElement === desk) desk.appendChild(card);
       }
       function paintLiveLeague(list) {
         const root = document.getElementById("live-league");
@@ -573,9 +607,12 @@
           seenObservationToken = seenFeedObservation.token;
           stampSeen([].concat(partySrc, allFriends), seenFeedObservation);
         }
+        orderFriendCards();
         if (key === partyKey) return;
         partyKey = key;
-        const party = partySrc.filter((person) => !isLeague(person));
+        // Keep your own card in the lobby even while the League client is the
+        // presence in front: the Riot Client is still signed in behind it.
+        const party = partySrc.filter((person) => person.you || !isLeague(person));
         const online = (data.friends || []).filter((person) => !isLeague(person) && !isRiot(person));
         const mates = party.filter((person) => !person.you);
         const valorantLive = friendsSrc.filter((person) => !isLeague(person) && !isRiot(person));
@@ -602,7 +639,7 @@
           if (valorantHead) valorantHead.textContent = valorantShown.length ? "Valorant · " + friendBandSummary(valorantShown) : "Valorant";
           if (valorantShown.length) {
             const grid = el("div", "friends");
-            for (const person of pinnedFirst(valorantShown)) grid.append(personCard(person));
+            for (const person of onlineFirst(valorantShown)) grid.append(personCard(person));
             friends2.append(grid);
           } else if (q) friends2.append(el("div", "empty", "No friends match that."));
         }
@@ -628,7 +665,7 @@
                 offlineCard.hidden = true;
               } else {
                 const grid = el("div", "friends");
-                for (const person of pinnedFirst(offlineShown)) grid.append(personCard(person));
+                for (const person of onlineFirst(offlineShown)) grid.append(personCard(person));
                 root.append(grid);
               }
             }

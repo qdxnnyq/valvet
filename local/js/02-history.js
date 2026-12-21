@@ -898,6 +898,8 @@
       let walletFilter = "all";
       const walletOpen = {};
       function paintWallet(now) {
+        // In League mode Watch > Activity is the League Points log instead.
+        if (typeof window.valvetIsLol === "function" && window.valvetIsLol() && typeof window.__lolPaintWatchActivity === "function") { window.__lolPaintWatchActivity(); return; }
         // The Watch simulator supplies its own balance; otherwise reuse the last
         // store balance so opening the page never blanks the wallet to "waiting".
         if (typeof devSim !== "undefined" && devSim && devSim.wallet) now = devSim.wallet;

@@ -8153,7 +8153,7 @@ function announce(text) {
         if (band) band.hidden = false;
         if (friendsHead) friendsHead.textContent = "Valorant · " + friendBandSummary(listFriends);
         const grid = el("div", "friends");
-        for (const person of pinnedFirst(listFriends)) grid.append(personCard(person));
+        for (const person of onlineFirst(listFriends)) grid.append(personCard(person));
         friends.append(grid);
       }
       function isLeague(person) {
@@ -8177,7 +8177,7 @@ function announce(text) {
         // League friends read the same as the Valorant band: "League · 4 · 3 in game, 1 online".
         title.textContent = label + " · " + (summary || list.length);
         const grid = el("div", "friends");
-        for (const person of list) grid.append(personCard(person));
+        for (const person of onlineFirst(list)) grid.append(personCard(person));
         root.append(grid);
       }
       function paintLeague(list) {
@@ -8192,6 +8192,40 @@ function announce(text) {
         if (cls === "queue") return 2;
         if (cls === "inlobby") return 3;
         return 4;
+      }
+      // Online friends on top inside every band: in game first, then select,
+      // queue and lobby, then people just sitting online. A pinned duo still
+      // jumps to the front of its band.
+      function friendStatusRank(person) {
+        const cls = statusClass(person && person.state);
+        if (cls === "ingame") return 0;
+        if (cls === "select") return 1;
+        if (cls === "queue") return 2;
+        if (cls === "inlobby") return 3;
+        if (cls === "lobby") return 4;
+        if (cls === "online") return 5;
+        if (cls === "afk") return 6;
+        if (cls === "offline") return 7;
+        return 5;
+      }
+      function onlineFirst(rows) {
+        return pinnedFirst([...(rows || [])].sort((a, b) => friendStatusRank(a) - friendStatusRank(b)));
+      }
+      // The active game's online band sits on top: Valorant in Valvet, League
+      // in LOLVET. .desk is a flex column, so CSS order does the move.
+      function orderFriendCards() {
+        const lolMode = typeof window.valvetIsLol === "function" && window.valvetIsLol();
+        const friends2 = document.getElementById("friends-2");
+        const valorantCard = friends2 ? friends2.closest(".desk-card") : null;
+        const leagueRoot = document.getElementById("league");
+        const leagueCardEl = document.getElementById("league-card") || (leagueRoot ? leagueRoot.closest(".desk-card") : null);
+        const riot = document.getElementById("riot-card"), mobile = document.getElementById("mobile-card"), offline = document.getElementById("offline-card");
+        const desk = leagueCardEl ? leagueCardEl.parentElement : (valorantCard ? valorantCard.parentElement : null);
+        if (!desk) return;
+        // Move the cards in the DOM too, so screen readers and copy/paste read
+        // the same top-to-bottom order as the screen.
+        const rows = lolMode ? [leagueCardEl, valorantCard, riot, mobile, offline] : [valorantCard, leagueCardEl, riot, mobile, offline];
+        for (const card of rows) if (card && card.parentElement === desk) desk.appendChild(card);
       }
       function paintLiveLeague(list) {
         const root = document.getElementById("live-league");
@@ -8235,9 +8269,12 @@ function announce(text) {
           seenObservationToken = seenFeedObservation.token;
           stampSeen([].concat(partySrc, allFriends), seenFeedObservation);
         }
+        orderFriendCards();
         if (key === partyKey) return;
         partyKey = key;
-        const party = partySrc.filter((person) => !isLeague(person));
+        // Keep your own card in the lobby even while the League client is the
+        // presence in front: the Riot Client is still signed in behind it.
+        const party = partySrc.filter((person) => person.you || !isLeague(person));
         const online = (data.friends || []).filter((person) => !isLeague(person) && !isRiot(person));
         const mates = party.filter((person) => !person.you);
         const valorantLive = friendsSrc.filter((person) => !isLeague(person) && !isRiot(person));
@@ -8264,7 +8301,7 @@ function announce(text) {
           if (valorantHead) valorantHead.textContent = valorantShown.length ? "Valorant · " + friendBandSummary(valorantShown) : "Valorant";
           if (valorantShown.length) {
             const grid = el("div", "friends");
-            for (const person of pinnedFirst(valorantShown)) grid.append(personCard(person));
+            for (const person of onlineFirst(valorantShown)) grid.append(personCard(person));
             friends2.append(grid);
           } else if (q) friends2.append(el("div", "empty", "No friends match that."));
         }
@@ -8290,7 +8327,7 @@ function announce(text) {
                 offlineCard.hidden = true;
               } else {
                 const grid = el("div", "friends");
-                for (const person of pinnedFirst(offlineShown)) grid.append(personCard(person));
+                for (const person of onlineFirst(offlineShown)) grid.append(personCard(person));
                 root.append(grid);
               }
             }
@@ -9569,6 +9606,8 @@ function announce(text) {
       let walletFilter = "all";
       const walletOpen = {};
       function paintWallet(now) {
+        // In League mode Watch > Activity is the League Points log instead.
+        if (typeof window.valvetIsLol === "function" && window.valvetIsLol() && typeof window.__lolPaintWatchActivity === "function") { window.__lolPaintWatchActivity(); return; }
         // The Watch simulator supplies its own balance; otherwise reuse the last
         // store balance so opening the page never blanks the wallet to "waiting".
         if (typeof devSim !== "undefined" && devSim && devSim.wallet) now = devSim.wallet;
@@ -13139,6 +13178,12 @@ function announce(text) {
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.68", title: "Friends on top, lobby fix, LOLVET Watch", lines: [
+          "Friends sort the people playing first: in game, then select or queue, then in lobby, then online.",
+          "LOLVET shows your Valorant friends under the League band right away, and keeps in-game League friends on top.",
+          "Your own card no longer disappears from Your lobby while the League client is open.",
+          "LOLVET Watch shows League Points in Activity and leaves out the Store wishlist.",
+        ] },
         { ver: "1.10.67", title: "Translated recap and goal lines", lines: [
           "The Weekly digest and Goals cards now translate their recap lines in every language, including Greek and Polish.",
         ] },
@@ -26768,9 +26813,65 @@ function lolPick(val, lolVal) {
   function lolAfterPeople() {
     const empty = document.querySelector("#party .empty");
     if (empty) empty.textContent = "Open the Riot Client or the League client to sign in. Your lobby shows up here while either client is open.";
-    const friends2 = document.getElementById("friends-2");
-    const valorantCard = friends2 ? friends2.closest(".desk-card") : null;
-    if (valorantCard) valorantCard.hidden = true;
+  }
+
+  // LOLVET's Watch > Activity: League Points instead of Valvet's VP wallet, and
+  // no Store wishlist card. Valvet's Watch list, Unfriended you and Name
+  // changes stay word for word; only the Activity blocks change.
+  function lolTierName(tier) {
+    const s = String(tier || "");
+    return s ? s.charAt(0) + s.slice(1).toLowerCase() : "";
+  }
+  function lolWatchActivity(s) {
+    const src = s || snap();
+    const slot = document.getElementById("wallet-now");
+    const log = document.getElementById("wallet-log");
+    if (!slot || !log) return;
+    const block = document.getElementById("wallet-block");
+    if (block) {
+      const title = block.querySelector("h2"), sub = block.querySelector("p.sub");
+      if (title) { if (!title.dataset.valText) title.dataset.valText = title.textContent; title.textContent = "League Points"; }
+      if (sub) { if (!sub.dataset.valText) sub.dataset.valText = sub.textContent; sub.textContent = "LP changes from your saved League games."; }
+    }
+    const wish = document.getElementById("wishlist-card");
+    if (wish) wish.hidden = true;
+    const rows = Array.isArray(src.lpLog) ? src.lpLog.slice() : [];
+    rows.sort((a, b) => (Number(b.at) || Number(b.t) || 0) - (Number(a.at) || Number(a.t) || 0));
+    const rk = src.ranked || {};
+    const top = (rk.entries || [])[0] || {};
+    slot.className = "wallet-now";
+    slot.replaceChildren();
+    if (top.tier || Number(top.lp)) {
+      slot.append(h("span", null, [lolTierName(top.tier), top.division].filter(Boolean).join(" ") + " · " + num(top.lp, 0) + " LP"));
+    } else if (src.ok) slot.append(h("span", null, "Unranked"));
+    else slot.append(h("span", null, "Waiting for the League client."));
+    log.replaceChildren();
+    if (!rows.length) {
+      log.append(h("div", "sub", "No LP changes yet. Play a ranked game and every change is saved here."));
+      return;
+    }
+    const total = rows.reduce((sum, row) => sum + (Number(row.delta) || 0), 0);
+    const box = h("div", "wallet-group");
+    const head = h("div", "wallet-head");
+    head.append(h("b", null, "League Points"), h("span", null, rows.length + " · " + (total > 0 ? "+" : "") + total + " LP"));
+    box.append(head);
+    const body = h("div", "wallet-body");
+    body.style.display = "block";
+    for (const row of rows) {
+      const at = Number(row.at) || Number(row.t) || 0;
+      let when = "";
+      if (at) {
+        try { when = new Date(at).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); } catch (e) { when = ""; }
+      }
+      const delta = Number(row.delta) || 0;
+      const bits = [row.label || row.queue || "", [lolTierName(row.tier), row.division].filter(Boolean).join(" "), Number(row.lp) ? num(row.lp, 0) + " LP" : ""].filter(Boolean);
+      const line = h("div", "wallet-row");
+      line.append(h("span", null, when + (bits.length ? (when ? " · " : "") + bits.join(" · ") : "")));
+      line.append(h("b", delta < 0 ? "down" : "up", (delta > 0 ? "+" : "") + delta + " LP"));
+      body.append(line);
+    }
+    box.append(body);
+    log.append(box);
   }
 
   // ---------- rendering ----------
@@ -28537,6 +28638,11 @@ function lolPick(val, lolVal) {
     lolCopySaved = [];
     document.querySelectorAll("#pane-news .page-hero, #pane-patches .page-hero, #pane-esports .page-hero, #pane-agents .page-hero, #pane-profile .page-hero, #pane-loadout .page-hero, #pane-alerts .page-hero").forEach((hero) => { delete hero.dataset.lol; });
     document.querySelectorAll("#pane-records .page-hero .sub, #pane-highlights .page-hero .sub, #pane-clutches .page-hero .sub, #pane-coach .page-hero .sub, #pane-rivals .page-hero .sub, #pane-queues .page-hero .sub").forEach((sub) => { delete sub.dataset.lol; });
+    const walletBlock = document.getElementById("wallet-block");
+    if (walletBlock) walletBlock.querySelectorAll("h2, p.sub").forEach((node) => { if (node.dataset.valText) { node.textContent = node.dataset.valText; delete node.dataset.valText; } });
+    const wishList = document.getElementById("wishlist-card");
+    if (wishList) wishList.hidden = false;
+    try { if (typeof paintWallet === "function") paintWallet(); } catch (e) {}
   }
   // Valvet's own pages painted with League data. The page's loader runs through
   // baseSetTab; the window.fetch wrapper points its /api/* requests at the
@@ -28563,6 +28669,7 @@ function lolPick(val, lolVal) {
       if (name === "patches" && typeof loadPatches === "function") loadPatches(true);
       else if (name === "esports" && typeof loadEsports === "function") loadEsports(true);
     } catch (e) {}
+    if (name === "alerts") { try { lolWatchActivity(s); } catch (e) {} }
   }
   const paneFor = (name) => SHARED_PANES[name] || ("pane-lol-" + name);
 
@@ -28700,6 +28807,9 @@ function lolPick(val, lolVal) {
     try { agentCache = null; } catch (e) {}
     try { esportCache = null; } catch (e) {}
     paintBrand();
+    // Shared Valvet panes were painted by the other mode; force them to paint
+    // again with the new mode's data and copy.
+    try { lolPaneSigs.clear(); } catch (e) {}
     if (on) {
       // Keep Valvet's own snapshot, history and RR aside before League mode
       // feeds its data into Valvet's saved-game painters. Switching back puts
@@ -29796,6 +29906,9 @@ function lolPick(val, lolVal) {
   // stay untouched, and Valvet's saved page caches are kept under their own
   // keys so the two games never show each other's data.
   window.valvetIsLol = isLol;
+  // Valvet's wallet painter asks this while League mode is on, so its store
+  // polling never overwrites the LP activity with VP.
+  window.__lolPaintWatchActivity = function () { try { lolWatchActivity(snap()); } catch (e) {} };
   window.valvetChampionNames = function () {
     const list = champBook && Array.isArray(champBook.champions) ? champBook.champions.map((c) => c.name).filter(Boolean) : [];
     if (!list.length && !champBookBusy) loadChampBook(false);
