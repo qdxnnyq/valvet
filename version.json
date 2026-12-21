@@ -1,8 +1,8 @@
 {
-  "version": 290,
-  "label": "1.10.66",
-  "name": "1.10.66",
-  "notes": "- The \"League client is not open · showing saved data from …\" note no longer shows up on the Live Valorant page. It was parked inside Valvet's shared waiting card and stayed behind after switching back from LOLVET; it is now removed when Valvet returns and can only appear in League mode. - Lineups open again when you click them in the Lineups tab. Clicking a tile there now pops open the step-by-step lineup view, and Back closes it back to the tab's list. Opening lineups from the Live page works the same as before. - Champion builds got a rework: a cleaner pick card (captioned Champion, Mode and Role controls with a larger champion portrait), build cards with win/pick/games stat tiles and bars, bigger item icons with pick/win meters, situational items laid out as cards, runes grouped into primary, secondary and shard tiles, and a colour-coded skill order. - ARAM Mayhem augments are no longer one flat list: they are grouped by tier with tier filter pills (with counts) and a search box, and Tier 5 augments get their own badge. Weapons of Destiny and best items show as their own showcase row.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v290/Valvet.exe",
-  "sha256": "8f18811d24d3007666c9ebad8976d7e14b6db2b2045700468298f984e6091171"
+  "version": 291,
+  "label": "1.10.67",
+  "name": "1.10.67",
+  "notes": "- The Weekly digest and Goals cards now translate their recap lines in every language (Greek and Polish were still showing English lines like \"2 games · last week Jett\" and \"0 / 5 wins\").",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v291/Valvet.exe",
+  "sha256": "cff36defecb3abdb9283f5b0541d9f90c162f2e5a53d4835de074c5184b05dab"
 }
