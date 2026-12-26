@@ -487,312 +487,7 @@ func leagueBlitzRead(ctx context.Context, champParam, modeParam, posParam string
 	c.mu.Lock()
 	items, runes, trees, spells := c.items, c.runes, c.trees, c.spells
 	c.mu.Unlock()
-	itemOf := func(id int) leagueBlitzItem {
-		if it, ok := items[id]; ok {
-			return it
-		}
-		return leagueBlitzItem{ID: id, Name: fmt.Sprintf("Item %d", id)}
-	}
-	rows := make([]leagueBlitzRow, 0, len(raw.Data))
-	for _, r := range raw.Data {
-		row := leagueBlitzRow{
-			Rank:     strings.TrimSpace(str(r["rank_plus"])),
-			Position: strings.TrimSpace(str(r["individual_position"])),
-			Games:    leagueBuildsInt(r["games"]),
-			WinRate:  leagueBuildsNumber(r["win_rate"]),
-			PickRate: leagueBuildsNumber(r["pick_rate"]),
-			Patch:    str(r["patch"]),
-			Starters: []leagueBlitzItemSet{}, Core: []leagueBlitzItemSet{},
-		}
-		if row.Rank == "" || row.Rank == "ALL" {
-			row.Rank = "All ranks"
-		}
-		for _, t := range leagueBuildsStrings(r["name_tags"]) {
-			if len(row.Tags) < 3 {
-				row.Tags = append(row.Tags, t)
-			}
-		}
-		// starting items
-		if arr, ok := r["startingItems"].([]any); ok {
-			sets := make([]leagueBlitzItemSet, 0, len(arr))
-			for _, x := range arr {
-				m, _ := x.(map[string]any)
-				if m == nil {
-					continue
-				}
-				set := leagueBlitzItemSet{Games: leagueBuildsInt(m["games"]), WinRate: leagueBuildsNumber(m["win_rate"]), Pick: leagueBuildsNumber(m["pick_rate"])}
-				for _, n := range leagueBuildsIDs(m["itemIds"]) {
-					set.Items = append(set.Items, itemOf(n))
-				}
-				if len(set.Items) > 0 {
-					sets = append(sets, set)
-				}
-			}
-			sort.SliceStable(sets, func(i, j int) bool { return sets[i].Pick > sets[j].Pick })
-			if len(sets) > 2 {
-				sets = sets[:2]
-			}
-			row.Starters = sets
-		}
-		// core items
-		if arr, ok := r["coreItems"].([]any); ok {
-			sets := make([]leagueBlitzItemSet, 0, len(arr))
-			for _, x := range arr {
-				m, _ := x.(map[string]any)
-				if m == nil {
-					continue
-				}
-				set := leagueBlitzItemSet{Games: leagueBuildsInt(m["games"]), WinRate: leagueBuildsNumber(m["win_rate"]), Pick: leagueBuildsNumber(m["pick_rate"])}
-				for _, n := range leagueBuildsIDs(m["itemIds"]) {
-					set.Items = append(set.Items, itemOf(n))
-				}
-				if len(set.Items) > 0 {
-					sets = append(sets, set)
-				}
-			}
-			sort.SliceStable(sets, func(i, j int) bool { return sets[i].Pick > sets[j].Pick })
-			if len(sets) > 3 {
-				sets = sets[:3]
-			}
-			row.Core = sets
-		}
-		// items after the core: Blitz keys these by item sets (boots plus two
-		// core pieces); use the closest set that shares the most items with
-		// the top core build.
-		if after, ok := r["itemsAfterCore"].(map[string]any); ok && len(row.Core) > 0 {
-			coreSet := map[int]bool{}
-			for _, it := range row.Core[0].Items {
-				coreSet[it.ID] = true
-			}
-			bestKey, bestScore, bestOverlap := "", -1, -1
-			for key, v := range after {
-				groups, _ := v.(map[string]any)
-				overlap, total := 0, 0
-				for _, part := range strings.Split(key, ",") {
-					if coreSet[atoiSafe(strings.TrimSpace(part))] {
-						overlap++
-					}
-				}
-				step1, _ := groups["1"].([]any)
-				for _, x := range step1 {
-					if m, ok := x.(map[string]any); ok {
-						total += leagueBuildsInt(m["games"])
-					}
-				}
-				if overlap > bestOverlap || (overlap == bestOverlap && total > bestScore) {
-					bestKey, bestScore, bestOverlap = key, total, overlap
-				}
-			}
-			if groups, ok := after[bestKey].(map[string]any); ok {
-				next := make([]leagueBlitzItemSet, 0, 3)
-				for i := 1; i <= 3; i++ {
-					arr, _ := groups[strconv.Itoa(i)].([]any)
-					added := 0
-					for _, x := range arr {
-						m, _ := x.(map[string]any)
-						if m == nil {
-							continue
-						}
-						set := leagueBlitzItemSet{Games: leagueBuildsInt(m["games"]), WinRate: leagueBuildsNumber(m["win_rate"])}
-						for _, n := range leagueBuildsIDs(m["itemIds"]) {
-							set.Items = append(set.Items, itemOf(n))
-						}
-						if len(set.Items) > 0 {
-							next = append(next, set)
-							added++
-							if added >= 2 {
-								break
-							}
-						}
-					}
-				}
-				if len(next) > 4 {
-					next = next[:4]
-				}
-				row.Next = next
-			}
-		}
-		// situational items
-		if arr, ok := r["situationalItems"].([]any); ok {
-			list := make([]leagueBlitzSituation, 0, len(arr))
-			for _, x := range arr {
-				m, _ := x.(map[string]any)
-				if m == nil {
-					continue
-				}
-				id := leagueBuildsInt(m["itemId"])
-				if id <= 0 {
-					continue
-				}
-				list = append(list, leagueBlitzSituation{leagueBlitzItem: itemOf(id), Games: leagueBuildsInt(m["games"]), WinRate: leagueBuildsNumber(m["win_rate"]), Pick: leagueBuildsNumber(m["pick_rate"])})
-			}
-			sort.SliceStable(list, func(i, j int) bool { return list[i].Pick > list[j].Pick })
-			if len(list) > 6 {
-				list = list[:6]
-			}
-			row.Situational = list
-		}
-		// runes: the most picked keystone decides the primary tree. Blitz's
-		// rune rows are 0-2 = primary tree rows 1-3, 3-4 = the two secondary
-		// picks (any tree); the secondary tree is the one those rows favour.
-		bestKeystone, bestKeyPick, primaryTree := 0, -1.0, 0
-		if arr, ok := r["keystone"].([]any); ok {
-			for _, x := range arr {
-				m, _ := x.(map[string]any)
-				if m == nil {
-					continue
-				}
-				if p := leagueBuildsNumber(m["pick_rate"]); p > bestKeyPick {
-					bestKeystone, bestKeyPick, primaryTree = leagueBuildsInt(m["keystone_id"]), p, leagueBuildsInt(m["treeId"])
-				}
-			}
-		}
-		type runePick struct {
-			id   int
-			tree int
-			idx  int
-			pick float64
-		}
-		byIndex := map[int][]runePick{}
-		if arr, ok := r["runes"].([]any); ok {
-			for _, x := range arr {
-				m, _ := x.(map[string]any)
-				if m == nil {
-					continue
-				}
-				rp := runePick{id: leagueBuildsInt(m["runeId"]), tree: leagueBuildsInt(m["treeId"]), idx: leagueBuildsInt(m["index"]), pick: leagueBuildsNumber(m["pick_rate"])}
-				if rp.id <= 0 {
-					continue
-				}
-				byIndex[rp.idx] = append(byIndex[rp.idx], rp)
-			}
-		}
-		secondaryT := 0
-		secScore := map[int]float64{}
-		for _, idx := range []int{3, 4} {
-			bestByTree := map[int]float64{}
-			for _, rp := range byIndex[idx] {
-				if rp.tree != primaryTree && rp.pick > bestByTree[rp.tree] {
-					bestByTree[rp.tree] = rp.pick
-				}
-			}
-			for tree, p := range bestByTree {
-				secScore[tree] += p
-			}
-		}
-		for tree, p := range secScore {
-			if secondaryT == 0 || p > secScore[secondaryT] {
-				secondaryT = tree
-			}
-		}
-		if bestKeystone > 0 {
-			if rn, ok := runes[bestKeystone]; ok {
-				cp := rn
-				row.Keystone = &cp
-			} else {
-				row.Keystone = &leagueBlitzRune{ID: bestKeystone}
-			}
-			row.PrimaryTree = trees[primaryTree]
-			for idx := 0; idx <= 2; idx++ {
-				best, bestP := runePick{}, -1.0
-				for _, rp := range byIndex[idx] {
-					if rp.tree == primaryTree && rp.pick > bestP {
-						best, bestP = rp, rp.pick
-					}
-				}
-				if best.id > 0 {
-					row.Primary = append(row.Primary, runes[best.id])
-				}
-			}
-			if secondaryT != 0 {
-				row.SecondaryT = trees[secondaryT]
-				for _, idx := range []int{3, 4} {
-					best, bestP := runePick{}, -1.0
-					for _, rp := range byIndex[idx] {
-						if rp.tree == secondaryT && rp.pick > bestP {
-							best, bestP = rp, rp.pick
-						}
-					}
-					if best.id > 0 {
-						row.Secondary = append(row.Secondary, runes[best.id])
-					}
-				}
-			}
-		}
-		// stat shards
-		if shards, ok := r["shards"].(map[string]any); ok {
-			for _, key := range []string{"offenseShard", "flexShard", "defenseShard"} {
-				arr, _ := shards[key].([]any)
-				bestID, bestP := 0, -1.0
-				for _, x := range arr {
-					m, _ := x.(map[string]any)
-					if m == nil {
-						continue
-					}
-					if p := leagueBuildsNumber(m["pick_rate"]); p > bestP {
-						bestID, bestP = leagueBuildsInt(m["shard_id"]), p
-					}
-				}
-				if shard, ok := leagueStatShards[bestID]; ok {
-					row.Shards = append(row.Shards, shard)
-				}
-			}
-		}
-		// summoner spells
-		if arr, ok := r["summonerSpells"].([]any); ok {
-			best, bestP := []int(nil), -1.0
-			for _, x := range arr {
-				m, _ := x.(map[string]any)
-				if m == nil {
-					continue
-				}
-				if p := leagueBuildsNumber(m["pick_rate"]); p > bestP {
-					bestP = p
-					best = nil
-					if list, ok := m["summonerSpellIds"].([]any); ok {
-						for _, v := range list {
-							if id := leagueBuildsInt(v); id > 0 {
-								best = append(best, id)
-							}
-						}
-					}
-				}
-			}
-			for _, id := range best {
-				if sp, ok := spells[id]; ok {
-					row.Spells = append(row.Spells, sp)
-				}
-			}
-		}
-		// skill order (1 Q, 2 W, 3 E, 4 R)
-		if arr, ok := r["skillOrders"].([]any); ok {
-			best, bestP := []int(nil), -1.0
-			for _, x := range arr {
-				m, _ := x.(map[string]any)
-				if m == nil {
-					continue
-				}
-				if p := leagueBuildsNumber(m["pick_rate"]); p > bestP {
-					bestP = p
-					best = nil
-					if list, ok := m["skillOrder"].([]any); ok {
-						for _, v := range list {
-							best = append(best, leagueBuildsInt(v))
-						}
-					}
-				}
-			}
-			if len(best) > 18 {
-				best = best[:18]
-			}
-			row.SkillOrder = best
-		}
-		rows = append(rows, row)
-	}
-	sort.SliceStable(rows, func(i, j int) bool { return rows[i].Games > rows[j].Games })
-	if len(rows) > 4 {
-		rows = rows[:4]
-	}
+	rows := leagueBlitzRowsFromFeed(raw.Data, items, runes, trees, spells)
 	res.Rows = rows
 	res.OK = true
 	res.Mayhem = leagueBlitzMayhemRead(ctx, champID, mode, ver)
@@ -803,6 +498,334 @@ func leagueBlitzRead(ctx context.Context, champParam, modeParam, posParam string
 	leagueBuildsCache.rows[key] = leagueBuildsCacheEntry{res: res, at: time.Now()}
 	leagueBuildsCache.mu.Unlock()
 	return res
+}
+
+// leagueBlitzCapRows keeps Blitz's best rows: most games first, at most four
+// build variants so the variant picker stays a short row of pills.
+func leagueBlitzCapRows(rows []leagueBlitzRow) []leagueBlitzRow {
+	sort.SliceStable(rows, func(i, j int) bool { return rows[i].Games > rows[j].Games })
+	if len(rows) > 4 {
+		rows = rows[:4]
+	}
+	return rows
+}
+
+// leagueBlitzRowsFromFeed builds every build variant from a decoded
+// champion_builds_tags "data" array (used by /api/league/blitz for every
+// mode, including the mayhem family's ARAM queue).
+func leagueBlitzRowsFromFeed(rawData []map[string]any, items map[int]leagueBlitzItem, runes map[int]leagueBlitzRune, trees map[int]string, spells map[int]leagueBlitzItem) []leagueBlitzRow {
+	rows := make([]leagueBlitzRow, 0, len(rawData))
+	for _, r := range rawData {
+		rows = append(rows, leagueBlitzBuildRow(r, items, runes, trees, spells))
+	}
+	return leagueBlitzCapRows(rows)
+}
+
+// leagueBlitzBuildRow turns one Blitz build row (the champion_builds_tags feed)
+// into the row payload the Builds tab shows: starting/core/next/situational
+// items, runes, summoner spells and skill order. Blitz publishes several rows
+// per champion for ARAM and ARAM Mayhem (one per play style, e.g. AP, Bruiser,
+// Tank); each becomes a selectable build variant.
+func leagueBlitzBuildRow(r map[string]any, items map[int]leagueBlitzItem, runes map[int]leagueBlitzRune, trees map[int]string, spells map[int]leagueBlitzItem) leagueBlitzRow {
+	itemOf := func(id int) leagueBlitzItem {
+		if it, ok := items[id]; ok {
+			return it
+		}
+		return leagueBlitzItem{ID: id, Name: fmt.Sprintf("Item %d", id)}
+	}
+	row := leagueBlitzRow{
+		Rank:     strings.TrimSpace(str(r["rank_plus"])),
+		Position: strings.TrimSpace(str(r["individual_position"])),
+		Games:    leagueBuildsInt(r["games"]),
+		WinRate:  leagueBuildsNumber(r["win_rate"]),
+		PickRate: leagueBuildsNumber(r["pick_rate"]),
+		Patch:    str(r["patch"]),
+		Starters: []leagueBlitzItemSet{}, Core: []leagueBlitzItemSet{},
+	}
+	if row.Rank == "" || row.Rank == "ALL" {
+		row.Rank = "All ranks"
+	}
+	for _, t := range leagueBuildsStrings(r["name_tags"]) {
+		if len(row.Tags) < 3 {
+			row.Tags = append(row.Tags, t)
+		}
+	}
+	// starting items
+	if arr, ok := r["startingItems"].([]any); ok {
+		sets := make([]leagueBlitzItemSet, 0, len(arr))
+		for _, x := range arr {
+			m, _ := x.(map[string]any)
+			if m == nil {
+				continue
+			}
+			set := leagueBlitzItemSet{Games: leagueBuildsInt(m["games"]), WinRate: leagueBuildsNumber(m["win_rate"]), Pick: leagueBuildsNumber(m["pick_rate"])}
+			for _, n := range leagueBuildsIDs(m["itemIds"]) {
+				set.Items = append(set.Items, itemOf(n))
+			}
+			if len(set.Items) > 0 {
+				sets = append(sets, set)
+			}
+		}
+		sort.SliceStable(sets, func(i, j int) bool { return sets[i].Pick > sets[j].Pick })
+		if len(sets) > 2 {
+			sets = sets[:2]
+		}
+		row.Starters = sets
+	}
+	// core items
+	if arr, ok := r["coreItems"].([]any); ok {
+		sets := make([]leagueBlitzItemSet, 0, len(arr))
+		for _, x := range arr {
+			m, _ := x.(map[string]any)
+			if m == nil {
+				continue
+			}
+			set := leagueBlitzItemSet{Games: leagueBuildsInt(m["games"]), WinRate: leagueBuildsNumber(m["win_rate"]), Pick: leagueBuildsNumber(m["pick_rate"])}
+			for _, n := range leagueBuildsIDs(m["itemIds"]) {
+				set.Items = append(set.Items, itemOf(n))
+			}
+			if len(set.Items) > 0 {
+				sets = append(sets, set)
+			}
+		}
+		sort.SliceStable(sets, func(i, j int) bool { return sets[i].Pick > sets[j].Pick })
+		if len(sets) > 3 {
+			sets = sets[:3]
+		}
+		row.Core = sets
+	}
+	// items after the core: Blitz keys these by item sets (boots plus two
+	// core pieces); use the closest set that shares the most items with
+	// the top core build.
+	if after, ok := r["itemsAfterCore"].(map[string]any); ok && len(row.Core) > 0 {
+		coreSet := map[int]bool{}
+		for _, it := range row.Core[0].Items {
+			coreSet[it.ID] = true
+		}
+		bestKey, bestScore, bestOverlap := "", -1, -1
+		for key, v := range after {
+			groups, _ := v.(map[string]any)
+			overlap, total := 0, 0
+			for _, part := range strings.Split(key, ",") {
+				if coreSet[atoiSafe(strings.TrimSpace(part))] {
+					overlap++
+				}
+			}
+			step1, _ := groups["1"].([]any)
+			for _, x := range step1 {
+				if m, ok := x.(map[string]any); ok {
+					total += leagueBuildsInt(m["games"])
+				}
+			}
+			if overlap > bestOverlap || (overlap == bestOverlap && total > bestScore) {
+				bestKey, bestScore, bestOverlap = key, total, overlap
+			}
+		}
+		if groups, ok := after[bestKey].(map[string]any); ok {
+			next := make([]leagueBlitzItemSet, 0, 3)
+			for i := 1; i <= 3; i++ {
+				arr, _ := groups[strconv.Itoa(i)].([]any)
+				added := 0
+				for _, x := range arr {
+					m, _ := x.(map[string]any)
+					if m == nil {
+						continue
+					}
+					set := leagueBlitzItemSet{Games: leagueBuildsInt(m["games"]), WinRate: leagueBuildsNumber(m["win_rate"])}
+					for _, n := range leagueBuildsIDs(m["itemIds"]) {
+						set.Items = append(set.Items, itemOf(n))
+					}
+					if len(set.Items) > 0 {
+						next = append(next, set)
+						added++
+						if added >= 2 {
+							break
+						}
+					}
+				}
+			}
+			if len(next) > 4 {
+				next = next[:4]
+			}
+			row.Next = next
+		}
+	}
+	// situational items
+	if arr, ok := r["situationalItems"].([]any); ok {
+		list := make([]leagueBlitzSituation, 0, len(arr))
+		for _, x := range arr {
+			m, _ := x.(map[string]any)
+			if m == nil {
+				continue
+			}
+			id := leagueBuildsInt(m["itemId"])
+			if id <= 0 {
+				continue
+			}
+			list = append(list, leagueBlitzSituation{leagueBlitzItem: itemOf(id), Games: leagueBuildsInt(m["games"]), WinRate: leagueBuildsNumber(m["win_rate"]), Pick: leagueBuildsNumber(m["pick_rate"])})
+		}
+		sort.SliceStable(list, func(i, j int) bool { return list[i].Pick > list[j].Pick })
+		if len(list) > 6 {
+			list = list[:6]
+		}
+		row.Situational = list
+	}
+	// runes: the most picked keystone decides the primary tree. Blitz's
+	// rune rows are 0-2 = primary tree rows 1-3, 3-4 = the two secondary
+	// picks (any tree); the secondary tree is the one those rows favour.
+	bestKeystone, bestKeyPick, primaryTree := 0, -1.0, 0
+	if arr, ok := r["keystone"].([]any); ok {
+		for _, x := range arr {
+			m, _ := x.(map[string]any)
+			if m == nil {
+				continue
+			}
+			if p := leagueBuildsNumber(m["pick_rate"]); p > bestKeyPick {
+				bestKeystone, bestKeyPick, primaryTree = leagueBuildsInt(m["keystone_id"]), p, leagueBuildsInt(m["treeId"])
+			}
+		}
+	}
+	type runePick struct {
+		id   int
+		tree int
+		idx  int
+		pick float64
+	}
+	byIndex := map[int][]runePick{}
+	if arr, ok := r["runes"].([]any); ok {
+		for _, x := range arr {
+			m, _ := x.(map[string]any)
+			if m == nil {
+				continue
+			}
+			rp := runePick{id: leagueBuildsInt(m["runeId"]), tree: leagueBuildsInt(m["treeId"]), idx: leagueBuildsInt(m["index"]), pick: leagueBuildsNumber(m["pick_rate"])}
+			if rp.id <= 0 {
+				continue
+			}
+			byIndex[rp.idx] = append(byIndex[rp.idx], rp)
+		}
+	}
+	secondaryT := 0
+	secScore := map[int]float64{}
+	for _, idx := range []int{3, 4} {
+		bestByTree := map[int]float64{}
+		for _, rp := range byIndex[idx] {
+			if rp.tree != primaryTree && rp.pick > bestByTree[rp.tree] {
+				bestByTree[rp.tree] = rp.pick
+			}
+		}
+		for tree, p := range bestByTree {
+			secScore[tree] += p
+		}
+	}
+	for tree, p := range secScore {
+		if secondaryT == 0 || p > secScore[secondaryT] {
+			secondaryT = tree
+		}
+	}
+	if bestKeystone > 0 {
+		if rn, ok := runes[bestKeystone]; ok {
+			cp := rn
+			row.Keystone = &cp
+		} else {
+			row.Keystone = &leagueBlitzRune{ID: bestKeystone}
+		}
+		row.PrimaryTree = trees[primaryTree]
+		for idx := 0; idx <= 2; idx++ {
+			best, bestP := runePick{}, -1.0
+			for _, rp := range byIndex[idx] {
+				if rp.tree == primaryTree && rp.pick > bestP {
+					best, bestP = rp, rp.pick
+				}
+			}
+			if best.id > 0 {
+				row.Primary = append(row.Primary, runes[best.id])
+			}
+		}
+		if secondaryT != 0 {
+			row.SecondaryT = trees[secondaryT]
+			for _, idx := range []int{3, 4} {
+				best, bestP := runePick{}, -1.0
+				for _, rp := range byIndex[idx] {
+					if rp.tree == secondaryT && rp.pick > bestP {
+						best, bestP = rp, rp.pick
+					}
+				}
+				if best.id > 0 {
+					row.Secondary = append(row.Secondary, runes[best.id])
+				}
+			}
+		}
+	}
+	// stat shards
+	if shards, ok := r["shards"].(map[string]any); ok {
+		for _, key := range []string{"offenseShard", "flexShard", "defenseShard"} {
+			arr, _ := shards[key].([]any)
+			bestID, bestP := 0, -1.0
+			for _, x := range arr {
+				m, _ := x.(map[string]any)
+				if m == nil {
+					continue
+				}
+				if p := leagueBuildsNumber(m["pick_rate"]); p > bestP {
+					bestID, bestP = leagueBuildsInt(m["shard_id"]), p
+				}
+			}
+			if shard, ok := leagueStatShards[bestID]; ok {
+				row.Shards = append(row.Shards, shard)
+			}
+		}
+	}
+	// summoner spells
+	if arr, ok := r["summonerSpells"].([]any); ok {
+		best, bestP := []int(nil), -1.0
+		for _, x := range arr {
+			m, _ := x.(map[string]any)
+			if m == nil {
+				continue
+			}
+			if p := leagueBuildsNumber(m["pick_rate"]); p > bestP {
+				bestP = p
+				best = nil
+				if list, ok := m["summonerSpellIds"].([]any); ok {
+					for _, v := range list {
+						if id := leagueBuildsInt(v); id > 0 {
+							best = append(best, id)
+						}
+					}
+				}
+			}
+		}
+		for _, id := range best {
+			if sp, ok := spells[id]; ok {
+				row.Spells = append(row.Spells, sp)
+			}
+		}
+	}
+	// skill order (1 Q, 2 W, 3 E, 4 R)
+	if arr, ok := r["skillOrders"].([]any); ok {
+		best, bestP := []int(nil), -1.0
+		for _, x := range arr {
+			m, _ := x.(map[string]any)
+			if m == nil {
+				continue
+			}
+			if p := leagueBuildsNumber(m["pick_rate"]); p > bestP {
+				bestP = p
+				best = nil
+				if list, ok := m["skillOrder"].([]any); ok {
+					for _, v := range list {
+						best = append(best, leagueBuildsInt(v))
+					}
+				}
+			}
+		}
+		if len(best) > 18 {
+			best = best[:18]
+		}
+		row.SkillOrder = best
+	}
+	return row
 }
 
 func blitzSlugPosition(position string) string {

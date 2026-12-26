@@ -60,6 +60,7 @@ function lolPick(val, lolVal) {
   let blitzQuery = "", blitzChamp = 0, blitzMode = "mayhem", blitzPos = "";
   let blitzData = null, blitzBusy = false, blitzErr = "", blitzReq = "", blitzAt = 0;
   let blitzAugTier = 0, blitzAugQuery = "";   // Mayhem augment tier filter (0 = all) and search text
+  let blitzVariant = 0;   // which of Blitz's recommended builds (rows) is shown when a champion has several
   let blitzRefs = null;
   let lolFriendQuery = "";
   let lolShowOffline = false;
@@ -955,6 +956,56 @@ function lolPick(val, lolVal) {
     if (kit.childNodes.length) box.append(kit);
     return box;
   }
+  // ARAM and ARAM Mayhem often publish several recommended builds for one
+  // champion (one per play style, e.g. AP / Bruiser / Tank). Each row becomes
+  // a selectable variant, labelled by its Blitz tags or "Build N" when it has
+  // none. Champions with a single build get no picker at all.
+  function blitzVariantLabel(row, i) {
+    const tags = ((row && row.tags) || []).map((t) => String(t || "").trim()).filter(Boolean);
+    return tags.length ? tags.join(" · ") : "Build " + (i + 1);
+  }
+  function blitzVariantBar(rows) {
+    const bar = h("div", "lol-bvariants");
+    bar.id = "lol-build-variants";
+    bar.setAttribute("role", "tablist");
+    bar.setAttribute("aria-label", "Recommended build");
+    const count = rows.length;
+    if (blitzVariant < 0 || blitzVariant >= count) blitzVariant = 0;
+    rows.forEach((row, i) => {
+      const on = i === blitzVariant;
+      const b = h("button", "lol-bvariant" + (on ? " on" : ""));
+      b.type = "button";
+      b.dataset.variant = String(i);
+      b.setAttribute("role", "tab");
+      b.setAttribute("aria-selected", on ? "true" : "false");
+      b.append(h("span", null, blitzVariantLabel(row, i)));
+      if (num(row.games, 0)) b.append(h("i", null, blitzCount(row.games) + " games"));
+      b.addEventListener("click", () => {
+        if (blitzVariant === i) return;
+        blitzVariant = i;
+        blitzRenderBody();
+      });
+      bar.append(b);
+    });
+    return bar;
+  }
+  // Render the recommended build(s): every variant stays in the payload, the
+  // picker shows one card at a time and switching swaps items, runes, spells
+  // and skill order to the chosen build.
+  function blitzBuildsCard(rows, mode) {
+    const wrap = h("div", "lol-builds-wrap");
+    const multi = rows.length > 1;
+    if (blitzVariant < 0 || blitzVariant >= rows.length) blitzVariant = 0;
+    if (multi) {
+      const head = h("div", "lol-bvariants-head");
+      head.append(h("b", null, "Recommended build"), h("span", "lol-note", rows.length + " options from Blitz · " + blitzModeLabel(mode)));
+      wrap.append(head, blitzVariantBar(rows));
+    }
+    const box = h("div", "lol-builds-rows single");
+    box.append(blitzRow(rows[blitzVariant] || rows[0]));
+    wrap.append(box);
+    return wrap;
+  }
   function blitzTier(t) {
     t = num(t, 0);
     return t >= 1 && t <= 5 ? "Tier " + t : "Augment";
@@ -1123,17 +1174,18 @@ function lolPick(val, lolVal) {
     const rest = [blitzPosLabel(d.position), d.rows && d.rows.length ? d.rows.length + (d.rows.length === 1 ? " build" : " builds") : ""].filter(Boolean).join(" · ");
     if (rest) info.append(h("span", null, rest));
     body.append(info);
-    if (d.mode === "mayhem" && d.mayhem) {
-      const mh = blitzMayhemCard(d.mayhem);
-      if ((d.mayhem.augments || []).length || (d.mayhem.weapons || []).length) body.append(mh);
-    }
     const rows = d.rows || [];
-    if (rows.length) {
-      const box = h("div", "lol-builds-rows");
-      rows.forEach((r) => box.append(blitzRow(r)));
-      body.append(box);
-    } else if (!d.error) {
-      body.append(empty("No " + blitzModeLabel(d.mode) + " builds yet", "Blitz has not published builds for this champion in this mode. Try another mode or role."));
+    const mayhemCard = d.mode === "mayhem" && d.mayhem && ((d.mayhem.augments || []).length || (d.mayhem.weapons || []).length || (d.mayhem.items || []).length) ? blitzMayhemCard(d.mayhem) : null;
+    // Recommended builds come first in every mode (ARAM and ARAM Mayhem
+    // included), with the Mayhem augment list right under them.
+    if (rows.length) body.append(blitzBuildsCard(rows, d.mode));
+    if (mayhemCard) body.append(mayhemCard);
+    if (!rows.length && !d.error) {
+      if (d.mode === "mayhem") {
+        body.append(empty("No ARAM Mayhem item build yet", "Blitz has not published a recommended item build for this champion in ARAM Mayhem yet" + (mayhemCard ? " — the augments below are still current" : "") + ". Try the ARAM tab for the classic ARAM build."));
+      } else {
+        body.append(empty("No " + blitzModeLabel(d.mode) + " builds yet", "Blitz has not published builds for this champion in this mode. Try another mode or role."));
+      }
     }
     if (d.blitzUrl) {
       const foot = h("div", "lol-builds-foot");
@@ -1150,7 +1202,7 @@ function lolPick(val, lolVal) {
     const key = blitzKey();
     if (!force && blitzData && blitzReq === key && Date.now() - blitzAt < 10 * 60e3) { blitzRenderBody(); return; }
     if (blitzBusy && blitzReq === key) return;
-    if (blitzReq !== key) { blitzAugTier = 0; blitzAugQuery = ""; }
+    if (blitzReq !== key) { blitzAugTier = 0; blitzAugQuery = ""; blitzVariant = 0; }
     blitzBusy = true;
     blitzErr = "";
     blitzReq = key;
