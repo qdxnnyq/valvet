@@ -206,8 +206,12 @@
       function paintQueues() {
         const root = document.getElementById("queues");
         if (!root) return;
+        // League mode names the best queue per friend (there is no map in the
+        // same slot); Valvet keeps "Best on <map>". The mode is part of the
+        // signature so switching games always repaints the wording.
+        const lolQueues = typeof window.valvetIsLol === "function" && window.valvetIsLol();
         let rows = duoRows();
-        const duoSig = rows.map((row) => [row.name, row.tag, row.games, row.wins, row.minutes].join(":")).join("|");
+        const duoSig = (lolQueues ? "lol|" : "val|") + rows.map((row) => [row.name, row.tag, row.games, row.wins, row.minutes].join(":")).join("|");
         if (root.dataset.sig === duoSig && (root.querySelector(".duo-card") || root.querySelector(".empty"))) return;
         root.dataset.sig = duoSig;
         root.className = "";
@@ -240,7 +244,7 @@
             const bits = [];
             if (maps.length) {
               const [mapTitle, m] = maps[0];
-              bits.push("Best on " + mapTitle + " · " + m.wins + "–" + (m.games - m.wins) + " in " + m.games + " game" + (m.games === 1 ? "" : "s"));
+              bits.push((lolQueues ? "Best queue · " : "Best on ") + mapTitle + " · " + m.wins + "–" + (m.games - m.wins) + " in " + m.games + " game" + (m.games === 1 ? "" : "s"));
             }
             if (extra.last) bits.push("Last " + fmtDate(new Date(extra.last), { month: "short", day: "numeric" }));
             if (bits.length) body.append(el("div", "sub duo-extra", bits.join(" · ")));

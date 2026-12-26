@@ -432,6 +432,20 @@ const mock = require('./fixture.cjs');
   const qu = await tabText('queues');
   check('queues: Valvet\'s own Queues page lists the friends you queued with', qu.shown && /duo-card/.test(qu.html) && /Most games together/.test(qu.text) && /Kai/.test(qu.text) && /1 game together|1 game/.test(qu.text), qu.text.slice(0, 240));
 
+  const qs = await page.evaluate(() => {
+    const pane = document.getElementById('pane-queues');
+    const card = pane.querySelector('.duo-card');
+    const css = (n) => (n ? getComputedStyle(n) : null);
+    const cs = css(card), mark = css(card && card.querySelector('.duo-mark')), stat = css(card && card.querySelector('.duo-stat b'));
+    const bar = css(card && card.querySelector('.duo-bar span')), chem = css(pane.querySelector('.chem-meter span')), chemCard = css(pane.querySelector('.chem-card'));
+    return {
+      card: cs ? cs.backgroundImage : '', radius: cs ? cs.borderRadius : '', mark: mark ? mark.backgroundImage : '',
+      stat: stat ? stat.fontSize : '', bar: bar ? bar.backgroundImage : '', chem: chem ? chem.backgroundImage : '', chemCard: chemCard ? chemCard.backgroundImage : '',
+      text: String(pane.innerText || pane.textContent || '').replace(/\s+/g, ' '),
+    };
+  });
+  check('queues: League duo cards use the blue glass look, a big win-rate column and Best queue wording without the yellow chemistry bar', /radial-gradient/.test(qs.card) && qs.radius === '20px' && /linear-gradient/.test(qs.mark) && parseFloat(qs.stat) >= 26 && /111, 168, 255/.test(qs.bar) && /111, 168, 255/.test(qs.chem) && !/255, 212, 94/.test(qs.chem + qs.chemCard) && /Best queue · ARAM: Mayhem/.test(qs.text) && !/Best on ARAM/.test(qs.text), JSON.stringify({ ...qs, text: qs.text.slice(0, 140) }).slice(0, 420));
+
   const rc = await tabText('records');
   check('records: Valvet\'s own Records page from League games', rc.shown && /Record/.test(rc.text) && /Best game/.test(rc.text) && /1–0/.test(rc.text) && /Ahri/.test(rc.text) && /1 game · 1W · 0L/.test(rc.text) && /Your champion and queue splits/.test(rc.text) && /KDA/.test(rc.text) && /Avg damage/.test(rc.text) && /CS \/ min/.test(rc.text) && !/HS|ACS/.test(rc.text), rc.text.slice(0, 240));
 
