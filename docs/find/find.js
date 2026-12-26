@@ -1,4 +1,4 @@
-/* Valvet Find — no-login looking-for-group board.
+/* Valvet Find / LOLVET Find — no-login looking-for-group board.
    Cards are posted to a public ntfy.sh topic as JSON and read back from its
    message cache. ntfy.sh keeps messages for 12 hours, which is exactly how
    long a card should live. Nothing here needs an account or a server. */
@@ -14,12 +14,14 @@
 
   const GAMES = {
     valorant: {
-      name: "Valorant", short: "V",
+      name: "Valorant", short: "V", brand: "VALVET", mark: "../assets/mark.svg",
+      title: "Valvet Find — looking for group in Valorant and League",
       modes: ["Competitive", "Unrated", "Swiftplay", "Spike Rush", "Premier", "Deathmatch", "Team Deathmatch"],
     },
     league: {
-      name: "League", short: "L",
-      modes: ["Ranked Solo/Duo", "Ranked Flex", "Normal Draft", "ARAM", "Arena", "Clash", "Swiftplay"],
+      name: "League", short: "L", brand: "LOLVET", mark: "../assets/mark-lol.svg",
+      title: "LOLVET Find — looking for group in League",
+      modes: ["Ranked Solo/Duo", "Ranked Flex", "ARAM", "ARAM: Mayhem", "Normal Draft", "Arena", "Clash", "Swiftplay"],
     },
   };
   const REGIONS = ["NA", "EUW", "EUNE", "KR", "JP", "BR", "LAN", "LAS", "OCE", "TR", "RU", "SEA", "ME", "Other"];
@@ -40,7 +42,7 @@
 
   const state = {
     game: "valorant",
-    cards: [],          // every card from every game, newest first: { id, time, card }
+    cards: [],
     loaded: false,
     loading: false,
     error: "",
@@ -49,6 +51,7 @@
     q: "",
     region: "",
     size: "",
+    mode: "",
   };
 
   /* ───────────── time ───────────── */
@@ -64,20 +67,37 @@
     return h >= 1 ? Math.round(h) + "h left" : Math.max(1, Math.round(h * 60)) + "m left";
   };
 
-  /* ───────────── validation ───────────── */
+  /* ───────────── Riot ID + validation ───────────── */
+  // Game names can hold letters from any language, spaces and symbols like
+  // é, ü, ツ, Ø or „ so only the layout matters: a name, a #, and a tag.
   const cleanLine = (s, max) => String(s || "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+  function splitRiot(raw) {
+    const text = cleanLine(raw, 48);
+    const i = text.lastIndexOf("#");
+    if (i <= 0) return null;
+    const name = text.slice(0, i).trim();
+    const tag = text.slice(i + 1).trim();
+    if (!name || name.length > 32 || name.includes("#")) return null;
+    if (!tag || tag.length > 12 || /\s/.test(tag)) return null;
+    return { name, tag, full: name + "#" + tag };
+  }
+  const validParty = (p) => typeof p === "string" && /^[A-Za-z0-9-]{4,24}$/.test(p);
+  const validDiscord = (d) => typeof d === "string" && /^[A-Za-z0-9._-]{2,32}$/.test(d);
   function validCard(c) {
     if (!c || typeof c !== "object" || c.v !== 1) return false;
     if (c.game !== "valorant" && c.game !== "league") return false;
     if (!SIZES[c.size]) return false;
     if (!GAMES[c.game].modes.includes(c.mode)) return false;
     if (!REGIONS.includes(c.region)) return false;
-    if (typeof c.riot !== "string" || !/^.{2,20}#[A-Za-z0-9]{2,6}$/.test(c.riot)) return false;
+    const riotOk = c.riot === undefined || c.riot === "" || !!splitRiot(c.riot);
+    if (!riotOk) return false;
+    if (c.party !== undefined && !validParty(c.party)) return false;
+    // A Riot ID is always needed unless a party code is shared instead.
+    if ((c.riot === undefined || c.riot === "") && !c.party) return false;
     if (!Number.isInteger(c.age) || c.age < 13 || c.age > 99) return false;
     if (!SEX.includes(c.gender)) return false;
     if (c.note !== undefined && (typeof c.note !== "string" || c.note.length > 90)) return false;
-    if (c.party !== undefined && (typeof c.party !== "string" || !/^[A-Za-z0-9-]{4,24}$/.test(c.party))) return false;
-    if (c.discord !== undefined && (typeof c.discord !== "string" || !/^[A-Za-z0-9._-]{2,32}$/.test(c.discord))) return false;
+    if (c.discord !== undefined && !validDiscord(c.discord)) return false;
     return true;
   }
 
@@ -103,8 +123,10 @@
         let card;
         try { card = JSON.parse(msg.message); } catch { continue; }
         if (!validCard(card)) continue;
-        card.riot = cleanLine(card.riot, 32);
+        const r = card.riot ? splitRiot(card.riot) : null;
+        if (card.riot) card.riot = r ? r.full : "";
         card.note = cleanLine(card.note, 90);
+        if (card.party) card.party = String(card.party).toUpperCase();
         if (!seen.has(msg.id)) seen.set(msg.id, { id: msg.id, time: at, card });
       }
       state.cards = [...seen.values()].sort((a, b) => b.time - a.time).slice(0, MAX_CARDS);
@@ -119,8 +141,6 @@
   }
 
   async function postCard(card) {
-    // ntfy publishes the request body as the message text. The card is JSON,
-    // so it reads back as one message on the board.
     const res = await fetch(API, {
       method: "POST",
       headers: { "Content-Type": "text/plain", "Cache-Control": "no-cache" },
@@ -137,38 +157,37 @@
   const msg = $("form-msg");
   const postBtn = $("post-btn");
 
+  function option(value, label) {
+    const o = el("option", null, label);
+    o.value = value;
+    return o;
+  }
   function fillModes(game, keep) {
     const sel = $("f-mode");
     const prev = keep ? sel.value : "";
     sel.replaceChildren();
-    for (const mode of GAMES[game].modes) {
-      const o = el("option", null, mode);
-      o.value = mode;
-      sel.append(o);
-    }
+    for (const mode of GAMES[game].modes) sel.append(option(mode, mode));
     if (prev && GAMES[game].modes.includes(prev)) sel.value = prev;
+    // Mode filter on the board lists only the modes of the active game.
+    const filter = $("filter-mode");
+    filter.replaceChildren(option("", "All modes"));
+    for (const mode of GAMES[game].modes) filter.append(option(mode, mode));
+    if (state.mode && !GAMES[game].modes.includes(state.mode)) state.mode = "";
+    filter.value = state.mode;
   }
   function fillRegions() {
     for (const id of ["f-region", "filter-region"]) {
       const sel = $(id);
-      const first = sel.firstElementChild;
       sel.replaceChildren();
-      if (id === "filter-region") {
-        const all = el("option", null, "All regions");
-        all.value = "";
-        sel.append(all);
-      }
-      for (const r of REGIONS) {
-        const o = el("option", null, r);
-        o.value = r;
-        sel.append(o);
-      }
-      if (first && id === "f-region") sel.value = "NA";
+      if (id === "filter-region") sel.append(option("", "All regions"));
+      for (const r of REGIONS) sel.append(option(r, r));
+      if (id === "f-region") sel.value = "NA";
     }
   }
 
   function setGame(game, keepMode) {
     if (!GAMES[game]) return;
+    const g = GAMES[game];
     state.game = game;
     document.body.setAttribute("data-game", game);
     document.querySelectorAll("[data-game-btn]").forEach((b) => {
@@ -176,21 +195,45 @@
       b.classList.toggle("on", on);
       b.setAttribute("aria-pressed", on ? "true" : "false");
     });
-    document.querySelectorAll("[data-game-word]").forEach((n) => { n.textContent = GAMES[game].name; });
-    $("hero-eyebrow").textContent = GAMES[game].name + " · looking for group";
+    const mark = $("brand-mark");
+    if (mark) { mark.src = g.mark; mark.alt = ""; }
+    const brandWord = $("brand-word");
+    if (brandWord) {
+      brandWord.textContent = "";
+      brandWord.append(document.createTextNode(g.brand + " "));
+      brandWord.append(el("b", null, "FIND"));
+    }
+    const back = $("back-link");
+    if (back) back.firstChild.textContent = g.brand === "LOLVET" ? "LOLVET app " : "Valvet app ";
+    document.title = g.title;
+    document.querySelectorAll("[data-game-word]").forEach((n) => { n.textContent = g.name; });
+    const brand = $("post-brand");
+    if (brand) brand.textContent = g.brand === "LOLVET" ? "LOLVET · League mode" : "Valvet · Valorant";
+    const foot = $("foot-brand");
+    if (foot) foot.textContent = g.brand + " Find";
+    $("hero-eyebrow").textContent = g.name + " · looking for group";
+    $("hero-title").innerHTML = g.brand === "LOLVET"
+      ? "Find someone<br /><em>to queue with.</em>"
+      : "Find someone<br /><em>to queue with.</em>";
     fillModes(game, keepMode);
     try { localStorage.setItem("valvet-find-game", game); } catch {}
     render();
   }
 
-  const syncExtras = () => {
+  const partyReady = () => $("f-party-on").checked && validParty(cleanLine($("f-party").value, 24).replace(/\s+/g, "").toUpperCase());
+  function syncExtras() {
     const dOn = $("f-discord-on").checked, pOn = $("f-party-on").checked;
     $("f-discord").hidden = !dOn;
     $("f-party").hidden = !pOn;
     $("party-hint").hidden = !pOn;
-  };
-  $("f-discord-on").addEventListener("change", syncExtras);
-  $("f-party-on").addEventListener("change", syncExtras);
+    const req = $("riot-req");
+    if (req) req.textContent = pOn ? "name#tag · optional with a party code" : "name#tag · required";
+    const missing = $("f-riot").value.trim() === "" && partyReady();
+    $("f-riot").placeholder = missing ? "Not needed with a party code" : "YourName#EUW";
+  }
+  for (const id of ["f-discord-on", "f-party-on"]) $(id).addEventListener("change", syncExtras);
+  $("f-party").addEventListener("input", syncExtras);
+  $("f-riot").addEventListener("input", syncExtras);
 
   function setMsg(text, ok) {
     msg.textContent = text || "";
@@ -214,17 +257,21 @@
       return;
     }
 
-    const riot = cleanLine($("f-riot").value, 32);
+    const riotRaw = cleanLine($("f-riot").value, 48);
+    const riot = riotRaw ? splitRiot(riotRaw) : null;
     const ageRaw = String($("f-age").value || "").trim();
     const age = /^\d+$/.test(ageRaw) ? Number(ageRaw) : NaN;
     const discordOn = $("f-discord-on").checked, partyOn = $("f-party-on").checked;
     const discord = cleanLine($("f-discord").value, 32).replace(/^@/, "");
     const party = cleanLine($("f-party").value, 24).replace(/\s+/g, "").toUpperCase();
     const note = cleanLine($("f-note").value, 90);
+    const hasParty = partyOn && validParty(party);
 
-    if (!/^.{2,20}#[A-Za-z0-9]{2,6}$/.test(riot)) {
+    if (!riot && !hasParty) {
       invalid("f-riot", true);
-      setMsg("Riot ID needs to look like Name#TAG, e.g. YourName#EUW.");
+      setMsg(riotRaw
+        ? "That Riot ID is missing a # and tag — use Name#TAG, or share a party code instead."
+        : "Add your Riot ID (Name#TAG), or tick \"Share a party code\" and paste one instead.");
       $("f-riot").focus();
       return;
     }
@@ -234,13 +281,13 @@
       $("f-age").focus();
       return;
     }
-    if (discordOn && !/^[A-Za-z0-9._-]{2,32}$/.test(discord)) {
+    if (discordOn && !validDiscord(discord)) {
       invalid("f-discord", true);
       setMsg("Enter your Discord name, or untick \"Show my Discord name\".");
       $("f-discord").focus();
       return;
     }
-    if (partyOn && !/^[A-Za-z0-9-]{4,24}$/.test(party)) {
+    if (partyOn && !validParty(party)) {
       invalid("f-party", true);
       setMsg("Party codes are 4–24 letters or numbers, no spaces — or untick the box.");
       $("f-party").focus();
@@ -248,10 +295,11 @@
     }
 
     const size = Number((form.querySelector('input[name="size"]:checked') || {}).value || 2);
-    const card = { v: 1, game: state.game, size, mode: $("f-mode").value, region: $("f-region").value, riot, age, gender: $("f-gender").value, postedAt: Date.now() };
+    const card = { v: 1, game: state.game, size, mode: $("f-mode").value, region: $("f-region").value, age, gender: $("f-gender").value, postedAt: Date.now() };
+    if (riot) card.riot = riot.full;
     if (note) card.note = note;
     if (discordOn) card.discord = discord;
-    if (partyOn) card.party = party;
+    if (hasParty) card.party = party;
     if (!validCard(card)) { setMsg("Something on the card didn't look right — check the fields."); return; }
 
     postBtn.disabled = true;
@@ -259,12 +307,11 @@
     try {
       const id = await postCard(card);
       localStorage.setItem("valvet-find-last-post", String(Date.now()));
-      // Remember what you typed so the next card is quick to fill in.
-      writeJSON("valvet-find-me", { game: state.game, riot, age, gender: card.gender, region: card.region, discord: discordOn ? discord : "" });
+      writeJSON("valvet-find-me", { game: state.game, riot: riot ? riot.full : "", age, gender: card.gender, region: card.region, discord: discordOn ? discord : "" });
       if (id) {
         state.myIds.add(id);
         writeJSON("valvet-find-mine", [...state.myIds]);
-        state.cards = [{ id, time: Date.now(), card }, ...state.cards.filter((c) => c.id !== id)].slice(0, MAX_CARDS);
+        state.cards = [{ id, time: Date.now(), card: JSON.parse(JSON.stringify(card)) }, ...state.cards.filter((c) => c.id !== id)].slice(0, MAX_CARDS);
         state.loaded = true;
       }
       toast("Card posted — it's on the board for 12 hours.");
@@ -273,7 +320,6 @@
       render();
       const mine = document.querySelector(".card.mine");
       if (mine) mine.scrollIntoView({ block: "nearest", behavior: "smooth" });
-      // Pick up the server's copy so the id matches what other people see.
       setTimeout(loadBoard, 700);
     } catch (err) {
       setMsg("Couldn't post that card. Check your connection and try again.");
@@ -286,7 +332,7 @@
   function prefill() {
     const me = readJSON("valvet-find-me", null);
     if (!me || typeof me !== "object") return;
-    if (typeof me.riot === "string") $("f-riot").value = me.riot.slice(0, 32);
+    if (typeof me.riot === "string") $("f-riot").value = me.riot.slice(0, 48);
     if (Number.isInteger(me.age)) $("f-age").value = me.age;
     if (SEX.includes(me.gender)) $("f-gender").value = me.gender;
     if (REGIONS.includes(me.region)) $("f-region").value = me.region;
@@ -325,26 +371,27 @@
     b.disabled = on;
     b.setAttribute("aria-busy", on ? "true" : "false");
   }
-  function renderStatus() {
-    const status = $("board-status");
-    if (!state.loaded && state.loading) { status.textContent = "Loading the board…"; return; }
-    if (state.error) { status.textContent = ""; return; }
-    const live = state.cards.filter((c) => Date.now() - c.time < LIFE_MS);
-    $("stat-live").textContent = String(live.length);
-    const shown = visible();
-    status.textContent = live.length
-      ? shown.length + (shown.length === 1 ? " card" : " cards") + " on the " + GAMES[state.game].name + " board" + (shown.length !== liveGame().length ? " · " + liveGame().length + " before filters" : "")
-      : "";
-  }
   const liveGame = () => state.cards.filter((c) => c.card.game === state.game && Date.now() - c.time < LIFE_MS && !state.hidden.has(c.id));
   function visible() {
     const q = state.q.trim().toLowerCase();
     return liveGame().filter(({ card }) => {
       if (state.region && card.region !== state.region) return false;
       if (state.size && String(card.size) !== state.size) return false;
+      if (state.mode && card.mode !== state.mode) return false;
       if (!q) return true;
-      return [card.riot, card.mode, card.region, card.note || "", card.gender, String(card.size), SIZES[card.size]].join(" ").toLowerCase().includes(q);
+      return [card.riot || "", card.mode, card.region, card.note || "", card.gender, String(card.size), SIZES[card.size]].join(" ").toLowerCase().includes(q);
     });
+  }
+  function renderStatus() {
+    const status = $("board-status");
+    if (!state.loaded && state.loading) { status.textContent = "Loading the board…"; return; }
+    if (state.error) { status.textContent = ""; return; }
+    const live = state.cards.filter((c) => Date.now() - c.time < LIFE_MS);
+    $("stat-live").textContent = String(live.length);
+    const shown = visible(), all = liveGame();
+    status.textContent = all.length
+      ? shown.length + (shown.length === 1 ? " card" : " cards") + " on the " + GAMES[state.game].name + " board" + (shown.length !== all.length ? " · " + all.length + " before filters" : "")
+      : "";
   }
 
   function copyIcon() {
@@ -359,19 +406,18 @@
     }
     return svg;
   }
-
-  function actionButton(label, primary, onCopy, icon) {
+  function actionButton(label, primary, onCopy) {
     const b = el("button", "act" + (primary ? " primary" : ""));
     b.type = "button";
-    if (icon) b.append(copyIcon());
-    b.append(document.createTextNode(label));
+    b.append(copyIcon());
+    const span = el("span", null, label);
+    b.append(span);
     b.addEventListener("click", async () => {
       const ok = await onCopy();
       if (!ok) return;
-      const old = label;
       b.classList.add("done");
-      b.lastChild.textContent = "Copied";
-      setTimeout(() => { b.classList.remove("done"); b.lastChild.textContent = old; }, 1500);
+      span.textContent = "Copied";
+      setTimeout(() => { b.classList.remove("done"); span.textContent = label; }, 1500);
     });
     return b;
   }
@@ -383,15 +429,15 @@
     node.dataset.id = id;
 
     const top = el("div", "card-top");
-    const sigil = el("div", "sigil" + (card.game === "league" ? " lol" : ""), GAMES[card.game].short);
+    const sigil = el("div", "sigil " + card.game, GAMES[card.game].short);
     sigil.setAttribute("aria-hidden", "true");
     const who = el("div", "who");
-    who.append(el("b", null, card.riot));
+    who.append(el("b", null, card.riot || "Party code only"));
     who.append(el("span", "when", ago(time) + " · " + left(time) + (mine ? " · your card" : "")));
     const hide = el("button", "hide-btn", "×");
     hide.type = "button";
     hide.title = "Hide this card on this device";
-    hide.setAttribute("aria-label", "Hide card from " + card.riot + " on this device");
+    hide.setAttribute("aria-label", "Hide this card on this device");
     hide.addEventListener("click", () => {
       state.hidden.add(id);
       writeJSON("valvet-find-hidden", [...state.hidden]);
@@ -410,7 +456,7 @@
       const box = el("div", "secret");
       const info = el("div");
       info.append(el("span", "k", "Party code"), el("span", "v", card.party));
-      box.append(info, actionButton("Copy", false, () => copy(card.party + " (party code for " + card.riot + ")", "party code")));
+      box.append(info, actionButton("Copy", false, () => copy(card.party + (card.riot ? " (party code for " + card.riot + ")" : " (party code)"), "party code")));
       node.append(box);
     }
     if (card.discord) {
@@ -422,14 +468,15 @@
     }
 
     const acts = el("div", "actions");
-    acts.append(
-      actionButton("Add Riot ID", true, () => copy(card.riot, "Riot ID")),
-      actionButton(card.discord ? "Copy Discord" : (card.party ? "Copy party code" : "Copy card"), false, () => {
-        if (card.discord) return copy(card.discord, "Discord name");
-        if (card.party) return copy(card.party + " (party code for " + card.riot + ")", "party code");
-        return copy(card.riot + " · " + SIZES[card.size] + " · " + card.mode + " · " + card.region, "card");
-      }),
-    );
+    if (card.riot) {
+      acts.append(actionButton("Add Riot ID", true, () => copy(card.riot, "Riot ID")));
+      if (card.party) acts.append(actionButton("Copy party code", false, () => copy(card.party + " (party code for " + card.riot + ")", "party code")));
+      else if (card.discord) acts.append(actionButton("Copy Discord", false, () => copy(card.discord, "Discord name")));
+      else acts.append(actionButton("Copy card", false, () => copy(card.riot + " · " + SIZES[card.size] + " · " + card.mode + " · " + card.region, "card")));
+    } else {
+      acts.append(actionButton("Copy party code", true, () => copy(card.party + " (party code)", "party code")));
+      if (card.discord) acts.append(actionButton("Copy Discord", false, () => copy(card.discord, "Discord name")));
+    }
     node.append(acts);
     return node;
   }
@@ -439,7 +486,7 @@
     const empty = $("empty");
     const banner = $("banner");
     const clear = $("clear-filters");
-    const filtering = !!(state.q.trim() || state.region || state.size);
+    const filtering = !!(state.q.trim() || state.region || state.size || state.mode);
 
     if (state.error) {
       $("banner-text").textContent = state.error;
@@ -461,7 +508,7 @@
         clear.hidden = true;
       } else {
         $("empty-title").textContent = "No cards match those filters.";
-        $("empty-text").textContent = "Try a different region or party size, or clear the search.";
+        $("empty-text").textContent = "Try a different mode, region or party size, or clear the search.";
         clear.hidden = !filtering;
       }
     } else empty.hidden = true;
@@ -470,13 +517,14 @@
   }
 
   $("clear-filters").addEventListener("click", () => {
-    state.q = ""; state.region = ""; state.size = "";
-    $("q").value = ""; $("filter-region").value = ""; $("filter-size").value = "";
+    state.q = ""; state.region = ""; state.size = ""; state.mode = "";
+    $("q").value = ""; $("filter-region").value = ""; $("filter-size").value = ""; $("filter-mode").value = "";
     render();
   });
   $("q").addEventListener("input", (e) => { state.q = e.target.value; render(); });
   $("filter-region").addEventListener("change", (e) => { state.region = e.target.value; render(); });
   $("filter-size").addEventListener("change", (e) => { state.size = e.target.value; render(); });
+  $("filter-mode").addEventListener("change", (e) => { state.mode = e.target.value; render(); });
   $("refresh-btn").addEventListener("click", () => loadBoard());
   $("banner-retry").addEventListener("click", () => loadBoard());
   document.querySelectorAll("[data-game-btn]").forEach((b) => b.addEventListener("click", () => setGame(b.getAttribute("data-game-btn"), true)));
@@ -493,7 +541,6 @@
 
   setInterval(() => {
     if (document.hidden) return;
-    // Refresh the "x ago" stamps and drop cards that just expired.
     render();
     loadBoard();
   }, POLL_MS);

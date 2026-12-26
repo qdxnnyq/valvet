@@ -17,14 +17,14 @@
   <header class="top">
     <div class="wrap top-in">
       <a class="brand" href="../" aria-label="Valvet home">
-        <img src="../assets/mark.svg" alt="" width="30" height="30" />
-        <span class="brand-word">VALVET <b>FIND</b></span>
+        <img id="brand-mark" src="../assets/mark.svg" alt="" width="30" height="30" />
+        <span class="brand-word" id="brand-word">VALVET <b>FIND</b></span>
       </a>
       <div class="game-switch" role="group" aria-label="Game">
         <button type="button" class="gs on" data-game-btn="valorant" aria-pressed="true"><i></i>Valorant</button>
         <button type="button" class="gs" data-game-btn="league" aria-pressed="false"><i></i>League</button>
       </div>
-      <a class="back" href="../">Valvet app <span aria-hidden="true">↗</span></a>
+      <a class="back" id="back-link" href="../">Valvet app <span aria-hidden="true">↗</span></a>
     </div>
   </header>
 
@@ -46,6 +46,7 @@
         <div class="panel-head">
           <p class="eyebrow">New card</p>
           <h2 id="post-title">Post a <span data-game-word>Valorant</span> card</h2>
+          <p class="panel-sub" id="post-brand">Valvet</p>
         </div>
 
         <form id="post-form" novalidate autocomplete="off">
@@ -71,8 +72,8 @@
           </div>
 
           <label class="field">
-            <span>Riot ID <small>name#tag</small></span>
-            <input id="f-riot" name="riot" type="text" inputmode="text" maxlength="32" placeholder="YourName#EUW" spellcheck="false" autocapitalize="off" required />
+            <span>Riot ID <small id="riot-req">name#tag · required</small></span>
+            <input id="f-riot" name="riot" type="text" inputmode="text" maxlength="48" placeholder="YourName#EUW" spellcheck="false" autocapitalize="off" />
           </label>
 
           <div class="row2">
@@ -108,7 +109,7 @@
             <div class="extra">
               <label class="check">
                 <input id="f-party-on" type="checkbox" />
-                <span>Share a party code</span>
+                <span>Share a party code <small>Riot ID then not needed</small></span>
               </label>
               <input id="f-party" type="text" maxlength="24" placeholder="Party code (e.g. A1B2C3)" spellcheck="false" autocapitalize="characters" hidden aria-label="Party code" />
               <p class="hint" id="party-hint" hidden>Party codes only work while your lobby is open — close it or it stops working.</p>
@@ -136,6 +137,10 @@
             <span class="sr">Search cards</span>
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
             <input id="q" type="search" placeholder="Search name, mode, region, note" autocomplete="off" />
+          </label>
+          <label class="filter-sel">
+            <span class="sr">Mode</span>
+            <select id="filter-mode"><option value="">All modes</option></select>
           </label>
           <label class="filter-sel">
             <span class="sr">Region</span>
@@ -168,11 +173,34 @@
       </section>
     </div>
 
+    <section class="promo wrap" aria-labelledby="promo-title">
+      <div class="promo-copy">
+        <p class="eyebrow">The app behind this board</p>
+        <h2 id="promo-title">Stop alt-tabbing. <em>Valvet</em> watches the lobby for you.</h2>
+        <p class="promo-lead">Valvet is our free Windows companion for Valorant, and it does a lot more than this board: who is on and in your lobby, every match you have played, your store, lineups and a watch list that catches friends the second they load in.</p>
+        <ul class="promo-list">
+          <li><b>Live lobby &amp; friends</b><span>Every friend, what they are playing and your whole lobby on one board before the round starts.</span></li>
+          <li><b>History, Session &amp; Coach</b><span>Every finished match kept on your PC, your session record, and a coach note on each game.</span></li>
+          <li><b>Watch list &amp; store</b><span>Follow players and see them the moment they are in a match, plus today's store and wishlist.</span></li>
+          <li><b>LOLVET is in beta</b><span>Play League too? Flip the switch inside Valvet to LOLVET for League friends, LP changes and your League match history in the same app.</span></li>
+        </ul>
+        <div class="promo-cta">
+          <a class="btn solid" href="https://github.com/qdxnnyq/valvet/releases/latest/download/ValvetSetup.exe">Download for Windows</a>
+          <a class="btn" href="../">See what's inside <span aria-hidden="true">↗</span></a>
+        </div>
+        <p class="fine">Free and open source. Everything it reads stays on your PC.</p>
+      </div>
+      <figure class="promo-shot">
+        <img src="../shots/live.png" width="1440" height="900" loading="lazy" alt="Valvet Live page showing your lobby, the Valorant and League friend bands, and the match scoreboard" />
+        <figcaption>Valvet Live: your lobby and friends before the round starts.</figcaption>
+      </figure>
+    </section>
+
     <section class="how wrap" aria-label="How to add someone">
       <h2>How adding works</h2>
       <ol>
         <li><b>1</b><span><strong>Copy their Riot ID.</strong> Paste it into the add-friend box in the Riot Client or in-game, then send the request.</span></li>
-        <li><b>2</b><span><strong>Join their lobby.</strong> If they shared a party code, enter it in the lobby. Codes stop working once the lobby closes.</span></li>
+        <li><b>2</b><span><strong>Join their lobby.</strong> If they shared a party code instead of a Riot ID, enter it in the lobby. Codes stop working once the lobby closes.</span></li>
         <li><b>3</b><span><strong>Say hi on Discord.</strong> If they turned on their Discord name, copy it and send a request there too.</span></li>
       </ol>
       <p class="fine">Valvet Find is a free community board. It is not affiliated with or endorsed by Riot Games. Play nice, and don't post anyone else's details.</p>
@@ -181,7 +209,7 @@
 
   <footer class="foot">
     <div class="wrap foot-in">
-      <span>Valvet Find · <a href="../">Valvet</a> for Windows</span>
+      <span><span id="foot-brand">Valvet Find</span> · <a href="../">Valvet and LOLVET</a> for Windows</span>
       <span>No account. No tracking. Cards expire in 12 hours.</span>
     </div>
   </footer>
