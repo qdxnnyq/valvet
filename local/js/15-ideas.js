@@ -853,46 +853,112 @@ function ideasRivalsTabs() {
   return bar;
 }
 
+var ideasScoutAll = false;
+var SCOUT_TOP = 8;
+
 function ideasPaintScout(root) {
   const rows = (typeof studioRivals === "function" ? studioRivals() : []) || [];
   const box = el("div", "scout-wrap");
-  box.append(el("p", "sub rivals-lead", rows.length
-    ? "Every opponent you have met in saved games, newest sightings first. Sort your head-to-head record at a glance."
-    : "Rivals show up once you have saved games with other players in them."));
-  if (!rows.length) { root.append(box); return; }
+  if (!rows.length) {
+    box.append(el("p", "sub rivals-lead", "Rivals show up once you have saved games with other players in them."));
+    root.append(box);
+    return;
+  }
   const sorted = rows.slice().sort((a, b) => (b.last - a.last) || (b.meetings - a.meetings));
+  // A short line of totals replaces a long paragraph: players, meetings and the head-to-head record.
+  let wins = 0, losses = 0, meetings = 0;
+  for (const row of sorted) { wins += Number(row.wins) || 0; losses += Number(row.losses) || 0; meetings += Number(row.meetings) || 0; }
+  const sum = el("div", "scout-sum");
+  sum.append(el("span", "pick-chip on", sorted.length + (sorted.length === 1 ? " rival" : " rivals")));
+  sum.append(el("span", "pick-chip", meetings + (meetings === 1 ? " meeting" : " meetings")));
+  const recChip = el("span", "pick-chip " + (wins > losses ? "scout-good" : wins < losses ? "scout-bad" : ""), "Head-to-head " + wins + "–" + losses);
+  sum.append(recChip);
+  box.append(sum);
+
+  const card = el("div", "scout-card");
   const table = el("table", "desk-table scout-table");
   const head = document.createElement("tr");
-  for (const label of ["Player", "Met", "W–L", "Win %", "As teammate", "Usual agent", "Last met"]) {
+  const cols = ["Player", "Met", "W–L", "Win %", "As teammate", "Usual agent", "Last met"];
+  cols.forEach((label, i) => {
     const th = document.createElement("th");
+    th.scope = "col";
     th.textContent = label;
+    th.dataset.col = String(i);
     head.append(th);
-  }
+  });
   table.append(head);
-  for (const row of sorted.slice(0, 60)) {
+
+  const cap = ideasScoutAll ? sorted.length : Math.min(SCOUT_TOP, sorted.length);
+  for (const row of sorted.slice(0, cap)) {
     const tr = document.createElement("tr");
     const who = document.createElement("td");
-    who.append(el("b", null, (row.name || "Player") + (row.tag ? " #" + row.tag : "")));
+    const whoBox = el("div", "scout-who");
+    whoBox.append(el("b", "scout-name", row.name || "Player"));
+    if (row.tag) whoBox.append(el("span", "scout-tag", "#" + row.tag));
+    who.append(whoBox);
     tr.append(who);
-    tr.append(el("td", null, String(row.meetings)));
-    tr.append(el("td", null, row.wins + "–" + row.losses));
-    tr.append(el("td", null, ideasPct(row.wins, row.wins + row.losses) + "%"));
-    tr.append(el("td", null, String(row.mates || 0)));
+
+    const met = document.createElement("td");
+    met.append(el("span", "scout-met", String(row.meetings) + "×"));
+    tr.append(met);
+
+    const decided = (Number(row.wins) || 0) + (Number(row.losses) || 0);
+    const pct = decided ? Math.round((Number(row.wins) || 0) / decided * 100) : 0;
+    const rec = document.createElement("td");
+    const rw = Number(row.wins) || 0, rl = Number(row.losses) || 0;
+    rec.append(el("span", "scout-rec " + (rw > rl ? "good" : rw < rl ? "bad" : "even"), rw + "–" + rl));
+    tr.append(rec);
+
+    const pctCell = document.createElement("td");
+    const meter = el("span", "scout-pct " + (pct >= 60 ? "hi" : pct < 40 ? "lo" : "mid"));
+    const track = document.createElement("i");
+    const fill = document.createElement("b");
+    fill.style.width = Math.max(4, Math.min(100, pct)) + "%";
+    track.append(fill);
+    meter.append(track, el("em", null, pct + "%"));
+    pctCell.append(meter);
+    tr.append(pctCell);
+
+    const mates = document.createElement("td");
+    mates.className = "scout-num";
+    mates.textContent = String(Number(row.mates) || 0);
+    tr.append(mates);
+
     const agentCell = document.createElement("td");
     const agentName = String(row.agent || "");
     if (agentName && typeof agentArt === "function" && agentArt(agentName)) {
+      const chip = el("span", "scout-champ");
       const img = document.createElement("img");
       img.className = "scout-agent";
       img.alt = "";
+      img.loading = "lazy";
       img.src = agentArt(agentName);
-      agentCell.append(img);
+      chip.append(img, document.createTextNode(agentName));
+      agentCell.append(chip);
+    } else {
+      agentCell.append(el("span", "scout-none", agentName || "—"));
     }
-    agentCell.append(document.createTextNode(agentName || "—"));
     tr.append(agentCell);
-    tr.append(el("td", null, row.last ? typeof fmtDate === "function" ? fmtDate(new Date(row.last), { month: "short", day: "numeric" }) : new Date(row.last).toLocaleDateString() : "—"));
+
+    const last = document.createElement("td");
+    last.className = "scout-last";
+    last.textContent = row.last ? typeof fmtDate === "function" ? fmtDate(new Date(row.last), { month: "short", day: "numeric" }) : new Date(row.last).toLocaleDateString() : "—";
+    tr.append(last);
     table.append(tr);
   }
-  box.append(table);
+  card.append(table);
+  box.append(card);
+
+  if (sorted.length > SCOUT_TOP) {
+    const foot = el("div", "scout-foot");
+    const more = el("button", "tiny", ideasScoutAll ? "Show top " + SCOUT_TOP : "Show all " + sorted.length + " rivals");
+    more.type = "button";
+    more.id = "scout-more";
+    more.setAttribute("aria-expanded", ideasScoutAll ? "true" : "false");
+    more.onclick = () => { ideasScoutAll = !ideasScoutAll; try { paintRivals(); } catch (error) {} };
+    foot.append(more);
+    box.append(foot);
+  }
   root.append(box);
 }
 

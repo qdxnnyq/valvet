@@ -518,10 +518,41 @@
 .ideas-tabs { justify-content: flex-start; gap: 6px; margin-bottom: 12px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
 .ideas-tab { border: 1px solid var(--line); background: transparent; color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 700; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
 .ideas-tab.on { color: var(--val-shade9); background: var(--accent); border-color: var(--accent); }
-.scout-wrap { overflow-x: auto; max-width: 100%; }
-.scout-table { min-width: 560px; }
-.scout-table td { white-space: nowrap; }
-.scout-agent { width: 22px; height: 22px; border-radius: 6px; object-fit: cover; vertical-align: middle; margin-right: 6px; }
+.scout-wrap { max-width: 100%; }
+.scout-sum { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.scout-good { color: #3dce86; border-color: color-mix(in srgb, #3dce86 45%, var(--line)); }
+.scout-bad { color: #ef6b5f; border-color: color-mix(in srgb, #ef6b5f 45%, var(--line)); }
+.scout-card { border: 1px solid var(--line); border-radius: 16px; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 6%, transparent), transparent 50%), var(--panel); overflow: hidden; }
+.scout-table { width: 100%; min-width: 0; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.scout-table th { padding: 8px 12px; border: 0; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--val-well) 55%, transparent); color: var(--muted); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; font-weight: 750; text-align: left; white-space: nowrap; }
+.scout-table td { padding: 6px 12px; border: 0; border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent); white-space: nowrap; vertical-align: middle; text-align: left; }
+.scout-table tr:first-child th { border-top: 0; }
+.scout-table tr:not(:first-child):hover td { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.scout-who { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.scout-name { font-weight: 750; letter-spacing: -0.01em; max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
+.scout-tag { color: var(--muted); font-size: 11px; font-weight: 600; }
+.scout-met { display: inline-block; min-width: 30px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); font-size: 11px; font-weight: 700; text-align: center; }
+.scout-rec { font-weight: 780; }
+.scout-rec.good { color: #3dce86; }
+.scout-rec.bad { color: #ef6b5f; }
+.scout-rec.even { color: var(--ink); }
+.scout-pct { display: inline-flex; align-items: center; gap: 8px; }
+.scout-pct i { display: block; width: 44px; height: 5px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 12%, transparent); overflow: hidden; }
+.scout-pct i b { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+.scout-pct.hi i b { background: #3dce86; }
+.scout-pct.lo i b { background: #ef6b5f; }
+.scout-pct em { font-style: normal; font-weight: 720; min-width: 34px; text-align: right; color: var(--ink); }
+.scout-num { color: var(--muted); }
+.scout-champ { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px 2px 2px; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--val-well) 50%, transparent); font-size: 11.5px; font-weight: 650; }
+.scout-agent { width: 22px; height: 22px; margin: 0; border-radius: 50%; object-fit: cover; flex: 0 0 auto; }
+.scout-none, .scout-last { color: var(--muted); font-size: 11.5px; }
+.scout-foot { display: flex; justify-content: center; padding: 10px 0 2px; }
+@media (max-width: 640px) {
+  .scout-table th[data-col="4"], .scout-table td:nth-child(5),
+  .scout-table th[data-col="6"], .scout-table td:nth-child(7) { display: none; }
+  .scout-table th, .scout-table td { padding-left: 8px; padding-right: 8px; }
+  .scout-name { max-width: 120px; }
+}
 .digest-card { margin-bottom: 14px; }
 .digest-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 10px 0; }
 .digest-cell { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; min-width: 0; }
