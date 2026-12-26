@@ -815,3 +815,21 @@ body[data-game="lol"] #watch-list .alert-row { align-items: flex-start; }
 body[data-game="lol"] #watch-list .alert-row .pill { flex: none; }
 body[data-game="lol"] #watch-list .alert-row .watch-live { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 3px; font-size: 11.5px; color: var(--muted); }
 body[data-game="lol"] #watch-list .alert-row .watch-live b { color: #e0c588; font-weight: 760; }
+
+/* ---------- Builds: recommended build + variant picker (ARAM / ARAM Mayhem) ---------- */
+/* Added for swarm/b-builds; appended at the end to keep shared-file merges simple. */
+.lol-builds-wrap { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lol-bvariants-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 2px 8px; }
+.lol-bvariants-head b { font-size: 10px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); }
+.lol-bvariants-head .lol-note { margin: 0; }
+.lol-bvariants { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.lol-bvariant { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 8px 0 13px; border-radius: 999px; border: 1px solid rgba(200, 170, 110, .3); background: rgba(10, 18, 32, .55); color: var(--muted); font: inherit; font-size: 12px; font-weight: 750; letter-spacing: .01em; cursor: pointer; }
+.lol-bvariant i { font-style: normal; font-size: 9.5px; font-weight: 800; padding: 1px 7px; border-radius: 999px; background: rgba(255, 255, 255, .07); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lol-bvariant:hover { border-color: var(--accent); color: var(--ink); }
+.lol-bvariant:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.lol-bvariant.on { background: linear-gradient(180deg, #e0c588, #b89352); border-color: transparent; color: #1b1305; }
+.lol-bvariant.on i { background: rgba(27, 19, 5, .16); color: #1b1305; }
+.lol-builds-rows.single { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 640px) {
+  .lol-bvariant { height: 30px; font-size: 11.5px; padding: 0 7px 0 11px; }
+}
