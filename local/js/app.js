@@ -8065,6 +8065,9 @@ function announce(text) {
         const label = statusText(person.state);
         const pill = el("span", "pill " + statusClass(person.state), label);
         pill.title = label === "In game" ? "In a match right now" : label === "Online" ? "Online, not in a match" : label;
+        // League friends: the mode (ARAM: Mayhem, Ranked Solo/Duo...) is part
+        // of what tells an in-game friend apart from one just sitting online.
+        if (person.product === "league" && modeName) pill.title += " · " + modeName;
         status.append(pill);
         body.append(status);
         const bits = el("div", "live-bits");
@@ -27036,16 +27039,25 @@ function lolPick(val, lolVal) {
     const hit = list.find((c) => (want && num(c.id, 0) === want) || (lower && String(c.name || "").toLowerCase() === lower));
     return hit && hit.image ? hit.image : lolSvgArt(name || "?");
   }
+  // League-only rank text for the live board: the tier/division the League
+  // side filled in, plus LP when it is known. Empty when the rank is unknown.
+  function lolRankText(src) {
+    const rank = String((src && src.rank) || "").trim();
+    if (!rank) return "";
+    const lp = num(src.lp, 0);
+    return lp > 0 ? rank + " · " + lp + " LP" : rank;
+  }
   function lolPlayerRow(p, team, enemy) {
     const src = p || {};
     const name = src.name || "Player";
+    const party = src.party ? String(src.party) : "";
     return {
       puuid: src.puuid || ("lol-" + team + "-" + num(src.cell, num(src.championId, 0)) + "-" + name),
       name, tag: src.tag || "", team, you: !!src.local, enemy: !!enemy,
       agent: src.champion || "Picking",
       agentIcon: lolChampIcon(src.championId, src.champion),
       kills: num(src.kills, 0), deaths: num(src.deaths, 0), assists: num(src.assists, 0),
-      level: num(src.level, 0), party: "", rank: "",
+      level: num(src.level, 0), party, rank: lolRankText(src),
     };
   }
   function lolLiveRows(s) {
@@ -28082,7 +28094,7 @@ function lolPick(val, lolVal) {
       const livePlayers = rows.players;
       const u = livePlayers.find((p) => p.you) || null;
       const buildReady = picking && num(cs.myPickId, 0) > 0 && !!EXTRA.builds[buildKey(num(cs.myPickId, 0), "all")];
-      const liveKey = JSON.stringify([picking ? "cs" : "live", mode, map, rows.score1, rows.score2, buildReady, livePlayers.map((p) => [p.puuid, p.name, p.team, p.you, p.agent, p.agentIcon])]);
+      const liveKey = JSON.stringify([picking ? "cs" : "live", mode, map, rows.score1, rows.score2, buildReady, livePlayers.map((p) => [p.puuid, p.name, p.team, p.you, p.agent, p.agentIcon, p.rank, p.party])]);
       if (board && (liveKey !== lolLive.boardKey || !board.querySelector(".team, .empty"))) {
         lolLive.boardKey = liveKey;
         const scoreEl = document.getElementById("score");

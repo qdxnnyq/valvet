@@ -833,3 +833,26 @@ body[data-game="lol"] #watch-list .alert-row .watch-live b { color: #e0c588; fon
 @media (max-width: 640px) {
   .lol-bvariant { height: 30px; font-size: 11.5px; padding: 0 7px 0 11px; }
 }
+
+/* ---------- League friends: one colour per state (online ≠ queue ≠ in game) ---------- */
+body[data-game="lol"] #live-league .pcard .pill,
+body[data-game="lol"] .lol-pane .pcard .pill { background: rgba(255, 255, 255, .07); color: var(--muted); }
+body[data-game="lol"] #live-league .pcard .pill.online,
+body[data-game="lol"] .lol-pane .pcard .pill.online { background: rgba(255, 255, 255, .07); color: var(--muted); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .10); }
+body[data-game="lol"] #live-league .pcard .pill.ingame,
+body[data-game="lol"] .lol-pane .pcard .pill.ingame { background: linear-gradient(180deg, #e6cd94, #c8aa6e); color: #1b1305; font-weight: 800; box-shadow: 0 0 0 1px rgba(230, 205, 148, .45); }
+body[data-game="lol"] #live-league .pcard .pill.queue,
+body[data-game="lol"] .lol-pane .pcard .pill.queue { background: color-mix(in srgb, #3f8fe0 34%, transparent); color: #d5e9ff; box-shadow: inset 0 0 0 1px rgba(63, 143, 224, .35); }
+body[data-game="lol"] #live-league .pcard .pill.select,
+body[data-game="lol"] .lol-pane .pcard .pill.select { background: color-mix(in srgb, #9a70e8 38%, transparent); color: #efe2ff; box-shadow: inset 0 0 0 1px rgba(154, 112, 232, .35); }
+body[data-game="lol"] #live-league .pcard .pill.inlobby,
+body[data-game="lol"] .lol-pane .pcard .pill.inlobby { background: color-mix(in srgb, #3dce86 24%, transparent); color: #b9ffd6; box-shadow: inset 0 0 0 1px rgba(61, 206, 134, .30); }
+body[data-game="lol"] #live-league .pcard .pill.afk,
+body[data-game="lol"] .lol-pane .pcard .pill.afk { background: color-mix(in srgb, #e2b657 26%, transparent); color: #ffe7b0; }
+body[data-game="lol"] #live-league .pcard .pill.offline,
+body[data-game="lol"] .lol-pane .pcard .pill.offline { background: rgba(255, 255, 255, .04); color: #8d8088; }
+/* In-game League cards get a subtle gold edge so they lead the band at a glance. */
+body[data-game="lol"] #live-league .pcard:has(.pill.ingame),
+body[data-game="lol"] .lol-pane .pcard:has(.pill.ingame) { box-shadow: inset 0 0 0 1px rgba(200, 170, 110, .45); }
+body[data-game="lol"] #live-league .pcard:has(.pill.online),
+body[data-game="lol"] .lol-pane .pcard:has(.pill.online) { opacity: .92; }

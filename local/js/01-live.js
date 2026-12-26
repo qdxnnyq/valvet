@@ -403,6 +403,9 @@
         const label = statusText(person.state);
         const pill = el("span", "pill " + statusClass(person.state), label);
         pill.title = label === "In game" ? "In a match right now" : label === "Online" ? "Online, not in a match" : label;
+        // League friends: the mode (ARAM: Mayhem, Ranked Solo/Duo...) is part
+        // of what tells an in-game friend apart from one just sitting online.
+        if (person.product === "league" && modeName) pill.title += " · " + modeName;
         status.append(pill);
         body.append(status);
         const bits = el("div", "live-bits");

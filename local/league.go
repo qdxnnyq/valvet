@@ -78,6 +78,7 @@ type leaguePlayer struct {
 	SVP    bool   `json:"svp,omitempty"`
 	Party  int    `json:"party,omitempty"`
 	Rank   string `json:"rank,omitempty"`
+	Lp     int    `json:"lp,omitempty"`
 }
 
 type leagueChampSelect struct {
@@ -1175,6 +1176,21 @@ func leagueFriendActivity(lf leagueFriend) (state, mode, champ string) {
 	default:
 		state = "Offline"
 	}
+	// The client's structured gameStatus is the fallback when the label is
+	// missing or still says "online": a friend who is inGame is in a game even
+	// if the label has not caught up.
+	if lf.Online && (state == "" || state == "Online" || state == "Away") {
+		switch leagueGameKind(lf.Game) {
+		case "ingame":
+			state = "In game"
+		case "championselect":
+			state = "In champ select"
+		case "inqueue":
+			state = "In queue"
+		case "hostinggame", "lobby":
+			state = "In lobby"
+		}
+	}
 	mode = strings.TrimSpace(lf.Queue)
 	champ = strings.TrimSpace(lf.Champion)
 	if state == "In game" && len(parts) >= 2 {
@@ -1198,17 +1214,25 @@ func leagueMergeFriendStatus(friends []friend, lcu []leagueFriend) []friend {
 		return friends
 	}
 	byPUUID := map[string]int{}
-	byName := map[string]int{}
+	byName := map[string]int{}        // "name#tag" -> index
+	byBare := map[string][]int{}      // bare name -> every friend with that name
 	for i, f := range friends {
 		if f.PUUID != "" {
 			byPUUID[strings.ToLower(f.PUUID)] = i
 		}
 		if f.Name != "" {
 			byName[strings.ToLower(f.Name+"#"+f.Tag)] = i
+			byBare[strings.ToLower(f.Name)] = append(byBare[strings.ToLower(f.Name)], i)
 			if f.Tag == "" {
 				byName[strings.ToLower(f.Name)] = i
 			}
 		}
+	}
+	// Riot presence can spell the League product "league_of_legends" rather
+	// than "league"; both are the League client's rows.
+	isLeagueProduct := func(p string) bool {
+		p = strings.ToLower(strings.TrimSpace(p))
+		return p == "" || p == "league" || leagueProduct(p)
 	}
 	for _, lf := range lcu {
 		if lf.Puuid == "" && lf.Name == "" {
@@ -1222,7 +1246,14 @@ func leagueMergeFriendStatus(friends []friend, lcu []leagueFriend) []friend {
 			if i, ok := byName[strings.ToLower(lf.Name+"#"+lf.Tag)]; ok {
 				idx, found = i, true
 			} else if lf.Tag == "" {
-				idx, found = byName[strings.ToLower(lf.Name)]
+				// Client row without a tag: only match a Riot friend when the
+				// name is unique, so two people sharing a name are never mixed up.
+				if list := byBare[strings.ToLower(lf.Name)]; len(list) == 1 {
+					idx, found = list[0], true
+				}
+			} else if list := byBare[strings.ToLower(lf.Name)]; len(list) == 1 && friends[list[0]].Tag == "" {
+				// Riot presence often carries no tag while the client does.
+				idx, found = list[0], true
 			}
 		}
 		state, mode, champ := leagueFriendActivity(lf)
@@ -1260,7 +1291,7 @@ func leagueMergeFriendStatus(friends []friend, lcu []leagueFriend) []friend {
 			}
 			continue
 		}
-		if f.Product == "league" || f.Product == "" {
+		if isLeagueProduct(f.Product) {
 			// Riot presence only knows "Online" for a League client sitting
 			// in menus; keep a more specific state if one was already known.
 			switch strings.ToLower(strings.TrimSpace(f.State)) {
@@ -1760,6 +1791,10 @@ func leagueRead(ctx context.Context) leagueSnapshot {
 			answered = true
 			leagueFriends = leagueFriendsFrom(list, champs)
 		}
+		// Fill rank and LP on the live board players from the League-side data
+		// just read (your ranked stats and the friend list). Unknown players
+		// stay empty; nothing is guessed and Valorant's rank code is untouched.
+		leagueStampLiveRanks(&snap, leagueFriends, me)
 		// Match history comes from the client, so games played before LOLVET
 		// was installed show up too, not only games watched live.
 		snap.History = lolStore.syncHistory(ctx, port, password, me, accountID, me.Puuid, champs)

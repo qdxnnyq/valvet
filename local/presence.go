@@ -119,7 +119,7 @@ func activity(priv map[string]any, availability, product string) (state, mode, m
 	// champion select is already a game in progress. Use it for League rows so
 	// an in-game (or champ-select) friend is never shown as Agent select or
 	// plain online.
-	if leagueProduct(product) {
+	if leagueProduct(product) || strings.EqualFold(product, "league") {
 		if label := leagueGameLabel(priv); label != "" {
 			state = label
 		}
@@ -452,6 +452,8 @@ func leagueGameLabel(priv map[string]any) string {
 		return "In game"
 	case "inqueue", "in_queue", "queue", "queued", "matchmaking", "checkedin", "searching":
 		return "In queue"
+	case "lobby", "inlobby", "in_lobby", "party":
+		return "In lobby"
 	}
 	return ""
 }

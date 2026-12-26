@@ -305,15 +305,17 @@ func leagueParseClock(v any) int64 {
 	return 0
 }
 
+// Keys are upper-case because leagueQueueTypeLabel upper-cases the queue
+// before looking it up (RANKED_SOLO_5X5, not 5x5).
 var leagueQueueTypeLabels = map[string]string{
-	"RANKED_SOLO_5x5":      "Solo/Duo",
-	"RANKED_FLEX_SR":       "Flex 5v5",
-	"RANKED_FLEX_TT":       "Flex 3v3",
+	"RANKED_SOLO_5X5":      "Ranked Solo/Duo",
+	"RANKED_FLEX_SR":       "Ranked Flex",
+	"RANKED_FLEX_TT":       "Ranked Flex 3v3",
 	"RANKED_TFT":           "TFT",
 	"RANKED_TFT_DOUBLE_UP": "TFT Double Up",
 	"RANKED_TFT_TURBO":     "Hyper Roll",
 	"CHERRY":               "Arena",
-	"ARAM_UNRANKED_5x5":    "ARAM",
+	"ARAM_UNRANKED_5X5":    "ARAM",
 	"KIWI":                 "ARAM: Mayhem",
 	"NORMAL":               "Normal",
 	"RANKED_PRIVATE":       "Custom",
@@ -349,6 +351,46 @@ func leagueTierLabel(tier, division string) string {
 	return title + " " + division
 }
 
+// leagueLolBlock returns the "lol" block of a /lol-chat/v1/friends row. Some
+// client builds send it as a nested object and others as a JSON string; the
+// string form has to be decoded or every friend reads as plain Online.
+func leagueLolBlock(v any) map[string]any {
+	if m := asMap(v); m != nil {
+		return m
+	}
+	if s, ok := v.(string); ok && strings.TrimSpace(s) != "" {
+		var m map[string]any
+		if json.Unmarshal([]byte(s), &m) == nil {
+			return m
+		}
+	}
+	return nil
+}
+
+// leagueGameKind normalises the League client's gameStatus (inGame, in_game,
+// INGAME, champSelect, CHAMPION_SELECT, outOfGame, ...) to one lowercase token.
+func leagueGameKind(v any) string {
+	s := strings.ToLower(strings.TrimSpace(str(v)))
+	s = strings.NewReplacer("_", "", "-", "", " ", "").Replace(s)
+	switch s {
+	case "ingame", "inmatch", "playing":
+		return "ingame"
+	case "championselect", "champselect", "select":
+		return "championselect"
+	case "hostinggame", "hosting":
+		return "hostinggame"
+	case "inqueue", "queue", "queued", "matchmaking", "searching":
+		return "inqueue"
+	case "lobby", "inlobby", "party":
+		return "lobby"
+	case "outofgame", "idle", "online", "menus", "home":
+		return "outofgame"
+	case "terminatedingame", "terminated", "leftgame":
+		return "terminatedingame"
+	}
+	return s
+}
+
 // leagueFriendsFrom maps /lol-chat/v1/friends.
 func leagueFriendsFrom(v any, champs map[int]leagueChampion) []leagueFriend {
 	out := []leagueFriend{}
@@ -375,9 +417,9 @@ func leagueFriendsFrom(v any, champs map[int]leagueChampion) []leagueFriend {
 		if row.Group == "" {
 			row.Group = strings.TrimSpace(str(f["displayGroupName"]))
 		}
-		lol := asMap(f["lol"])
+		lol := leagueLolBlock(f["lol"])
 		if lol != nil {
-			status := strings.ToLower(str(lol["gameStatus"]))
+			status := leagueGameKind(lol["gameStatus"])
 			queue := str(lol["gameQueueType"])
 			row.Queue = leagueQueueTypeLabel(queue)
 			row.Game = status
@@ -1150,13 +1192,13 @@ func leagueFriendState(f *leagueFriend) string {
 	switch {
 	case !f.Online:
 		return "Offline"
-	case f.Game == "ingame":
+	case leagueGameKind(f.Game) == "ingame":
 		return "In game"
-	case f.Game == "championselect":
+	case leagueGameKind(f.Game) == "championselect":
 		return "In champ select"
-	case f.Game == "inqueue":
+	case leagueGameKind(f.Game) == "inqueue":
 		return "In queue"
-	case f.Game == "lobby", f.Game == "hostinggame":
+	case leagueGameKind(f.Game) == "lobby", leagueGameKind(f.Game) == "hostinggame":
 		return "In lobby"
 	case f.Mobile:
 		return "Mobile"
