@@ -958,18 +958,19 @@ func registerLeagueExtraRoutes(mux *http.ServeMux) {
 			http.Error(w, "not found", http.StatusNotFound)
 			return
 		}
-		// Profile icons are cached on disk, so the icon saved while the client
-		// was open keeps showing after it closes.
-		mime, body, fromDisk := readLeagueIcon(path)
+		// Every asset the pages load (profile icons, champion icons, skin
+		// tiles, ward skins, emotes, chromas) is cached on disk, so pictures
+		// saved while the client was open keep showing after it closes.
+		mime, body, fromDisk := readLeagueAsset(path)
 		if port, password, ok := leagueLockfile(); ok {
 			ctx, cancel := context.WithTimeout(r.Context(), 6*time.Second)
 			defer cancel()
 			if a, err := lolStore.asset(ctx, port, password, path); err == nil && len(a.Body) > 0 {
 				mime, body = a.Type, a.Body
 				if mime == "" {
-					mime = leagueIconMime(path)
+					mime = leagueAssetMime(path)
 				}
-				saveLeagueIcon(path, a.Body)
+				saveLeagueAsset(path, a.Body)
 			}
 		}
 		if len(body) == 0 {

@@ -45,6 +45,62 @@ func TestLeagueIconCacheRoundTrip(t *testing.T) {
 	}
 }
 
+func TestLeagueAssetCacheServesLoadoutPicturesWhenClientClosed(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("VALVET_LEAGUE_DATA", filepath.Join(dir, "league-matches.json"))
+	t.Setenv("VALVET_LEAGUE_LOCKFILE", filepath.Join(dir, "no-lockfile"))
+	// Champion icons, skin tiles, ward skins and emotes all go through the
+	// same disk cache with their own file type.
+	cases := []struct {
+		path string
+		mime string
+		want []byte
+	}{
+		{"/lol-game-data/assets/v1/champion-icons/103.png", "image/png", []byte("\x89PNG\r\n\x1a\nchamp")},
+		{"/lol-game-data/assets/ASSETS/Characters/Ahri/Skins/Base/AhriSplash_Tile_0.jpg", "image/jpeg", []byte{0xff, 0xd8, 0xff, 4, 5}},
+		{"/lol-game-data/assets/v1/ward-skins/w1.png", "image/png", []byte("\x89PNG ward")},
+		{"/lol-game-data/assets/v1/emotes/e1.webp", "image/webp", []byte("RIFFxxxxWEBP")},
+	}
+	for _, c := range cases {
+		if _, _, ok := readLeagueAsset(c.path); ok {
+			t.Fatalf("empty cache served %q", c.path)
+		}
+		saveLeagueAsset(c.path, c.want)
+		mime, body, ok := readLeagueAsset(c.path)
+		if !ok || mime != c.mime || !bytes.Equal(body, c.want) {
+			t.Fatalf("readLeagueAsset(%q) = %q %v %v, want %q with saved bytes", c.path, mime, body, ok, c.mime)
+		}
+	}
+	mux := http.NewServeMux()
+	registerLeagueExtraRoutes(mux)
+	for _, c := range cases {
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest("GET", "/api/league/asset?p="+url.QueryEscape(c.path), nil))
+		if rec.Code != http.StatusOK || !bytes.Equal(rec.Body.Bytes(), c.want) || rec.Header().Get("Content-Type") != c.mime {
+			t.Fatalf("%s: status %d type %q body %q", c.path, rec.Code, rec.Header().Get("Content-Type"), rec.Body.String())
+		}
+	}
+	// Unsafe or non-image paths are never cached or served.
+	for _, bad := range []string{
+		"/lol-game-data/assets/../secret.png",
+		"/lol-game-data/assets/v1/../../x.png",
+		"/lol-game-data/assets/v1/ward%20skins/x.png",
+		"/lol-game-data/assets/v1/.hidden.png",
+		"/lol-game-data/assets/v1/config.yaml",
+		"/lol-game-data/assets/v1/noext",
+	} {
+		saveLeagueAsset(bad, []byte("x"))
+		if _, _, ok := readLeagueAsset(bad); ok {
+			t.Fatalf("unexpected cache hit for %q", bad)
+		}
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest("GET", "/api/league/asset?p="+url.QueryEscape(bad), nil))
+		if rec.Code != http.StatusNotFound {
+			t.Fatalf("%q: status %d, want 404", bad, rec.Code)
+		}
+	}
+}
+
 func TestLeagueAssetServesSavedIconWhenClientClosed(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("VALVET_LEAGUE_DATA", filepath.Join(dir, "league-matches.json"))

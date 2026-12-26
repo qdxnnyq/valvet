@@ -967,3 +967,6 @@ body[data-game="lol"] #pane-queues .chem-cell span { color: #8fa6c4; }
   }
   body[data-game="lol"] #pane-queues .duo-stat b { font-size: 24px; }
 }
+
+/* Collection in League mode: letter tile shown when no picture could be loaded */
+body[data-game="lol"] .weapon .turntable .gun-letter { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 12px; background: linear-gradient(150deg, #1d3557, #0d1a2e); color: #cfe0ff; font-size: 34px; font-weight: 800; letter-spacing: -0.02em; animation: none; filter: none; }

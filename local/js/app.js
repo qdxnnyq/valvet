@@ -17272,6 +17272,23 @@ function announce(text) {
         const img = document.createElement("img");
         img.className = "gun";
         img.alt = "";
+        // League mode: if the client icon is missing (the client closed before
+        // it was cached), fall back to the public Data Dragon portrait, then
+        // to a plain letter tile instead of a broken picture.
+        const letter = () => {
+          const tile = el("span", "gun gun-letter");
+          tile.textContent = String(gun.name || "?").slice(0, 1).toUpperCase();
+          stage.replaceChildren(tile);
+        };
+        img.onerror = () => {
+          const lolMode = typeof window.valvetIsLol === "function" && window.valvetIsLol();
+          if (lolMode && gun.name && !/\/api\/league\/champimg/.test(img.src)) {
+            img.onerror = letter;
+            img.src = "/api/league/champimg?p=" + encodeURIComponent(String(gun.name) + ".png");
+            return;
+          }
+          letter();
+        };
         img.src = gun.icon || "";
         stage.append(img);
         attachRim(stage, img);
@@ -17304,6 +17321,9 @@ function announce(text) {
                 if (item.icon) {
                   const img = document.createElement("img");
                   img.alt = "";
+                  // A picture that never loaded (client closed before it was
+                  // cached) is dropped instead of showing a broken image.
+                  img.addEventListener("error", () => img.remove());
                   img.src = item.icon;
                   card.append(img);
                 }
