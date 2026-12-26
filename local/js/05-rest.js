@@ -1306,7 +1306,7 @@
         const shown = [...nav.querySelectorAll("button")].filter((button) => !button.hidden).length;
         nav.dataset.fill = shown <= 8 ? "few" : shown <= 16 ? "some" : "many";
       }
-      const TABS = ["live", "friends", "history", "session", "seen", "store", "patches", "esports", "loadout", "agents", "profile", "pass", "records", "maps", "lineups", "deaths", "clutches", "highlights", "queues", "coach", "rivals", "team", "news", "alerts", "crosshairs", "game", "settings"];
+      const TABS = ["live", "friends", "history", "session", "seen", "store", "patches", "esports", "loadout", "agents", "profile", "pass", "records", "maps", "lineups", "deaths", "clutches", "highlights", "queues", "coach", "rivals", "team", "news", "alerts", "find", "crosshairs", "game", "settings"];
       let quietNav = false;
       function setTab(next, user) {
         const tabStarted = performance.now();
@@ -1388,6 +1388,7 @@
         if (next === "crosshairs") drawXH();
         if (next === "together") refreshRoom(true);
         if (next === "game") loadGame(!!user);
+        if (next === "find" && typeof loadFind === "function") loadFind(!!user);
         if (next === "settings") { loadStorage(); }
         applyHiddenNav();
         if (typeof VALVET_EXTRA !== "undefined") {

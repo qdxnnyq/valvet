@@ -34,6 +34,10 @@ const mock = require('./fixture.cjs');
     if (/\/api\/rr/.test(url)) return json(mock.rr);
     return json({ ok: true, items: [], articles: [], entries: [], matches: [], agents: [], watch: [], notifications: [], events: [], bundles: [], url: '', version: '' });
   });
+  // The Find tab reads the public board; answer with an empty board so the
+  // all-tabs walk does not log failed cross-origin requests.
+  await page.route('**/valvet-find-lfg-7k3m9q2x**', (route) => route.fulfill({ status: 200, contentType: 'application/x-ndjson', body: '' }));
+  await page.route('**/find/banned.json', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
   await page.goto(BASE, { waitUntil: 'load' });
   await page.waitForTimeout(2800);
   await page.evaluate(() => { for (const id of ['whats-new', 'tour', 'thanks']) { const n = document.getElementById(id); if (n) { n.hidden = true; n.style.display = 'none'; } } });
@@ -64,7 +68,7 @@ const mock = require('./fixture.cjs');
       title: document.title,
     };
   });
-  check('tabpanels: all 27 labelled by their tab button', staticInfo.panes === 27 && staticInfo.unlabelled.length === 0, JSON.stringify(staticInfo.unlabelled.slice(0, 4)));
+  check('tabpanels: all 28 labelled by their tab button', staticInfo.panes === 28 && staticInfo.unlabelled.length === 0, 'panes=' + staticInfo.panes + ' ' + JSON.stringify(staticInfo.unlabelled.slice(0, 4)));
   check('tabs: aria-controls resolve to tabpanels', staticInfo.tabsControlsOk && staticInfo.tabs >= 20, 'tabs=' + staticInfo.tabs);
   check('tabs: roving tabindex and a single aria-selected', staticInfo.roving && staticInfo.selected);
   check('ids: no duplicates', staticInfo.dup.length === 0, staticInfo.dup.slice(0, 5).join(','));

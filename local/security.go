@@ -24,7 +24,7 @@ const (
 // because the UI sets style attributes, but scripts are external only.
 const appCSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
 	"img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; " +
-	"connect-src 'self' https://raw.githubusercontent.com https://api.github.com https://valorant-api.com https://media.valorant-api.com; " +
+	"connect-src 'self' https://raw.githubusercontent.com https://api.github.com https://valorant-api.com https://media.valorant-api.com https://qdxnnyq.github.io https://ntfy.adminforge.de https://ntfy.mzte.de https://ntfy.hostux.net https://ntfy.envs.net; " +
 	"font-src 'self' data:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
 // broadcastCSP allows the small inline overlay script and style. It can only

@@ -43,7 +43,7 @@ const mock = require('./fixture.cjs');
   }));
   check('sidebar groups are Play/Results/Maps/Feeds/Tools', JSON.stringify(s.groups) === JSON.stringify(['Play', 'Results', 'Maps', 'Feeds', 'Tools']), s.groups.join(','));
   check('bundle page gone', !s.bundleTab && !s.paneBundle && !s.tabs.includes('bundle'), s.tabs.length + ' tabs');
-  check('sidebar has 26 tabs', s.tabs.length === 26, String(s.tabs.length));
+  check('sidebar has 27 tabs', s.tabs.length === 27, String(s.tabs.length));
 
   // 2: store includes featured bundle
   await page.evaluate(() => setTab('store'));

@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="/app-maps.css" />
     <link rel="stylesheet" href="/app-league.css" />
     <link rel="stylesheet" href="/app-lineups.css" />
+    <link rel="stylesheet" href="/app-find.css" />
   </head>
   <body>
   <a class="skip-link" href="#main"><span data-i18n="Skip to content">Skip to content</span></a>
@@ -83,6 +84,7 @@
           <button id="tab-pass" type="button" role="tab" aria-controls="pane-pass" data-i18n="nav.pass">Pass</button>
           <div class="nav-label" data-i18n="group.tools">Tools</div>
           <button id="tab-alerts" type="button" role="tab" aria-controls="pane-alerts" data-i18n="nav.alerts">Watch</button>
+          <button id="tab-find" type="button" role="tab" aria-controls="pane-find">Find</button>
           <button id="tab-crosshairs" type="button" role="tab" aria-controls="pane-crosshairs" data-i18n="nav.crosshairs">Crosshairs</button>
           <button id="tab-game" type="button" role="tab" aria-controls="pane-game" data-i18n="nav.game">Game</button>
         </nav>
@@ -109,6 +111,7 @@
           <button id="loltab-collection" type="button" role="tab" aria-controls="pane-loadout" aria-selected="false" tabindex="-1">Collection</button>
           <div class="lol-label">Tools</div>
           <button id="loltab-watch" type="button" role="tab" aria-controls="pane-alerts" aria-selected="false" tabindex="-1">Watch</button>
+          <button id="loltab-find" type="button" role="tab" aria-controls="pane-find" aria-selected="false" tabindex="-1">Find</button>
           <button id="loltab-clash" type="button" role="tab" aria-controls="pane-lol-clash" aria-selected="false" tabindex="-1">Clash</button>
         </div>
         <div class="side-foot">
@@ -435,6 +438,16 @@
               <div id="wish-list" class="wish-picks"></div>
             </div>
           </div>
+        </section>
+        <section id="pane-find" role="tabpanel" aria-labelledby="tab-find" hidden>
+          <header class="page-hero">
+            <div>
+              <div class="eyebrow">Together</div>
+              <h1>Find</h1>
+              <p class="sub">Party cards from the public Valvet Find board — for Valorant.</p>
+            </div>
+          </header>
+          <div id="find-app" class="find-app"></div>
         </section>
         <section id="pane-game" role="tabpanel" aria-labelledby="tab-game" hidden>
           <header class="page-hero">

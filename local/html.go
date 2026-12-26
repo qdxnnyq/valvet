@@ -26,6 +26,9 @@ var appLeagueCSS []byte
 //go:embed app-lineups.css
 var appLineupsCSS []byte
 
+//go:embed app-find.css
+var appFindCSS []byte
+
 //go:embed js/app.js
 var jsApp []byte
 

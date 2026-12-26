@@ -1,0 +1,100 @@
+      /* Find tab: the public Valvet Find board, natively inside the app.
+         Colours come from the app palette, so the tab follows Valvet's pink
+         and LOLVET's gold automatically. All classes use the fnd- prefix so
+         nothing collides with Valvet's sidebar player search (.find). */
+      #pane-find .page-hero { margin-bottom: 12px; }
+      .find-app { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+      .fnd-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--line); background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 12%, var(--panel)), var(--panel)); }
+      .fnd-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-width: 0; }
+      .fnd-kicker { font-size: 10.5px; font-weight: 760; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+      .fnd-title { font-size: 15px; letter-spacing: -0.01em; color: var(--ink); }
+      .fnd-status { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+      .fnd-bar-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+
+      .fnd-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 0 14px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--line)); background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 700; line-height: 1; text-decoration: none; cursor: pointer; transition: background .15s ease, border-color .15s ease, transform .12s ease; }
+      .fnd-btn:hover, .fnd-btn:focus-visible { background: color-mix(in srgb, var(--accent) 22%, transparent); border-color: var(--accent); outline: none; }
+      .fnd-btn:active { transform: scale(.98); }
+      .fnd-btn:disabled { opacity: .55; cursor: default; }
+      .fnd-btn.fnd-primary { background: var(--accent); border-color: var(--accent); color: var(--val-deep, #1a0610); font-weight: 800; }
+      .fnd-btn.fnd-primary:hover, .fnd-btn.fnd-primary:focus-visible { background: color-mix(in srgb, var(--accent) 84%, #fff); }
+      .fnd-btn.fnd-small { min-height: 30px; padding: 0 11px; font-size: 12px; }
+      .fnd-btn.fnd-del { min-height: 30px; padding: 0 11px; font-size: 12px; border-color: color-mix(in srgb, #ff6b8a 55%, var(--line)); background: color-mix(in srgb, #ff6b8a 12%, transparent); color: #ffd7de; }
+      .fnd-btn.fnd-del:hover, .fnd-btn.fnd-del:focus-visible { background: color-mix(in srgb, #ff6b8a 26%, transparent); border-color: #ff8aa2; }
+
+      .fnd-error { margin: 0; padding: 10px 14px; border-radius: 12px; border: 1px solid color-mix(in srgb, #ff6b8a 55%, var(--line)); background: color-mix(in srgb, #ff6b8a 10%, transparent); color: var(--ink); font-size: 12.5px; }
+      .fnd-notice { margin: 0; min-height: 0; font-size: 12.5px; color: var(--muted); }
+      .fnd-notice:empty { display: none; }
+
+      /* Post form: closed by default so the board leads. */
+      .fnd-post { border-radius: 16px; border: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 82%, transparent); }
+      .fnd-post > summary { list-style: none; display: flex; align-items: center; gap: 9px; padding: 12px 14px; cursor: pointer; font-size: 13.5px; font-weight: 760; color: var(--ink); border-radius: 16px; }
+      .fnd-post > summary::-webkit-details-marker { display: none; }
+      .fnd-post > summary::before { content: "+"; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; background: var(--accent); color: var(--val-deep, #1a0610); font-size: 15px; font-weight: 800; line-height: 1; }
+      .fnd-post[open] > summary { border-bottom: 1px solid var(--line); border-radius: 16px 16px 0 0; }
+      .fnd-post[open] > summary::before { content: "–"; }
+      .fnd-post > summary:hover, .fnd-post > summary:focus-visible { color: var(--accent); outline: none; }
+
+      .fnd-form { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+      .fnd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 12px; }
+      .fnd-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; font-size: 11.5px; font-weight: 700; letter-spacing: .02em; color: var(--muted); }
+      .fnd-field.fnd-wide { grid-column: span 2; }
+      .fnd-field input, .fnd-field select { width: 100%; min-width: 0; height: 36px; padding: 0 10px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--line)); background: var(--val-plum, rgba(255, 255, 255, .05)); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; letter-spacing: 0; }
+      .fnd-field select { cursor: pointer; }
+      .fnd-field input::placeholder { color: color-mix(in srgb, var(--muted) 75%, transparent); }
+      .fnd-field input:focus, .fnd-field select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 24%, transparent); }
+      .fnd-field input[aria-invalid="true"], .fnd-field select[aria-invalid="true"] { border-color: #ff6b8a; box-shadow: 0 0 0 3px color-mix(in srgb, #ff6b8a 22%, transparent); }
+
+      .fnd-dur { margin: 0; padding: 0; border: 0; min-width: 0; }
+      .fnd-dur legend { padding: 0; margin-bottom: 6px; font-size: 11.5px; font-weight: 700; color: var(--muted); }
+      .fnd-dur-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+      .fnd-dur-opt { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, .03); font-size: 12.5px; font-weight: 650; color: var(--ink); cursor: pointer; }
+      .fnd-dur-opt:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
+      .fnd-dur-opt input { margin: 0; accent-color: var(--accent); }
+
+      .fnd-form-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+      .fnd-form-msg { font-size: 12.5px; color: #ffb3c2; min-width: 0; }
+      .fnd-form-msg.ok { color: color-mix(in srgb, #7ce3a8 80%, var(--ink)); }
+      .fnd-form-msg:empty { display: none; }
+
+      /* Cards */
+      .fnd-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(272px, 1fr)); gap: 12px; align-items: start; }
+      .fnd-empty { margin: 0; padding: 22px 16px; text-align: center; border-radius: 16px; border: 1px dashed color-mix(in srgb, var(--accent) 36%, var(--line)); color: var(--muted); font-size: 13px; line-height: 1.5; }
+
+      .fnd-card { display: flex; flex-direction: column; gap: 9px; min-width: 0; padding: 13px 14px 14px; border-radius: 16px; border: 1px solid var(--line); background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 7%, var(--panel)), var(--panel)); box-shadow: 0 10px 24px rgba(0, 0, 0, .18); }
+      .fnd-card.mine { border-color: color-mix(in srgb, var(--accent) 68%, var(--line)); }
+      .fnd-card.soon { border-color: color-mix(in srgb, #ffb347 48%, var(--line)); }
+      .fnd-card-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+      .fnd-sigil { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; background: color-mix(in srgb, var(--accent) 22%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 48%, var(--line)); color: var(--accent); font-size: 15px; font-weight: 820; letter-spacing: -0.02em; }
+      .fnd-who { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+      .fnd-name { font-size: 14.5px; letter-spacing: -0.01em; color: var(--ink); overflow-wrap: anywhere; }
+      .fnd-name.code-only { color: var(--muted); font-style: italic; font-weight: 650; }
+      .fnd-when { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+      .fnd-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+      .fnd-tag { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line)); background: rgba(255, 255, 255, .035); font-size: 11px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+      .fnd-tag.mode { color: var(--ink); border-color: color-mix(in srgb, var(--accent) 52%, var(--line)); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+      .fnd-tag.size { color: var(--accent); }
+
+      .fnd-mine-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px 6px 10px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--line)); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+      .fnd-mine-badge { font-size: 11.5px; font-weight: 760; color: var(--accent); }
+
+      .fnd-card-note { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink); overflow-wrap: anywhere; }
+
+      .fnd-secret { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 8px 7px 11px; border-radius: 11px; border: 1px solid var(--line); background: rgba(0, 0, 0, .18); }
+      .fnd-secret-info { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+      .fnd-k { font-size: 10px; font-weight: 760; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+      .fnd-v { font-size: 13px; font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
+      .fnd-v.fnd-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .06em; color: var(--accent); }
+
+      .fnd-card-acts { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 2px; }
+      .fnd-card-acts .fnd-copy { flex: 1 1 auto; }
+
+      .fnd-copy-tmp { position: fixed; left: -9999px; top: 0; opacity: 0; pointer-events: none; }
+
+      @media (max-width: 720px) {
+        .fnd-field.fnd-wide { grid-column: auto; }
+        .fnd-list { grid-template-columns: 1fr; }
+        .fnd-bar-acts { width: 100%; }
+        .fnd-bar-acts .fnd-btn { flex: 1 1 auto; }
+      }

@@ -132,6 +132,12 @@ func registerShellRoutes(mux *http.ServeMux, app *riotClient, token string) {
 			_, _ = w.Write(appLineupsCSS)
 			return
 		}
+		if r.URL.Path == "/app-find.css" {
+			w.Header().Set("Content-Type", "text/css; charset=utf-8")
+			w.Header().Set("Cache-Control", "no-store")
+			_, _ = w.Write(appFindCSS)
+			return
+		}
 		if r.URL.Path == "/app.js" {
 			w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 			w.Header().Set("Cache-Control", "no-store")

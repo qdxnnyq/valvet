@@ -14,7 +14,7 @@ function lolPick(val, lolVal) {
 (function () {
   const GAME_KEY = "valvet-game";
   const TAB_KEY = "valvet-lol-tab";
-  const TABS = ["live", "friends", "seen", "history", "session", "queues", "builds", "champions", "records", "highlights", "coach", "rivals", "profile", "news", "patches", "esports", "collection", "watch", "clash"];
+  const TABS = ["live", "friends", "seen", "history", "session", "queues", "builds", "champions", "records", "highlights", "coach", "rivals", "profile", "news", "patches", "esports", "collection", "watch", "clash", "find"];
   const MARK_VAL = "/pack/mark.svg";
   const MARK_LOL = "/pack/mark-lol.svg";
   const BASE_TITLE = document.title || "Valvet";
@@ -24,7 +24,7 @@ function lolPick(val, lolVal) {
     champions: "Champions and builds", records: "Personal records", highlights: "Highlight moments",
     coach: "What your games say", rivals: "Rivals", profile: "Your League profile",
     news: "League news", patches: "League patch notes", esports: "League esports", collection: "Collection",
-    watch: "Watch list", clash: "Clash", settings: "Settings",
+    watch: "Watch list", clash: "Clash", find: "Find a party", settings: "Settings",
   };
   // Which tab needs which on-demand payload, and how long each stays fresh.
   const EXTRA_FOR = { news: "feeds", esports: "feeds", collection: "collection", clash: "clash" };
@@ -2075,7 +2075,7 @@ function lolPick(val, lolVal) {
   // data painted into them. Everything else lives in its #pane-lol-* section.
   const SHARED_PANES = { live: "pane-live", friends: "pane-friends", seen: "pane-seen", history: "pane-history", session: "pane-session",
     records: "pane-records", highlights: "pane-highlights", coach: "pane-coach", rivals: "pane-rivals", queues: "pane-queues",
-    news: "pane-news", patches: "pane-patches", esports: "pane-esports", champions: "pane-lol-champions", profile: "pane-profile", collection: "pane-loadout", watch: "pane-alerts" };
+    news: "pane-news", patches: "pane-patches", esports: "pane-esports", champions: "pane-lol-champions", profile: "pane-profile", collection: "pane-loadout", watch: "pane-alerts", find: "pane-find" };
   // Valvet's saved-game desk pages, all painted by its own code from the
   // match list; League mode feeds them League matches in the same shape.
   const DESK_TABS = { history: 1, session: 1, records: 1, highlights: 1, coach: 1, rivals: 1, queues: 1 };
@@ -2115,7 +2115,7 @@ function lolPick(val, lolVal) {
   // League tab -> Valvet's own tab whose page is reused word for word (News,
   // Patches, Esports, Agents as Champions, Profile, Collection as Loadout,
   // Watch as Alerts). The hero wording changes to League, the layout does not.
-  const VALVET_TABS = { news: "news", patches: "patches", esports: "esports", profile: "profile", collection: "loadout", watch: "alerts" };
+  const VALVET_TABS = { news: "news", patches: "patches", esports: "esports", profile: "profile", collection: "loadout", watch: "alerts", find: "find" };
   const VALVET_COPY = {
     news: ["News", "News", "League news and announcements from Riot's League of Legends site."],
     patches: ["Game", "Patches", "League patch notes. My champions shows only the notes that mention the champions you play."],
@@ -2124,6 +2124,7 @@ function lolPick(val, lolVal) {
     profile: ["You", "Profile", "Your League card, this season's ranked climb, and the acts you have played."],
     loadout: ["Collection", "Collection", "Champions and skins owned on this League account."],
     alerts: ["Trail", "Watch", "Players you follow, and what changed while you were away."],
+    find: ["Together", "Find", "League party cards from the public Valvet Find board — for League."],
   };
   let lolCopySaved = [];
   function lolPaneCopy(pane, key) {
@@ -2141,7 +2142,7 @@ function lolPick(val, lolVal) {
   function lolRestoreCopy() {
     lolCopySaved.forEach(([node, text]) => { if (node && node.isConnected) node.textContent = text; });
     lolCopySaved = [];
-    document.querySelectorAll("#pane-news .page-hero, #pane-patches .page-hero, #pane-esports .page-hero, #pane-agents .page-hero, #pane-profile .page-hero, #pane-loadout .page-hero, #pane-alerts .page-hero").forEach((hero) => { delete hero.dataset.lol; });
+    document.querySelectorAll("#pane-news .page-hero, #pane-patches .page-hero, #pane-esports .page-hero, #pane-agents .page-hero, #pane-profile .page-hero, #pane-loadout .page-hero, #pane-alerts .page-hero, #pane-find .page-hero").forEach((hero) => { delete hero.dataset.lol; });
     document.querySelectorAll("#pane-session .page-hero h1").forEach((h1) => { if (h1.dataset.orig) { h1.textContent = h1.dataset.orig; delete h1.dataset.orig; } delete h1.dataset.lol; });
     document.querySelectorAll("#pane-session #queue-clock").forEach((n) => { if (n.dataset.orig != null) { n.textContent = n.dataset.orig; delete n.dataset.orig; } delete n.dataset.lol; });
     document.querySelectorAll("#pane-session .page-hero .sub, #pane-records .page-hero .sub, #pane-highlights .page-hero .sub, #pane-coach .page-hero .sub, #pane-rivals .page-hero .sub, #pane-queues .page-hero .sub").forEach((sub) => { delete sub.dataset.lol; });
@@ -2177,6 +2178,9 @@ function lolPick(val, lolVal) {
       else if (name === "esports" && typeof loadEsports === "function") loadEsports(true);
     } catch (e) {}
     if (name === "alerts") { try { lolWatchActivity(s); } catch (e) {} }
+    // The Finder module loads after this one, so on a League boot that
+    // restores the Find tab the helper may not exist for a moment yet.
+    if (name === "find" && typeof loadFind === "function") { try { loadFind(false); } catch (e) {} }
   }
   const paneFor = (name) => SHARED_PANES[name] || ("pane-lol-" + name);
 
