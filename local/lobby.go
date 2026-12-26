@@ -138,14 +138,16 @@ func (c *riotClient) lobby(ctx context.Context, port, auth string, sess riotSess
 			person.Map = ""
 			person.Score = ""
 			person.Card = ""
-			size, max := leagueParty(presenceBlob(p))
+			detail := presenceDetail(p)
+			size, max := leagueParty(detail)
 			person.PartySize = size
 			person.MaxParty = max
 			party = ""
 			prod := strings.ToLower(str(pick(p, "product", "productName", "Product")))
-			if label == "In game" || label == "In queue" {
-				person.Mode = leagueMode(presenceBlob(p), prod)
+			if label == "In game" || label == "In queue" || label == "In lobby" {
+				person.Mode = leagueMode(detail, prod)
 			}
+			person.Idle = label == "AFK"
 		case "riot":
 			person.Product = "riot"
 			person.Card = ""

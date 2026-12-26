@@ -104,6 +104,45 @@ type leagueGame struct {
 	Mode    string         `json:"gameMode,omitempty"`
 	TeamOne []leaguePlayer `json:"teamOne"`
 	TeamTwo []leaguePlayer `json:"teamTwo"`
+	Bench   []string       `json:"bench,omitempty"`
+}
+
+// The ARAM / ARAM Mayhem bench from the most recent champion select. Riot's
+// Live Client API does not hand out the in-game bench, so the live view keeps
+// showing the champions that were on the bench a moment ago (for up to two
+// hours) instead of dropping the strip the second the game starts.
+var leagueBenchMemo struct {
+	mu    sync.Mutex
+	names []string
+	at    time.Time
+}
+
+func leagueRememberBench(names []string) {
+	if len(names) == 0 {
+		return
+	}
+	leagueBenchMemo.mu.Lock()
+	leagueBenchMemo.names = append([]string(nil), names...)
+	leagueBenchMemo.at = time.Now()
+	leagueBenchMemo.mu.Unlock()
+}
+
+func leagueLastBench() []string {
+	leagueBenchMemo.mu.Lock()
+	defer leagueBenchMemo.mu.Unlock()
+	if len(leagueBenchMemo.names) == 0 || time.Since(leagueBenchMemo.at) > 2*time.Hour {
+		return nil
+	}
+	return append([]string(nil), leagueBenchMemo.names...)
+}
+
+// leagueBenchFor returns the bench to show on a live view: the one the game
+// payload carried, or the remembered champion-select bench for ARAM-like modes.
+func leagueBenchFor(bench []string, aram bool) []string {
+	if len(bench) > 0 || !aram {
+		return bench
+	}
+	return leagueLastBench()
 }
 
 type leagueMatch struct {
@@ -1292,22 +1331,36 @@ func leagueMergeFriendStatus(friends []friend, lcu []leagueFriend) []friend {
 			continue
 		}
 		if isLeagueProduct(f.Product) {
-			// Riot presence only knows "Online" for a League client sitting
-			// in menus; keep a more specific state if one was already known.
-			switch strings.ToLower(strings.TrimSpace(f.State)) {
-			case "", "online", "in game", "in queue", "in lobby", "in champ select":
-				if state == "" || state == "Offline" {
-					if lf.Online {
+			// The League client is the best source for League activity, but
+			// its friend row can lag behind and say outOfGame while Riot
+			// presence already knows about a match. Never flatten an active
+			// state into plain Online just because the client has no game.
+			current := strings.ToLower(strings.TrimSpace(f.State))
+			switch current {
+			case "", "online", "in game", "in queue", "in lobby", "in champ select", "away":
+				active := state == "In game" || state == "In champ select" || state == "In queue" || state == "In lobby"
+				kept := !active && (current == "in game" || current == "in queue" || current == "in lobby" || current == "in champ select")
+				if active {
+					f.State = state
+					f.Mode, f.Map, f.Champion = mode, "", ""
+					if state == "In game" || state == "In champ select" {
+						f.Map, f.Champion = champ, champ
+					}
+				} else if !kept {
+					switch {
+					case state == "Away":
+						f.State = "Away"
+					case state == "Offline" && !lf.Online:
+						f.State = "Offline"
+					case lf.Online || state == "Online":
 						f.State = "Online"
-					} else {
+					default:
 						f.State = "Offline"
 					}
-				} else {
-					f.State = state
-				}
-				f.Mode, f.Map = "", ""
-				if lf.Away && f.State == "Online" {
-					f.State = "Away"
+					f.Mode, f.Map, f.Champion = "", "", ""
+					if lf.Away && f.State == "Online" {
+						f.State = "Away"
+					}
 				}
 			}
 			if lf.Online && f.Level == 0 {
@@ -1736,9 +1789,11 @@ func leagueRead(ctx context.Context) leagueSnapshot {
 			case "ChampSelect":
 				if cs, err := lolStore.getMap(ctx, port, password, "/lol-champ-select/v1/session"); err == nil {
 					snap.ChampSelect = leagueChampSelectFrom(cs, me, champs, lolStore.summonerNames(ctx, port, password, cs))
+					leagueRememberBench(snap.ChampSelect.Bench)
 				}
 			case "InProgress", "GameStart", "Reconnect":
 				if live := lolStore.liveRead(ctx, champs, me); live != nil && live.OK {
+					live.Bench = leagueBenchFor(live.Bench, live.AramLike)
 					snap.Live = live
 					if snap.Map == "" {
 						snap.Map = live.Map
@@ -1750,6 +1805,12 @@ func leagueRead(ctx context.Context) leagueSnapshot {
 					snap.Game = leagueGameFrom(gd, snap.QueueID, champs, me)
 					if snap.Map == "" && snap.Game != nil {
 						snap.Map = snap.Game.Map
+					}
+					if snap.Game != nil {
+						label := strings.ToUpper(snap.GameMode + " " + snap.Game.Mode + " " + snap.Game.Queue)
+						if snap.QueueID == 2500 || strings.Contains(label, "ARAM") || strings.Contains(label, "MAYHEM") {
+							snap.Game.Bench = leagueBenchFor(snap.Game.Bench, true)
+						}
 					}
 				}
 			}
@@ -2130,6 +2191,26 @@ func leagueGameFrom(gd map[string]any, queueID int, champs map[int]leagueChampio
 	}
 	game.Queue = leagueQueueName(queueID, str(asMap(gd["queue"])["type"]))
 	game.Mode = strings.ToUpper(str(asMap(gd["queue"])["type"]))
+	// Some client builds keep the ARAM bench in the gameflow payload itself.
+	for _, raw := range asList(gd["benchChampions"]) {
+		id := 0
+		switch v := raw.(type) {
+		case float64:
+			id = int(v)
+		default:
+			id = asInt(asMap(raw)["championId"])
+		}
+		if id > 0 {
+			game.Bench = append(game.Bench, leagueChampName(champs, id))
+		}
+	}
+	if len(game.Bench) == 0 {
+		for _, raw := range asList(gd["benchChampionIds"]) {
+			if id := asInt(raw); id > 0 {
+				game.Bench = append(game.Bench, leagueChampName(champs, id))
+			}
+		}
+	}
 	return game
 }
 

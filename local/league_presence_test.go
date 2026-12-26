@@ -67,3 +67,54 @@ func TestLeagueOnlineStaysOnline(t *testing.T) {
 		t.Fatalf("plain label=%q, want Online", label)
 	}
 }
+
+func TestLeaguePresenceWrappedStatusAndIdle(t *testing.T) {
+	// A JSON-encoded nested block inside the private token.
+	wrapped, _ := json.Marshal(map[string]any{"dat": `{"gameStatus":"inGame","gameQueueType":"ARAM"}`})
+	row := leagueRow(t, "66666666-6666-6666-6666-666666666666", "chat", base64.StdEncoding.EncodeToString(wrapped))
+	if _, label, _ := classifyPresences(flattenPresence(row)); label != "In game" {
+		t.Fatalf("string-wrapped status label=%q, want In game", label)
+	}
+	// Status next to product, with no private token at all.
+	top := map[string]any{"puuid": "77777777-7777-7777-7777-777777777777", "product": "league_of_legends_live", "state": "chat", "gameStatus": "hostingGame", "gameQueueType": "ARAM"}
+	if bucket, label, _ := classifyPresences(flattenPresence(top)); bucket != "league" || label != "In lobby" {
+		t.Fatalf("top-level hosting bucket=%q label=%q, want league / In lobby", bucket, label)
+	}
+	// isIdle is left set while loading into a game: the match must win.
+	idleGame := leagueRow(t, "88888888-8888-8888-8888-888888888888", "away", `{"isIdle":true,"gameStatus":"inGame","gameQueueType":"RANKED_SOLO_5x5"}`)
+	if _, label, _ := classifyPresences(flattenPresence(idleGame)); label != "In game" {
+		t.Fatalf("idle in-game label=%q, want In game", label)
+	}
+	idleOnly := leagueRow(t, "99999999-9999-9999-9999-999999999999", "chat", `{"isIdle":true,"gameStatus":"outOfGame"}`)
+	if _, label, _ := classifyPresences(flattenPresence(idleOnly)); label != "AFK" {
+		t.Fatalf("idle out-of-game label=%q, want AFK", label)
+	}
+}
+
+func TestLeaguePresenceWithQueueIdStaysLeague(t *testing.T) {
+	// League rows can carry a non-empty queueId; that must not reroute them
+	// through the Valorant session loop.
+	blob, _ := json.Marshal(map[string]any{"queueId": "RANKED_SOLO_5x5", "gameStatus": "championSelect", "gameQueueType": "RANKED_SOLO_5x5"})
+	row := leagueRow(t, "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", "chat", base64.StdEncoding.EncodeToString(blob))
+	bucket, label, _ := classifyLobbyPresence(flattenPresence(row))
+	if bucket != "league" || label != "In game" {
+		t.Fatalf("bucket=%q label=%q, want league / In game", bucket, label)
+	}
+	if valorantPresence(row) {
+		t.Fatal("League presence must not count as a Valorant presence")
+	}
+}
+
+func TestLeagueMergeDoesNotFlattenRiotGameState(t *testing.T) {
+	friends := []friend{{Name: "Kai", Tag: "mid", PUUID: "kai", Product: "league", State: "In game", Mode: "ARAM", Map: "Ornn", Champion: "Ornn"}}
+	// The League client row lags behind and knows nothing about the match.
+	merged := leagueMergeFriendStatus(append([]friend(nil), friends...), []leagueFriend{{Puuid: "kai", Name: "Kai", Online: true, GameLabel: ""}})
+	if len(merged) != 1 || merged[0].State != "In game" || merged[0].Mode != "ARAM" {
+		t.Fatalf("merge flattened Riot state: %+v", merged)
+	}
+	// A fresh League client state still wins.
+	merged = leagueMergeFriendStatus(append([]friend(nil), friends...), []leagueFriend{{Puuid: "kai", Name: "Kai", Online: true, InGame: true, GameLabel: "In game · Ranked Solo · Ahri"}})
+	if len(merged) != 1 || merged[0].State != "In game" || merged[0].Mode != "Ranked Solo" || merged[0].Map != "Ahri" {
+		t.Fatalf("League client state was not applied: %+v", merged)
+	}
+}

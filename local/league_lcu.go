@@ -110,6 +110,7 @@ type leagueLiveGame struct {
 	Arena     bool              `json:"arena,omitempty"`
 	Family    string            `json:"family,omitempty"`
 	Rules     *leagueModeRules  `json:"rules,omitempty"`
+	Bench     []string          `json:"bench,omitempty"`
 }
 
 type leagueMastery struct {

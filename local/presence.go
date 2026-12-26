@@ -36,6 +36,34 @@ func pickFold(m map[string]any, keys ...string) any {
 	return nil
 }
 
+// presenceNested unwraps a nested presence block. Riot sends these as objects
+// on most builds, as a JSON string on some League builds, and occasionally as
+// one more layer of base64, so all three forms are accepted.
+func presenceNested(v any) map[string]any {
+	if sub := asMap(v); sub != nil {
+		return sub
+	}
+	s, ok := v.(string)
+	if !ok {
+		return nil
+	}
+	s = strings.TrimSpace(s)
+	if len(s) < 2 {
+		return nil
+	}
+	if strings.HasPrefix(s, "{") {
+		var sub map[string]any
+		if json.Unmarshal([]byte(s), &sub) == nil && sub != nil {
+			return sub
+		}
+		return nil
+	}
+	if len(s) > 16 && !strings.ContainsAny(s, " \n\t") {
+		return decodePrivate(s)
+	}
+	return nil
+}
+
 // presenceFind searches nested objects (playerPresenceData, partyPresenceData,
 // matchPresenceData, data, dat, body and any other nested object) for the
 // first matching key. Riot ships the same fields flat, split across the
@@ -53,21 +81,44 @@ func presenceFind(m map[string]any, depth int, keys ...string) any {
 		"partyPresenceData", "PartyPresenceData",
 		"matchPresenceData", "MatchPresenceData",
 		"private", "Private", "data", "Data", "dat", "Dat", "body", "Body",
+		"lol", "LoL", "league_of_legends", "game", "Game", "presence", "Presence",
 	} {
-		if sub := asMap(m[nest]); sub != nil {
+		if sub := presenceNested(m[nest]); sub != nil {
 			if v := presenceFind(sub, depth-1, keys...); v != nil {
 				return v
 			}
 		}
 	}
 	for _, value := range m {
-		if sub := asMap(value); sub != nil {
+		if sub := presenceNested(value); sub != nil {
 			if v := presenceFind(sub, depth-1, keys...); v != nil {
 				return v
 			}
 		}
 	}
 	return nil
+}
+
+// presenceDetail is everything a presence row knows about the player's game
+// state: the row itself plus the decoded private token. Some client builds
+// put gameStatus next to product instead of inside private, so both are read.
+func presenceDetail(p map[string]any) map[string]any {
+	if p == nil {
+		return nil
+	}
+	merged := make(map[string]any, len(p))
+	for k, v := range p {
+		merged[k] = v
+	}
+	for k, v := range presenceBlob(p) {
+		merged[k] = v
+	}
+	if _, ok := merged["product"]; !ok {
+		if prod := pick(p, "productName", "Product"); prod != nil {
+			merged["product"] = prod
+		}
+	}
+	return merged
 }
 
 func presencePick(priv map[string]any, keys ...string) any {
@@ -189,12 +240,15 @@ func activity(priv map[string]any, availability, product string) (state, mode, m
 
 func leagueProduct(product string) bool {
 	p := strings.ToLower(strings.TrimSpace(product))
-	switch p {
-	case "league_of_legends", "league of legends", "leagueclient", "leagueclientux", "lol", "lion", "tft", "teamfight_tactics", "teamfight tactics":
-		return true
-	default:
+	if p == "" {
 		return false
 	}
+	k := strings.NewReplacer("_", "", "-", "", " ", "").Replace(p)
+	switch k {
+	case "leagueoflegends", "leagueclient", "leagueclientux", "league", "lol", "lion", "tft", "teamfighttactics":
+		return true
+	}
+	return strings.Contains(k, "leagueoflegends") || strings.Contains(k, "leagueclient") || strings.Contains(k, "teamfighttactics")
 }
 
 func leagueClient(p map[string]any) bool {
@@ -443,16 +497,19 @@ func leagueField(priv map[string]any) any {
 	return nil
 }
 
-// leagueGameLabel turns the League game status into "In game" or "In queue".
-// Champion select counts as in game: the player is locked into a match.
+// leagueGameLabel turns the League game status into "In game", "In queue" or
+// "In lobby". Champion select counts as in game: the player is locked into a
+// match. Spellings are normalised first (in_game, InGame, in-game, ...), and
+// hosting statuses are lobbies, not matches.
 func leagueGameLabel(priv map[string]any) string {
 	status := strings.ToLower(strings.TrimSpace(str(leagueField(priv))))
-	switch status {
-	case "ingame", "in_game", "in-progress", "inprogress", "in_progress", "championselect", "champion_select", "champselect", "champ_select", "hosting", "gamestart", "spectating", "inchampionselect", "in_champion_select":
+	key := strings.NewReplacer("_", "", "-", "", " ", "").Replace(status)
+	switch key {
+	case "ingame", "inmatch", "playing", "inprogress", "started", "gamestart", "gamestarted", "reconnect", "reconnecting", "reconnected", "spectating", "championselect", "champselect", "select", "inchampionselect", "inchampselect":
 		return "In game"
-	case "inqueue", "in_queue", "queue", "queued", "matchmaking", "checkedin", "searching":
+	case "inqueue", "queue", "queued", "matchmaking", "checkedin", "searching", "insearch":
 		return "In queue"
-	case "lobby", "inlobby", "in_lobby", "party":
+	case "lobby", "inlobby", "party", "hosting", "hostinglobby", "hostinggame", "hostinglobbygame", "hostingparty":
 		return "In lobby"
 	}
 	return ""
@@ -519,7 +576,7 @@ func presenceRank(p map[string]any) int {
 	// A row carrying real session state must beat a bare row for the same
 	// person; otherwise a friend in a match is shown as plain online when
 	// their client lists more than one presence row.
-	if priv := presenceBlob(p); priv != nil {
+	if priv := presenceDetail(p); priv != nil {
 		if str(presencePick(priv, "sessionLoopState", "SessionLoopState", "partyOwnerSessionLoopState", "PartyOwnerSessionLoopState", "queueId", "queueID", "QueueID", "gameStatus", "GameStatus", "gameQueueType", "GameQueueType", "championId", "ChampionId")) != "" {
 			score += 12
 		} else if str(presencePick(priv, "matchMap", "MatchMap", "partyOwnerMatchMap", "PartyOwnerMatchMap")) != "" {
@@ -619,17 +676,16 @@ func prettyLeague(queue string) string {
 }
 
 func leagueStatus(p map[string]any) string {
-	chat := strings.ToLower(str(pick(p, "state")))
-	priv := presenceBlob(p)
-	idle, _ := presencePick(priv, "isIdle", "IsIdle").(bool)
-	if chat == "away" || idle {
-		return "AFK"
-	}
+	chat := strings.ToLower(str(pick(p, "state", "show")))
+	priv := presenceDetail(p)
+	// A real match, queue or lobby always wins over the idle flag: clients
+	// leave isIdle set while a player is loading into or playing a game.
 	if label := leagueGameLabel(priv); label != "" {
 		return label
 	}
-	if chat == "dnd" {
-		return "Online"
+	idle, _ := presencePick(priv, "isIdle", "IsIdle").(bool)
+	if chat == "away" || chat == "idle" || chat == "afk" || idle {
+		return "AFK"
 	}
 	return "Online"
 }
@@ -780,10 +836,16 @@ func leagueParty(priv map[string]any) (int, int) {
 }
 
 func valorantPresence(p map[string]any) bool {
-	if valorantProduct(str(pick(p, "product", "productName", "Product"))) {
+	product := str(pick(p, "product", "productName", "Product"))
+	if valorantProduct(product) {
 		return true
 	}
-	priv := presenceBlob(p)
+	// League rows share generic field names such as queueId; they must never
+	// be treated as Valorant presences.
+	if leagueProduct(product) {
+		return false
+	}
+	priv := presenceDetail(p)
 	if priv == nil {
 		return false
 	}

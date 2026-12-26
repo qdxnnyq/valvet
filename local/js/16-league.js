@@ -479,7 +479,8 @@ function lolPick(val, lolVal) {
     if (live) {
       (Array.isArray(live.teamOne) ? live.teamOne : []).forEach((p) => out.push(lolPlayerRow(p, "Blue", false)));
       (Array.isArray(live.teamTwo) ? live.teamTwo : []).forEach((p) => out.push(lolPlayerRow(p, "Red", true)));
-      return { players: out, score1: num(live.scoreOne, 0), score2: num(live.scoreTwo, 0), mode: live.queue || s.queue || "", map: live.map || s.map || "", duration: num(live.duration, 0), live: true };
+      const bench = Array.isArray(live.bench) ? live.bench : [];
+      return { players: out, score1: num(live.scoreOne, 0), score2: num(live.scoreTwo, 0), mode: live.queue || s.queue || "", map: live.map || s.map || "", duration: num(live.duration, 0), live: true, bench, aram: !!live.aramLike };
     }
     const cs = s.champSelect;
     const g = s.game;
@@ -490,7 +491,18 @@ function lolPick(val, lolVal) {
       (Array.isArray(g.teamOne) ? g.teamOne : []).forEach((p) => out.push(lolPlayerRow(p, "Blue", false)));
       (Array.isArray(g.teamTwo) ? g.teamTwo : []).forEach((p) => out.push(lolPlayerRow(p, "Red", true)));
     }
-    return { players: out, score1: null, score2: null, mode: s.queue || (g && g.queue) || "", map: s.map || (g && g.map) || "", duration: 0, live: false };
+    const bench = cs && Array.isArray(cs.bench) ? cs.bench : (g && Array.isArray(g.bench) ? g.bench : []);
+    return { players: out, score1: null, score2: null, mode: s.queue || (g && g.queue) || "", map: s.map || (g && g.map) || "", duration: 0, live: false, bench, aram: false };
+  }
+  // Ranked champion selects and games are the only ones with something at
+  // stake for leaving (LP and a lockout), so only they hide the "Can leave" hint.
+  function lolRankedMode(queueId, label) {
+    const q = num(queueId, 0);
+    if (q === 420 || q === 440 || q === 410) return true;
+    return /ranked/i.test(String(label || "")) && !/normal|draft|blind/i.test(String(label || "").replace(/ranked/i, ""));
+  }
+  function lolCanLeaveChip(text) {
+    return h("span", "lol-can-leave", text || "Can leave");
   }
   function lolInMatch(s) {
     if (!s.ok) return false;
@@ -877,11 +889,15 @@ function lolPick(val, lolVal) {
     top.append(nums);
     box.append(top);
 
+    // Item sections live in their own column so the wide single card can put
+    // items side by side with runes/spells/skill order (see app-league.css).
+    const itemCol = h("div", "lol-bgrid");
+    box.append(itemCol);
     const add = (title, node, cls) => {
       if (!node) return;
       const sec = h("div", "lol-build-sec" + (cls ? " " + cls : ""));
       sec.append(h("h3", null, title), node);
-      box.append(sec);
+      itemCol.append(sec);
     };
     const sets = (arr, big) => { const wrap = h("div", "lol-bsets"); (arr || []).forEach((set) => wrap.append(blitzSet(set, big))); return wrap; };
     if ((row.starters || []).length) add("Starting items", sets(row.starters, false));
@@ -1397,27 +1413,34 @@ function lolPick(val, lolVal) {
     const picks = Array.isArray(s.suggest) ? s.suggest : [];
     if (picks.length) {
       const c = card("Pick helper");
+      // Leaving: only ranked champion selects cost LP. Every other mode just
+      // gets a short queue timer, so the helper says so right on the card.
+      const ranked = lolRankedMode(s.queueId, (s.queue || "") + " " + (s.modeLabel || ""));
+      const leave = h("p", "lol-cs-leave" + (ranked ? " ranked" : ""));
+      if (ranked) {
+        leave.append(h("span", "lol-pill", "Ranked"), " Leaving this champion select costs LP and a short lockout.");
+      } else {
+        leave.append(lolCanLeaveChip("Can leave"), " Dodging outside ranked costs no LP — only a short queue timer.");
+      }
+      c.append(leave);
       const list = h("div", "lol-picks");
       picks.slice(0, 5).forEach((p) => list.append(pickRow(p)));
       c.append(list);
       wrap.append(c);
     }
-    const bench = Array.isArray(cs.bench) ? cs.bench : [];
-    if (bench.length) {
-      const c = card("Bench · " + bench.length);
-      const b = h("div", "lol-bench");
-      bench.forEach((name) => b.append(h("span", null, name)));
-      c.append(b);
-      wrap.append(c);
-    }
-    const pickId = num(cs.myPickId, 0);
-    if (pickId > 0) {
-      const c = card("Recommended items · " + (cs.myPick || "your pick"));
-      c.append(buildPanel(pickId, "all"));
-      if (!EXTRA.builds[buildKey(pickId, "all")]) fetchBuild(pickId, "all");
-      wrap.append(c);
-    }
     return wrap.childNodes.length ? wrap : null;
+  }
+  // The bench strip sits above the players: in ARAM / ARAM Mayhem champion
+  // select and, from the remembered champion-select bench, during the game.
+  function lolBenchStrip(bench) {
+    const list = Array.isArray(bench) ? bench.filter(Boolean) : [];
+    if (!list.length) return null;
+    const strip = h("div", "lol-live-bench");
+    strip.append(h("span", "lol-live-bench-title", "Bench · " + list.length));
+    const chips = h("div", "lol-bench");
+    list.forEach((name) => chips.append(h("span", null, String(name))));
+    strip.append(chips);
+    return strip;
   }
 
   function lolPaintLivePane(s) {
@@ -1503,12 +1526,23 @@ function lolPick(val, lolVal) {
       let phase = "";
       if (picking) phase = ["Champion select", num(cs.timer, 0) > 0 ? num(cs.timer, 0) + "s left" : "", cs.myPick ? (cs.locked ? "Locked in: " : "Your pick: ") + cs.myPick : ""].filter(Boolean).join(" · ");
       else phase = ["In game", rows.duration ? clock(rows.duration) : ""].filter(Boolean).join(" · ");
+      const aram = !!(rows.aram || /aram|mayhem/i.test(String(mode)) || num(s.queueId, 0) === 2500);
+      const bench = rows.bench && rows.bench.length ? rows.bench : [];
+      const rankedNow = lolRankedMode(s.queueId, mode);
       const modeEl = document.getElementById("mode");
       const mapEl = document.getElementById("map");
       const phaseEl = document.getElementById("phase");
       if (modeEl) modeEl.textContent = mode;
       if (mapEl) mapEl.textContent = map;
-      if (phaseEl) phaseEl.textContent = phase;
+      if (phaseEl) {
+        phaseEl.textContent = phase;
+        if (!rankedNow) {
+          phaseEl.append(" ", lolCanLeaveChip(picking ? "Can leave · no LP" : "Can leave · no LP loss"));
+          phaseEl.title = picking ? "Leaving a non-ranked champion select costs no LP, only a short queue timer." : "Leaving a non-ranked game costs no LP; matchmaking may hold you back briefly.";
+        } else {
+          phaseEl.removeAttribute("title");
+        }
+      }
       const lineups = document.getElementById("lineups");
       if (lineups) lineups.hidden = true;
       const markBtn = document.getElementById("mark-round");
@@ -1516,7 +1550,7 @@ function lolPick(val, lolVal) {
       const livePlayers = rows.players;
       const u = livePlayers.find((p) => p.you) || null;
       const buildReady = picking && num(cs.myPickId, 0) > 0 && !!EXTRA.builds[buildKey(num(cs.myPickId, 0), "all")];
-      const liveKey = JSON.stringify([picking ? "cs" : "live", mode, map, rows.score1, rows.score2, buildReady, livePlayers.map((p) => [p.puuid, p.name, p.team, p.you, p.agent, p.agentIcon, p.rank, p.party])]);
+      const liveKey = JSON.stringify([picking ? "cs" : "live", mode, map, rows.score1, rows.score2, buildReady, aram, bench, livePlayers.map((p) => [p.puuid, p.name, p.team, p.you, p.agent, p.agentIcon, p.rank, p.party])]);
       if (board && (liveKey !== lolLive.boardKey || !board.querySelector(".team, .empty"))) {
         lolLive.boardKey = liveKey;
         const scoreEl = document.getElementById("score");
@@ -1530,8 +1564,11 @@ function lolPick(val, lolVal) {
           }
           scoreEl.dataset.n = stamp;
         }
+        // ARAM / ARAM Mayhem bench sits above the players in both champion
+        // select and the live game (when the bench is known).
+        const benchStrip = aram ? lolBenchStrip(bench) : null;
         if (!livePlayers.length) board.replaceChildren(h("div", "empty", "Match found. Loading the lobby."));
-        else board.replaceChildren(roster(livePlayers, mode));
+        else board.replaceChildren(...(benchStrip ? [benchStrip] : []), roster(livePlayers, mode));
         // Valvet's expected-win banner, back on the board for a live game:
         // an estimate from the current kill score (nothing is invented).
         if (!picking && livePlayers.length) {
@@ -2199,6 +2236,7 @@ function lolPick(val, lolVal) {
       b.tabIndex = on ? 0 : -1;
     });
     try { localStorage.setItem(TAB_KEY, name); } catch (e) {}
+    syncNavFill();
     paint(true);
     if (name === "live" || name === "friends" || name === "seen") refresh(true);
     if (name === "champions") loadChampBook(false);
@@ -2250,6 +2288,15 @@ function lolPick(val, lolVal) {
     }
     const nav = document.getElementById("lol-nav");
     if (nav) nav.hidden = !on;
+    syncNavFill();
+  }
+
+  // Mirror Valvet's .nav[data-fill] density steps on the League sidebar.
+  function syncNavFill() {
+    const nav = document.getElementById("lol-nav");
+    if (!nav) return;
+    const shown = [...nav.querySelectorAll("button[id^='loltab-']")].filter((button) => !button.hidden).length;
+    nav.dataset.fill = shown <= 8 ? "few" : shown <= 16 ? "some" : "many";
   }
 
   function restoreValvet() {
@@ -2556,17 +2603,32 @@ function lolPick(val, lolVal) {
     const nav = document.getElementById("lol-nav");
     if (nav && !nav.dataset.bound) {
       nav.dataset.bound = "1";
-      const buttons = [...nav.querySelectorAll("button[id^='loltab-']")];
-      buttons.forEach((b) => {
+      // Arrow keys walk the sidebar in its visual order (DOM order of the
+      // buttons that are actually shown), one step at a time, wrapping at
+      // the ends; Home/End jump to the first and last tab like Valvet.
+      const visible = () => [...nav.querySelectorAll("button[id^='loltab-']")].filter((button) => !button.hidden && button.offsetParent !== null);
+      nav.addEventListener("keydown", (event) => {
+        const b = event.target && event.target.closest ? event.target.closest("button[id^='loltab-']") : null;
+        if (!b || !nav.contains(b)) return;
+        const key = event.key;
+        if (!["ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft", "Home", "End"].includes(key)) return;
+        const buttons = visible();
+        if (!buttons.length) return;
+        const at = buttons.indexOf(b);
+        let to = null;
+        if (key === "Home") to = buttons[0];
+        else if (key === "End") to = buttons[buttons.length - 1];
+        else {
+          const step = key === "ArrowDown" || key === "ArrowRight" ? 1 : -1;
+          to = buttons[(Math.max(at, 0) + step + buttons.length) % buttons.length];
+        }
+        if (!to) return;
+        event.preventDefault();
+        to.focus();
+        if (to !== b) show(to.id.replace(/^loltab-/, ""));
+      });
+      nav.querySelectorAll("button[id^='loltab-']").forEach((b) => {
         b.addEventListener("click", () => show(b.id.replace(/^loltab-/, "")));
-        b.addEventListener("keydown", (event) => {
-          const step = event.key === "ArrowDown" || event.key === "ArrowRight" ? 1 : event.key === "ArrowUp" || event.key === "ArrowLeft" ? -1 : 0;
-          if (!step) return;
-          event.preventDefault();
-          const at = buttons.indexOf(b);
-          const to = buttons[(at + step + buttons.length) % buttons.length];
-          to.focus(); show(to.id.replace(/^loltab-/, ""));
-        });
       });
     }
     const youEl = document.getElementById("you");
