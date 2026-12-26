@@ -856,3 +856,31 @@ body[data-game="lol"] #live-league .pcard:has(.pill.ingame),
 body[data-game="lol"] .lol-pane .pcard:has(.pill.ingame) { box-shadow: inset 0 0 0 1px rgba(200, 170, 110, .45); }
 body[data-game="lol"] #live-league .pcard:has(.pill.online),
 body[data-game="lol"] .lol-pane .pcard:has(.pill.online) { opacity: .92; }
+
+/* ---------- Compact League Live: the pane never scrolls; the friends grid takes the slack ---------- */
+/* Idle (no game yet): smaller wait card and party strip, denser friend cards, and the
+   League friends band fills whatever height is left so 1366x768 and 1280x720 fit cleanly.
+   Only when there are more friends than fit does the grid itself scroll. */
+body[data-game="lol"] #pane-live:not(.match) { overflow: hidden; gap: 10px; }
+body[data-game="lol"] #pane-live:not(.match) > .wait { flex: none; padding: 12px 20px; }
+body[data-game="lol"] #pane-live:not(.match) > .wait .wait-scene { gap: 18px; min-height: 0; }
+body[data-game="lol"] #pane-live:not(.match) > .wait .wait-cat { width: 78px; height: 78px; }
+body[data-game="lol"] #pane-live:not(.match) > .wait h1 { font-size: clamp(24px, 2.8vw, 32px); }
+body[data-game="lol"] #pane-live:not(.match) > .live-top { flex: 1 1 auto; min-height: 0; overflow: hidden; gap: 8px; }
+body[data-game="lol"] #pane-live:not(.match) .lobby-band { flex: none; }
+body[data-game="lol"] #pane-live:not(.match) #party-title { margin: 0 0 6px; }
+body[data-game="lol"] #pane-live:not(.match) #party { gap: 8px; }
+body[data-game="lol"] #pane-live:not(.match) #party .pcard { min-height: 60px; grid-template-columns: 60px minmax(0, 1fr); }
+body[data-game="lol"] #pane-live:not(.match) #party .pcard .art { width: 60px; min-height: 60px; }
+body[data-game="lol"] #pane-live:not(.match) #live-league-band { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+body[data-game="lol"] #pane-live:not(.match) #live-league-title { margin: 0 0 6px; }
+body[data-game="lol"] #pane-live:not(.match) #live-league { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+body[data-game="lol"] #pane-live:not(.match) #live-league > .friends { flex: 1 1 auto; min-height: 0; overflow-y: auto; align-content: start; grid-template-columns: repeat(auto-fill, minmax(min(100%, 196px), 1fr)); gap: 8px; padding-right: 2px; scrollbar-width: thin; }
+body[data-game="lol"] #pane-live:not(.match) #live-league .pcard { min-height: 66px; grid-template-columns: 56px minmax(0, 1fr); }
+body[data-game="lol"] #pane-live:not(.match) #live-league .pcard .art { width: 56px; min-height: 66px; }
+body[data-game="lol"] #pane-live:not(.match) #live-league .pcard .body { padding: 6px 9px; }
+/* The state pill must stay readable in a narrow card: smaller type, and it wraps rather than truncates. */
+body[data-game="lol"] #pane-live:not(.match) #live-league .pcard .pill { font-size: 10px; letter-spacing: .03em; padding: 2px 6px; white-space: normal; line-height: 1.2; max-width: 100%; text-align: left; }
+body[data-game="lol"] #pane-live:not(.match) #live-league .pcard .who-row b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body[data-game="lol"] #pane-live:not(.match) #live-league .pcard .live-bits { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
+body[data-game="lol"] #pane-live:not(.match) #live-league .pcard .live-bits > * { overflow: hidden; text-overflow: ellipsis; }

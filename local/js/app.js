@@ -27047,17 +27047,31 @@ function lolPick(val, lolVal) {
     const lp = num(src.lp, 0);
     return lp > 0 ? rank + " · " + lp + " LP" : rank;
   }
+  // Valvet's team header averages a numeric tier over Valvet's own rank
+  // ladder (Iron 1 = 3 ... Radiant = 27). League tiers are mapped onto the
+  // same 3-step blocks in ladder order (Emerald sits at Diamond, Challenger
+  // at Radiant) so the average reads sensibly for League games too.
+  function lolRankTier(rank) {
+    const m = /^\s*([A-Za-z]+)\s*(IV|III|II|I)?\b/.exec(String(rank || ""));
+    if (!m) return 0;
+    const order = { IRON: 0, BRONZE: 1, SILVER: 2, GOLD: 3, PLATINUM: 4, EMERALD: 5, DIAMOND: 6, MASTER: 7, GRANDMASTER: 8, CHALLENGER: 9 };
+    const ti = order[m[1].toUpperCase()];
+    if (ti == null) return 0;
+    const off = { IV: 0, III: 1, II: 2, I: 2 }[String(m[2] || "").toUpperCase()] || 0;
+    return Math.min(27, 3 + 3 * ti + off);
+  }
   function lolPlayerRow(p, team, enemy) {
     const src = p || {};
     const name = src.name || "Player";
     const party = src.party ? String(src.party) : "";
+    const rank = lolRankText(src);
     return {
       puuid: src.puuid || ("lol-" + team + "-" + num(src.cell, num(src.championId, 0)) + "-" + name),
       name, tag: src.tag || "", team, you: !!src.local, enemy: !!enemy,
       agent: src.champion || "Picking",
       agentIcon: lolChampIcon(src.championId, src.champion),
       kills: num(src.kills, 0), deaths: num(src.deaths, 0), assists: num(src.assists, 0),
-      level: num(src.level, 0), party, rank: lolRankText(src),
+      level: num(src.level, 0), party, rank, tier: lolRankTier(rank),
     };
   }
   function lolLiveRows(s) {
