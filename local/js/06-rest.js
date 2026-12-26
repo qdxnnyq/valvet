@@ -1127,8 +1127,13 @@
       function paintQueueClock() {
         const node = document.getElementById("queue-clock");
         if (!node) return;
-        const rows = readJSON("valvet-pops") || [];
-        if (!rows.length) { node.textContent = "Queue pops will land here after a few games."; return; }
+        // Queue pops are Valvet's own stat; League sessions come from saved games.
+        const lolMode = typeof window.valvetIsLol === "function" && window.valvetIsLol();
+        const rows = lolMode ? [] : (readJSON("valvet-pops") || []);
+        if (!rows.length) {
+          node.textContent = lolMode ? "Queue pops are tracked in Valvet only; your League time comes from the saved games below." : "Queue pops will land here after a few games.";
+          return;
+        }
         const byHour = {};
         for (const row of rows) {
           const hour = row.hour;

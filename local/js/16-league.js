@@ -14,13 +14,13 @@ function lolPick(val, lolVal) {
 (function () {
   const GAME_KEY = "valvet-game";
   const TAB_KEY = "valvet-lol-tab";
-  const TABS = ["live", "friends", "seen", "history", "queues", "builds", "champions", "records", "highlights", "clutches", "coach", "rivals", "profile", "news", "patches", "esports", "collection", "watch", "clash", "game"];
+  const TABS = ["live", "friends", "seen", "history", "session", "queues", "builds", "champions", "records", "highlights", "clutches", "coach", "rivals", "profile", "news", "patches", "esports", "collection", "watch", "clash", "game"];
   const MARK_VAL = "/pack/mark.svg";
   const MARK_LOL = "/pack/mark-lol.svg";
   const BASE_TITLE = document.title || "Valvet";
   const TITLE_LOL = BASE_TITLE.replace(/^Valvet/, "LOLVET");
   const LABELS = {
-    live: "League, live", friends: "League friends", seen: "Seen", history: "Match history", queues: "Queues", builds: "Champion builds",
+    live: "League, live", friends: "League friends", seen: "Seen", history: "Match history", session: "Sessions", queues: "Queues", builds: "Champion builds",
     champions: "Champions and builds", records: "Personal records", highlights: "Highlight moments",
     clutches: "Clutch games", coach: "What your games say", rivals: "Rivals", profile: "Your League profile",
     news: "League news", patches: "League patch notes", esports: "League esports", collection: "Collection",
@@ -727,10 +727,12 @@ function lolPick(val, lolVal) {
     if (lolPaneSeen("desk:" + name, paneSig)) return;
     const root = document.getElementById(name);
     if (root) root.dataset.sig = "";
-    for (const id of ["bench-card", "coach", "rivals", "highlights", "records", "clutches", "queues"]) {
+    for (const id of ["bench-card", "coach", "rivals", "highlights", "records", "clutches", "queues", "session"]) {
       const n = document.getElementById(id);
-      if (n && (id === "coach" || id === "rivals") && n.dataset) n.dataset.sig = "";
+      if (n && (id === "coach" || id === "rivals" || id === "session") && n.dataset) n.dataset.sig = "";
     }
+    // Sessions shows the ranked ladder; in League mode that ladder is fed League Points.
+    if (name === "session") { try { rrPoints = lolLpPoints(s); } catch (e) {} }
     const pane = document.getElementById("pane-" + name);
     if (pane) {
       const sub = pane.querySelector(".page-hero .sub");
@@ -2069,14 +2071,15 @@ function lolPick(val, lolVal) {
 
   // Tabs that reuse Valvet's own pane and renderer word for word, with League
   // data painted into them. Everything else lives in its #pane-lol-* section.
-  const SHARED_PANES = { live: "pane-live", friends: "pane-friends", seen: "pane-seen", history: "pane-history",
+  const SHARED_PANES = { live: "pane-live", friends: "pane-friends", seen: "pane-seen", history: "pane-history", session: "pane-session",
     records: "pane-records", highlights: "pane-highlights", clutches: "pane-clutches", coach: "pane-coach", rivals: "pane-rivals", queues: "pane-queues",
     news: "pane-news", patches: "pane-patches", esports: "pane-esports", champions: "pane-lol-champions", profile: "pane-profile", collection: "pane-loadout", watch: "pane-alerts" };
   // Valvet's saved-game desk pages, all painted by its own code from the
   // match list; League mode feeds them League matches in the same shape.
-  const DESK_TABS = { history: 1, records: 1, highlights: 1, clutches: 1, coach: 1, rivals: 1, queues: 1 };
+  const DESK_TABS = { history: 1, session: 1, records: 1, highlights: 1, clutches: 1, coach: 1, rivals: 1, queues: 1 };
   // League wording for the hero line on Valvet's saved-game desk pages.
   const DESK_COPY = {
+    session: "Your League sessions from the games saved on this PC: time played, a day-by-day calendar, the games in each session, a weekly digest and a recap to copy.",
     records: "Your League record, KDA, average damage and CS per minute for every champion, built from your saved games.",
     highlights: "Your best League games, multikills, streaks and KDA from the matches saved on this PC.",
     clutches: "League games you carried, stayed clean in or nearly stole, flagged from your saved match history.",
@@ -2088,10 +2091,25 @@ function lolPick(val, lolVal) {
     const pane = document.getElementById("pane-" + name);
     const text = DESK_COPY[name];
     const sub = pane && text ? pane.querySelector(".page-hero .sub") : null;
-    if (!sub || sub.dataset.lol === "1") return;
-    lolCopySaved.push([sub, sub.textContent]);
-    sub.textContent = text;
-    sub.dataset.lol = "1";
+    if (sub && sub.dataset.lol !== "1") {
+      lolCopySaved.push([sub, sub.textContent]);
+      sub.textContent = text;
+      sub.dataset.lol = "1";
+    }
+    // LOLVET's tab is "Sessions" (plural), and its page title follows it.
+    const h1 = name === "session" && pane ? pane.querySelector(".page-hero h1") : null;
+    if (h1 && h1.dataset.lol !== "1") {
+      if (!h1.dataset.orig) h1.dataset.orig = h1.textContent;
+      h1.textContent = "Sessions";
+      h1.dataset.lol = "1";
+    }
+    // The queue-pop clock is a Valvet stat; League sessions are built from saved games.
+    const clock = name === "session" && pane ? pane.querySelector("#queue-clock") : null;
+    if (clock && clock.dataset.lol !== "1") {
+      if (clock.dataset.orig == null) clock.dataset.orig = clock.textContent || "";
+      clock.textContent = "Queue pops are tracked in Valvet only; your League time comes from the saved games below.";
+      clock.dataset.lol = "1";
+    }
   }
   // League tab -> Valvet's own tab whose page is reused word for word (News,
   // Patches, Esports, Agents as Champions, Profile, Collection as Loadout,
@@ -2123,7 +2141,9 @@ function lolPick(val, lolVal) {
     lolCopySaved.forEach(([node, text]) => { if (node && node.isConnected) node.textContent = text; });
     lolCopySaved = [];
     document.querySelectorAll("#pane-news .page-hero, #pane-patches .page-hero, #pane-esports .page-hero, #pane-agents .page-hero, #pane-profile .page-hero, #pane-loadout .page-hero, #pane-alerts .page-hero").forEach((hero) => { delete hero.dataset.lol; });
-    document.querySelectorAll("#pane-records .page-hero .sub, #pane-highlights .page-hero .sub, #pane-clutches .page-hero .sub, #pane-coach .page-hero .sub, #pane-rivals .page-hero .sub, #pane-queues .page-hero .sub").forEach((sub) => { delete sub.dataset.lol; });
+    document.querySelectorAll("#pane-session .page-hero h1").forEach((h1) => { if (h1.dataset.orig) { h1.textContent = h1.dataset.orig; delete h1.dataset.orig; } delete h1.dataset.lol; });
+    document.querySelectorAll("#pane-session #queue-clock").forEach((n) => { if (n.dataset.orig != null) { n.textContent = n.dataset.orig; delete n.dataset.orig; } delete n.dataset.lol; });
+    document.querySelectorAll("#pane-session .page-hero .sub, #pane-records .page-hero .sub, #pane-highlights .page-hero .sub, #pane-clutches .page-hero .sub, #pane-coach .page-hero .sub, #pane-rivals .page-hero .sub, #pane-queues .page-hero .sub").forEach((sub) => { delete sub.dataset.lol; });
     const walletBlock = document.getElementById("wallet-block");
     if (walletBlock) walletBlock.querySelectorAll("h2, p.sub").forEach((node) => { if (node.dataset.valText) { node.textContent = node.dataset.valText; delete node.dataset.valText; } });
     const wishList = document.getElementById("wishlist-card");

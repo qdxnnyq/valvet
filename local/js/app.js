@@ -14555,8 +14555,9 @@ function announce(text) {
         if (!rrPoints || rrPoints.length < 2) return null;
         const first = rrPoints[0];
         const last = rrPoints[rrPoints.length - 1];
+        const lolMode = typeof window.valvetIsLol === "function" && window.valvetIsLol();
         const box = el("div", "ladder");
-        box.append(el("div", "eyebrow", "This act"));
+        box.append(el("div", "eyebrow", lolMode ? "This season" : "This act"));
         const climbed = first.rank && last.rank && first.rank !== last.rank;
         box.append(el("b", null, climbed ? first.rank + "  →  " + last.rank : (last.rank || "Rank")));
         const track = el("div", "ladder-track");
@@ -14568,7 +14569,7 @@ function announce(text) {
         track.append(marker);
         box.append(track);
         const delta = end - start;
-        box.append(el("div", "sub", (delta >= 0 ? "+" : "") + delta + " RR across " + rrPoints.length + " games"));
+        box.append(el("div", "sub", (delta >= 0 ? "+" : "") + delta + (lolMode ? " LP" : " RR") + " across " + rrPoints.length + " games"));
         return box;
       }
       const clutchRoundJobs = new Map();
@@ -14883,12 +14884,20 @@ function announce(text) {
       function seenFreshnessMs() {
         return pollingMode() === "responsive" ? 20000 : pollingMode() === "low-impact" ? 75000 : 45000;
       }
+      // Saved sessions belong to the game that was open when they were tracked.
+      // Rows from before this field exist count as Valvet rows.
+      const sessionMode = () => (typeof window.valvetIsLol === "function" && window.valvetIsLol()) ? "lol" : "val";
+      const sessionOpen = () => {
+        const open = readJSON("valvet-session-open");
+        return open && (open.game || "val") === sessionMode() ? open : null;
+      };
       function savedSessions() {
-        return (readJSON("valvet-sessions") || []).filter((row) => row && Number(row.start) > 0 && Number(row.end) > Number(row.start));
+        const mode = sessionMode();
+        return (readJSON("valvet-sessions") || []).filter((row) => row && (row.game || "val") === mode && Number(row.start) > 0 && Number(row.end) > Number(row.start));
       }
       function sessionDaySlices(key, now) {
         const rows = savedSessions();
-        const recovered = sessionLogic.recoverOpenSession(readJSON("valvet-session-open"), now, maxOpenSessionGapMs, legacyOpenSessionCapMs);
+        const recovered = sessionLogic.recoverOpenSession(sessionOpen(), now, maxOpenSessionGapMs, legacyOpenSessionCapMs);
         if (recovered.closed) rows.push(recovered.closed);
         const slices = [];
         const add = (row, end, live) => {
@@ -14930,7 +14939,7 @@ function announce(text) {
           }
         };
         for (const row of savedSessions()) add(Number(row.start), Number(row.end));
-        const recovered = sessionLogic.recoverOpenSession(readJSON("valvet-session-open"), now, maxOpenSessionGapMs, legacyOpenSessionCapMs);
+        const recovered = sessionLogic.recoverOpenSession(sessionOpen(), now, maxOpenSessionGapMs, legacyOpenSessionCapMs);
         if (recovered.closed) add(Number(recovered.closed.start), Number(recovered.closed.end));
         if (recovered.active) add(Number(recovered.active.start), now);
         for (const match of history || []) {
@@ -15067,6 +15076,7 @@ function announce(text) {
         let losses = 0;
         let kills = 0;
         let deaths = 0;
+        let assists = 0;
         const agents = new Map();
         const maps = new Map();
         for (const match of matches || []) {
@@ -15076,6 +15086,7 @@ function announce(text) {
           const you = (match.players || []).find((player) => player.you) || {};
           kills += Number((you.kills != null ? you.kills : match.kills) || 0);
           deaths += Number((you.deaths != null ? you.deaths : match.deaths) || 0);
+          assists += Number((you.assists != null ? you.assists : match.assists) || 0);
           const agent = you.agent && you.agent !== "Picking" ? String(you.agent) : "";
           if (agent) agents.set(agent, (agents.get(agent) || 0) + 1);
           const map = String(match.map || "");
@@ -15089,11 +15100,13 @@ function announce(text) {
           losses,
           winRate: decided ? wins / decided : null,
           kd: deaths ? kills / deaths : null,
+          kda: deaths ? (kills + assists) / deaths : null,
           topAgent: top(agents),
           topMap: top(maps),
         };
       }
       function paintWeeklyDigest() {
+        const lolMode = typeof window.valvetIsLol === "function" && window.valvetIsLol();
         const now = Date.now();
         const thisStart = weekStartMs(now);
         const nextDate = new Date(thisStart);
@@ -15125,11 +15138,11 @@ function announce(text) {
         const num = (value) => (value == null ? "—" : value.toFixed(2));
         cell("Games", String(cur.games), "Last week " + prev.games);
         cell("Win rate", pct(cur.winRate), "Last week " + pct(prev.winRate));
-        cell("K/D", num(cur.kd), "Last week " + num(prev.kd));
-        cell("Top agent", cur.topAgent ? cur.topAgent[0] : "—",
-          cur.topAgent ? cur.topAgent[1] + (cur.topAgent[1] === 1 ? " game" : " games") + (prev.topAgent ? " · last week " + prev.topAgent[0] : "") : "No agent data");
-        cell("Most-played map", cur.topMap ? cur.topMap[0] : "—",
-          cur.topMap ? cur.topMap[1] + (cur.topMap[1] === 1 ? " game" : " games") + (prev.topMap ? " · last week " + prev.topMap[0] : "") : "No map data");
+        cell(lolMode ? "KDA" : "K/D", num(lolMode ? cur.kda : cur.kd), "Last week " + num(lolMode ? prev.kda : prev.kd));
+        cell(lolMode ? "Top champion" : "Top agent", cur.topAgent ? cur.topAgent[0] : "—",
+          cur.topAgent ? cur.topAgent[1] + (cur.topAgent[1] === 1 ? " game" : " games") + (prev.topAgent ? " · last week " + prev.topAgent[0] : "") : (lolMode ? "No champion data" : "No agent data"));
+        cell(lolMode ? "Most-played queue" : "Most-played map", cur.topMap ? cur.topMap[0] : "—",
+          cur.topMap ? cur.topMap[1] + (cur.topMap[1] === 1 ? " game" : " games") + (prev.topMap ? " · last week " + prev.topMap[0] : "") : (lolMode ? "No queue data" : "No map data"));
         card.append(grid, el("p", "sub", "Uses saved match history on this PC. Weeks start on Monday."));
         return card;
       }
@@ -15598,19 +15611,21 @@ function announce(text) {
         sessionReadToken = token;
         const phase = (data && data.phase) || "";
         const playing = phase === "In game" || phase === "Agent select" || phase === "Loading lobby";
-        const open = readJSON("valvet-session-open");
+        const game = sessionMode();
+        // An open session left by the other game is left untouched instead of being closed as this one.
+        const open = sessionOpen();
         const now = observedAt;
         const rows = readJSON("valvet-sessions") || [];
         const recovered = sessionLogic.recoverOpenSession(open, now, maxOpenSessionGapMs, legacyOpenSessionCapMs);
-        if (recovered.closed) rows.push(recovered.closed);
+        if (recovered.closed) rows.push({ ...recovered.closed, game: recovered.closed.game || game });
         if (playing) {
-          if (!recovered.active) writeJSON("valvet-session-open", { start: now, queue: data.queue || data.mode || "Game", map: data.map || "" });
+          if (!recovered.active) writeJSON("valvet-session-open", { start: now, queue: data.queue || data.mode || "Game", map: data.map || "", game });
           else {
-            const next = { ...recovered.active, lastObserved: now, map: data.map || open.map || "", queue: data.queue || data.mode || open.queue || "Game" };
+            const next = { ...recovered.active, game, lastObserved: now, map: data.map || open.map || "", queue: data.queue || data.mode || open.queue || "Game" };
             writeJSON("valvet-session-open", next);
           }
         } else if (recovered.active) {
-          rows.push({ ...recovered.active, end: now, queue: recovered.active.queue || data.mode || "Game" });
+          rows.push({ ...recovered.active, game: recovered.active.game || game, end: now, queue: recovered.active.queue || data.mode || "Game" });
           localStorage.removeItem("valvet-session-open");
         } else if (open && recovered.closed) {
           localStorage.removeItem("valvet-session-open");
@@ -19331,8 +19346,13 @@ function announce(text) {
       function paintQueueClock() {
         const node = document.getElementById("queue-clock");
         if (!node) return;
-        const rows = readJSON("valvet-pops") || [];
-        if (!rows.length) { node.textContent = "Queue pops will land here after a few games."; return; }
+        // Queue pops are Valvet's own stat; League sessions come from saved games.
+        const lolMode = typeof window.valvetIsLol === "function" && window.valvetIsLol();
+        const rows = lolMode ? [] : (readJSON("valvet-pops") || []);
+        if (!rows.length) {
+          node.textContent = lolMode ? "Queue pops are tracked in Valvet only; your League time comes from the saved games below." : "Queue pops will land here after a few games.";
+          return;
+        }
         const byHour = {};
         for (const row of rows) {
           const hour = row.hour;
@@ -26626,13 +26646,13 @@ function lolPick(val, lolVal) {
 (function () {
   const GAME_KEY = "valvet-game";
   const TAB_KEY = "valvet-lol-tab";
-  const TABS = ["live", "friends", "seen", "history", "queues", "builds", "champions", "records", "highlights", "clutches", "coach", "rivals", "profile", "news", "patches", "esports", "collection", "watch", "clash", "game"];
+  const TABS = ["live", "friends", "seen", "history", "session", "queues", "builds", "champions", "records", "highlights", "clutches", "coach", "rivals", "profile", "news", "patches", "esports", "collection", "watch", "clash", "game"];
   const MARK_VAL = "/pack/mark.svg";
   const MARK_LOL = "/pack/mark-lol.svg";
   const BASE_TITLE = document.title || "Valvet";
   const TITLE_LOL = BASE_TITLE.replace(/^Valvet/, "LOLVET");
   const LABELS = {
-    live: "League, live", friends: "League friends", seen: "Seen", history: "Match history", queues: "Queues", builds: "Champion builds",
+    live: "League, live", friends: "League friends", seen: "Seen", history: "Match history", session: "Sessions", queues: "Queues", builds: "Champion builds",
     champions: "Champions and builds", records: "Personal records", highlights: "Highlight moments",
     clutches: "Clutch games", coach: "What your games say", rivals: "Rivals", profile: "Your League profile",
     news: "League news", patches: "League patch notes", esports: "League esports", collection: "Collection",
@@ -27339,10 +27359,12 @@ function lolPick(val, lolVal) {
     if (lolPaneSeen("desk:" + name, paneSig)) return;
     const root = document.getElementById(name);
     if (root) root.dataset.sig = "";
-    for (const id of ["bench-card", "coach", "rivals", "highlights", "records", "clutches", "queues"]) {
+    for (const id of ["bench-card", "coach", "rivals", "highlights", "records", "clutches", "queues", "session"]) {
       const n = document.getElementById(id);
-      if (n && (id === "coach" || id === "rivals") && n.dataset) n.dataset.sig = "";
+      if (n && (id === "coach" || id === "rivals" || id === "session") && n.dataset) n.dataset.sig = "";
     }
+    // Sessions shows the ranked ladder; in League mode that ladder is fed League Points.
+    if (name === "session") { try { rrPoints = lolLpPoints(s); } catch (e) {} }
     const pane = document.getElementById("pane-" + name);
     if (pane) {
       const sub = pane.querySelector(".page-hero .sub");
@@ -28681,14 +28703,15 @@ function lolPick(val, lolVal) {
 
   // Tabs that reuse Valvet's own pane and renderer word for word, with League
   // data painted into them. Everything else lives in its #pane-lol-* section.
-  const SHARED_PANES = { live: "pane-live", friends: "pane-friends", seen: "pane-seen", history: "pane-history",
+  const SHARED_PANES = { live: "pane-live", friends: "pane-friends", seen: "pane-seen", history: "pane-history", session: "pane-session",
     records: "pane-records", highlights: "pane-highlights", clutches: "pane-clutches", coach: "pane-coach", rivals: "pane-rivals", queues: "pane-queues",
     news: "pane-news", patches: "pane-patches", esports: "pane-esports", champions: "pane-lol-champions", profile: "pane-profile", collection: "pane-loadout", watch: "pane-alerts" };
   // Valvet's saved-game desk pages, all painted by its own code from the
   // match list; League mode feeds them League matches in the same shape.
-  const DESK_TABS = { history: 1, records: 1, highlights: 1, clutches: 1, coach: 1, rivals: 1, queues: 1 };
+  const DESK_TABS = { history: 1, session: 1, records: 1, highlights: 1, clutches: 1, coach: 1, rivals: 1, queues: 1 };
   // League wording for the hero line on Valvet's saved-game desk pages.
   const DESK_COPY = {
+    session: "Your League sessions from the games saved on this PC: time played, a day-by-day calendar, the games in each session, a weekly digest and a recap to copy.",
     records: "Your League record, KDA, average damage and CS per minute for every champion, built from your saved games.",
     highlights: "Your best League games, multikills, streaks and KDA from the matches saved on this PC.",
     clutches: "League games you carried, stayed clean in or nearly stole, flagged from your saved match history.",
@@ -28700,10 +28723,25 @@ function lolPick(val, lolVal) {
     const pane = document.getElementById("pane-" + name);
     const text = DESK_COPY[name];
     const sub = pane && text ? pane.querySelector(".page-hero .sub") : null;
-    if (!sub || sub.dataset.lol === "1") return;
-    lolCopySaved.push([sub, sub.textContent]);
-    sub.textContent = text;
-    sub.dataset.lol = "1";
+    if (sub && sub.dataset.lol !== "1") {
+      lolCopySaved.push([sub, sub.textContent]);
+      sub.textContent = text;
+      sub.dataset.lol = "1";
+    }
+    // LOLVET's tab is "Sessions" (plural), and its page title follows it.
+    const h1 = name === "session" && pane ? pane.querySelector(".page-hero h1") : null;
+    if (h1 && h1.dataset.lol !== "1") {
+      if (!h1.dataset.orig) h1.dataset.orig = h1.textContent;
+      h1.textContent = "Sessions";
+      h1.dataset.lol = "1";
+    }
+    // The queue-pop clock is a Valvet stat; League sessions are built from saved games.
+    const clock = name === "session" && pane ? pane.querySelector("#queue-clock") : null;
+    if (clock && clock.dataset.lol !== "1") {
+      if (clock.dataset.orig == null) clock.dataset.orig = clock.textContent || "";
+      clock.textContent = "Queue pops are tracked in Valvet only; your League time comes from the saved games below.";
+      clock.dataset.lol = "1";
+    }
   }
   // League tab -> Valvet's own tab whose page is reused word for word (News,
   // Patches, Esports, Agents as Champions, Profile, Collection as Loadout,
@@ -28735,7 +28773,9 @@ function lolPick(val, lolVal) {
     lolCopySaved.forEach(([node, text]) => { if (node && node.isConnected) node.textContent = text; });
     lolCopySaved = [];
     document.querySelectorAll("#pane-news .page-hero, #pane-patches .page-hero, #pane-esports .page-hero, #pane-agents .page-hero, #pane-profile .page-hero, #pane-loadout .page-hero, #pane-alerts .page-hero").forEach((hero) => { delete hero.dataset.lol; });
-    document.querySelectorAll("#pane-records .page-hero .sub, #pane-highlights .page-hero .sub, #pane-clutches .page-hero .sub, #pane-coach .page-hero .sub, #pane-rivals .page-hero .sub, #pane-queues .page-hero .sub").forEach((sub) => { delete sub.dataset.lol; });
+    document.querySelectorAll("#pane-session .page-hero h1").forEach((h1) => { if (h1.dataset.orig) { h1.textContent = h1.dataset.orig; delete h1.dataset.orig; } delete h1.dataset.lol; });
+    document.querySelectorAll("#pane-session #queue-clock").forEach((n) => { if (n.dataset.orig != null) { n.textContent = n.dataset.orig; delete n.dataset.orig; } delete n.dataset.lol; });
+    document.querySelectorAll("#pane-session .page-hero .sub, #pane-records .page-hero .sub, #pane-highlights .page-hero .sub, #pane-clutches .page-hero .sub, #pane-coach .page-hero .sub, #pane-rivals .page-hero .sub, #pane-queues .page-hero .sub").forEach((sub) => { delete sub.dataset.lol; });
     const walletBlock = document.getElementById("wallet-block");
     if (walletBlock) walletBlock.querySelectorAll("h2, p.sub").forEach((node) => { if (node.dataset.valText) { node.textContent = node.dataset.valText; delete node.dataset.valText; } });
     const wishList = document.getElementById("wishlist-card");

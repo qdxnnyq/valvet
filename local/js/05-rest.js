@@ -92,8 +92,9 @@
         if (!rrPoints || rrPoints.length < 2) return null;
         const first = rrPoints[0];
         const last = rrPoints[rrPoints.length - 1];
+        const lolMode = typeof window.valvetIsLol === "function" && window.valvetIsLol();
         const box = el("div", "ladder");
-        box.append(el("div", "eyebrow", "This act"));
+        box.append(el("div", "eyebrow", lolMode ? "This season" : "This act"));
         const climbed = first.rank && last.rank && first.rank !== last.rank;
         box.append(el("b", null, climbed ? first.rank + "  →  " + last.rank : (last.rank || "Rank")));
         const track = el("div", "ladder-track");
@@ -105,7 +106,7 @@
         track.append(marker);
         box.append(track);
         const delta = end - start;
-        box.append(el("div", "sub", (delta >= 0 ? "+" : "") + delta + " RR across " + rrPoints.length + " games"));
+        box.append(el("div", "sub", (delta >= 0 ? "+" : "") + delta + (lolMode ? " LP" : " RR") + " across " + rrPoints.length + " games"));
         return box;
       }
       const clutchRoundJobs = new Map();
@@ -420,12 +421,20 @@
       function seenFreshnessMs() {
         return pollingMode() === "responsive" ? 20000 : pollingMode() === "low-impact" ? 75000 : 45000;
       }
+      // Saved sessions belong to the game that was open when they were tracked.
+      // Rows from before this field exist count as Valvet rows.
+      const sessionMode = () => (typeof window.valvetIsLol === "function" && window.valvetIsLol()) ? "lol" : "val";
+      const sessionOpen = () => {
+        const open = readJSON("valvet-session-open");
+        return open && (open.game || "val") === sessionMode() ? open : null;
+      };
       function savedSessions() {
-        return (readJSON("valvet-sessions") || []).filter((row) => row && Number(row.start) > 0 && Number(row.end) > Number(row.start));
+        const mode = sessionMode();
+        return (readJSON("valvet-sessions") || []).filter((row) => row && (row.game || "val") === mode && Number(row.start) > 0 && Number(row.end) > Number(row.start));
       }
       function sessionDaySlices(key, now) {
         const rows = savedSessions();
-        const recovered = sessionLogic.recoverOpenSession(readJSON("valvet-session-open"), now, maxOpenSessionGapMs, legacyOpenSessionCapMs);
+        const recovered = sessionLogic.recoverOpenSession(sessionOpen(), now, maxOpenSessionGapMs, legacyOpenSessionCapMs);
         if (recovered.closed) rows.push(recovered.closed);
         const slices = [];
         const add = (row, end, live) => {
@@ -467,7 +476,7 @@
           }
         };
         for (const row of savedSessions()) add(Number(row.start), Number(row.end));
-        const recovered = sessionLogic.recoverOpenSession(readJSON("valvet-session-open"), now, maxOpenSessionGapMs, legacyOpenSessionCapMs);
+        const recovered = sessionLogic.recoverOpenSession(sessionOpen(), now, maxOpenSessionGapMs, legacyOpenSessionCapMs);
         if (recovered.closed) add(Number(recovered.closed.start), Number(recovered.closed.end));
         if (recovered.active) add(Number(recovered.active.start), now);
         for (const match of history || []) {
@@ -604,6 +613,7 @@
         let losses = 0;
         let kills = 0;
         let deaths = 0;
+        let assists = 0;
         const agents = new Map();
         const maps = new Map();
         for (const match of matches || []) {
@@ -613,6 +623,7 @@
           const you = (match.players || []).find((player) => player.you) || {};
           kills += Number((you.kills != null ? you.kills : match.kills) || 0);
           deaths += Number((you.deaths != null ? you.deaths : match.deaths) || 0);
+          assists += Number((you.assists != null ? you.assists : match.assists) || 0);
           const agent = you.agent && you.agent !== "Picking" ? String(you.agent) : "";
           if (agent) agents.set(agent, (agents.get(agent) || 0) + 1);
           const map = String(match.map || "");
@@ -626,11 +637,13 @@
           losses,
           winRate: decided ? wins / decided : null,
           kd: deaths ? kills / deaths : null,
+          kda: deaths ? (kills + assists) / deaths : null,
           topAgent: top(agents),
           topMap: top(maps),
         };
       }
       function paintWeeklyDigest() {
+        const lolMode = typeof window.valvetIsLol === "function" && window.valvetIsLol();
         const now = Date.now();
         const thisStart = weekStartMs(now);
         const nextDate = new Date(thisStart);
@@ -662,11 +675,11 @@
         const num = (value) => (value == null ? "—" : value.toFixed(2));
         cell("Games", String(cur.games), "Last week " + prev.games);
         cell("Win rate", pct(cur.winRate), "Last week " + pct(prev.winRate));
-        cell("K/D", num(cur.kd), "Last week " + num(prev.kd));
-        cell("Top agent", cur.topAgent ? cur.topAgent[0] : "—",
-          cur.topAgent ? cur.topAgent[1] + (cur.topAgent[1] === 1 ? " game" : " games") + (prev.topAgent ? " · last week " + prev.topAgent[0] : "") : "No agent data");
-        cell("Most-played map", cur.topMap ? cur.topMap[0] : "—",
-          cur.topMap ? cur.topMap[1] + (cur.topMap[1] === 1 ? " game" : " games") + (prev.topMap ? " · last week " + prev.topMap[0] : "") : "No map data");
+        cell(lolMode ? "KDA" : "K/D", num(lolMode ? cur.kda : cur.kd), "Last week " + num(lolMode ? prev.kda : prev.kd));
+        cell(lolMode ? "Top champion" : "Top agent", cur.topAgent ? cur.topAgent[0] : "—",
+          cur.topAgent ? cur.topAgent[1] + (cur.topAgent[1] === 1 ? " game" : " games") + (prev.topAgent ? " · last week " + prev.topAgent[0] : "") : (lolMode ? "No champion data" : "No agent data"));
+        cell(lolMode ? "Most-played queue" : "Most-played map", cur.topMap ? cur.topMap[0] : "—",
+          cur.topMap ? cur.topMap[1] + (cur.topMap[1] === 1 ? " game" : " games") + (prev.topMap ? " · last week " + prev.topMap[0] : "") : (lolMode ? "No queue data" : "No map data"));
         card.append(grid, el("p", "sub", "Uses saved match history on this PC. Weeks start on Monday."));
         return card;
       }
@@ -1135,19 +1148,21 @@
         sessionReadToken = token;
         const phase = (data && data.phase) || "";
         const playing = phase === "In game" || phase === "Agent select" || phase === "Loading lobby";
-        const open = readJSON("valvet-session-open");
+        const game = sessionMode();
+        // An open session left by the other game is left untouched instead of being closed as this one.
+        const open = sessionOpen();
         const now = observedAt;
         const rows = readJSON("valvet-sessions") || [];
         const recovered = sessionLogic.recoverOpenSession(open, now, maxOpenSessionGapMs, legacyOpenSessionCapMs);
-        if (recovered.closed) rows.push(recovered.closed);
+        if (recovered.closed) rows.push({ ...recovered.closed, game: recovered.closed.game || game });
         if (playing) {
-          if (!recovered.active) writeJSON("valvet-session-open", { start: now, queue: data.queue || data.mode || "Game", map: data.map || "" });
+          if (!recovered.active) writeJSON("valvet-session-open", { start: now, queue: data.queue || data.mode || "Game", map: data.map || "", game });
           else {
-            const next = { ...recovered.active, lastObserved: now, map: data.map || open.map || "", queue: data.queue || data.mode || open.queue || "Game" };
+            const next = { ...recovered.active, game, lastObserved: now, map: data.map || open.map || "", queue: data.queue || data.mode || open.queue || "Game" };
             writeJSON("valvet-session-open", next);
           }
         } else if (recovered.active) {
-          rows.push({ ...recovered.active, end: now, queue: recovered.active.queue || data.mode || "Game" });
+          rows.push({ ...recovered.active, game: recovered.active.game || game, end: now, queue: recovered.active.queue || data.mode || "Game" });
           localStorage.removeItem("valvet-session-open");
         } else if (open && recovered.closed) {
           localStorage.removeItem("valvet-session-open");

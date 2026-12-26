@@ -325,7 +325,7 @@ const mock = require('./fixture.cjs');
   check('coach is Valvet\'s own Coach page with League games', co.shown && /Coach/.test(co.text) && /Your week at a glance/.test(co.text) && /Best game: 7 kills/.test(co.text) && /as Ahri/.test(co.text) && /Goals/.test(co.text) && /Win 5 games/.test(co.text) && /Journal/.test(co.text), co.text.slice(0, 260));
 
   // ---- the extra League tabs ----
-  const SHARED = { live: 'pane-live', friends: 'pane-friends', seen: 'pane-seen', history: 'pane-history', records: 'pane-records', highlights: 'pane-highlights', clutches: 'pane-clutches', coach: 'pane-coach', rivals: 'pane-rivals', queues: 'pane-queues', builds: 'pane-lol-builds', news: 'pane-news', patches: 'pane-patches', esports: 'pane-esports', champions: 'pane-lol-champions', profile: 'pane-profile', collection: 'pane-loadout', watch: 'pane-alerts' };
+  const SHARED = { live: 'pane-live', friends: 'pane-friends', seen: 'pane-seen', history: 'pane-history', session: 'pane-session', records: 'pane-records', highlights: 'pane-highlights', clutches: 'pane-clutches', coach: 'pane-coach', rivals: 'pane-rivals', queues: 'pane-queues', builds: 'pane-lol-builds', news: 'pane-news', patches: 'pane-patches', esports: 'pane-esports', champions: 'pane-lol-champions', profile: 'pane-profile', collection: 'pane-loadout', watch: 'pane-alerts' };
   const tabText = async (name, wait) => { await page.evaluate((t) => document.getElementById('loltab-' + t).click(), name); await page.waitForTimeout(wait || 450); return page.evaluate(([t, sharedId]) => { const pane = document.getElementById(sharedId || ('pane-lol-' + t)); const body = sharedId ? pane : document.getElementById('lol-' + t); return { shown: !pane.hidden, text: clean(body.textContent), html: body.innerHTML }; }, [name, SHARED[name] || '']); };
 
   // Put Rin (In lobby) ahead of Kai (In game) in the payload: the League band
@@ -431,6 +431,20 @@ const mock = require('./fixture.cjs');
 
   const qu = await tabText('queues');
   check('queues: Valvet\'s own Queues page lists the friends you queued with', qu.shown && /duo-card/.test(qu.html) && /Most games together/.test(qu.text) && /Kai/.test(qu.text) && /1 game together|1 game/.test(qu.text), qu.text.slice(0, 240));
+
+  await page.evaluate(() => window.LOLVET.show('session'));
+  await page.waitForTimeout(1000);
+  const ssDom = await page.evaluate(() => {
+    const p = document.getElementById('pane-session');
+    const txt = (sel) => clean((p.querySelector(sel) || {}).textContent || '');
+    return {
+      shown: !p.hidden, h1: txt('.page-hero h1'), clock: txt('#queue-clock'), ladder: txt('.ladder'), digest: txt('.weekly-digest'), recap: txt('.session-recap'),
+      rows: [...p.querySelectorAll('.day-matches .session-row')].map((n) => clean(n.textContent)), month: !!p.querySelector('.month-calendar .month-day.played'),
+      navOn: (document.getElementById('loltab-session') || {}).getAttribute('aria-selected'),
+    };
+  });
+  check('sessions: LOLVET has a Sessions tab using Valvet\'s session page with League wording, a season LP ladder and saved League games', ssDom.shown && ssDom.h1 === 'Sessions' && ssDom.navOn === 'true' && ssDom.month && /This season/.test(ssDom.ladder) && /Platinum II/.test(ssDom.ladder) && /\+21 LP across 2 games/.test(ssDom.ladder) && /Matches: [12]/.test(ssDom.recap) && /Top champion/.test(ssDom.digest) && /Ahri/.test(ssDom.digest) && /Most-played queue/.test(ssDom.digest) && /KDA/.test(ssDom.digest) && !/This act| RR |Top agent|Most-played map|K\/D/.test(ssDom.ladder + ssDom.digest), JSON.stringify({ h1: ssDom.h1, ladder: ssDom.ladder, digest: ssDom.digest.slice(0, 160) }).slice(0, 420));
+  check('sessions: League day list shows the saved League games and replaces Valvet\'s queue-pop line', ssDom.rows.length >= 1 && ssDom.rows.length <= 2 && /ARAM: Mayhem/.test(ssDom.rows.join(' ')) && /Saved live sessions|Saved match/.test(ssDom.rows.join(' ')) === false && /Queue pops are tracked in Valvet only/.test(ssDom.clock) && !/Queue pops will land here/.test(ssDom.clock), JSON.stringify(ssDom.rows).slice(0, 320));
 
   const qs = await page.evaluate(() => {
     const pane = document.getElementById('pane-queues');
