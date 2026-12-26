@@ -22342,7 +22342,8 @@ function gapsViewsInit() {
     if (typeof polishToast === "function") polishToast("Removed view: " + name);
   };
   host.append(select, save, del);
-  smartSel.parentNode.insertBefore(host, smartSel.nextSibling);
+  const clearBtn = document.getElementById("hist-smart-clear");
+  smartSel.parentNode.insertBefore(host, clearBtn && clearBtn.parentNode === smartSel.parentNode ? clearBtn : smartSel.nextSibling);
   gapsViewsRender();
 }
 
@@ -23914,12 +23915,15 @@ var VALVET_EXTRA = (() => {
     const smart = byId("hist-smart");
     if (smart) {
       smart.value = pref("hist-smart");
+      const clearSmart = byId("hist-smart-clear");
       const syncSmart = () => {
         for (const opt of smart.options) {
           if (!opt.dataset.label) opt.dataset.label = opt.textContent;
           opt.textContent = smart.value && opt.value === smart.value ? "Smart filter: " + opt.dataset.label : opt.dataset.label;
         }
         smart.classList.toggle("on", !!smart.value);
+        // The Clear button shows up only while a smart filter is on.
+        if (clearSmart) clearSmart.hidden = !smart.value;
       };
       smart.onchange = () => {
         setPref("hist-smart", smart.value);
@@ -23927,6 +23931,14 @@ var VALVET_EXTRA = (() => {
         guard(() => { if (typeof recentKey !== "undefined") recentKey = ""; });
         guard(() => drawRecent(matches()));
       };
+      if (clearSmart) {
+        clearSmart.onclick = () => {
+          if (!smart.value) return;
+          smart.value = "";
+          smart.dispatchEvent(new Event("change"));
+          smart.focus();
+        };
+      }
       syncSmart();
     }
   }
@@ -27267,7 +27279,9 @@ function lolPick(val, lolVal) {
         // Windows WebViews still show options marked hidden/disabled, so the
         // Valorant-only choices are taken out of the list entirely and put
         // back when League mode is left.
-        [...smart.options].forEach((o) => { if (!o.value || !LOL_SMART_LABELS[o.value]) o.remove(); });
+        // The blank "Smart filter" option stays first so the list can always be
+        // switched back off from the dropdown itself.
+        [...smart.options].forEach((o) => { if (o.value && !LOL_SMART_LABELS[o.value]) o.remove(); });
         [...smart.options].forEach((o) => { if (LOL_SMART_LABELS[o.value]) o.textContent = LOL_SMART_LABELS[o.value]; });
         smart.dataset.lolBuilt = "1";
       }
@@ -27275,6 +27289,8 @@ function lolPick(val, lolVal) {
         smart.value = "";
         try { localStorage.setItem("valvet-hist-smart", ""); } catch (e) {}
       }
+      const clear = document.getElementById("hist-smart-clear");
+      if (clear) clear.hidden = !smart.value;
     }
   }
   function lolLeaveHistory() {
@@ -27287,6 +27303,8 @@ function lolPick(val, lolVal) {
       delete smart.dataset.lolBuilt;
       smart.value = lolHistSaved.smart;
       try { localStorage.setItem("valvet-hist-smart", lolHistSaved.smart); } catch (e) {}
+      const clear = document.getElementById("hist-smart-clear");
+      if (clear) clear.hidden = !smart.value;
     }
     const hero = document.querySelector("#pane-history .page-hero .sub");
     if (hero && hero.dataset.orig) hero.textContent = hero.dataset.orig;

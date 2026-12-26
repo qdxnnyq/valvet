@@ -1199,12 +1199,15 @@ var VALVET_EXTRA = (() => {
     const smart = byId("hist-smart");
     if (smart) {
       smart.value = pref("hist-smart");
+      const clearSmart = byId("hist-smart-clear");
       const syncSmart = () => {
         for (const opt of smart.options) {
           if (!opt.dataset.label) opt.dataset.label = opt.textContent;
           opt.textContent = smart.value && opt.value === smart.value ? "Smart filter: " + opt.dataset.label : opt.dataset.label;
         }
         smart.classList.toggle("on", !!smart.value);
+        // The Clear button shows up only while a smart filter is on.
+        if (clearSmart) clearSmart.hidden = !smart.value;
       };
       smart.onchange = () => {
         setPref("hist-smart", smart.value);
@@ -1212,6 +1215,14 @@ var VALVET_EXTRA = (() => {
         guard(() => { if (typeof recentKey !== "undefined") recentKey = ""; });
         guard(() => drawRecent(matches()));
       };
+      if (clearSmart) {
+        clearSmart.onclick = () => {
+          if (!smart.value) return;
+          smart.value = "";
+          smart.dispatchEvent(new Event("change"));
+          smart.focus();
+        };
+      }
       syncSmart();
     }
   }

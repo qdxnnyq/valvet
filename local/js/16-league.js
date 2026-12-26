@@ -635,7 +635,9 @@ function lolPick(val, lolVal) {
         // Windows WebViews still show options marked hidden/disabled, so the
         // Valorant-only choices are taken out of the list entirely and put
         // back when League mode is left.
-        [...smart.options].forEach((o) => { if (!o.value || !LOL_SMART_LABELS[o.value]) o.remove(); });
+        // The blank "Smart filter" option stays first so the list can always be
+        // switched back off from the dropdown itself.
+        [...smart.options].forEach((o) => { if (o.value && !LOL_SMART_LABELS[o.value]) o.remove(); });
         [...smart.options].forEach((o) => { if (LOL_SMART_LABELS[o.value]) o.textContent = LOL_SMART_LABELS[o.value]; });
         smart.dataset.lolBuilt = "1";
       }
@@ -643,6 +645,8 @@ function lolPick(val, lolVal) {
         smart.value = "";
         try { localStorage.setItem("valvet-hist-smart", ""); } catch (e) {}
       }
+      const clear = document.getElementById("hist-smart-clear");
+      if (clear) clear.hidden = !smart.value;
     }
   }
   function lolLeaveHistory() {
@@ -655,6 +659,8 @@ function lolPick(val, lolVal) {
       delete smart.dataset.lolBuilt;
       smart.value = lolHistSaved.smart;
       try { localStorage.setItem("valvet-hist-smart", lolHistSaved.smart); } catch (e) {}
+      const clear = document.getElementById("hist-smart-clear");
+      if (clear) clear.hidden = !smart.value;
     }
     const hero = document.querySelector("#pane-history .page-hero .sub");
     if (hero && hero.dataset.orig) hero.textContent = hero.dataset.orig;

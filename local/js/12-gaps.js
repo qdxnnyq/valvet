@@ -330,7 +330,8 @@ function gapsViewsInit() {
     if (typeof polishToast === "function") polishToast("Removed view: " + name);
   };
   host.append(select, save, del);
-  smartSel.parentNode.insertBefore(host, smartSel.nextSibling);
+  const clearBtn = document.getElementById("hist-smart-clear");
+  smartSel.parentNode.insertBefore(host, clearBtn && clearBtn.parentNode === smartSel.parentNode ? clearBtn : smartSel.nextSibling);
   gapsViewsRender();
 }
 

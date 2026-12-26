@@ -995,3 +995,7 @@
       body[data-size="compact"] .rec-row .side { gap: 10px; }
       body[data-size="compact"] .rec-row .barwrap { display: none; }
       .review-tools .review-splits:only-child, .review-tools > .review-card:only-child { margin-top: 18px; }
+      #hist-smart-clear { height: var(--pill, 28px); padding: 0 12px; border-radius: 999px; border: 1px dashed var(--line); background: transparent; color: var(--muted); font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; transition: border-color .15s ease, color .15s ease; }
+      #hist-smart-clear:hover { border-style: solid; border-color: var(--accent); color: var(--ink); }
+      #hist-smart-clear[hidden] { display: none; }
+      #hist-smart.on ~ #hist-smart-clear { color: var(--ink); border-style: solid; border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }

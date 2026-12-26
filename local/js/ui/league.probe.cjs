@@ -676,7 +676,7 @@ const mock = require('./fixture.cjs');
   check('history is Valvet\'s own History page with League games', h2.shown && h2.valHidden && /League games saved on this PC/.test(h2.hero) && h2.cards.length === 5 && h2.cards[0].map === 'ARAM: Mayhem' && /Ahri/.test(h2.cards[0].sub) && /win/.test(h2.cards[0].cls) && /loss/.test(h2.cards[1].cls) && h2.ph === 'Player, queue, champion, or tag', JSON.stringify({ cards: h2.cards.map((c) => c.map + '|' + c.wl + '|' + c.sub + '|' + c.cls + '|' + c.persons), hero: h2.hero.slice(0, 60), shown: h2.shown, val: h2.valHidden, ph: h2.ph }));
   check('history never merges Valorant matches into League mode', !h2.cards.some((c) => /Ascent|Bind|Haven|Lotus|Jett|Reyna|Sova/.test(c.map + ' ' + c.sub)) && !h2.cards.some((c) => /Mate|You#val/.test(c.sub)), JSON.stringify(h2.cards.map((c) => c.map + '|' + c.sub)).slice(0, 300));
   check('history cards carry Brawl, Arena and TFT games too', h2.cards.some((c) => c.map === 'Brawl' && /Butcher's Bridge/.test(c.sub)) && h2.cards.some((c) => c.map === 'Arena' && /Rings of Wuju/.test(c.sub)) && h2.cards.some((c) => c.map === 'Teamfight Tactics'), JSON.stringify(h2.cards.map((c) => c.map + '|' + c.sub)));
-  check('history smart filters are League only (Valorant options removed from the list)', h2.smart.join('|') === 'Wins|Losses|Starred|Tagged|This week|With a friend|Big carry games (8+ kills, 3.0+ KDA)|Last 30 days', JSON.stringify(h2.smart));
+  check('history smart filters are League only (Valorant options removed from the list)', h2.smart.join('|') === 'Smart filter|Wins|Losses|Starred|Tagged|This week|With a friend|Big carry games (8+ kills, 3.0+ KDA)|Last 30 days', JSON.stringify(h2.smart));
   check('history filters are League worded, Valorant picks hidden', h2.queueFirst === 'Queue' && h2.queueOpts.includes('ARAM: Mayhem') && h2.queueOpts.includes('Brawl') && h2.queueOpts.includes('Arena') && h2.champFirst === 'Champion' && !h2.modeShown && !h2.actShown && h2.smart.includes('Wins') && h2.smart.includes('Big carry games (8+ kills, 3.0+ KDA)') && !h2.smart.some((t) => /15\+ kills|K\/D|13-11|HS|aim/i.test(t)), JSON.stringify({ q: h2.queueOpts, c: h2.champFirst, smart: h2.smart }));
 
   // Sitting on History across a 5 s state poll must not rebuild the rows.
@@ -699,6 +699,18 @@ const mock = require('./fixture.cjs');
   await page.waitForTimeout(450);
   const hLoss = await page.evaluate(() => ({ n: document.querySelectorAll('#recent .game').length, wl: [...document.querySelectorAll('#recent .game .wl')].map((n) => clean(n.textContent)) }));
   check('smart filter narrows League history (losses)', hLoss.n >= 1 && hLoss.wl.every((t) => t === 'Loss'), JSON.stringify(hLoss));
+  const hClear = await page.evaluate(() => {
+    const s = document.getElementById('hist-smart'), c = document.getElementById('hist-smart-clear');
+    const before = { shown: !c.hidden, display: getComputedStyle(c).display, on: s.classList.contains('on'), value: s.value };
+    c.click();
+    return before;
+  });
+  await page.waitForTimeout(450);
+  const hAfter = await page.evaluate(() => {
+    const s = document.getElementById('hist-smart'), c = document.getElementById('hist-smart-clear');
+    return { hidden: c.hidden, value: s.value, on: s.classList.contains('on'), stored: localStorage.getItem('valvet-hist-smart') || '', n: document.querySelectorAll('#recent .game').length, opts: s.options.length, first: s.options[0].textContent };
+  });
+  check('history smart filter can be switched off again with Clear filter (and the dropdown has its Smart filter option back)', hClear.shown && hClear.display !== 'none' && hClear.on && hClear.value === 'losses' && hAfter.hidden && hAfter.value === '' && !hAfter.on && hAfter.stored === '' && hAfter.n === 5 && hAfter.first === 'Smart filter' && hAfter.opts === 9, JSON.stringify({ hClear, hAfter }).slice(0, 360));
   await page.evaluate(() => { const sm = document.getElementById('hist-smart'); sm.value = ''; sm.dispatchEvent(new Event('change', { bubbles: true })); const sel = [...document.querySelectorAll('#hist-picks select')].find((s) => /queue/i.test(s.getAttribute('aria-label') || '')); sel.value = 'Arena'; sel.dispatchEvent(new Event('change', { bubbles: true })); });
   await page.waitForTimeout(450);
   const hArena = await page.evaluate(() => [...document.querySelectorAll('#recent .game .mapname')].map((n) => n.textContent));
