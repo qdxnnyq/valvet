@@ -1969,6 +1969,9 @@
       // Profile only shows things that are about you and live nowhere else:
       // your calling card, the Act comparison, your rank graph and your round
       // tendencies. Records, History, Maps and Rivals keep their own numbers.
+      // LOLVET Profile: a League identity card with the summoner icon (stored
+      // on disk by the app, so it still shows with the client closed), the
+      // ranked standing, KPI tiles and champion, mastery and LP lists.
       function paintLeagueProfile(root) {
         const s = (window.LOLVET && typeof window.LOLVET.snapshot === "function") ? window.LOLVET.snapshot() : null;
         if (!s) {
@@ -1978,7 +1981,6 @@
         const you = s.you || {};
         const ranked = (s.ranked && Array.isArray(s.ranked.entries)) ? s.ranked.entries : [];
         const allLol = (Array.isArray(history) ? history : []).filter(isLolRow);
-        const games = allLol.slice(0, 12);
         // Tracker-style averages over every saved League game: KDA, damage
         // per game, CS per minute, kill participation, MVP / SVP counts.
         const av = { n: 0, k: 0, d: 0, a: 0, dmg: 0, dmgN: 0, cs: 0, min: 0, kp: 0, kpN: 0, mvp: 0, svp: 0 };
@@ -2002,104 +2004,177 @@
           mvp: av.mvp, svp: av.svp, n: av.n,
         } : null;
         const st = s.stats || {};
-        const champs = Array.isArray(st.champions) ? st.champions.slice(0, 8) : [];
-        const masteries = (Array.isArray(s.masteries) ? s.masteries : []).slice(0, 8);
-        const lpLog = (Array.isArray(s.lpLog) ? s.lpLog : []).slice(0, 10);
-        const sig = JSON.stringify([you, ranked, games.map((g) => [g.id, g.won]), avgs, st.games, st.winRate, champs, masteries, lpLog, !!s.stale, s.cachedAt || "", !!s.ok]);
+        const champs = Array.isArray(st.champions) ? st.champions.slice(0, 6) : [];
+        const masteries = (Array.isArray(s.masteries) ? s.masteries : []).slice(0, 6);
+        const lpLog = (Array.isArray(s.lpLog) ? s.lpLog : []).slice(0, 8);
+        const iconId = lolNum(you.icon);
+        const sig = JSON.stringify([you, iconId, ranked, allLol.length, avgs, st.games, st.winRate, st.wins, st.kda, champs, masteries, lpLog, !!s.stale, s.cachedAt || "", !!s.ok]);
         if (root.dataset.lolSig === sig && root.querySelector(".lp-card")) return;
         root.dataset.lolSig = sig;
         root.className = "";
         root.replaceChildren();
+
         const top = ranked.find((e) => e.tier) || {};
-        const title = top.tier ? [String(top.tier).charAt(0).toUpperCase() + String(top.tier).slice(1).toLowerCase(), top.division, lolNum(top.lp) + " LP"].filter(Boolean).join(" ") : ((s.ok || s.stale) ? "Unranked" : "No rank yet");
-        const card = el("div", "calling lp-card");
-        const idBox = el("div", "id");
-        idBox.append(el("b", null, (you.name || "League player") + (you.tag ? " #" + you.tag : "")));
-        idBox.append(el("div", null, title));
-        idBox.append(el("div", "sub", [you.level ? "Level " + lolNum(you.level) : "", s.stale && s.cachedAt ? "Saved data from " + lolStamp(s.cachedAt) : ""].filter(Boolean).join(" · ")));
-        if (lolNum(you.level)) card.append(el("b", "acct", String(lolNum(you.level))));
-        card.append(idBox);
+        const tierName = top.tier ? String(top.tier).charAt(0).toUpperCase() + String(top.tier).slice(1).toLowerCase() : "";
+        const title = top.tier ? [tierName, top.division, lolNum(top.lp) + " LP"].filter(Boolean).join(" ") : ((s.ok || s.stale) ? "Unranked" : "No rank yet");
+        const champArt = (name) => "/api/league/champimg?p=" + encodeURIComponent(String(name || "") + ".png");
+        const rankLabel = (e) => e.label || (e.queue === "RANKED_SOLO_5x5" ? "Solo/Duo" : e.queue === "RANKED_FLEX_SR" ? "Flex 5v5" : e.queue || "Ranked");
+
+        // ---- identity banner ----
+        const card = el("section", "lp-card lp-hero");
+        const ava = el("div", "lp-ava" + (tierName ? " t-" + tierName.toLowerCase() : ""));
+        if (iconId) {
+          const img = document.createElement("img");
+          img.className = "lp-ava-img";
+          img.alt = "";
+          img.decoding = "async";
+          img.src = "/api/league/asset?p=" + encodeURIComponent("/lol-game-data/assets/v1/profile-icons/" + iconId + ".jpg");
+          img.addEventListener("error", () => img.remove());
+          ava.append(img);
+        }
+        // The letter fallback sits after the image, so it only shows when the icon is missing or fails to load.
+        ava.append(el("span", "lp-ava-fallback", String(you.name || "L").slice(0, 1).toUpperCase()));
+        if (lolNum(you.level)) ava.append(el("b", "lp-lv", String(lolNum(you.level))));
+        const idBox = el("div", "lp-id");
+        idBox.append(el("div", "eyebrow", s.ok ? "Connected" : (s.stale ? "Saved on this PC" : "Your League card")));
+        idBox.append(el("h2", null, (you.name || "League player") + (you.tag ? " #" + you.tag : "")));
+        const meta = el("div", "lp-meta");
+        if (lolNum(you.level)) meta.append(el("span", null, "Level " + lolNum(you.level)));
+        if (lolNum(st.games)) meta.append(el("span", null, lolNum(st.games) + " saved " + (lolNum(st.games) === 1 ? "game" : "games")));
+        idBox.append(meta);
+        const rankBox = el("div", "lp-hero-rank" + (top.tier ? " on" : ""));
+        if (top.tier) {
+          rankBox.append(el("div", "lol-crest " + tierName.toLowerCase(), tierName === "Grandmaster" ? "G" : tierName === "Challenger" ? "C" : tierName === "Master" ? "M" : tierName.slice(0, 1)));
+          const rt = el("div", "lp-hero-tier");
+          rt.append(el("b", null, title));
+          const ranks = ranked.map(rankLabel);
+          rt.append(el("span", null, ranks.filter((v, i, a) => a.indexOf(v) === i).join(" · ") || "Ranked"));
+          rankBox.append(rt);
+        } else {
+          rankBox.append(el("span", "lp-unranked", title));
+        }
+        card.append(ava, idBox, rankBox);
         root.append(card);
-        if (s.stale && s.cachedAt) root.append(el("p", "sub lol-stale", "Showing saved data from " + lolStamp(s.cachedAt) + " — the League client is closed. Everything below is the last read from this PC."));
-        const grid = el("div", "lp-grid");
-        const box = (name, ...kids) => {
-          const b = el("section", "lp-box");
+        if (s.stale && s.cachedAt) root.append(el("p", "sub lol-stale", "Saved copy from " + lolStamp(s.cachedAt) + " — the last read from this PC. Everything below is that saved data."));
+
+        const box = (name, cls, ...kids) => {
+          const b = el("section", "lp-box lp-box-" + cls);
           if (name) b.append(el("h2", null, name));
           kids.forEach((k) => { if (k) b.append(k); });
           return b;
         };
+        const tiles = (items) => {
+          const wrap = el("div", "lp-tiles");
+          items.forEach(([value, label, tone]) => {
+            const t = el("div", "lp-tile" + (tone ? " " + tone : ""));
+            t.append(el("b", null, String(value)), el("span", null, label));
+            wrap.append(t);
+          });
+          return wrap;
+        };
+
+        // ---- main column: ranked + this player's numbers ----
+        const main = el("div", "lp-col lp-col-main");
+        const side = el("div", "lp-col lp-col-side");
         if (ranked.length) {
           const list = el("div", "lp-rows");
           for (const e of ranked) {
             const tier = e.tier ? String(e.tier).charAt(0).toUpperCase() + String(e.tier).slice(1).toLowerCase() : "";
-            const label = e.label || (e.queue === "RANKED_SOLO_5x5" ? "Solo/Duo" : e.queue === "RANKED_FLEX_SR" ? "Flex 5v5" : e.queue || "Ranked");
-            const row = el("div", "lp-row");
-            row.append(el("b", null, [tier, e.division].filter(Boolean).join(" ") || "Unranked"));
-            row.append(el("span", "lp-what", label + (e.tier ? " · " + lolNum(e.lp) + " LP" : "")));
+            const row = el("div", "lp-row lp-row-rank");
+            const crest = el("span", "lol-crest " + (tier ? tier.toLowerCase() : ""), tier ? tier.slice(0, 1) : "–");
+            const who = el("div", "lp-then");
+            who.append(el("b", null, [tier, e.division].filter(Boolean).join(" ") || "Unranked"));
+            who.append(el("span", "lp-what", rankLabel(e) + (e.tier ? " · " + lolNum(e.lp) + " LP" : "")));
+            row.append(crest, who);
             const n = lolNum(e.wins) + lolNum(e.losses);
             if (n) row.append(el("em", null, lolNum(e.wins) + "W " + lolNum(e.losses) + "L · " + Math.round((lolNum(e.wins) / n) * 100) + "%"));
             list.append(row);
           }
-          grid.append(box("Ranked", list));
+          if (top.series) list.append(el("p", "lol-note", "Promotion series: " + top.series + (top.hotStreak ? " · hot streak" : "") + (top.provisional ? " · provisional" : "")));
+          main.append(box("Ranked", "ranked", list));
         }
         if (lolNum(st.games)) {
-          const row = el("div", "lp-row");
-          row.append(el("b", null, Math.round(lolNum(st.winRate)) + "% win rate"));
-          row.append(el("span", "lp-what", [lolNum(st.games) + " games", lolNum(st.wins) + "W " + (lolNum(st.games) - lolNum(st.wins)) + "L", lolNum(st.kda) ? lolNum(st.kda).toFixed(2) + " KDA" : ""].filter(Boolean).join(" · ")));
-          grid.append(box("Your games", row));
+          const gamesN = lolNum(st.games);
+          const winsN = lolNum(st.wins);
+          main.append(box("Your games", "games", tiles([
+            [gamesN, "games saved"],
+            [Math.round(lolNum(st.winRate)) + "% win rate", winsN + "W " + Math.max(0, gamesN - winsN) + "L", lolNum(st.winRate) >= 55 && gamesN >= 2 ? "good" : (gamesN >= 3 && lolNum(st.winRate) <= 40 ? "bad" : "")],
+            [lolNum(st.kda) ? lolNum(st.kda).toFixed(2) + " KDA" : "—", "average", lolNum(st.kda) >= 3 ? "good" : ""],
+          ])));
         }
         if (avgs) {
-          const list = el("div", "lp-rows");
-          const row = el("div", "lp-row");
-          row.append(el("b", null, avgs.kda + " KDA"));
-          row.append(el("span", "lp-what", [
-            avgs.dmg ? lolShort(avgs.dmg) + " avg damage" : "",
-            avgs.csmin ? avgs.csmin + " CS/min" : "",
-            avgs.kp ? avgs.kp + "% kill participation" : "",
-          ].filter(Boolean).join(" · ")));
-          list.append(row);
-          if (avgs.mvp || avgs.svp) {
-            const row2 = el("div", "lp-row");
-            row2.append(el("b", null, avgs.mvp + " MVP · " + avgs.svp + " SVP"));
-            row2.append(el("span", "lp-what", "Across " + avgs.n + " saved " + (avgs.n === 1 ? "game" : "games")));
-            list.append(row2);
-          }
-          grid.append(box("From your saved games", list));
+          main.append(box("From your saved games", "saved", tiles([
+            [avgs.kda + " KDA", "across " + avgs.n + " saved " + (avgs.n === 1 ? "game" : "games")],
+            [avgs.dmg ? lolShort(avgs.dmg) : "—", "avg damage"],
+            [avgs.csmin ? String(avgs.csmin) : "—", "CS / min"],
+            [avgs.kp ? avgs.kp + "%" : "—", "kill participation"],
+            [avgs.mvp + " MVP · " + avgs.svp + " SVP", "game awards"],
+          ])));
         }
         if (champs.length) {
           const list = el("div", "lp-rows");
+          const best = Math.max(1, ...champs.map((c) => lolNum(c.games)));
           for (const c of champs) {
-            const row = el("div", "lp-row");
-            row.append(el("b", null, c.champion || "Champion"));
-            row.append(el("span", "lp-what", [lolNum(c.games) + (lolNum(c.games) === 1 ? " game" : " games"), c.winRate != null ? Math.round(lolNum(c.winRate)) + "% win rate" : "", lolNum(c.kda) ? lolNum(c.kda).toFixed(2) + " KDA" : ""].filter(Boolean).join(" · ")));
+            const row = el("div", "lp-row lp-champ");
+            const art = document.createElement("img");
+            art.className = "lp-champ-art"; art.alt = ""; art.loading = "lazy";
+            art.src = champArt(c.champion);
+            art.addEventListener("error", () => art.remove());
+            row.append(art);
+            const who = el("div", "lp-then");
+            who.append(el("b", null, c.champion || "Champion"));
+            who.append(el("span", "lp-what", [lolNum(c.games) + (lolNum(c.games) === 1 ? " game" : " games"), c.winRate != null ? Math.round(lolNum(c.winRate)) + "% win rate" : "", lolNum(c.kda) ? lolNum(c.kda).toFixed(2) + " KDA" : ""].filter(Boolean).join(" · ")));
+            row.append(who);
+            const meter = el("span", "lp-meter");
+            const fill = el("i");
+            fill.style.width = Math.max(8, Math.round((lolNum(c.games) / best) * 100)) + "%";
+            meter.append(fill);
+            row.append(meter);
             list.append(row);
           }
-          grid.append(box("Top champions", list));
+          main.append(box("Top champions", "champs", list));
         }
+
+        // ---- side column: mastery + League Points ----
         if (masteries.length) {
           const list = el("div", "lp-rows");
           for (const m of masteries) {
-            const row = el("div", "lp-row");
-            row.append(el("b", null, m.champion || m.championName || "Champion"));
-            row.append(el("span", "lp-what", ["Mastery " + lolNum(m.level), lolNum(m.points).toLocaleString("en-US") + " points"].join(" · ")));
+            const name = m.champion || m.championName || "Champion";
+            const row = el("div", "lp-row lp-champ");
+            const art = document.createElement("img");
+            art.className = "lp-champ-art"; art.alt = ""; art.loading = "lazy";
+            art.src = champArt(name);
+            art.addEventListener("error", () => art.remove());
+            row.append(art);
+            const who = el("div", "lp-then");
+            who.append(el("b", null, name));
+            who.append(el("span", "lp-what", ["Mastery " + lolNum(m.level), lolNum(m.points).toLocaleString("en-US") + " points"].join(" · ")));
+            row.append(who);
+            if (m.grade) row.append(el("em", "lp-grade", String(m.grade)));
             list.append(row);
           }
-          grid.append(box("Mastery", list));
+          side.append(box("Mastery", "mastery", list));
         }
         if (lpLog.length) {
-          const list = el("div", "lp-rows");
+          const list = el("div", "lp-rows lp-lplog");
           for (const e of lpLog) {
             const delta = lolNum(e.delta);
-            const row = el("div", "lp-row");
+            const row = el("div", "lp-row lp-lp-delta " + (delta > 0 ? "up" : delta < 0 ? "down" : "even"));
             row.append(el("b", null, (delta > 0 ? "+" : "") + delta + " LP"));
-            row.append(el("span", "lp-what", [e.tier ? String(e.tier).charAt(0).toUpperCase() + String(e.tier).slice(1).toLowerCase() + " " + (e.division || "") : "", e.label || ""].filter(Boolean).join(" · ")));
+            const who = el("div", "lp-then");
+            who.append(el("span", "lp-what", [e.tier ? String(e.tier).charAt(0).toUpperCase() + String(e.tier).slice(1).toLowerCase() + " " + (e.division || "") : "", e.label || ""].filter(Boolean).join(" · ")));
+            row.append(who);
             const t = Date.parse(e.at || "");
             if (Number.isFinite(t) && typeof ago === "function") row.append(el("em", null, ago(t)));
             list.append(row);
           }
-          grid.append(box("League Points", list));
+          side.append(box("League Points", "lp", list));
         }
-        if (grid.childNodes.length) root.append(grid);
+
+        const grid = el("div", "lp-grid");
+        grid.append(main);
+        if (side.childNodes.length) grid.append(side);
+        root.append(grid);
       }
       function paintProfile(data) {
         const root = document.getElementById("profile");

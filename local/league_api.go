@@ -958,20 +958,30 @@ func registerLeagueExtraRoutes(mux *http.ServeMux) {
 			http.Error(w, "not found", http.StatusNotFound)
 			return
 		}
-		port, password, ok := leagueLockfile()
-		if !ok {
-			http.Error(w, "league client closed", http.StatusNotFound)
-			return
+		// Profile icons are cached on disk, so the icon saved while the client
+		// was open keeps showing after it closes.
+		mime, body, fromDisk := readLeagueIcon(path)
+		if port, password, ok := leagueLockfile(); ok {
+			ctx, cancel := context.WithTimeout(r.Context(), 6*time.Second)
+			defer cancel()
+			if a, err := lolStore.asset(ctx, port, password, path); err == nil && len(a.Body) > 0 {
+				mime, body = a.Type, a.Body
+				if mime == "" {
+					mime = leagueIconMime(path)
+				}
+				saveLeagueIcon(path, a.Body)
+			}
 		}
-		ctx, cancel := context.WithTimeout(r.Context(), 6*time.Second)
-		defer cancel()
-		a, err := lolStore.asset(ctx, port, password, path)
-		if err != nil {
+		if len(body) == 0 {
 			http.Error(w, "not found", http.StatusNotFound)
 			return
 		}
-		w.Header().Set("Content-Type", a.Type)
-		w.Header().Set("Cache-Control", "private, max-age=3600")
-		_, _ = w.Write(a.Body)
+		w.Header().Set("Content-Type", mime)
+		if fromDisk {
+			w.Header().Set("Cache-Control", "private, max-age=86400")
+		} else {
+			w.Header().Set("Cache-Control", "private, max-age=3600")
+		}
+		_, _ = w.Write(body)
 	})
 }

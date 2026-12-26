@@ -582,16 +582,59 @@
       body[data-game="lol"] .lol-board-empty { margin: 4px 0 0; }
 
       /* Profile in League mode */
-      body[data-game="lol"] #profile .lp-card { background: linear-gradient(120deg, #12233d, #0c1626 62%, #1c2f4c); border: 1px solid var(--line); }
-      body[data-game="lol"] .lol-stale { margin: 8px 2px 0; color: var(--accent); }
-      body[data-game="lol"] .lp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 12px; margin-top: 14px; }
-      body[data-game="lol"] .lp-box { padding: 12px 14px 10px; border-radius: 16px; border: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 92%, black); min-width: 0; }
-      body[data-game="lol"] .lp-box h2, body[data-game="lol"] .lp-sub { margin: 0 0 8px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 800; }
-      body[data-game="lol"] .lp-sub { margin: 18px 2px 8px; font-size: 12px; color: var(--accent); }
-      body[data-game="lol"] .lp-rows { display: grid; gap: 6px; }
-      body[data-game="lol"] .lp-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 6px 0; border-top: 1px solid rgba(255, 255, 255, .05); }
+      body[data-game="lol"] .lp-hero { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 18px 20px; border-radius: 20px; border: 1px solid var(--line); background: linear-gradient(120deg, #14273f 0%, #0c1626 58%, #1b2f4e 100%); overflow: hidden; position: relative; }
+      body[data-game="lol"] .lp-hero::after { content: ""; position: absolute; right: -60px; top: -80px; width: 240px; height: 240px; border-radius: 50%; background: radial-gradient(circle, rgba(111, 168, 255, .22), transparent 68%); pointer-events: none; }
+      body[data-game="lol"] .lp-ava { position: relative; width: 92px; height: 92px; border-radius: 24px; display: grid; place-items: center; background: linear-gradient(150deg, #2a4a74, #14243c); border: 2px solid rgba(111, 168, 255, .55); box-shadow: 0 10px 26px rgba(3, 8, 18, .45); flex: 0 0 auto; }
+      body[data-game="lol"] .lp-ava.t-platinum, body[data-game="lol"] .lp-ava.t-diamond, body[data-game="lol"] .lp-ava.t-master, body[data-game="lol"] .lp-ava.t-grandmaster, body[data-game="lol"] .lp-ava.t-challenger { border-color: rgba(200, 170, 110, .7); }
+      body[data-game="lol"] .lp-ava-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 22px; }
+      body[data-game="lol"] .lp-ava-img ~ .lp-ava-fallback { display: none; }
+      body[data-game="lol"] .lp-ava-fallback { font-size: 34px; font-weight: 820; color: #dce9ff; letter-spacing: -0.03em; }
+      body[data-game="lol"] .lp-lv { position: absolute; right: -8px; bottom: -8px; min-width: 34px; height: 26px; padding: 0 8px; border-radius: 999px; display: grid; place-items: center; background: #0a0f1a; border: 1px solid rgba(111, 168, 255, .7); color: #dfeaff; font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+      body[data-game="lol"] .lp-id { min-width: 0; position: relative; z-index: 1; }
+      body[data-game="lol"] .lp-id .eyebrow { font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); font-weight: 800; }
+      body[data-game="lol"] .lp-id h2 { margin: 2px 0 6px; font-size: clamp(22px, 2.6vw, 30px); letter-spacing: -0.03em; line-height: 1.08; overflow-wrap: anywhere; }
+      body[data-game="lol"] .lp-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+      body[data-game="lol"] .lp-meta span { padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(111, 168, 255, .28); background: rgba(10, 15, 26, .55); color: #c9d8ef; font-size: 11.5px; font-weight: 650; white-space: nowrap; }
+      body[data-game="lol"] .lp-hero-rank { display: flex; align-items: center; gap: 10px; padding: 10px 14px 10px 10px; border-radius: 16px; background: rgba(8, 13, 24, .6); border: 1px solid rgba(200, 170, 110, .35); position: relative; z-index: 1; }
+      body[data-game="lol"] .lp-hero-rank:not(.on) { padding-left: 14px; border-style: dashed; border-color: var(--line); }
+      body[data-game="lol"] .lp-hero-rank .lol-crest { width: 44px; height: 44px; border-radius: 13px; font-size: 17px; }
+      body[data-game="lol"] .lp-hero-tier { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+      body[data-game="lol"] .lp-hero-tier b { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); white-space: nowrap; }
+      body[data-game="lol"] .lp-hero-tier span, body[data-game="lol"] .lp-unranked { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+      body[data-game="lol"] .lp-unranked { font-weight: 750; font-size: 14px; color: var(--ink); }
+      body[data-game="lol"] .lol-stale { margin: 8px 2px 0; color: var(--accent); font-size: 12px; }
+      body[data-game="lol"] .lp-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 12px; margin-top: 14px; align-items: start; }
+      body[data-game="lol"] .lp-col { display: grid; gap: 12px; min-width: 0; }
+      body[data-game="lol"] .lp-box { padding: 14px 16px 14px; border-radius: 18px; border: 1px solid var(--line); background: linear-gradient(180deg, rgba(111, 168, 255, .05), transparent 55%), color-mix(in srgb, var(--panel) 94%, black); min-width: 0; }
+      body[data-game="lol"] .lp-box h2 { margin: 0 0 10px; font-size: 10.5px; letter-spacing: .13em; text-transform: uppercase; color: var(--muted); font-weight: 800; }
+      body[data-game="lol"] .lp-rows { display: grid; gap: 2px; }
+      body[data-game="lol"] .lp-row { display: flex; align-items: center; gap: 10px; padding: 7px 2px; border-top: 1px solid rgba(255, 255, 255, .055); min-width: 0; }
       body[data-game="lol"] .lp-row:first-child { border-top: 0; }
-      body[data-game="lol"] .lp-row b { font-size: 14px; color: var(--ink); }
-      body[data-game="lol"] .lp-row .lp-what { font-size: 12px; color: var(--muted); }
-      body[data-game="lol"] .lp-row em { font-style: normal; margin-left: auto; font-size: 11px; color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+      body[data-game="lol"] .lp-then { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1 1 auto; }
+      body[data-game="lol"] .lp-row b { font-size: 13.5px; font-weight: 760; color: var(--ink); letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      body[data-game="lol"] .lp-row .lp-what { font-size: 11.5px; color: var(--muted); }
+      body[data-game="lol"] .lp-row > em, body[data-game="lol"] .lp-row .lp-grade { font-style: normal; margin-left: auto; font-size: 11.5px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; flex: 0 0 auto; }
+      body[data-game="lol"] .lp-row-rank .lol-crest { width: 34px; height: 34px; border-radius: 10px; font-size: 13px; flex: 0 0 auto; }
+      body[data-game="lol"] .lp-champ-art { width: 34px; height: 34px; border-radius: 10px; object-fit: cover; flex: 0 0 auto; border: 1px solid rgba(111, 168, 255, .3); background: #0a0f1a; }
+      body[data-game="lol"] .lp-meter { width: 64px; height: 5px; border-radius: 99px; background: rgba(255, 255, 255, .09); overflow: hidden; flex: 0 0 auto; }
+      body[data-game="lol"] .lp-meter i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #6fa8ff, #b7d3ff); }
+      body[data-game="lol"] .lp-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+      body[data-game="lol"] .lp-tile { padding: 10px 12px; border-radius: 13px; border: 1px solid rgba(111, 168, 255, .16); background: rgba(10, 15, 26, .5); min-width: 0; }
+      body[data-game="lol"] .lp-tile b { display: block; font-size: 19px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); line-height: 1.15; font-variant-numeric: tabular-nums; }
+      body[data-game="lol"] .lp-tile span { display: block; margin-top: 3px; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 650; }
+      body[data-game="lol"] .lp-tile.good b { color: #7fe3a3; }
+      body[data-game="lol"] .lp-tile.bad b { color: #ff9c93; }
+      body[data-game="lol"] .lp-lp-delta { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; padding: 7px 9px; border: 0; border-radius: 11px; background: rgba(255, 255, 255, .028); margin-top: 4px; }
+      body[data-game="lol"] .lp-lp-delta:first-child { margin-top: 0; }
+      body[data-game="lol"] .lp-lp-delta.up { box-shadow: inset 2px 0 0 #4be08f; }
+      body[data-game="lol"] .lp-lp-delta.down { box-shadow: inset 2px 0 0 #e0584c; }
+      body[data-game="lol"] .lp-lp-delta.up b { color: #9ff0c4; }
+      body[data-game="lol"] .lp-lp-delta.down b { color: #ffb3ab; }
+      @media (max-width: 820px) { body[data-game="lol"] .lp-grid { grid-template-columns: 1fr; } }
+      @media (max-width: 560px) {
+        body[data-game="lol"] .lp-hero { grid-template-columns: auto minmax(0, 1fr); gap: 14px; padding: 16px; }
+        body[data-game="lol"] .lp-hero-rank { grid-column: 1 / -1; justify-content: flex-start; }
+        body[data-game="lol"] .lp-ava { width: 76px; height: 76px; border-radius: 20px; }
+        body[data-game="lol"] .lp-ava-img { border-radius: 18px; }
+      }
       body[data-game="lol"] .lol-recent { display: grid; gap: 8px; }

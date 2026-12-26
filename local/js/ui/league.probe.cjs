@@ -19,7 +19,7 @@ const mock = require('./fixture.cjs');
   const json = (r, b) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b) });
   const lol = {
     ok: true, leagueOpen: true, stale: false, phase: 'ChampSelect', phaseLabel: 'Champion select', queueId: 2400, queue: 'ARAM: Mayhem', gameMode: 'KIWI', map: 'Howling Abyss', modeLabel: 'Mayhem',
-    you: { name: 'Mira', tag: 'cat', level: 212 },
+    you: { name: 'Mira', tag: 'cat', level: 212, icon: 29 },
     champSelect: { localCell: 1, timer: 21, myPick: 'Ahri', locked: false,
       myTeam: [{ champion: 'Ahri', name: 'Mira', position: 'Mid', local: true, picking: true }, { champion: '', name: 'Kai', picking: true }, { champion: 'Ornn', name: 'Rin' }],
       enemies: [], bench: ['Ashe', 'Ornn'] },
@@ -582,6 +582,15 @@ const mock = require('./fixture.cjs');
   const pf = await tabText('profile', 900);
   const pfDom = await page.evaluate(() => ({ shown: !document.getElementById('pane-profile').hidden, hero: clean(document.querySelector('#pane-profile .page-hero h1').textContent), text: clean(document.getElementById('profile').textContent), poster: !!document.querySelector('#profile .poster-act'), habits: !!document.getElementById('profile-habits') }));
   const pfTitles = await page.evaluate(() => [...document.querySelectorAll('#profile .rr-graph title')].map((n) => n.textContent));
+  const pfArt = await page.evaluate(() => {
+    const root = document.getElementById('profile');
+    const ava = root.querySelector('.lp-ava'), img = root.querySelector('.lp-ava-img');
+    const art = [...root.querySelectorAll('.lp-champ-art')];
+    const tiles = [...root.querySelectorAll('.lp-tile')].slice(0, 4).map((n) => clean(n.textContent));
+    const box = root.querySelector('.lp-box').getBoundingClientRect();
+    return { ava: !!ava, src: img ? img.getAttribute('src') : '', w: img ? img.naturalWidth : 0, fallbackShown: ava ? getComputedStyle(ava.querySelector('.lp-ava-fallback')).display !== 'none' : false, lv: clean((root.querySelector('.lp-lv') || {}).textContent || ''), rank: clean((root.querySelector('.lp-hero-tier') || {}).textContent || ''), crest: !!root.querySelector('.lp-hero-rank .lol-crest'), champs: root.querySelectorAll('.lp-box-champs .lp-row').length, arts: art.length, artsLoaded: art.filter((i) => i.naturalWidth > 0).length, tiles, boxes: [...root.querySelectorAll('.lp-box h2')].map((n) => clean(n.textContent)), cols: getComputedStyle(root.querySelector('.lp-grid')).gridTemplateColumns.split(' ').length, overflow: root.scrollWidth > root.clientWidth + 1, boxW: Math.round(box.width) };
+  });
+  check('profile: League identity banner with the summoner icon, level badge, rank crest and KPI tiles', pfArt.ava && /profile-icons%2F29\.jpg/.test(pfArt.src) && pfArt.w > 0 && !pfArt.fallbackShown && pfArt.lv === '212' && /Platinum II 64 LP/.test(pfArt.rank) && /Solo\/Duo/.test(pfArt.rank) && pfArt.crest && pfArt.boxes.join('|') === 'Ranked|Your games|From your saved games|Top champions|Mastery|League Points' && pfArt.tiles.some((t) => /games saved/.test(t)) && pfArt.tiles.some((t) => /KDA/.test(t)) && pfArt.champs === 2 && pfArt.arts >= 2 && pfArt.artsLoaded === pfArt.arts && pfArt.cols === 2 && !pfArt.overflow && pfArt.boxW > 280, JSON.stringify(pfArt).slice(0, 420));
   check('profile: Valvet\'s own Profile page shows the League profile, ranked and top champions', pf.shown && pfDom.shown && pfDom.hero === 'Profile' && /Mira #cat/.test(pfDom.text) && /Platinum II 64 LP/.test(pfDom.text) && /Level 212/.test(pfDom.text) && /Ranked/.test(pfDom.text) && /Solo\/Duo · 64 LP/.test(pfDom.text) && /41W 33L · 55%/.test(pfDom.text) && /Your games/.test(pfDom.text) && /50% win rate/.test(pfDom.text) && /Top champions/.test(pfDom.text) && /Ahri/.test(pfDom.text) && /Mastery 9/.test(pfDom.text) && /From your saved games/.test(pfDom.text) && /kill participation/.test(pfDom.text) && /MVP ·/.test(pfDom.text) && /League Points/.test(pfDom.text) && /\+19 LP/.test(pfDom.text) && !/Recent League games/.test(pfDom.text) && !/lol-recent/.test(pfDom.html || '') && !/client closed|League client is not open|Ranked climb|Acts|RR|HS%|ADR|ACS/i.test(pfDom.text) && !pfDom.poster && !pfDom.habits, JSON.stringify({ text: pfDom.text.slice(0, 400), titles: pfTitles }).slice(0, 520));
 
   await page.evaluate(() => document.getElementById('tab-settings').click()); await page.waitForTimeout(500);
