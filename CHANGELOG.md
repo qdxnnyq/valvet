@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.10.72
+
+- New Find tab in Valvet and LOLVET: the public Valvet Find board inside the app. Valvet shows Valorant cards and LOLVET shows League cards, and you can post a card, copy Riot IDs, party codes and Discord names, then remove cards you posted. It uses the same board servers and "My card" memory as the website, so a card posted on one shows in the other, and expired, removed and moderator-banned cards stay hidden.
+- LOLVET's Game tab is gone; Valvet keeps its own Game page, and an old saved Game tab in League falls back to Live.
+- Loadout pictures now stay available offline: champion icons, skin tiles, ward skins, emotes and chromas are cached on disk next to your match history, with a portrait or letter fallback where art is missing.
+- LOLVET History and Profile: benchmark tiles compare KDA and win rate with your League rank, the History smart filter can be cleared or turned off, the Profile page is rebuilt around your summoner icon, rank crest, key stats and champion art, and Clutches has been removed from LOLVET.
+- LOLVET Queues and Sessions: queue cards restyled with win rates and League chemistry, and a Sessions page with the season LP ladder and KDA digest.
+- Settings -> Developer adds five more LOLVET simulators: ranked Rift game, Arena game, reconnecting, new account and high-rank climb.
 ## 1.10.71
 
 - LOLVET Live now tells a League friend who is just online apart from one who is in a game: the League client's friend status is read whether it arrives as an object or as text, Riot's vague "Online" is corrected from the client's real state, and each state has its own pill colour (gold = in game, blue = in queue, violet = champ select, green = lobby, grey = online).

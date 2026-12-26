@@ -914,6 +914,12 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.72", title: "Find tab, offline loadout art, League pages", lines: [
+          "Find is now a tab in Valvet and LOLVET: read and post party cards on the public Valvet Find board without leaving the app.",
+          "Loadout champion icons, skin tiles, ward skins, emotes and chromas stay available with the League client closed.",
+          "LOLVET drops the Game tab and Clutches, rebuilds the Profile page, adds Sessions, rank benchmark tiles and refreshed queue cards.",
+          "Five more LOLVET simulators in Settings -> Developer: ranked Rift, Arena, reconnecting, new account and high-rank climb.",
+        ] },
         { ver: "1.10.71", title: "LOLVET Live: online vs in game, ranks, tighter layout", lines: [
           "League friends who are in a game look different from friends who are just online: gold pill for in game, blue queue, violet champ select, green lobby, grey online.",
           "The League live board shows each player's rank, your party tags and a team average from League data only.",
