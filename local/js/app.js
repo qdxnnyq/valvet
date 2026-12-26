@@ -30040,6 +30040,65 @@ function lolPick(val, lolVal) {
           members: [{ name: "SimTester", tag: "lol", local: true, level: 212 }, { name: "Kai", tag: "mid", level: 180 }, { name: "Rin", tag: "sup", level: 305 }] },
       });
     }
+    if (key === "lol-rift") {
+      const one = [["Ahri", 103, 4, 2, 6], ["Ornn", 79, 1, 1, 9], ["Ashe", 22, 6, 1, 5], ["Lux", 99, 3, 3, 8], ["Thresh", 412, 0, 4, 12]]
+        .map(([champion, championId, kills, deaths, assists], i) => ({ champion, championId, team: 100, name: i === 0 ? "SimTester" : "Ally " + (i + 1), local: i === 0, kills, deaths, assists, cs: 132 + i * 11, level: 11 - i % 3, position: ["Mid", "Top", "Bot", "Mid", "Support"][i] }));
+      const two = [["Yasuo", 157, 3, 4, 2], ["Garen", 86, 2, 3, 1], ["Jinx", 222, 5, 3, 3], ["Akali", 84, 1, 4, 4], ["Nautilus", 111, 0, 5, 6]]
+        .map(([champion, championId, kills, deaths, assists], i) => ({ champion, championId, team: 200, name: "Enemy " + (i + 1), local: false, kills, deaths, assists, cs: 118 + i * 9, level: 10 - i % 2, position: ["Mid", "Top", "Bot", "Mid", "Support"][i] }));
+      return Object.assign({}, common, {
+        ok: true, phase: "InProgress", phaseLabel: "In game", queueId: 420, queue: "Ranked Solo/Duo", gameMode: "CLASSIC", map: "Summoner's Rift", modeLabel: "Ranked Solo/Duo",
+        champSelect: null, lobby: null, game: null,
+        live: { ok: true, map: "Summoner's Rift", mode: "CLASSIC", family: "rift", duration: 1284, scoreOne: 17, scoreTwo: 11, teamOne: one, teamTwo: two,
+          events: [{ time: 62, kind: "firstBlood", text: "First blood — SimTester on Ahri" }, { time: 380, kind: "dragon", text: "Infernal dragon — your team" }, { time: 760, kind: "tower", text: "Tower taken — mid lane" }, { time: 1180, kind: "baron", text: "Baron Nashor — enemy team" }] },
+      });
+    }
+    if (key === "lol-arena") {
+      const pair = (names, team, base) => names.map(([champion, championId], i) => ({ champion, championId, team, name: i === 0 && team === 100 ? "SimTester" : "Player " + (team === 100 ? "A" : "B") + (i + 1), local: team === 100 && i === 0, kills: base + i, deaths: 2 - i, assists: 1 + i, cs: 0, level: 9 + i, position: "" }));
+      return Object.assign({}, common, {
+        ok: true, phase: "InProgress", phaseLabel: "In game", queueId: 1750, queue: "Arena", gameMode: "ARENA", map: "The Arena", modeLabel: "Arena",
+        champSelect: null, lobby: null, game: null,
+        live: { ok: true, map: "The Arena", mode: "ARENA", family: "arena", arena: true, duration: 512, scoreOne: 2, scoreTwo: 1, teamOne: pair([["Ahri", 103], ["Ornn", 79]], 100, 4), teamTwo: pair([["Yasuo", 157], ["Jinx", 222]], 200, 3),
+          events: [{ time: 95, kind: "kill", text: "Round 1 — won" }, { time: 240, kind: "kill", text: "Round 2 — lost" }, { time: 420, kind: "ace", text: "Round 3 — won" }] },
+      });
+    }
+    if (key === "lol-reconnect") {
+      const one = [["Ahri", 103], ["Ornn", 79]].map(([champion, championId], i) => ({ champion, championId, team: 100, name: i === 0 ? "SimTester" : "Ally 2", local: i === 0, level: 1, kills: 0, deaths: 0, assists: 0, cs: 0 }));
+      const two = [["Yasuo", 157], ["Jinx", 222]].map(([champion, championId], i) => ({ champion, championId, team: 200, name: "Enemy " + (i + 1), level: 1, kills: 0, deaths: 0, assists: 0, cs: 0 }));
+      return Object.assign({}, common, {
+        ok: true, phase: "Reconnect", phaseLabel: "Reconnecting", queueId: 420, queue: "Ranked Solo/Duo", gameMode: "CLASSIC", map: "Summoner's Rift", modeLabel: "Ranked Solo/Duo",
+        champSelect: null, lobby: null, live: null, game: { teamOne: one, teamTwo: two },
+      });
+    }
+    if (key === "lol-new") {
+      const fresh = { name: "Fresh", tag: "new", level: 12, summoner: "Fresh", icon: 0 };
+      return Object.assign({}, common, {
+        ok: true, you: fresh, history: [], friendsOnline: 1, friends: friends.slice(0, 2),
+        stats: { games: 0, wins: 0, winRate: 0, kda: 0, form: "", streak: "", streakN: 0, champions: [], modes: [] },
+        ranked: { entries: [], topQueue: "", topTier: "", topDivision: "", topLp: 0 },
+        masteries: [], rivals: [], highlights: [], records: [], watch: [], lpLog: [], party: [],
+        phase: "None", phaseLabel: "None", queue: "", map: "", modeLabel: "", champSelect: null, lobby: null, live: null, game: null,
+      });
+    }
+    if (key === "lol-climb") {
+      return Object.assign({}, common, {
+        ok: true, you: Object.assign({}, you, { icon: 29 }),
+        ranked: { entries: [
+          { queue: "RANKED_SOLO_5x5", label: "Solo/Duo", tier: "DIAMOND", division: "I", lp: 97, wins: 88, losses: 60, winRate: 59, hotStreak: true, series: "2–1" },
+          { queue: "RANKED_FLEX_SR", label: "Flex 5v5", tier: "EMERALD", division: "III", lp: 40, wins: 22, losses: 18, winRate: 55 },
+        ], topQueue: "RANKED_SOLO_5x5", topTier: "DIAMOND", topDivision: "I", topLp: 97, peakTier: "MASTER", peakDivision: "II" },
+        masteries: [
+          { championId: 103, champion: "Ahri", level: 14, points: 812400, grade: "S+" },
+          { championId: 79, champion: "Ornn", level: 10, points: 245900, grade: "S" },
+          { championId: 22, champion: "Ashe", level: 7, points: 96200, grade: "A" },
+        ],
+        lpLog: [
+          { at: now - 1800e3, delta: 21, tier: "DIAMOND", division: "I", label: "Solo/Duo" },
+          { at: now - 5400e3, delta: 19, tier: "DIAMOND", division: "I", label: "Solo/Duo" },
+          { at: now - 9000e3, delta: -18, tier: "DIAMOND", division: "I", label: "Solo/Duo" },
+        ],
+        phase: "None", phaseLabel: "None", queue: "", map: "", modeLabel: "", champSelect: null, lobby: null, live: null, game: null,
+      });
+    }
     return Object.assign({}, common, {
       ok: true, phase: "Lobby", phaseLabel: "In queue", queueId: 450, queue: "ARAM", gameMode: "ARAM", map: "Howling Abyss", modeLabel: "ARAM",
       champSelect: null, live: null, game: null, lobby: { queue: "ARAM", map: "Howling Abyss", maxSize: 5, members: [{ name: "SimTester", tag: "lol", local: true, level: 212 }] },

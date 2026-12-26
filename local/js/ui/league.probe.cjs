@@ -870,6 +870,42 @@ const mock = require('./fixture.cjs');
   await page.evaluate(() => window.LOLVET.show('friends')); await page.waitForTimeout(500);
   const simFr = await page.evaluate(() => ({ pills: [...document.querySelectorAll('#pane-friends .desk-card:not([hidden]) .pcard .pill')].map((n) => clean(n.textContent)), all: [...document.querySelectorAll('#pane-friends .pcard .pill')].map((n) => clean(n.textContent)), text: clean(document.getElementById('pane-friends').textContent), bands: [...document.querySelectorAll('#pane-friends .desk-card:not([hidden]) h2')].map((n) => clean(n.textContent)) }));
   check('simulator: friend states are each their own pill (Mobile, AFK, select, queue, lobby), League band on top and Valorant friends shown below', ['In game', 'In champ select', 'In queue', 'In lobby', 'AFK'].every((x) => simFr.pills.includes(x)) && simFr.all.includes('Mobile') && simFr.pills.includes('In Valorant') && /^League · 6/.test(simFr.bands[0]) && simFr.bands.some((b) => /^Valorant · 1 online$/.test(b)) && simFr.bands.some((b) => /^Riot Mobile · 1/.test(b)) && /Mobile Mia/.test(simFr.text), JSON.stringify(simFr.pills) + ' | ' + JSON.stringify(simFr.bands));
+  // More simulator scenarios: ranked Rift, Arena, reconnecting, new account, high-rank climb.
+  const simClick = async (key) => { await page.evaluate((k) => { const b = document.querySelector('#lol-sim-grid button[data-sim="' + k + '"]'); if (b) b.click(); }, key); await page.waitForTimeout(500); };
+  const simButtons = await page.evaluate(() => [...document.querySelectorAll('#lol-sim-grid button[data-sim^="lol-"]')].map((b) => b.dataset.sim));
+  check('simulator: dev settings list every LOLVET scenario', ['lol-select', 'lol-live', 'lol-friends', 'lol-closed', 'lol-lobby', 'lol-rift', 'lol-arena', 'lol-reconnect', 'lol-new', 'lol-climb'].every((k) => simButtons.includes(k)) && simButtons.length === 10, simButtons.join(','));
+  await simClick('lol-rift'); await page.evaluate(() => window.LOLVET.show('live')); await page.waitForTimeout(500);
+  const simRift = await page.evaluate(() => {
+    const pane = document.getElementById('pane-live'), t = (id) => clean((document.getElementById(id) || {}).textContent || '');
+    return { mode: t('mode'), map: t('map'), phase: t('phase'), score: t('score'), text: clean(pane.textContent), teams: [...pane.querySelectorAll('#board .team .eyebrow')].map((n) => clean(n.textContent)) };
+  });
+  check('simulator: ranked Rift game shows Summoner\'s Rift, its queue, both teams and the 17–11 score', /Ranked Solo\/Duo/.test(simRift.mode) && /Summoner's Rift/.test(simRift.map) && /In game/.test(simRift.phase) && /17/.test(simRift.score) && /11/.test(simRift.score) && simRift.teams.join('|') === 'Your side|Enemy' && /SimTester/.test(simRift.text) && /Yasuo/.test(simRift.text) && /Ally 5/.test(simRift.text) && /Enemy 5/.test(simRift.text), JSON.stringify({ m: simRift.mode, map: simRift.map, ph: simRift.phase, sc: simRift.score, teams: simRift.teams }));
+  await simClick('lol-arena'); await page.waitForTimeout(500);
+  const simArena = await page.evaluate(() => {
+    const pane = document.getElementById('pane-live'), t = (id) => clean((document.getElementById(id) || {}).textContent || '');
+    return { mode: t('mode'), map: t('map'), phase: t('phase'), score: t('score'), text: clean(pane.textContent) };
+  });
+  check('simulator: Arena game shows The Arena and its round score', /Arena/.test(simArena.mode) && /The Arena/.test(simArena.map) && /In game/.test(simArena.phase) && /2/.test(simArena.score) && /1/.test(simArena.score) && /Player A2/.test(simArena.text) && /Player B2/.test(simArena.text) && /SimTester/.test(simArena.text), JSON.stringify({ m: simArena.mode, map: simArena.map, sc: simArena.score }));
+  await simClick('lol-reconnect'); await page.waitForTimeout(500);
+  const simRec = await page.evaluate(() => {
+    const pane = document.getElementById('pane-live'), t = (id) => clean((document.getElementById(id) || {}).textContent || '');
+    return { mode: t('mode'), map: t('map'), phase: t('phase'), text: clean(pane.textContent), teams: [...pane.querySelectorAll('#board .team .eyebrow')].map((n) => clean(n.textContent)) };
+  });
+  check('simulator: reconnecting keeps both teams on the board while the live feed is not answering', /Ranked Solo\/Duo/.test(simRec.mode) && /Summoner's Rift/.test(simRec.map) && simRec.teams.join('|') === 'Your side|Enemy' && /SimTester/.test(simRec.text) && /Ally 2/.test(simRec.text) && /Enemy 1/.test(simRec.text) && /Enemy 2/.test(simRec.text), JSON.stringify({ m: simRec.mode, ph: simRec.phase, teams: simRec.teams }));
+  await simClick('lol-new'); await page.evaluate(() => window.LOLVET.show('history')); await page.waitForTimeout(600);
+  const simNew = await page.evaluate(() => { const p = document.getElementById('pane-history'); return { shown: !p.hidden, empty: /No[^.]{0,40}games|No saved|No League|No matches/i.test(clean(p.textContent)) || !!p.querySelector('.empty'), rows: p.querySelectorAll('.match, .game').length, text: clean(p.textContent).slice(0, 400) }; });
+  await page.evaluate(() => window.LOLVET.show('profile')); await page.waitForTimeout(600);
+  const simNewP = await page.evaluate(() => {
+    const r = document.getElementById('profile');
+    return { text: clean(r.textContent).slice(0, 400), unranked: !!r.querySelector('.lp-unranked'), name: clean((r.querySelector('.lp-id h2') || {}).textContent || ''), boxes: r.querySelectorAll('.lp-box').length, overflow: r.scrollWidth > r.clientWidth + 1 };
+  });
+  check('simulator: new account shows empty History and an unranked profile with no stat boxes', simNew.shown && simNew.empty && simNew.rows === 0 && simNewP.name === 'Fresh #new' && simNewP.unranked && /Unranked/.test(simNewP.text) && simNewP.boxes === 0 && !simNewP.overflow, JSON.stringify({ h: simNew.text.slice(0, 140), n: simNewP.name, u: simNewP.unranked, b: simNewP.boxes }));
+  await simClick('lol-climb'); await page.evaluate(() => window.LOLVET.show('profile')); await page.waitForTimeout(800);
+  const simClimb = await page.evaluate(() => {
+    const r = document.getElementById('profile');
+    return { tier: clean((r.querySelector('.lp-hero-tier') || {}).textContent || ''), text: clean(r.textContent), img: !!r.querySelector('.lp-ava-img'), lpRows: r.querySelectorAll('.lp-lp-delta').length, rankRows: r.querySelectorAll('.lp-row-rank').length, champs: [...r.querySelectorAll('.lp-box-mastery .lp-row b')].map((n) => clean(n.textContent)), hot: [...r.querySelectorAll('.lp-row-rank em')].map((n) => clean(n.textContent)), overflow: r.scrollWidth > r.clientWidth + 1 };
+  });
+  check('simulator: high-rank climb shows Diamond I 97 LP, both queues, the mastery list and the LP log', /Diamond I 97 LP/.test(simClimb.tier) && /Solo\/Duo/.test(simClimb.tier) && /Flex 5v5/.test(simClimb.tier) && simClimb.rankRows === 2 && simClimb.lpRows === 3 && /\+21 LP/.test(simClimb.text) && /-18 LP/.test(simClimb.text) && simClimb.champs.join('|') === 'Ahri|Ornn|Ashe' && /S\+/.test(simClimb.text) && simClimb.img && !simClimb.overflow, JSON.stringify({ tier: simClimb.tier, rankRows: simClimb.rankRows, lpRows: simClimb.lpRows, champs: simClimb.champs, img: simClimb.img, overflow: simClimb.overflow }));
   await page.evaluate(() => document.getElementById('sim-exit').click());
   await page.waitForTimeout(500);
   const simOff = await page.evaluate(() => ({ key: window.LOLVET.simKey(), exit: document.getElementById('sim-exit').hidden, on: document.querySelectorAll('#lol-sim-grid button.on').length }));
