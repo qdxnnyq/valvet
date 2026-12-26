@@ -14,7 +14,7 @@ function lolPick(val, lolVal) {
 (function () {
   const GAME_KEY = "valvet-game";
   const TAB_KEY = "valvet-lol-tab";
-  const TABS = ["live", "friends", "seen", "history", "session", "queues", "builds", "champions", "records", "highlights", "coach", "rivals", "profile", "news", "patches", "esports", "collection", "watch", "clash", "game"];
+  const TABS = ["live", "friends", "seen", "history", "session", "queues", "builds", "champions", "records", "highlights", "coach", "rivals", "profile", "news", "patches", "esports", "collection", "watch", "clash"];
   const MARK_VAL = "/pack/mark.svg";
   const MARK_LOL = "/pack/mark-lol.svg";
   const BASE_TITLE = document.title || "Valvet";
@@ -24,7 +24,7 @@ function lolPick(val, lolVal) {
     champions: "Champions and builds", records: "Personal records", highlights: "Highlight moments",
     coach: "What your games say", rivals: "Rivals", profile: "Your League profile",
     news: "League news", patches: "League patch notes", esports: "League esports", collection: "Collection",
-    watch: "Watch list", clash: "Clash", game: "In game", settings: "Settings",
+    watch: "Watch list", clash: "Clash", settings: "Settings",
   };
   // Which tab needs which on-demand payload, and how long each stays fresh.
   const EXTRA_FOR = { news: "feeds", esports: "feeds", collection: "collection", clash: "clash" };
@@ -64,7 +64,6 @@ function lolPick(val, lolVal) {
   let blitzRefs = null;
   let lolFriendQuery = "";
   let lolShowOffline = false;
-  let gameLoaded = false;   // Valvet's Game page loaded into the League Game tab
 
   // On-demand payloads (news, store, collection, Clash). Each is fetched when
   // its tab opens and re-fetched after EXTRA_TTL; failures keep the last copy.
@@ -2033,7 +2032,6 @@ function lolPick(val, lolVal) {
     if (!force && nextSig === sig) return;
     sig = nextSig;
     try { if (typeof polishBellPaint === "function") polishBellPaint(); } catch (e) {}
-    restoreValvetGame();
     if (!DESK_TABS[tab]) lolLeaveHistory();
     if (tab === "live") {
       // Valvet's own Live page, painted from the League snapshot.
@@ -2185,7 +2183,6 @@ function lolPick(val, lolVal) {
   function show(name) {
     if (TABS.indexOf(name) < 0) name = "live";
     tab = name;
-    restoreValvetGame();
     hideValvetPanes();
     const pane = document.getElementById(paneFor(name));
     if (pane) pane.hidden = false;
@@ -2252,7 +2249,6 @@ function lolPick(val, lolVal) {
   }
 
   function restoreValvet() {
-    restoreValvetGame();
     // Valvet's own identity and streak dots come back straight away; the next
     // state poll refreshes them anyway.
     try {
@@ -3102,54 +3098,11 @@ function lolPick(val, lolVal) {
     }
     return "Summoner's Rift rules: kills, turrets, dragons, Barons, Heralds, aces and first blood.";
   }
-  // Valvet's Game page (#pane-game: sensitivity, DPI, the local Valorant
-  // config) belongs to Valorant only. In League mode it stays parked in its own
-  // pane and the League Game tab never borrows it.
-  function restoreValvetGame() {
-    const pane = document.getElementById("pane-game");
-    if (!pane) return;
-    const g = document.getElementById("game");
-    const c = document.getElementById("game-copy");
-    const hdr = pane.querySelector("header.page-hero");
-    if (g && g.parentElement !== pane) pane.append(g);
-    if (c && hdr && c.parentElement !== hdr) hdr.append(c);
-  }
-  function paintGame(root, s) {
-    const live = s.live && s.live.ok ? s.live : null;
-    const g = s.game || null;
-    const pills = [];
-    if (s.ok) { if (s.queue) pills.push(pill(s.queue, /mayhem/i.test(s.queue) ? "gold" : "blue")); if (s.map) pills.push(pill(s.map)); if (s.phaseLabel) pills.push(pill(s.phaseLabel, "live")); }
-    else pills.push(pill(s.error, "off"));
-    root.append(head("This PC", "Game", "Live League scoreboard while a game runs — your team, the enemy team, the score, the game clock and the objective feed, straight from the League client.", pills));
-    if (live) {
-      const hero = h("section", "lol-hero");
-      const ph = h("div", "phase");
-      ph.append(h("b", null, "Live game"), h("h1", null, [s.queue, live.map || s.map].filter(Boolean).join(" · ") || "Game in progress"), h("p", null, rulesLine(live)));
-      hero.append(ph);
-      const t = h("div", "lol-timer"); t.append(h("b", null, clock(live.duration)), h("small", null, "game time")); hero.append(t);
-      root.append(hero);
-      root.append(card(null, liveBoard(live)));
-      const events = Array.isArray(live.events) ? live.events.length : 0;
-      root.append(card("Objective feed · " + events, liveFeed(live, 16)));
-    } else if (g && (g.teamOne || g.teamTwo)) {
-      const wrap = h("div", "lol-grid");
-      wrap.append(card("Your side", teamList(g.teamOne, { kda: true, empty: "Waiting for your team." })), card("Other side", teamList(g.teamTwo, { kda: true, empty: "Waiting for the other team." })));
-      root.append(wrap);
-      root.append(h("p", "lol-note lol-footnote", "The game is starting up or reconnecting, so the live feed is not answering yet. These boards come from the League client."));
-    } else {
-      root.append(empty("No League game is running", "Start a game and this page switches to the live scoreboard, the objective feed and the game clock. What it shows depends on the mode — ARAM and Mayhem have no dragons, Baron or inhibitors, so the feed only lists what exists in that mode."));
-      const info = h("div", "lol-recs");
-      const cell = (label, value) => { const x = h("div", "rec-stat lol-rec"); x.append(h("span", null, label), h("b", null, value)); return x; };
-      info.append(cell("League client", s.ok ? "Connected" : "Closed"), cell("Phase", s.phaseLabel && s.phaseLabel !== "None" ? s.phaseLabel : "—"), cell("Map", s.map || "—"), cell("Saved games", String(num(s.stats.games, 0))), cell("Live client", "Waiting for a game"));
-      root.append(info);
-    }
-  }
-
   const BUILDERS = {
     live: lolPaintLivePane, history: paintHistory, queues: lolPaintQueues, champions: paintChampions, builds: lolPaintBuilds,
     records: lolPaintRecords, highlights: paintHighlights, coach: lolPaintCoach, rivals: lolPaintRivals,
     profile: lolPaintProfile, news: lolPaintNews, esports: lolPaintEsports, collection: paintCollection,
-    watch: paintWatch, clash: paintClash, game: paintGame,
+    watch: paintWatch, clash: paintClash,
   };
 
   function init() {

@@ -571,13 +571,15 @@ const mock = require('./fixture.cjs');
   check('champions: clicking a champion opens its panel with every skin, owned marked', sh.open && /^Ahri/.test(sh.title) && sh.skinsHead === 'Skins · Ahri' && sh.skins.length === 3 && sh.skinImgs === 3 && sh.owned === 1 && /Dynasty Ahri/.test(sh.skins[1]) && /Not owned/.test(sh.skins[1]) && /Star Guardian Ahri/.test(sh.skins[2]) && /Owned/.test(sh.skins[2]), JSON.stringify(sh).slice(0, 420));
   check('champions: the champion panel still shows recommended items', /Luden's Companion/.test(sh.build), sh.build.slice(0, 200));
 
-  const gm = await tabText('game', 700);
-  const gmDom = await page.evaluate(() => ({ valInside: !!document.querySelector('#lol-game #game'), copyInside: !!document.querySelector('#lol-game #game-copy'), gamePane: !!document.querySelector('#pane-game #game'), copyPane: !!document.querySelector('#pane-game #game-copy') }));
-  check('game tab: idle state explains mode-aware live view', gm.shown && /No League game is running/.test(gm.text) && /ARAM and Mayhem have no dragons, Baron or inhibitors/.test(gm.text) && /Connected/.test(gm.text), gm.text.slice(0, 240));
-  check('game tab: never shows Valvet\'s Valorant sensitivity/DPI page in League mode', !gmDom.valInside && !gmDom.copyInside && gmDom.gamePane && gmDom.copyPane && !/sensitivity|DPI/i.test(gm.text), JSON.stringify(gmDom) + ' | ' + gm.text.slice(0, 160));
-  await page.evaluate(() => document.getElementById('loltab-live').click()); await page.waitForTimeout(400);
-  const gmBack = await page.evaluate(() => ({ gamePane: !!document.querySelector('#pane-game #game'), copy: !!document.querySelector('#pane-game #game-copy'), lolGame: !!document.querySelector('#lol-game #game') }));
-  check('game tab: Valvet\'s Game node stays in its own pane', gmBack.gamePane && gmBack.copy && !gmBack.lolGame, JSON.stringify(gmBack));
+  const gameGone = await page.evaluate(() => {
+    const navTexts = [...document.querySelectorAll('#lol-nav button')].map((b) => b.textContent.trim());
+    return { tab: !!document.getElementById('loltab-game'), pane: !!document.getElementById('pane-lol-game'), nav: navTexts, valGame: !!document.querySelector('#pane-game #game'), valCopy: !!document.querySelector('#pane-game #game-copy') };
+  });
+  check('game tab: removed from LOLVET (no nav button, no pane)', !gameGone.tab && !gameGone.pane && !gameGone.nav.includes('Game'), JSON.stringify(gameGone).slice(0, 300));
+  await page.evaluate(() => window.LOLVET.show('game')); await page.waitForTimeout(500);
+  const gameFallback = await page.evaluate(() => ({ live: !document.getElementById('pane-live').hidden, sel: ((document.querySelector('#lol-nav button[aria-selected="true"]') || {}).textContent || '').trim(), tab: window.LOLVET.tab(), hasGame: !!document.querySelector('#lol-game') }));
+  check('game tab: show("game") falls back to Live', gameFallback.live && gameFallback.sel === 'Live' && gameFallback.tab === 'live' && !gameFallback.hasGame, JSON.stringify(gameFallback));
+  check('game tab: Valvet keeps its own Game page (#pane-game #game)', gameGone.valGame && gameGone.valCopy, JSON.stringify({ g: gameGone.valGame, c: gameGone.valCopy }));
 
   const pf = await tabText('profile', 900);
   const pfDom = await page.evaluate(() => ({ shown: !document.getElementById('pane-profile').hidden, hero: clean(document.querySelector('#pane-profile .page-hero h1').textContent), text: clean(document.getElementById('profile').textContent), poster: !!document.querySelector('#profile .poster-act'), habits: !!document.getElementById('profile-habits') }));

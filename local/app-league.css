@@ -543,9 +543,6 @@ body[data-game="lol"] #pane-settings .set-card { background: linear-gradient(180
 .lol-pane .lol-champ-panel .mastery-row .nm { min-width: 0; }
 .lol-pane .lol-champ-panel .mastery-row .nm b { display: block; font-size: 13px; }
 .lol-pane .lol-champ-panel .mastery-row .nm span { display: block; font-size: 11.5px; color: var(--muted); }
-.lol-game-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
-.lol-game-head h2 { margin: 0; }
-.lol-game-cfg #game { margin-top: 6px; }
 .lol-pane .hl-game .tiny { margin-left: 8px; }
 
 /* Live on Valvet's own #pane-live: League-only bits. */
