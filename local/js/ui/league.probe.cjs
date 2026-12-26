@@ -48,7 +48,6 @@ const mock = require('./fixture.cjs');
     lpLog: [{ at: ago(3600000), queue: 'RANKED_SOLO_5x5', label: 'Solo/Duo', tier: 'PLATINUM', division: 'II', lp: 43, delta: 19, text: '+19 LP' }, { at: ago(600000), queue: 'RANKED_SOLO_5x5', label: 'Solo/Duo', tier: 'PLATINUM', division: 'II', lp: 64, delta: 21, text: '+21 LP' }],
     masteries: [{ championId: 103, champion: 'Ahri', level: 9, points: 184300, grade: 'S+' }],
     rivals: [{ key: 'puuid:r1', name: 'Nemesis', tag: 'euw', games: 3, wins: 1, losses: 2, champion: 'Yasuo', lastAt: ago(3600000) }],
-    clutches: [{ matchId: 9001, at: ago(3600000), champion: 'Ahri', championId: 103, kind: 'carry', title: 'Carried the team', detail: '7/4/15 · 71% kill share · 22 min · Won', win: true, kills: 7, deaths: 4, assists: 15 }],
     highlights: [{ id: 'multi:9001', matchId: 9001, at: ago(3600000), kind: 'multi', title: 'Triple kill on Ahri', detail: 'Won · 22 min', champion: 'Ahri', championId: 103, win: true, score: 45 }],
     records: [{ label: 'Most kills in a game', value: '7', detail: '7/4/15', champion: 'Ahri', championId: 103 }],
     watch: [
@@ -325,7 +324,7 @@ const mock = require('./fixture.cjs');
   check('coach is Valvet\'s own Coach page with League games', co.shown && /Coach/.test(co.text) && /Your week at a glance/.test(co.text) && /Best game: 7 kills/.test(co.text) && /as Ahri/.test(co.text) && /Goals/.test(co.text) && /Win 5 games/.test(co.text) && /Journal/.test(co.text), co.text.slice(0, 260));
 
   // ---- the extra League tabs ----
-  const SHARED = { live: 'pane-live', friends: 'pane-friends', seen: 'pane-seen', history: 'pane-history', session: 'pane-session', records: 'pane-records', highlights: 'pane-highlights', clutches: 'pane-clutches', coach: 'pane-coach', rivals: 'pane-rivals', queues: 'pane-queues', builds: 'pane-lol-builds', news: 'pane-news', patches: 'pane-patches', esports: 'pane-esports', champions: 'pane-lol-champions', profile: 'pane-profile', collection: 'pane-loadout', watch: 'pane-alerts' };
+  const SHARED = { live: 'pane-live', friends: 'pane-friends', seen: 'pane-seen', history: 'pane-history', session: 'pane-session', records: 'pane-records', highlights: 'pane-highlights', coach: 'pane-coach', rivals: 'pane-rivals', queues: 'pane-queues', builds: 'pane-lol-builds', news: 'pane-news', patches: 'pane-patches', esports: 'pane-esports', champions: 'pane-lol-champions', profile: 'pane-profile', collection: 'pane-loadout', watch: 'pane-alerts' };
   const tabText = async (name, wait) => { await page.evaluate((t) => document.getElementById('loltab-' + t).click(), name); await page.waitForTimeout(wait || 450); return page.evaluate(([t, sharedId]) => { const pane = document.getElementById(sharedId || ('pane-lol-' + t)); const body = sharedId ? pane : document.getElementById('lol-' + t); return { shown: !pane.hidden, text: clean(body.textContent), html: body.innerHTML }; }, [name, SHARED[name] || '']); };
 
   // Put Rin (In lobby) ahead of Kai (In game) in the payload: the League band
@@ -469,8 +468,12 @@ const mock = require('./fixture.cjs');
   const hl = await tabText('highlights');
   check('highlights: Valvet\'s own Highlights page from League games', hl.shown && /Best games/.test(hl.text) && /Most kills in a game/.test(hl.text) && /Ahri/.test(hl.text) && /7\/4\/15/.test(hl.text) && /5.50 KDA/.test(hl.text) && /Best win streak/.test(hl.text) && !/K\/D|HS|ACS/.test(hl.text), hl.text.slice(0, 240));
 
-  const cl = await tabText('clutches');
-  check('clutches: Valvet\'s own Clutches page (round-based, empty state without round details)', cl.shown && /Clutches/.test(cl.text) && (/clutch-row/.test(cl.html) || /1vX rounds show up after the next games/.test(cl.text)), cl.text.slice(0, 220));
+  // Clutches is a round-based Valorant page, so LOLVET does not have it at all.
+  const noCl = await page.evaluate(() => ({ btn: !!document.getElementById('loltab-clutches'), nav: [...document.querySelectorAll('#lol-nav button')].map((b) => b.textContent.trim()) }));
+  await page.evaluate(() => window.LOLVET.show('clutches'));
+  await page.waitForTimeout(450);
+  const noClPane = await page.evaluate(() => ({ clHidden: document.getElementById('pane-clutches').hidden, liveShown: !document.getElementById('pane-live').hidden, sel: ((document.querySelector('#lol-nav button[aria-selected="true"]') || {}).textContent || '').trim(), valTab: !!document.getElementById('tab-clutches') }));
+  check('clutches: removed from LOLVET (no nav tab, an old saved Clutches tab falls back to Live) while Valvet keeps its own Clutches tab', !noCl.btn && !noCl.nav.some((t) => /Clutch/i.test(t)) && noClPane.clHidden && noClPane.liveShown && noClPane.sel === 'Live' && noClPane.valTab, JSON.stringify({ noCl, noClPane }).slice(0, 320));
 
   const rv = await tabText('rivals');
   check('rivals: Valvet\'s own Rivals page, opponents read from League games', rv.shown && /rival-card/.test(rv.html) && /Nemesis/.test(rv.text) && /FoeTwo/.test(rv.text) && /100%/.test(rv.text) && /1–0/.test(rv.text) && /Usually Yasuo/.test(rv.text), rv.text.slice(0, 240));

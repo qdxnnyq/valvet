@@ -547,8 +547,6 @@ body[data-game="lol"] #pane-settings .set-card { background: linear-gradient(180
 .lol-game-head h2 { margin: 0; }
 .lol-game-cfg #game { margin-top: 6px; }
 .lol-pane .hl-game .tiny { margin-left: 8px; }
-.lol-pane .clutch-row .end { display: flex; align-items: center; gap: 8px; }
-.lol-pane .clutch-pick { font: inherit; color: inherit; }
 
 /* Live on Valvet's own #pane-live: League-only bits. */
 .lol-setup-steps { margin: 14px 0 0; max-width: 860px; }

@@ -14,7 +14,7 @@ function lolPick(val, lolVal) {
 (function () {
   const GAME_KEY = "valvet-game";
   const TAB_KEY = "valvet-lol-tab";
-  const TABS = ["live", "friends", "seen", "history", "session", "queues", "builds", "champions", "records", "highlights", "clutches", "coach", "rivals", "profile", "news", "patches", "esports", "collection", "watch", "clash", "game"];
+  const TABS = ["live", "friends", "seen", "history", "session", "queues", "builds", "champions", "records", "highlights", "coach", "rivals", "profile", "news", "patches", "esports", "collection", "watch", "clash", "game"];
   const MARK_VAL = "/pack/mark.svg";
   const MARK_LOL = "/pack/mark-lol.svg";
   const BASE_TITLE = document.title || "Valvet";
@@ -22,7 +22,7 @@ function lolPick(val, lolVal) {
   const LABELS = {
     live: "League, live", friends: "League friends", seen: "Seen", history: "Match history", session: "Sessions", queues: "Queues", builds: "Champion builds",
     champions: "Champions and builds", records: "Personal records", highlights: "Highlight moments",
-    clutches: "Clutch games", coach: "What your games say", rivals: "Rivals", profile: "Your League profile",
+    coach: "What your games say", rivals: "Rivals", profile: "Your League profile",
     news: "League news", patches: "League patch notes", esports: "League esports", collection: "Collection",
     watch: "Watch list", clash: "Clash", game: "In game", settings: "Settings",
   };
@@ -65,8 +65,6 @@ function lolPick(val, lolVal) {
   let lolFriendQuery = "";
   let lolShowOffline = false;
   let gameLoaded = false;   // Valvet's Game page loaded into the League Game tab
-  let clutchPick = "";
-  let clutchMore = false;
 
   // On-demand payloads (news, store, collection, Clash). Each is fetched when
   // its tab opens and re-fetched after EXTRA_TTL; failures keep the last copy.
@@ -198,7 +196,7 @@ function lolPick(val, lolVal) {
       lobby: raw.lobby && typeof raw.lobby === "object" ? raw.lobby : null,
       live: raw.live && typeof raw.live === "object" ? raw.live : null,
       masteries: Array.isArray(raw.masteries) ? raw.masteries : [],
-      rivals: Array.isArray(raw.rivals) ? raw.rivals : [], clutches: Array.isArray(raw.clutches) ? raw.clutches : [],
+      rivals: Array.isArray(raw.rivals) ? raw.rivals : [],
       highlights: Array.isArray(raw.highlights) ? raw.highlights : [], records: Array.isArray(raw.records) ? raw.records : [],
       lpLog: Array.isArray(raw.lpLog) ? raw.lpLog : [], watch: Array.isArray(raw.watch) ? raw.watch : [],
       queues: Array.isArray(raw.queues) ? raw.queues : [],
@@ -720,7 +718,7 @@ function lolPick(val, lolVal) {
     try { recentKey = ""; } catch (e) {}
     try { baseSetTab("history"); } catch (e) {}
   }
-  // Valvet's other saved-game desk pages (Records, Highlights, Clutches,
+  // Valvet's other saved-game desk pages (Records, Highlights,
   // Coach, Rivals, Queues) read the same match list, so the League games go
   // in the same way and Valvet's own painters draw the page.
   function lolPaintDeskPane(s) {
@@ -733,7 +731,7 @@ function lolPick(val, lolVal) {
     if (lolPaneSeen("desk:" + name, paneSig)) return;
     const root = document.getElementById(name);
     if (root) root.dataset.sig = "";
-    for (const id of ["bench-card", "coach", "rivals", "highlights", "records", "clutches", "queues", "session"]) {
+    for (const id of ["bench-card", "coach", "rivals", "highlights", "records", "queues", "session"]) {
       const n = document.getElementById(id);
       if (n && (id === "coach" || id === "rivals" || id === "session") && n.dataset) n.dataset.sig = "";
     }
@@ -2044,7 +2042,7 @@ function lolPick(val, lolVal) {
       // Valvet's own History page, fed League games in its match shape.
       lolPaintHistoryPane(s);
     } else if (DESK_TABS[tab]) {
-      // Valvet's own Records, Highlights, Clutches, Coach, Rivals and Queues.
+      // Valvet's own Records, Highlights, Coach, Rivals and Queues.
       lolPaintDeskPane(s);
     } else if (VALVET_TABS[tab]) {
       // Valvet's own News, Patches, Esports, Champions, Profile, Collection and Watch.
@@ -2078,17 +2076,16 @@ function lolPick(val, lolVal) {
   // Tabs that reuse Valvet's own pane and renderer word for word, with League
   // data painted into them. Everything else lives in its #pane-lol-* section.
   const SHARED_PANES = { live: "pane-live", friends: "pane-friends", seen: "pane-seen", history: "pane-history", session: "pane-session",
-    records: "pane-records", highlights: "pane-highlights", clutches: "pane-clutches", coach: "pane-coach", rivals: "pane-rivals", queues: "pane-queues",
+    records: "pane-records", highlights: "pane-highlights", coach: "pane-coach", rivals: "pane-rivals", queues: "pane-queues",
     news: "pane-news", patches: "pane-patches", esports: "pane-esports", champions: "pane-lol-champions", profile: "pane-profile", collection: "pane-loadout", watch: "pane-alerts" };
   // Valvet's saved-game desk pages, all painted by its own code from the
   // match list; League mode feeds them League matches in the same shape.
-  const DESK_TABS = { history: 1, session: 1, records: 1, highlights: 1, clutches: 1, coach: 1, rivals: 1, queues: 1 };
+  const DESK_TABS = { history: 1, session: 1, records: 1, highlights: 1, coach: 1, rivals: 1, queues: 1 };
   // League wording for the hero line on Valvet's saved-game desk pages.
   const DESK_COPY = {
     session: "Your League sessions from the games saved on this PC: time played, a day-by-day calendar, the games in each session, a weekly digest and a recap to copy.",
     records: "Your League record, KDA, average damage and CS per minute for every champion, built from your saved games.",
     highlights: "Your best League games, multikills, streaks and KDA from the matches saved on this PC.",
-    clutches: "League games you carried, stayed clean in or nearly stole, flagged from your saved match history.",
     coach: "Weekly goals, a KDA and damage trend, a one-line journal, and what to work on next from your saved League games.",
     rivals: "Players you keep meeting in your saved League games, and how you do against them.",
     queues: "Friends you queued with, and how long you played together in League.",
@@ -2149,7 +2146,7 @@ function lolPick(val, lolVal) {
     document.querySelectorAll("#pane-news .page-hero, #pane-patches .page-hero, #pane-esports .page-hero, #pane-agents .page-hero, #pane-profile .page-hero, #pane-loadout .page-hero, #pane-alerts .page-hero").forEach((hero) => { delete hero.dataset.lol; });
     document.querySelectorAll("#pane-session .page-hero h1").forEach((h1) => { if (h1.dataset.orig) { h1.textContent = h1.dataset.orig; delete h1.dataset.orig; } delete h1.dataset.lol; });
     document.querySelectorAll("#pane-session #queue-clock").forEach((n) => { if (n.dataset.orig != null) { n.textContent = n.dataset.orig; delete n.dataset.orig; } delete n.dataset.lol; });
-    document.querySelectorAll("#pane-session .page-hero .sub, #pane-records .page-hero .sub, #pane-highlights .page-hero .sub, #pane-clutches .page-hero .sub, #pane-coach .page-hero .sub, #pane-rivals .page-hero .sub, #pane-queues .page-hero .sub").forEach((sub) => { delete sub.dataset.lol; });
+    document.querySelectorAll("#pane-session .page-hero .sub, #pane-records .page-hero .sub, #pane-highlights .page-hero .sub, #pane-coach .page-hero .sub, #pane-rivals .page-hero .sub, #pane-queues .page-hero .sub").forEach((sub) => { delete sub.dataset.lol; });
     const walletBlock = document.getElementById("wallet-block");
     if (walletBlock) walletBlock.querySelectorAll("h2, p.sub").forEach((node) => { if (node.dataset.valText) { node.textContent = node.dataset.valText; delete node.dataset.valText; } });
     const wishList = document.getElementById("wishlist-card");
@@ -2856,72 +2853,6 @@ function lolPick(val, lolVal) {
     root.append(h("p", "lol-note lol-footnote", "League's local API does not keep video of your games, so these are data moments. \"Show game\" opens the full scoreboard in History."));
   }
 
-  // ---------- Clutches ----------
-  const CLUTCH_KINDS = [["perfect", "Perfect", "0 deaths"], ["carry", "Carry", "70%+"], ["clean", "Clean", "Low deaths"], ["unlucky", "Unlucky", "Big loss"], ["firstblood", "First blood", "FB"]];
-  function lolPaintClutches(root, s) {
-    const rows = s.clutches || [];
-    root.append(head("LOLVET Clutches", "Clutch games", "Games you carried, stayed clean in, or nearly stole — the League take on a 1v3", rows.length ? [pill(rows.length + (rows.length === 1 ? " game" : " games"), "gold")] : []));
-    if (!rows.length) {
-      root.append(empty("No clutch games yet", "Flawless wins, 70%+ kill-share carries, clean fighters and first-blood wins are flagged here from your saved history."));
-      return;
-    }
-    const won = rows.filter((x) => x.win).length;
-    const rate = Math.round(won * 100 / rows.length);
-    const board = h("div", "clutch-board");
-    const rateCard = h("article", "clutch-rate");
-    rateCard.append(h("b", null, rate + "%"), h("span", null, "Won in " + won + " of " + rows.length + " flagged " + (rows.length === 1 ? "game" : "games")));
-    board.append(rateCard);
-    const split = h("div", "clutch-split");
-    CLUTCH_KINDS.forEach(([key, label, short]) => {
-      const group = rows.filter((x) => x.kind === key);
-      if (!group.length) return;
-      const gwon = group.filter((x) => x.win).length;
-      const pct = Math.round(gwon * 100 / group.length);
-      const card = h("button", "clutch-pick" + (clutchPick === key ? " on" : ""));
-      card.type = "button"; card.dataset.kind = key;
-      card.setAttribute("aria-pressed", clutchPick === key ? "true" : "false");
-      card.append(h("div", "lab", label), h("b", null, pct + "%"), h("em", null, gwon + " won · " + (group.length - gwon) + " lost"));
-      const meter = h("div", "clutch-meter");
-      const fill = document.createElement("span"); fill.style.width = pct + "%"; meter.append(fill);
-      card.append(meter);
-      card.addEventListener("click", () => { clutchPick = clutchPick === key ? "" : key; paint(true); });
-      split.append(card);
-    });
-    board.append(split);
-    root.append(board);
-    const picked = clutchPick ? rows.filter((x) => x.kind === clutchPick) : rows;
-    const shown = clutchMore ? picked : picked.slice(0, 8);
-    const list = h("div", "clutch-list");
-    shown.forEach((x) => {
-      const card = h("article", "clutch-row " + (x.win ? "held" : "died"));
-      const short = (CLUTCH_KINDS.find((k) => k[0] === x.kind) || ["", "", "Clutch"])[2];
-      card.append(h("div", "vs", short));
-      const mid = h("div");
-      mid.append(h("b", null, (x.title || "Clutch") + " · " + (x.champion || "Unknown")));
-      mid.append(h("div", "sub", [x.detail, when(x.at)].filter(Boolean).join(" · ")));
-      card.append(mid);
-      const end = h("div", "end");
-      end.append(pill(x.win ? "Won" : "Lost", x.win ? "live" : "neg"));
-      if (x.matchId) {
-        const go = h("button", "tiny", "Show game");
-        go.type = "button";
-        go.addEventListener("click", () => { openId = String(x.matchId); filter = "all"; show("history"); });
-        end.append(go);
-      }
-      card.append(end);
-      list.append(card);
-    });
-    root.append(list);
-    if (picked.length > 8) {
-      const more = h("button", "tiny", clutchMore ? "Show fewer" : "Show all " + picked.length);
-      more.type = "button";
-      more.style.marginTop = "8px";
-      more.addEventListener("click", () => { clutchMore = !clutchMore; paint(true); });
-      root.append(more);
-    }
-    root.append(h("p", "lol-note lol-footnote", "Clutch games are scored from the scoreboard saved for each game: kill share (your kills + assists ÷ your team's kills), deaths, result and first blood."));
-  }
-
   // ---------- Rivals ----------
   function lolPaintRivals(root, s) {
     const rows = s.rivals || [];
@@ -3216,7 +3147,7 @@ function lolPick(val, lolVal) {
 
   const BUILDERS = {
     live: lolPaintLivePane, history: paintHistory, queues: lolPaintQueues, champions: paintChampions, builds: lolPaintBuilds,
-    records: lolPaintRecords, highlights: paintHighlights, clutches: lolPaintClutches, coach: lolPaintCoach, rivals: lolPaintRivals,
+    records: lolPaintRecords, highlights: paintHighlights, coach: lolPaintCoach, rivals: lolPaintRivals,
     profile: lolPaintProfile, news: lolPaintNews, esports: lolPaintEsports, collection: paintCollection,
     watch: paintWatch, clash: paintClash, game: paintGame,
   };
@@ -3310,7 +3241,6 @@ function lolPick(val, lolVal) {
       rivals: [{ key: "puuid:sim-r1", name: "Nemesis", tag: "euw", games: 3, wins: 1, losses: 2, champion: "Yasuo", lastAt: now - 3600e3 }],
       watch: [{ key: "puuid:sim-lol-f1", name: "Kai", tag: "mid", source: "friend", online: true, inGame: true, queue: "ARAM: Mayhem", game: "In game", rank: "Gold II", lp: 42, delta: 21, peakLp: 80, changes: [{ at: now - 300e3, kind: "lp", text: "Gained 21 LP (now 42)", delta: 21 }] }],
       highlights: [{ id: "multi:99001", matchId: 99001, at: now - 3600e3, kind: "multi", title: "Triple kill on Ahri", detail: "Won · 22 min", champion: "Ahri", championId: 103, win: true, score: 45 }],
-      clutches: [{ matchId: 99001, at: now - 3600e3, champion: "Ahri", championId: 103, kind: "carry", title: "Carried the team", detail: "7/4/15 · 71% kill share · 22 min · Won", win: true, kills: 7, deaths: 4, assists: 15 }],
       records: [{ label: "Most kills in a game", value: "7", detail: "7/4/15", champion: "Ahri", championId: 103 }],
     };
     if (key === "lol-closed") {
