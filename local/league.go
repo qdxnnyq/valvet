@@ -1214,8 +1214,8 @@ func leagueMergeFriendStatus(friends []friend, lcu []leagueFriend) []friend {
 		return friends
 	}
 	byPUUID := map[string]int{}
-	byName := map[string]int{}        // "name#tag" -> index
-	byBare := map[string][]int{}      // bare name -> every friend with that name
+	byName := map[string]int{}   // "name#tag" -> index
+	byBare := map[string][]int{} // bare name -> every friend with that name
 	for i, f := range friends {
 		if f.PUUID != "" {
 			byPUUID[strings.ToLower(f.PUUID)] = i
