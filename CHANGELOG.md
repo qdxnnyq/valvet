@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.10.71
+
+- LOLVET Live now tells a League friend who is just online apart from one who is in a game: the League client's friend status is read whether it arrives as an object or as text, Riot's vague "Online" is corrected from the client's real state, and each state has its own pill colour (gold = in game, blue = in queue, violet = champ select, green = lobby, grey = online).
+- League games on the live board now show each player's rank, your party tags and a team average built from the League data on your PC; unknown players stay blank and Valvet's own party and rank code is untouched.
+- LOLVET's idle Live tab is compact: no pane scrolling at 1366x768 or 1280x720, smaller wait card, party strip and friend cards, and the friends grid only scrolls itself when there are more friends than fit.
+- ARAM: Mayhem recommended builds are back alongside the augments, with a variant picker when there is more than one build.
+
 ## 1.10.70
 
 - LOLVET's League friend cards now show real player art (Valorant player card or the League summoner icon) instead of the flat blue League logo tile.

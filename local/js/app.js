@@ -13196,6 +13196,12 @@ function announce(text) {
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.71", title: "LOLVET Live: online vs in game, ranks, tighter layout", lines: [
+          "League friends who are in a game look different from friends who are just online: gold pill for in game, blue queue, violet champ select, green lobby, grey online.",
+          "The League live board shows each player's rank, your party tags and a team average from League data only.",
+          "LOLVET's idle Live tab no longer scrolls: smaller wait card, party strip and friend cards, with the friends list scrolling only when it has to.",
+          "ARAM: Mayhem builds appear next to the augments, with a picker when more than one build exists.",
+        ] },
         { ver: "1.10.70", title: "LOLVET card art and sidebar", lines: [
           "League friends in LOLVET show their real player card or summoner icon, not the blue League logo tile.",
           "LOLVET's sidebar now uses Valvet's tab size, spacing and rows, with no inner scrollbar.",
