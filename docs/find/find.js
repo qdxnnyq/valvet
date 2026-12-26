@@ -1,12 +1,22 @@
 /* Valvet Find / LOLVET Find — no-login looking-for-group board.
-   Cards are posted to a public ntfy.sh topic as JSON and read back from its
-   message cache. ntfy.sh keeps messages for 12 hours, which is exactly how
-   long a card should live. Nothing here needs an account or a server. */
+   Cards are posted as JSON to one topic on a pool of public ntfy servers and
+   read back from their message caches. Each server keeps messages for 12
+   hours, which is exactly how long a card should live. Every card carries a
+   random uid so the copies on different servers show up as one card.
+   Nothing here needs an account or a server of our own. */
 (() => {
   "use strict";
 
   const TOPIC = "valvet-find-lfg-7k3m9q2x";
-  const API = "https://ntfy.sh/" + TOPIC;
+  // Public ntfy servers (no account needed, browser POSTs allowed, 12h cache).
+  // Reads poll all of them; a post goes to all of them and needs just one to
+  // accept it. envs.net is kept last because it currently caps new topics.
+  const SERVERS = [
+    "https://ntfy.adminforge.de",
+    "https://ntfy.mzte.de",
+    "https://ntfy.hostux.net",
+    "https://ntfy.envs.net",
+  ].map((base) => base + "/" + TOPIC);
   const LIFE_MS = 12 * 3600 * 1000;
   const COOLDOWN_MS = 20 * 1000;
   const POLL_MS = 25 * 1000;
@@ -83,8 +93,11 @@
   }
   const validParty = (p) => typeof p === "string" && /^[A-Za-z0-9-]{4,24}$/.test(p);
   const validDiscord = (d) => typeof d === "string" && /^[A-Za-z0-9._-]{2,32}$/.test(d);
+  const validUid = (u) => typeof u === "string" && /^[a-z0-9]{12,32}$/.test(u);
   function validCard(c) {
     if (!c || typeof c !== "object" || c.v !== 1) return false;
+    // uid is optional so cards posted by the first version still validate.
+    if (c.uid !== undefined && !validUid(c.uid)) return false;
     if (c.game !== "valorant" && c.game !== "league") return false;
     if (!SIZES[c.size]) return false;
     if (!GAMES[c.game].modes.includes(c.mode)) return false;
@@ -101,7 +114,31 @@
     return true;
   }
 
-  /* ───────────── storage: ntfy.sh ───────────── */
+  /* ───────────── storage: public ntfy servers ───────────── */
+  const randomUid = () => {
+    const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+    const bytes = new Uint8Array(16);
+    if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(bytes);
+    else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+    let out = "";
+    for (const b of bytes) out += chars[b % chars.length];
+    return out;
+  };
+  // Stable fingerprint of a card's content, used only for old cards that have
+  // no uid: the same message relayed to two servers must still show once.
+  const cardFingerprint = (card) => Object.keys(card).sort()
+    .map((k) => k + "=" + JSON.stringify(card[k])).join("|");
+  const dedupeKey = (msg, card) => card.uid ? "u:" + card.uid : "c:" + msg.time + ":" + cardFingerprint(card);
+  // A card can exist as several ntfy messages (one per server). It counts as
+  // mine / hidden when any of its copies is.
+  const anyIn = (set, entry) => entry.ids.some((id) => set.has(id));
+
+  async function readServer(base) {
+    const res = await fetch(base + "/json?poll=1&since=all", { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return await res.text();
+  }
+
   async function loadBoard() {
     if (state.loading) return;
     state.loading = true;
@@ -109,25 +146,37 @@
     setRefresh(true);
     renderStatus();
     try {
-      const res = await fetch(API + "/json?poll=1&since=all", { cache: "no-store" });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const text = await res.text();
+      const texts = await Promise.all(SERVERS.map((base) => readServer(base).catch(() => null)));
+      if (texts.every((t) => t === null)) throw new Error("every board server failed");
       const seen = new Map();
-      for (const line of text.split("\n")) {
-        if (!line.trim()) continue;
-        let msg;
-        try { msg = JSON.parse(line); } catch { continue; }
-        if (!msg || msg.event !== "message" || !msg.id || !Number.isFinite(msg.time)) continue;
-        const at = msg.time * 1000;
-        if (Date.now() - at > LIFE_MS || at > Date.now() + 5 * 60 * 1000) continue;
-        let card;
-        try { card = JSON.parse(msg.message); } catch { continue; }
-        if (!validCard(card)) continue;
-        const r = card.riot ? splitRiot(card.riot) : null;
-        if (card.riot) card.riot = r ? r.full : "";
-        card.note = cleanLine(card.note, 90);
-        if (card.party) card.party = String(card.party).toUpperCase();
-        if (!seen.has(msg.id)) seen.set(msg.id, { id: msg.id, time: at, card });
+      const now = Date.now();
+      for (const text of texts) {
+        if (!text) continue;
+        for (const line of text.split("\n")) {
+          if (!line.trim()) continue;
+          let msg;
+          try { msg = JSON.parse(line); } catch { continue; }
+          if (!msg || msg.event !== "message" || !msg.id || !Number.isFinite(msg.time)) continue;
+          const at = msg.time * 1000;
+          if (now - at > LIFE_MS || at > now + 5 * 60 * 1000) continue;
+          let card;
+          try { card = JSON.parse(msg.message); } catch { continue; }
+          if (!validCard(card)) continue;
+          const r = card.riot ? splitRiot(card.riot) : null;
+          if (card.riot) card.riot = r ? r.full : "";
+          card.note = cleanLine(card.note, 90);
+          if (card.party) card.party = String(card.party).toUpperCase();
+          const key = dedupeKey(msg, card);
+          const prev = seen.get(key);
+          if (prev) {
+            // Same card on another server: merge the copies into one entry and
+            // keep the earliest message time so it expires when the first copy does.
+            if (!prev.ids.includes(msg.id)) prev.ids.push(msg.id);
+            if (at < prev.time) { prev.time = at; prev.id = msg.id; }
+          } else {
+            seen.set(key, { id: msg.id, ids: [msg.id], uid: card.uid || "", time: at, card });
+          }
+        }
       }
       state.cards = [...seen.values()].sort((a, b) => b.time - a.time).slice(0, MAX_CARDS);
       state.loaded = true;
@@ -140,16 +189,34 @@
     }
   }
 
+  // Posts the card to every server at once. Resolves with the ids of the
+  // copies that were accepted; throws only when no server took the card.
   async function postCard(card) {
-    const res = await fetch(API, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain", "Cache-Control": "no-cache" },
-      body: JSON.stringify(card),
-    });
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    let out = null;
-    try { out = await res.json(); } catch {}
-    return out && out.id ? out.id : "";
+    const body = JSON.stringify(card);
+    const results = await Promise.all(SERVERS.map(async (base) => {
+      try {
+        const res = await fetch(base, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain", "Cache-Control": "no-cache" },
+          body,
+        });
+        if (!res.ok) return null;
+        let out = null;
+        try { out = await res.json(); } catch {}
+        return {
+          id: out && typeof out.id === "string" ? out.id : "",
+          time: out && Number.isFinite(out.time) ? out.time * 1000 : Date.now(),
+        };
+      } catch {
+        return null;
+      }
+    }));
+    const ok = results.filter(Boolean);
+    if (!ok.length) throw new Error("no board server accepted the card");
+    return {
+      ids: ok.map((r) => r.id).filter(Boolean),
+      time: Math.min(...ok.map((r) => r.time)),
+    };
   }
 
   /* ───────────── form setup ───────────── */
@@ -295,7 +362,7 @@
     }
 
     const size = Number((form.querySelector('input[name="size"]:checked') || {}).value || 2);
-    const card = { v: 1, game: state.game, size, mode: $("f-mode").value, region: $("f-region").value, age, gender: $("f-gender").value, postedAt: Date.now() };
+    const card = { v: 1, uid: randomUid(), game: state.game, size, mode: $("f-mode").value, region: $("f-region").value, age, gender: $("f-gender").value, postedAt: Date.now() };
     if (riot) card.riot = riot.full;
     if (note) card.note = note;
     if (discordOn) card.discord = discord;
@@ -305,13 +372,19 @@
     postBtn.disabled = true;
     postBtn.textContent = "Posting…";
     try {
-      const id = await postCard(card);
+      const posted = await postCard(card);
       localStorage.setItem("valvet-find-last-post", String(Date.now()));
       writeJSON("valvet-find-me", { game: state.game, riot: riot ? riot.full : "", age, gender: card.gender, region: card.region, discord: discordOn ? discord : "" });
-      if (id) {
-        state.myIds.add(id);
+      if (posted.ids.length) {
+        // Remember every copy's id so the card reads as "your card" and Hide
+        // removes it from all servers on this device.
+        for (const id of posted.ids) state.myIds.add(id);
         writeJSON("valvet-find-mine", [...state.myIds]);
-        state.cards = [{ id, time: Date.now(), card: JSON.parse(JSON.stringify(card)) }, ...state.cards.filter((c) => c.id !== id)].slice(0, MAX_CARDS);
+        const entry = {
+          id: posted.ids[0], ids: posted.ids, uid: card.uid, time: posted.time,
+          card: JSON.parse(JSON.stringify(card)),
+        };
+        state.cards = [entry, ...state.cards.filter((c) => c.uid !== card.uid && !posted.ids.includes(c.id))].slice(0, MAX_CARDS);
         state.loaded = true;
       }
       toast("Card posted — it's on the board for 12 hours.");
@@ -371,7 +444,7 @@
     b.disabled = on;
     b.setAttribute("aria-busy", on ? "true" : "false");
   }
-  const liveGame = () => state.cards.filter((c) => c.card.game === state.game && Date.now() - c.time < LIFE_MS && !state.hidden.has(c.id));
+  const liveGame = () => state.cards.filter((c) => c.card.game === state.game && Date.now() - c.time < LIFE_MS && !anyIn(state.hidden, c));
   function visible() {
     const q = state.q.trim().toLowerCase();
     return liveGame().filter(({ card }) => {
@@ -423,10 +496,10 @@
   }
 
   function makeCard(entry) {
-    const { id, time, card } = entry;
-    const mine = state.myIds.has(id);
+    const { time, card } = entry;
+    const mine = anyIn(state.myIds, entry);
     const node = el("article", "card" + (mine ? " mine" : ""));
-    node.dataset.id = id;
+    node.dataset.id = entry.id;
 
     const top = el("div", "card-top");
     const sigil = el("div", "sigil " + card.game, GAMES[card.game].short);
@@ -439,7 +512,7 @@
     hide.title = "Hide this card on this device";
     hide.setAttribute("aria-label", "Hide this card on this device");
     hide.addEventListener("click", () => {
-      state.hidden.add(id);
+      for (const cid of entry.ids) state.hidden.add(cid);
       writeJSON("valvet-find-hidden", [...state.hidden]);
       render();
       toast("Hidden on this device.");
