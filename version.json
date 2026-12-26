@@ -1,8 +1,8 @@
 {
-  "version": 294,
-  "label": "1.10.70",
-  "name": "1.10.70",
-  "notes": "- LOLVET's League friend cards now show real player art (Valorant player card or the League summoner icon) instead of the flat blue League logo tile. - LOLVET's sidebar tabs now match Valvet's: same type, padding, two-column grid and row heights, filling the sidebar without an inner scrollbar.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v294/Valvet.exe",
-  "sha256": "70c2c0ef132da00d08d5bd80a8bf24bf4c459effd6e63da4e095c1abdf6872a6"
+  "version": 295,
+  "label": "1.10.71",
+  "name": "1.10.71",
+  "notes": "- LOLVET Live now tells a League friend who is just online apart from one who is in a game: the League client's friend status is read whether it arrives as an object or as text, Riot's vague \"Online\" is corrected from the client's real state, and each state has its own pill colour (gold = in game, blue = in queue, violet = champ select, green = lobby, grey = online). - League games on the live board now show each player's rank, your party tags and a team average built from the League data on your PC; unknown players stay blank and Valvet's own party and rank code is untouched. - LOLVET's idle Live tab is compact: no pane scrolling at 1366x768 or 1280x720, smaller wait card, party strip and friend cards, and the friends grid only scrolls itself when there are more friends than fit. - ARAM: Mayhem recommended builds are back alongside the augments, with a variant picker when there is more than one build.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v295/Valvet.exe",
+  "sha256": "f295db8e299d4c2d9ad2505be8e9a4517831e75c2e456af4986343cb20dd8f4b"
 }
