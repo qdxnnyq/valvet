@@ -1,8 +1,8 @@
 {
-  "version": 293,
-  "label": "1.10.69",
-  "name": "1.10.69",
-  "notes": "- LOLVET's Watch tab is now a one-to-one copy of Valvet's: it reads and edits the same saved Watch list, Unfriended you and Name changes from Valvet, including last map hits, so adding or removing a player in either mode changes the other. Activity still shows League Points and every saved LP change, and the Store wishlist stays hidden in LOLVET. - Fixed the Live page order: Valvet puts the Valorant friends band back on top, LOLVET puts the League friends band on top.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v293/Valvet.exe",
-  "sha256": "1fde0d5165dd804848bb1f7d2d59ef014dfe73adaf58d9162b6770fdcb3c5d7d"
+  "version": 294,
+  "label": "1.10.70",
+  "name": "1.10.70",
+  "notes": "- LOLVET's League friend cards now show real player art (Valorant player card or the League summoner icon) instead of the flat blue League logo tile. - LOLVET's sidebar tabs now match Valvet's: same type, padding, two-column grid and row heights, filling the sidebar without an inner scrollbar.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v294/Valvet.exe",
+  "sha256": "70c2c0ef132da00d08d5bd80a8bf24bf4c459effd6e63da4e095c1abdf6872a6"
 }
