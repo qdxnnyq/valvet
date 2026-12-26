@@ -39,8 +39,8 @@ const mock = require('./fixture.cjs');
     presenceAt: new Date().toISOString(), presenceFresh: true,
     party: [{ puuid: 'p-self', name: 'Mira', tag: 'cat', state: 'Online', you: true, product: 'riot', level: 212, partySize: 2, maxParty: 5 }],
     friends: [
-      { puuid: 'p-40', name: 'Kai', tag: 'mid', state: 'In game', mode: 'ARAM: Mayhem · Ornn', rank: 'Gold II · 42 LP', level: 180, product: 'league', partySize: 2, maxParty: 5 },
-      { puuid: 'p-41', name: 'Rin', tag: 'sup', state: 'In lobby', mode: 'ARAM', level: 305, product: 'league' },
+      { puuid: 'p-40', name: 'Kai', tag: 'mid', state: 'In game', mode: 'ARAM: Mayhem · Ornn', rank: 'Gold II · 42 LP', level: 180, product: 'league', partySize: 2, maxParty: 5, card: 'https://media.valorant-api.com/playercards/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/wideart.png' },
+      { puuid: 'p-41', name: 'Rin', tag: 'sup', state: 'In lobby', mode: 'ARAM', level: 305, product: 'league', card: '/api/league/asset?p=%2Flol-game-data%2Fassets%2Fv1%2Fprofile-icons%2F29.jpg' },
       { puuid: 'p-42', name: 'OldPal', tag: 'x', state: 'Offline', product: 'riot' },
       { puuid: 'p-43', name: 'Val', tag: 'v', state: 'Online', product: 'valorant' },
     ],
@@ -206,7 +206,7 @@ const mock = require('./fixture.cjs');
       if (fam !== 'all' && fam !== 'aram') return json(r, { championId: 103, champion: 'Ahri', games: 0, wins: 0, winRate: 0, core: [], starters: [], boots: [], note: 'No saved ' + fam + ' games on Ahri yet.' });
       return json(r, build);
     }
-    if (/\/api\/league\/asset/.test(u)) return r.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from([0x89, 0x50, 0x4e, 0x47]) });
+    if (/\/api\/league\/asset/.test(u)) return r.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64') });
     if (/\/api\/open\?/.test(u)) { opens.push(decodeURIComponent(u.split('url=')[1] || '')); return r.fulfill({ status: 204, body: '' }); }
     if (/\/api\/league\/news/.test(u)) return json(r, { notes: newsNotes, error: '' });
     if (/\/api\/league\/patches/.test(u)) return json(r, { notes: patchNotes, error: '' });
@@ -242,7 +242,9 @@ const mock = require('./fixture.cjs');
 
   const before = await page.evaluate(() => {
     const cs = getComputedStyle(document.getElementById('pane-settings'));
+    const nb = getComputedStyle(document.getElementById('tab-live'));
     return { sw: !!document.getElementById('game-switch'), word: clean(document.querySelector('.logo .word').textContent), lolNavHidden: document.getElementById('lol-nav').hidden,
+      navBtn: { fs: nb.fontSize, pl: nb.paddingLeft, fw: nb.fontWeight },
       pal: { accent: cs.getPropertyValue('--accent').trim(), panel: cs.getPropertyValue('--panel').trim(), ink: cs.getPropertyValue('--ink').trim(), bodyBg: getComputedStyle(document.body).backgroundColor } };
   });
   check('switch is in the sidebar, app starts on VALVET', before.sw && before.word === 'VALVET' && before.lolNavHidden);
@@ -255,6 +257,14 @@ const mock = require('./fixture.cjs');
     pane: !document.getElementById('pane-live').hidden, live: clean(document.getElementById('status').textContent + ' ' + document.getElementById('board').textContent).slice(0, 500), match: document.getElementById('pane-live').classList.contains('match'),
     you: clean(document.getElementById('you-name').textContent), title: document.title,
   }));
+  const lolNav = await page.evaluate(() => {
+    const nav = document.getElementById('lol-nav'), cs = getComputedStyle(nav), b = getComputedStyle(document.getElementById('loltab-live'));
+    return { fs: b.fontSize, pl: b.paddingLeft, fw: b.fontWeight, overflowY: cs.overflowY, rows: cs.gridAutoRows,
+      fits: nav.scrollHeight <= nav.clientHeight + 1, cols: cs.gridTemplateColumns.trim().split(/\s+/).length };
+  });
+  check('nav: League sidebar has Valvet\'s nav type, padding, column layout and row heights, and fits without a scrollbar',
+    lolNav.fs === before.navBtn.fs && lolNav.pl === before.navBtn.pl && lolNav.fw === before.navBtn.fw && lolNav.cols === 2 && lolNav.overflowY === 'hidden' && lolNav.fits,
+    JSON.stringify({ val: before.navBtn, lol: lolNav }));
   check('click flips branding to LOLVET', after.game === 'lol' && after.word === 'LOLVET' && /mark-lol\.svg/.test(after.img) && after.title.startsWith('LOLVET'), JSON.stringify({ w: after.word, img: after.img, t: after.title }));
   check('League nav shown, Valvet nav hidden, League pane shown', after.lolNavHidden === false && after.valNavShown === 'none' && after.pane === true);
   const lolLiveBands = await page.evaluate(() => [...document.querySelectorAll('#pane-live .friend-band')].map((n) => n.id));
@@ -332,6 +342,13 @@ const mock = require('./fixture.cjs');
     titles: [...document.querySelectorAll('#pane-friends .desk-card:not([hidden]) .pcard b')].map((n) => n.title),
   }));
   check('friends: League band on top with in-game friends first, then Valorant friends online below', fr.shown && fr.liveHidden && /In game/.test(fr.text) && /ARAM: Mayhem · Ornn/.test(fr.text) && /Gold II · 42 LP/.test(fr.text) && fr.cards === 3 && fr.pills.includes('In game') && fr.pills.includes('In lobby') && fr.pills.includes('Online') && /^League · 2 · /.test(fr.bands[0]) && /^Valorant · 1 online$/.test(fr.bands[1]) && fr.titles.join('|') === 'Kai#mid|Rin#sup|Val#v' && /Online/.test(fr.text), JSON.stringify({ cards: fr.cards, pills: fr.pills, bands: fr.bands, titles: fr.titles }).slice(0, 300));
+  const frArt = await page.evaluate(() => [...document.querySelectorAll('#league .pcard')].map((c) => {
+    const img = c.querySelector('img.art');
+    return { who: clean((c.querySelector('b') || {}).textContent || ''), src: img ? img.getAttribute('src') : '' };
+  }));
+  const rin = frArt.find((r) => r.who === 'Rin'), kai = frArt.find((r) => r.who === 'Kai');
+  check('friends: League cards use real art (player card or summoner icon), not a blue League logo tile',
+    !!kai && /^\/api\/art\?u=/.test(kai.src) && !!rin && /profile-icons/.test(rin.src) && !frArt.some((r) => /brand\/league/.test(r.src)), JSON.stringify(frArt).slice(0, 260));
   await page.evaluate(() => document.getElementById('friends-offline').click());
   await page.waitForTimeout(300);
   const frOff = await page.evaluate(() => ({ text: clean(document.getElementById('pane-friends').textContent), titles: [...document.querySelectorAll('#pane-friends .desk-card:not([hidden]) .pcard b')].map((n) => n.title) }));

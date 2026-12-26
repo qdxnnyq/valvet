@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.70
+
+- LOLVET's League friend cards now show real player art (Valorant player card or the League summoner icon) instead of the flat blue League logo tile.
+- LOLVET's sidebar tabs now match Valvet's: same type, padding, two-column grid and row heights, filling the sidebar without an inner scrollbar.
+
 ## 1.10.69
 
 - LOLVET's Watch tab is now a one-to-one copy of Valvet's: it reads and edits the same saved Watch list, Unfriended you and Name changes from Valvet, including last map hits, so adding or removing a player in either mode changes the other. Activity still shows League Points and every saved LP change, and the Store wishlist stays hidden in LOLVET.

@@ -914,6 +914,10 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.70", title: "LOLVET card art and sidebar", lines: [
+          "League friends in LOLVET show their real player card or summoner icon, not the blue League logo tile.",
+          "LOLVET's sidebar now uses Valvet's tab size, spacing and rows, with no inner scrollbar.",
+        ] },
         { ver: "1.10.69", title: "LOLVET Watch is Valvet's Watch, Live order fix", lines: [
           "LOLVET Watch reads Valvet's own saved Watch list, so both modes show and edit the same players.",
           "Last map hits match too; Activity keeps League Points and leaves out the Store wishlist.",

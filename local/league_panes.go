@@ -55,6 +55,15 @@ func leagueChampIconPath(id int) string {
 	return leagueAssetPath(fmt.Sprintf("/lol-game-data/assets/v1/champion-icons/%d.png", id))
 }
 
+// leagueProfileIconPath is a friend's League summoner icon from the client's
+// own game data, served through the asset proxy.
+func leagueProfileIconPath(id int) string {
+	if id <= 0 {
+		return ""
+	}
+	return leagueAssetPath(fmt.Sprintf("/lol-game-data/assets/v1/profile-icons/%d.jpg", id))
+}
+
 // leagueLoadoutRead is the /api/league/loadout payload: your champions as the
 // cards, each with how many of its skins you own, and your level and name on
 // the banner.

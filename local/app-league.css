@@ -117,12 +117,15 @@ body[data-game="lol"] .game-switch .gs-opt.on { color: #08111d; }
 body[data-game="lol"] .game-switch::before { transform: translateX(100%); background: linear-gradient(180deg, #e0c588, #b89352); }
 
 /* ---------- League sidebar nav ---------- */
-.lol-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-content: start; grid-auto-rows: 40px; flex: 1; min-height: 0; overflow-y: auto; padding-top: 4px; }
+/* Same grid, row heights, type and padding as Valvet's own .nav, so the
+   sidebar looks and measures the same in both modes (no inner scrollbar). */
+.lol-nav { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 1fr); gap: 0; align-content: stretch; min-height: 0; flex: 1; overflow: hidden; padding-right: 0; }
 .lol-nav[hidden] { display: none !important; }
-.lol-label { grid-column: 1 / -1; margin: 4px 8px 0; font-size: 9px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); align-self: end; }
+.lol-label { grid-column: 1 / -1; margin: 0 6px; font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); align-self: end; }
 .lol-nav button {
-  width: 100%; height: 100%; display: flex; align-items: center; padding: 0 6px 0 10px; border: 0; border-left: 2px dashed transparent; border-radius: 8px;
-  background: transparent; color: var(--muted); font: inherit; font-size: 12px; font-weight: 650; letter-spacing: .02em; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+  width: 100%; height: 100%; min-height: 0; display: flex; align-items: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  border: 0; background: transparent; border-radius: 8px; text-align: left; margin: 0; cursor: pointer; color: var(--muted); font-weight: 680;
+  padding: 0 4px 0 8px; font-size: 12px; line-height: 1; border-left: 2px dashed transparent;
   transition: background .2s ease, color .2s ease;
 }
 .lol-nav button:hover { color: var(--ink); background: color-mix(in srgb, var(--accent) 14%, transparent); }

@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 // The League client is the source of truth for what a friend is doing. Riot
 // presence often only says "Online" for someone sitting in the League client,
@@ -53,7 +56,7 @@ func TestLeagueMergeFriendStatusUsesClientActivity(t *testing.T) {
 		{Name: "Mira", Tag: "cat", Puuid: "p-self", Online: true, InGame: true, GameLabel: "In game · ARAM · Ahri"},
 		{Name: "Owner", Tag: "own", Puuid: "p-own", Online: true, InGame: true, GameLabel: "In game · ARAM · Ahri"},
 		// Only the League client knows Nova: added while online.
-		{Name: "Nova", Tag: "bot", Puuid: "p-43", Online: true, GameLabel: "In lobby · ARAM", Level: 55},
+		{Name: "Nova", Tag: "bot", Puuid: "p-43", Online: true, GameLabel: "In lobby · ARAM", Level: 55, Icon: 29},
 		// Ghost is offline and unknown: skipped entirely.
 		{Name: "Ghost", Tag: "zz", Puuid: "p-44", Online: false},
 	}
@@ -88,6 +91,9 @@ func TestLeagueMergeFriendStatusUsesClientActivity(t *testing.T) {
 	}
 	if nova.State != "In lobby" || nova.Mode != "ARAM" || nova.Product != "league" || nova.Level != 55 {
 		t.Errorf("Nova row wrong: %+v", nova)
+	}
+	if !strings.HasPrefix(nova.Card, "/api/league/asset?p=") || !strings.Contains(nova.Card, "profile-icons") {
+		t.Errorf("Nova should fall back to a League summoner icon when it has no Riot card: %q", nova.Card)
 	}
 	if _, ok := by["p-44"]; ok {
 		t.Errorf("offline client-only friend Ghost should be skipped")

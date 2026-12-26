@@ -1233,7 +1233,7 @@ func leagueMergeFriendStatus(friends []friend, lcu []leagueFriend) []friend {
 			row := friend{
 				Name: lf.Name, Tag: lf.Tag, PUUID: lf.Puuid, Product: "league",
 				State: state, Mode: mode, Map: champ, Champion: champ,
-				Rank: lf.Rank, Level: lf.Level,
+				Rank: lf.Rank, Level: lf.Level, Card: leagueProfileIconPath(lf.Icon),
 			}
 			friends = append(friends, row)
 			byPUUID[strings.ToLower(lf.Puuid)] = len(friends) - 1
@@ -1284,6 +1284,9 @@ func leagueMergeFriendStatus(friends []friend, lcu []leagueFriend) []friend {
 			}
 			if lf.Online && f.Rank == "" && lf.Rank != "" {
 				f.Rank = lf.Rank
+			}
+			if lf.Online && f.Card == "" && lf.Icon > 0 {
+				f.Card = leagueProfileIconPath(lf.Icon)
 			}
 		}
 	}

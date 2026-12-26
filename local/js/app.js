@@ -8026,19 +8026,29 @@ function announce(text) {
         const offline = String(person.state || "").toLowerCase() === "offline";
         const card = el("button", "pcard" + (person.you ? " you" : "") + (offline ? " offline" : ""));
         card.type = "button";
-        if (offline || person.product === "league" || person.product === "riot") {
+        const cardUrl = String(person.card || "");
+        const realArt = person.product !== "riot" && (cardUrl.startsWith("http") || cardUrl.startsWith("/api/"));
+        if (offline || person.product === "riot") {
           card.append(brandArt(offline ? "riot" : person.product));
-        } else if (person.card && String(person.card).startsWith("http")) {
+        } else if (realArt) {
+          // League friends use their real art too (Valorant player card or
+          // League summoner icon) instead of the flat League logo tile.
           const img = document.createElement("img");
           img.className = "art";
           img.alt = "";
-          img.src = cachedArt(person.card);
+          img.src = cachedArt(cardUrl);
           img.onerror = () => {
             if (img.dataset.fallback) return;
             img.dataset.fallback = "1";
-          img.src = cachedArt(String(person.card).replace("/wideart.png", "/smallart.png"));
+            if (person.product === "league" && !/^https?:/i.test(cardUrl)) {
+              img.replaceWith(brandArt("league"));
+              return;
+            }
+            img.src = cachedArt(cardUrl.replace("/wideart.png", "/smallart.png"));
           };
           card.append(img);
+        } else if (person.product === "league") {
+          card.append(brandArt("league"));
         } else {
           card.append(el("div", "art"));
         }
@@ -13183,6 +13193,10 @@ function announce(text) {
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.70", title: "LOLVET card art and sidebar", lines: [
+          "League friends in LOLVET show their real player card or summoner icon, not the blue League logo tile.",
+          "LOLVET's sidebar now uses Valvet's tab size, spacing and rows, with no inner scrollbar.",
+        ] },
         { ver: "1.10.69", title: "LOLVET Watch is Valvet's Watch, Live order fix", lines: [
           "LOLVET Watch reads Valvet's own saved Watch list, so both modes show and edit the same players.",
           "Last map hits match too; Activity keeps League Points and leaves out the Store wishlist.",

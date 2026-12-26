@@ -364,19 +364,29 @@
         const offline = String(person.state || "").toLowerCase() === "offline";
         const card = el("button", "pcard" + (person.you ? " you" : "") + (offline ? " offline" : ""));
         card.type = "button";
-        if (offline || person.product === "league" || person.product === "riot") {
+        const cardUrl = String(person.card || "");
+        const realArt = person.product !== "riot" && (cardUrl.startsWith("http") || cardUrl.startsWith("/api/"));
+        if (offline || person.product === "riot") {
           card.append(brandArt(offline ? "riot" : person.product));
-        } else if (person.card && String(person.card).startsWith("http")) {
+        } else if (realArt) {
+          // League friends use their real art too (Valorant player card or
+          // League summoner icon) instead of the flat League logo tile.
           const img = document.createElement("img");
           img.className = "art";
           img.alt = "";
-          img.src = cachedArt(person.card);
+          img.src = cachedArt(cardUrl);
           img.onerror = () => {
             if (img.dataset.fallback) return;
             img.dataset.fallback = "1";
-          img.src = cachedArt(String(person.card).replace("/wideart.png", "/smallart.png"));
+            if (person.product === "league" && !/^https?:/i.test(cardUrl)) {
+              img.replaceWith(brandArt("league"));
+              return;
+            }
+            img.src = cachedArt(cardUrl.replace("/wideart.png", "/smallart.png"));
           };
           card.append(img);
+        } else if (person.product === "league") {
+          card.append(brandArt("league"));
         } else {
           card.append(el("div", "art"));
         }
