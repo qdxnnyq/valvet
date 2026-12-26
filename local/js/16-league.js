@@ -522,7 +522,8 @@ function lolPick(val, lolVal) {
   function lolLpPoints(s) {
     return (s.lpLog || []).map((e) => ({
       when: num(e.at, 0), earned: num(e.delta, 0),
-      rank: [e.tier ? String(e.tier).charAt(0) + String(e.tier).slice(1).toLowerCase() : "", e.division].filter(Boolean).join(" ") || e.label || "Ranked", rr: num(e.lp, 0), tier: 0,
+      rank: [e.tier ? String(e.tier).charAt(0) + String(e.tier).slice(1).toLowerCase() : "", e.division].filter(Boolean).join(" ") || e.label || "Ranked", rr: num(e.lp, 0),
+      tier: lolRankTier([e.tier, e.division].filter(Boolean).join(" ") || e.label || ""),
     })).sort((a, b) => a.when - b.when);
   }
   function lolWeekLp(s) {

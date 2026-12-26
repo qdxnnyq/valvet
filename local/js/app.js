@@ -22780,54 +22780,56 @@ var VALVET_EXTRA = (() => {
     return "Iron";
   }
   // percentile(): share of players at this rank who score BELOW the value.
+  // top[i] is the share below cuts[i]: between cuts the share is interpolated,
+  // and the two tails ease out towards 1% and 99% instead of jumping.
   function percentile(value, cuts) {
     const top = [3, 12, 28, 55];
-    const areas = [75, 25, 10, 2];
-    if (!Number.isFinite(value) || !Array.isArray(cuts)) return null;
-    let est = 0;
-    for (let i = 0; i < cuts.length; i++) {
-      if (value >= cuts[i]) est += areas[i];
+    if (!Number.isFinite(value) || !Array.isArray(cuts) || cuts.length < 2) return null;
+    const clamp = (n) => Math.max(1, Math.min(99, Math.round(n)));
+    if (value <= 0) return 1;
+    if (value <= cuts[0]) return clamp(top[0] * (value / Math.max(1e-6, cuts[0])));
+    for (let i = 1; i < cuts.length; i++) {
+      if (value <= cuts[i]) {
+        const span = Math.max(1e-6, cuts[i] - cuts[i - 1]);
+        return clamp(top[i - 1] + (top[i] - top[i - 1]) * ((value - cuts[i - 1]) / span));
+      }
     }
-    const idx = cuts.findIndex((cut) => value < cut);
-    let remain = est;
-    if (idx > 0) {
-      const lo = cuts[idx - 1];
-      const hi = idx < cuts.length ? cuts[idx] : lo + 10;
-      remain += areas[idx - 1] * Math.max(0, 1 - (value - lo) / Math.max(1, hi - lo));
-    } else if (idx === 0) {
-      remain += 3 * Math.max(0, 1 - (cuts[0] - value) / Math.max(1, cuts[0]));
-    } else {
-      remain = 100;
-    }
-    return Math.max(1, Math.min(99, Math.round(100 - remain)));
+    const last = cuts.length - 1;
+    const scale = Math.max(1e-6, cuts[last] - cuts[last - 1]);
+    return clamp(99 - (99 - top[last]) * Math.exp(-(value - cuts[last]) / scale));
   }
   function actStats(rows) {
-    let games = 0, wins = 0, kills = 0, deaths = 0, hsSum = 0, hsN = 0, acsSum = 0, acsN = 0, mrr = 0, mrrN = 0, acs = 0;
+    // League has no headshots or ACS: compare KDA (kills + assists per death) instead.
+    const lol = typeof window.valvetIsLol === "function" && window.valvetIsLol();
+    let games = 0, wins = 0, kills = 0, deaths = 0, assists = 0, hsSum = 0, hsN = 0, acsSum = 0, acsN = 0, mrr = 0, mrrN = 0, acs = 0;
     for (const match of rows) {
       const you = mine(match);
       if (!you) continue;
       const hs = num(you.hs, NaN);
       const score = num(you.acs, NaN);
-      if (!Number.isFinite(hs) && !Number.isFinite(score) && !you.kills) continue;
+      if (!Number.isFinite(hs) && !Number.isFinite(score) && !you.kills && !(lol && you.assists)) continue;
       games += 1;
       if (match.won === true) wins += 1;
       kills += num(you.kills, 0);
       deaths += num(you.deaths, 0);
-      if (Number.isFinite(hs)) { hsSum += hs; hsN += 1; }
-      if (Number.isFinite(score)) { acsSum += score; acsN += 1; }
+      if (lol) assists += num(you.assists, 0);
+      if (!lol && Number.isFinite(hs)) { hsSum += hs; hsN += 1; }
+      if (!lol && Number.isFinite(score)) { acsSum += score; acsN += 1; }
       mrr += num(match.rr, num(match.rrDelta, 0));
       mrrN += 1;
     }
     void acs; void mrr; void mrrN;
+    const total = kills + (lol ? assists : 0);
     return {
       games,
       win: games ? (wins / games) * 100 : null,
-      hs: hsN ? hsSum / hsN : null,
-      acs: acsN ? acsSum / acsN : null,
-      kd: deaths ? kills / deaths : (kills ? kills : null),
+      hs: lol || !hsN ? null : hsSum / hsN,
+      acs: lol || !acsN ? null : acsSum / acsN,
+      kd: deaths ? total / deaths : (total ? total : null),
     };
   }
   function benchRows(tier, stats) {
+    const lol = typeof window.valvetIsLol === "function" && window.valvetIsLol();
     const cut = BENCH[rankGroup(tier)];
     const rows = [];
     const add = (label, value, key, unit) => {
@@ -22835,9 +22837,11 @@ var VALVET_EXTRA = (() => {
       if (value == null || top == null) return;
       rows.push({ label, value: Math.round(value * 10) / 10 + unit, top });
     };
-    add("HS%", stats.hs, "hs", "%");
-    add("ACS", stats.acs, "acs", "");
-    add("K/D", stats.kd, "kd", "");
+    if (!lol) {
+      add("HS%", stats.hs, "hs", "%");
+      add("ACS", stats.acs, "acs", "");
+    }
+    add(lol ? "KDA" : "K/D", stats.kd, "kd", "");
     add("Win rate", stats.win, "win", "%");
     return rows;
   }
@@ -27126,7 +27130,8 @@ function lolPick(val, lolVal) {
   function lolLpPoints(s) {
     return (s.lpLog || []).map((e) => ({
       when: num(e.at, 0), earned: num(e.delta, 0),
-      rank: [e.tier ? String(e.tier).charAt(0) + String(e.tier).slice(1).toLowerCase() : "", e.division].filter(Boolean).join(" ") || e.label || "Ranked", rr: num(e.lp, 0), tier: 0,
+      rank: [e.tier ? String(e.tier).charAt(0) + String(e.tier).slice(1).toLowerCase() : "", e.division].filter(Boolean).join(" ") || e.label || "Ranked", rr: num(e.lp, 0),
+      tier: lolRankTier([e.tier, e.division].filter(Boolean).join(" ") || e.label || ""),
     })).sort((a, b) => a.when - b.when);
   }
   function lolWeekLp(s) {
