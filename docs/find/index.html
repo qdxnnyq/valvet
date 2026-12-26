@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Valvet Find — looking for group in Valorant and League</title>
+  <meta name="description" content="Post a looking-for-group card for Valorant or League: mode, region, age, Riot ID, optional Discord and party code. No login. Cards expire after 12 hours." />
+  <meta name="theme-color" content="#0c070a" />
+  <link rel="icon" href="../assets/mark.svg" type="image/svg+xml" />
+  <link rel="preload" href="../fonts/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="../fonts/instrument-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="find.css" />
+</head>
+<body data-game="valorant">
+  <a class="skip" href="#board">Skip to the board</a>
+
+  <header class="top">
+    <div class="wrap top-in">
+      <a class="brand" href="../" aria-label="Valvet home">
+        <img src="../assets/mark.svg" alt="" width="30" height="30" />
+        <span class="brand-word">VALVET <b>FIND</b></span>
+      </a>
+      <div class="game-switch" role="group" aria-label="Game">
+        <button type="button" class="gs on" data-game-btn="valorant" aria-pressed="true"><i></i>Valorant</button>
+        <button type="button" class="gs" data-game-btn="league" aria-pressed="false"><i></i>League</button>
+      </div>
+      <a class="back" href="../">Valvet app <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero wrap">
+      <p class="eyebrow" id="hero-eyebrow">Valorant · looking for group</p>
+      <h1 id="hero-title">Find someone<br /><em>to queue with.</em></h1>
+      <p class="hero-sub">Post who you are, what you're playing and how people can add you. No account, no login. Cards drop off the board after 12 hours.</p>
+      <ul class="hero-facts" aria-label="How it works">
+        <li><b id="stat-live">—</b> cards up now</li>
+        <li><b>12 h</b> card lifetime</li>
+        <li><b>0</b> logins</li>
+      </ul>
+    </section>
+
+    <div class="wrap layout">
+      <!-- ───────────── Post a card ───────────── -->
+      <aside class="post-panel" aria-labelledby="post-title">
+        <div class="panel-head">
+          <p class="eyebrow">New card</p>
+          <h2 id="post-title">Post a <span data-game-word>Valorant</span> card</h2>
+        </div>
+
+        <form id="post-form" novalidate autocomplete="off">
+          <fieldset class="field">
+            <legend>Looking for</legend>
+            <div class="seg" id="size-seg" role="radiogroup" aria-label="Party size">
+              <label><input type="radio" name="size" value="2" checked /><span>Duo <i>2</i></span></label>
+              <label><input type="radio" name="size" value="3" /><span>Trio <i>3</i></span></label>
+              <label><input type="radio" name="size" value="4" /><span>4-Stack <i>4</i></span></label>
+              <label><input type="radio" name="size" value="5" /><span>5-Stack <i>5</i></span></label>
+            </div>
+          </fieldset>
+
+          <div class="row2">
+            <label class="field">
+              <span>Mode</span>
+              <select id="f-mode" name="mode" required></select>
+            </label>
+            <label class="field">
+              <span>Region</span>
+              <select id="f-region" name="region" required></select>
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Riot ID <small>name#tag</small></span>
+            <input id="f-riot" name="riot" type="text" inputmode="text" maxlength="32" placeholder="YourName#EUW" spellcheck="false" autocapitalize="off" required />
+          </label>
+
+          <div class="row2">
+            <label class="field">
+              <span>Age</span>
+              <input id="f-age" name="age" type="number" min="13" max="99" step="1" inputmode="numeric" placeholder="18" required />
+            </label>
+            <label class="field">
+              <span>Gender</span>
+              <select id="f-gender" name="gender" required>
+                <option value="Prefer not to say" selected>Prefer not to say</option>
+                <option value="Woman">Woman</option>
+                <option value="Man">Man</option>
+                <option value="Non-binary">Non-binary</option>
+                <option value="Other">Other</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Note <small>optional, 90 characters</small></span>
+            <input id="f-note" name="note" type="text" maxlength="90" placeholder="Chill, mic on, ranked only" />
+          </label>
+
+          <div class="extras">
+            <div class="extra">
+              <label class="check">
+                <input id="f-discord-on" type="checkbox" />
+                <span>Show my Discord name</span>
+              </label>
+              <input id="f-discord" type="text" maxlength="32" placeholder="username" spellcheck="false" autocapitalize="off" hidden aria-label="Discord name" />
+            </div>
+            <div class="extra">
+              <label class="check">
+                <input id="f-party-on" type="checkbox" />
+                <span>Share a party code</span>
+              </label>
+              <input id="f-party" type="text" maxlength="24" placeholder="Party code (e.g. A1B2C3)" spellcheck="false" autocapitalize="characters" hidden aria-label="Party code" />
+              <p class="hint" id="party-hint" hidden>Party codes only work while your lobby is open — close it or it stops working.</p>
+            </div>
+          </div>
+
+          <p class="form-msg" id="form-msg" role="status" aria-live="polite"></p>
+          <button type="submit" class="post-btn" id="post-btn">Post card</button>
+          <p class="fine">Your card is public to anyone with the link. Don't put passwords or anything private on it. You can post again in 20 seconds.</p>
+        </form>
+      </aside>
+
+      <!-- ───────────── Board ───────────── -->
+      <section class="board" id="board" aria-labelledby="board-title">
+        <div class="board-head">
+          <div>
+            <p class="eyebrow">The board</p>
+            <h2 id="board-title">Looking for group</h2>
+          </div>
+          <button type="button" class="ghost" id="refresh-btn"><span aria-hidden="true">↻</span> Refresh</button>
+        </div>
+
+        <div class="filters">
+          <label class="search">
+            <span class="sr">Search cards</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+            <input id="q" type="search" placeholder="Search name, mode, region, note" autocomplete="off" />
+          </label>
+          <label class="filter-sel">
+            <span class="sr">Region</span>
+            <select id="filter-region"><option value="">All regions</option></select>
+          </label>
+          <label class="filter-sel">
+            <span class="sr">Party size</span>
+            <select id="filter-size">
+              <option value="">Any size</option>
+              <option value="2">Duo · 2</option>
+              <option value="3">Trio · 3</option>
+              <option value="4">4-Stack</option>
+              <option value="5">5-Stack</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="banner" id="banner" role="alert" hidden>
+          <span id="banner-text"></span>
+          <button type="button" class="ghost" id="banner-retry">Try again</button>
+        </div>
+
+        <p class="board-status" id="board-status" role="status" aria-live="polite">Loading the board…</p>
+        <div class="cards" id="cards"></div>
+        <div class="empty" id="empty" hidden>
+          <h3 id="empty-title">Nobody's up yet.</h3>
+          <p id="empty-text">Be the first — post a card on the left and it shows up for everyone here.</p>
+          <button type="button" class="ghost" id="clear-filters" hidden>Clear filters</button>
+        </div>
+      </section>
+    </div>
+
+    <section class="how wrap" aria-label="How to add someone">
+      <h2>How adding works</h2>
+      <ol>
+        <li><b>1</b><span><strong>Copy their Riot ID.</strong> Paste it into the add-friend box in the Riot Client or in-game, then send the request.</span></li>
+        <li><b>2</b><span><strong>Join their lobby.</strong> If they shared a party code, enter it in the lobby. Codes stop working once the lobby closes.</span></li>
+        <li><b>3</b><span><strong>Say hi on Discord.</strong> If they turned on their Discord name, copy it and send a request there too.</span></li>
+      </ol>
+      <p class="fine">Valvet Find is a free community board. It is not affiliated with or endorsed by Riot Games. Play nice, and don't post anyone else's details.</p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-in">
+      <span>Valvet Find · <a href="../">Valvet</a> for Windows</span>
+      <span>No account. No tracking. Cards expire in 12 hours.</span>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="find.js" defer></script>
+</body>
+</html>
