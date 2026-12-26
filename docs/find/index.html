@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Valvet Find — looking for group in Valorant and League</title>
-  <meta name="description" content="Post a looking-for-group card for Valorant or League: mode, region, age, Riot ID, optional Discord and party code. No login. Cards expire after 12 hours." />
+  <meta name="description" content="Post a looking-for-group card for Valorant or League: mode, region, age, Riot ID, optional Discord and party code. No login. You pick how long a card stays up — 1 to 12 hours." />
   <meta name="theme-color" content="#0c070a" />
   <link rel="icon" href="../assets/mark.svg" type="image/svg+xml" />
   <link rel="preload" href="../fonts/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin />
@@ -13,6 +13,28 @@
 </head>
 <body data-game="valorant">
   <a class="skip" href="#board">Skip to the board</a>
+
+  <!-- Floating Valvet promo bar: fixed at the top, text scrolls like a ticker. -->
+  <aside class="adbar" id="adbar" aria-label="Valvet promotion">
+    <div class="adbar-track" aria-hidden="true">
+      <div class="adbar-group">
+        <span>Valvet — free Windows companion for Valorant</span><i>◆</i>
+        <span>Live lobby, friends, every match, store, lineups &amp; coach notes</span><i>◆</i>
+        <span>LOLVET is in beta — League friends, LP changes &amp; match history</span><i>◆</i>
+        <span>Free &amp; open source — no account, everything stays on your PC</span><i>◆</i>
+        <span>Download for Windows</span><i>◆</i>
+      </div>
+      <div class="adbar-group">
+        <span>Valvet — free Windows companion for Valorant</span><i>◆</i>
+        <span>Live lobby, friends, every match, store, lineups &amp; coach notes</span><i>◆</i>
+        <span>LOLVET is in beta — League friends, LP changes &amp; match history</span><i>◆</i>
+        <span>Free &amp; open source — no account, everything stays on your PC</span><i>◆</i>
+        <span>Download for Windows</span><i>◆</i>
+      </div>
+    </div>
+    <span class="sr">Valvet — free Windows companion for Valorant and League. Download it from the Valvet website.</span>
+    <a class="adbar-cta" href="https://github.com/qdxnnyq/valvet/releases/latest/download/ValvetSetup.exe">Get Valvet <span aria-hidden="true">↓</span></a>
+  </aside>
 
   <header class="top">
     <div class="wrap top-in">
@@ -32,10 +54,10 @@
     <section class="hero wrap">
       <p class="eyebrow" id="hero-eyebrow">Valorant · looking for group</p>
       <h1 id="hero-title">Find someone<br /><em>to queue with.</em></h1>
-      <p class="hero-sub">Post who you are, what you're playing and how people can add you. No account, no login. Cards drop off the board after 12 hours.</p>
+      <p class="hero-sub">Post who you are, what you're playing and how people can add you. No account, no login. You pick how long your card stays up — it drops off the board after 1 to 12 hours.</p>
       <ul class="hero-facts" aria-label="How it works">
         <li><b id="stat-live">—</b> cards up now</li>
-        <li><b>12 h</b> card lifetime</li>
+        <li><b>1–12 h</b> card lifetime, you pick</li>
         <li><b>0</b> logins</li>
       </ul>
     </section>
@@ -98,6 +120,16 @@
             <input id="f-note" name="note" type="text" maxlength="90" placeholder="Chill, mic on, ranked only" />
           </label>
 
+          <fieldset class="field">
+            <legend>Show my card for <small>it hides itself when the time is up</small></legend>
+            <div class="seg seg-dur" id="dur-seg" role="radiogroup" aria-label="Card lifetime">
+              <label><input type="radio" name="dur" value="1" /><span>1 h</span></label>
+              <label><input type="radio" name="dur" value="3" /><span>3 h</span></label>
+              <label><input type="radio" name="dur" value="6" checked /><span>6 h</span></label>
+              <label><input type="radio" name="dur" value="12" /><span>12 h</span></label>
+            </div>
+          </fieldset>
+
           <div class="extras">
             <div class="extra">
               <label class="check">
@@ -118,7 +150,7 @@
 
           <p class="form-msg" id="form-msg" role="status" aria-live="polite"></p>
           <button type="submit" class="post-btn" id="post-btn">Post card</button>
-          <p class="fine">Your card is public to anyone with the link. Don't put passwords or anything private on it. You can post again in 20 seconds.</p>
+          <p class="fine">Your card is public to anyone with the link. Don't put passwords or anything private on it. One new card every 30 minutes per Riot ID. Your browser remembers the cards you post so you can remove them at any time.</p>
         </form>
       </aside>
 
@@ -173,27 +205,45 @@
       </section>
     </div>
 
-    <section class="promo wrap" aria-labelledby="promo-title">
-      <div class="promo-copy">
-        <p class="eyebrow">The app behind this board</p>
-        <h2 id="promo-title">Stop alt-tabbing. <em>Valvet</em> watches the lobby for you.</h2>
-        <p class="promo-lead">Valvet is our free Windows companion for Valorant, and it does a lot more than this board: who is on and in your lobby, every match you have played, your store, lineups and a watch list that catches friends the second they load in.</p>
-        <ul class="promo-list">
-          <li><b>Live lobby &amp; friends</b><span>Every friend, what they are playing and your whole lobby on one board before the round starts.</span></li>
-          <li><b>History, Session &amp; Coach</b><span>Every finished match kept on your PC, your session record, and a coach note on each game.</span></li>
-          <li><b>Watch list &amp; store</b><span>Follow players and see them the moment they are in a match, plus today's store and wishlist.</span></li>
-          <li><b>LOLVET is in beta</b><span>Play League too? Flip the switch inside Valvet to LOLVET for League friends, LP changes and your League match history in the same app.</span></li>
-        </ul>
-        <div class="promo-cta">
-          <a class="btn solid" href="https://github.com/qdxnnyq/valvet/releases/latest/download/ValvetSetup.exe">Download for Windows</a>
-          <a class="btn" href="../">See what's inside <span aria-hidden="true">↗</span></a>
+    <section class="promo-wrap wrap" aria-labelledby="promo-title">
+      <div class="promo">
+        <div class="promo-copy">
+          <p class="eyebrow">The app behind this board</p>
+          <h2 id="promo-title">Stop alt-tabbing. <em>Valvet</em> watches the lobby for you.</h2>
+          <p class="promo-lead">Valvet is our free Windows companion for Valorant, and it does a lot more than this board: who is on and in your lobby, every match you have played, your store, lineups and a watch list that catches friends the second they load in.</p>
+          <div class="promo-cta">
+            <a class="btn solid" href="https://github.com/qdxnnyq/valvet/releases/latest/download/ValvetSetup.exe">Download for Windows</a>
+            <a class="btn" href="../">See what's inside <span aria-hidden="true">↗</span></a>
+          </div>
+          <p class="promo-meta"><span>Windows 10 / 11</span><span>Free &amp; open source</span><span>Nothing leaves your PC</span></p>
         </div>
-        <p class="fine">Free and open source. Everything it reads stays on your PC.</p>
+        <figure class="promo-shot">
+          <div class="promo-frame">
+            <span class="promo-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="promo-url" aria-hidden="true">Valvet · Live</span>
+            <img src="../shots/live.png" width="1440" height="900" loading="lazy" alt="Valvet Live page showing your lobby, the Valorant and League friend bands, and the match scoreboard" />
+          </div>
+          <figcaption><b>Valvet Live</b> — your lobby and friends before the round starts.</figcaption>
+        </figure>
+        <ul class="promo-list">
+          <li>
+            <span class="pi" aria-hidden="true">01</span>
+            <div><b>Live lobby &amp; friends</b><span>Every friend, what they are playing and your whole lobby on one board before the round starts.</span></div>
+          </li>
+          <li>
+            <span class="pi" aria-hidden="true">02</span>
+            <div><b>History, Session &amp; Coach</b><span>Every finished match kept on your PC, your session record, and a coach note on each game.</span></div>
+          </li>
+          <li>
+            <span class="pi" aria-hidden="true">03</span>
+            <div><b>Watch list &amp; store</b><span>Follow players and see them the moment they are in a match, plus today's store and wishlist.</span></div>
+          </li>
+          <li>
+            <span class="pi" aria-hidden="true">04</span>
+            <div><b>LOLVET is in beta</b><span>Play League too? Flip the switch inside Valvet to LOLVET for League friends, LP changes and your League match history in the same app.</span></div>
+          </li>
+        </ul>
       </div>
-      <figure class="promo-shot">
-        <img src="../shots/live.png" width="1440" height="900" loading="lazy" alt="Valvet Live page showing your lobby, the Valorant and League friend bands, and the match scoreboard" />
-        <figcaption>Valvet Live: your lobby and friends before the round starts.</figcaption>
-      </figure>
     </section>
 
     <section class="how wrap" aria-label="How to add someone">
@@ -203,16 +253,28 @@
         <li><b>2</b><span><strong>Join their lobby.</strong> If they shared a party code instead of a Riot ID, enter it in the lobby. Codes stop working once the lobby closes.</span></li>
         <li><b>3</b><span><strong>Say hi on Discord.</strong> If they turned on their Discord name, copy it and send a request there too.</span></li>
       </ol>
-      <p class="fine">Valvet Find is a free community board. It is not affiliated with or endorsed by Riot Games. Play nice, and don't post anyone else's details.</p>
+      <p class="fine">Valvet Find is a free community board. It is not affiliated with or endorsed by Riot Games. Play nice, and don't post anyone else's details. Spotted a bad card? Use <strong>Report</strong> on the card and a moderator will review it.</p>
     </section>
   </main>
 
   <footer class="foot">
     <div class="wrap foot-in">
       <span><span id="foot-brand">Valvet Find</span> · <a href="../">Valvet and LOLVET</a> for Windows</span>
-      <span>No account. No tracking. Cards expire in 12 hours.</span>
+      <span>No account. No tracking. Cards expire 1–12 hours after posting.</span>
     </div>
   </footer>
+
+  <dialog class="confirm" id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <div class="confirm-box">
+      <span class="confirm-icon" aria-hidden="true">!</span>
+      <h2 id="confirm-title">Remove your card?</h2>
+      <p id="confirm-text"></p>
+      <div class="confirm-actions">
+        <button type="button" class="btn" id="confirm-no">Keep it</button>
+        <button type="button" class="btn danger" id="confirm-yes">Remove card</button>
+      </div>
+    </div>
+  </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="find.js" defer></script>

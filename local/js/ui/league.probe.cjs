@@ -292,7 +292,7 @@ const mock = require('./fixture.cjs');
     const sw = document.querySelector('#pane-settings .set-switch button.on');
     return { n: cards.length, swColor: sw ? getComputedStyle(sw).backgroundColor : '', panel: cards[0] ? getComputedStyle(cards[0]).backgroundColor : '' };
   });
-  check('Settings uses the League palette in League mode', before.pal.accent === '#ff5fa2' && palLol.accent === '#c8aa6e' && palLol.bodyBg === 'rgb(10, 16, 23)' && setCards.n > 0, JSON.stringify({ before: before.pal, lol: palLol, sw: setCards.swColor, panel: setCards.panel }));
+  check('Settings uses the League palette in League mode', before.pal.accent === '#ff5fa2' && palLol.accent === '#6fa8ff' && palLol.bodyBg === 'rgb(10, 15, 26)' && setCards.n > 0, JSON.stringify({ before: before.pal, lol: palLol, sw: setCards.swColor, panel: setCards.panel }));
   if (setCards.swColor && /255, 95, 162/.test(setCards.swColor)) check('Settings switches use the League accent in League mode', false, setCards.swColor);
   await page.evaluate(() => window.LOLVET.show('live'));
   await page.waitForTimeout(500);
