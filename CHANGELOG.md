@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.77
+
+- League friends now show "In game" again in both Valvet and LOLVET: League presence rows are recognised even when the Riot Client labels their product differently, and the League client friend list is read through both the v1 and v2 endpoints with wrapped responses unwrapped.
+- LOLVET now runs the same League-client overlay as Valvet on both party and friend cards, so in-game, queue, champion-select and lobby states match Valvet.
+- LOLVET Collection: clicking any owned skin with art now sets it as the Collection header card background and remembers it, even when the skin row has no champion id.
+
 ## 1.10.76
 
 - LOLVET Collection: clicking an owned skin now puts that skin's splash on the Collection header card and remembers it as your Collection background; the old skin rail popup is gone.

@@ -914,6 +914,11 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.77", title: "League friends show In game again, and Collection header picks work", lines: [
+          "League friends in a match now show \"In game\" in both Valvet and LOLVET, including when the Riot Client labels the League row with an unexpected product name.",
+          "The League client friend list is read through both the v1 and v2 endpoints and LOLVET uses the same League overlay as Valvet for party and friend cards.",
+          "LOLVET Collection: clicking any owned skin picture sets it as the Collection header card background and remembers it.",
+        ] },
         { ver: "1.10.76", title: "League friends show In game again, a cleaner Collection and one-screen builds", lines: [
           "League friends now show \"In game\" even when the Riot Client also lists a Valorant row that is only online, and the friend list no longer goes blank when the League client is slow to answer.",
           "LOLVET Collection: clicking an owned skin sets it as the header card background and remembers it; chromas are gone from the Collection.",
