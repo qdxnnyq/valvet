@@ -1,8 +1,8 @@
 {
-  "version": 303,
-  "label": "1.10.79",
-  "name": "1.10.79",
-  "notes": "- League and Teamfight Tactics friends whose Riot presence is \"dnd\" now show In game (and their queue, such as TFT or TFT Ranked) when the match state is carried in the packedData presence blob. Private presence data for TFT only carries the account rank, so those friends used to look plain Online. - The Friend presence report now also decodes packedData for each presence, so future reports show where Riot put the game state. - Lolvet Collection: the picked header card skin is shown large and whole on the right of a taller card, with a blurred copy of the same art filling the rest of the card instead of a tiny image in the corner.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v303/Valvet.exe",
-  "sha256": "5e233b84ca6f211ae51fc783b59fea71e44848e0a24dfaab0306f1e45f2f8992"
+  "version": 304,
+  "label": "1.10.80",
+  "name": "1.10.80",
+  "notes": "- LOLVET Builds: a full recommended build (several item sets, situational items and augments) now fits on one screen without scrolling from 1280x720 up to 1920x1080. Item sections lay out across the card, ARAM Mayhem shares the row with augments, and short windows get a tighter layout. - League friends now show their game mode and party size (for example 2/5) on friend cards in Valvet and LOLVET, like Valorant friends already do. The count is read from the League client and from Riot's party presence, and a queue or party count the League client does not report no longer wipes the one Riot presence supplied. - LOLVET Profile header is back to the original identity layout (LOLVET Profile, name, level, pills and summoner icon) with the saved background splash shown whole in its own frame beside it instead of cropped behind it.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v304/Valvet.exe",
+  "sha256": "98b25a79d472c7bd7fc6cab7cf5689fd073a25948821e2ec3ed0faa649cfcf7a"
 }
