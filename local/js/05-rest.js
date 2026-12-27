@@ -2806,8 +2806,10 @@
                     const banner = document.querySelector("#loadout .identity");
                     if (!banner) return;
                     banner.style.backgroundImage = "url(\"" + String(cardArt).replace(/"/g, "") + "\")";
-                    banner.style.backgroundSize = "cover";
-                    banner.style.backgroundPosition = "center";
+                    // The banner's CSS fits the whole splash on the right
+                    // (contain) instead of cropping it with cover.
+                    banner.style.backgroundSize = "";
+                    banner.style.backgroundPosition = "";
                     try { writeJSON("valvet-lol-coll-bg", { id: item.id || nameKey, name: item.name || "", icon: cardArt }); } catch (e) {}
                     root.querySelectorAll(".lol-collect.sel").forEach((n) => { n.classList.remove("sel"); n.setAttribute("aria-pressed", "false"); });
                     card.classList.add("sel");

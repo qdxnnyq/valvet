@@ -54,6 +54,21 @@ func registerToolsRoutes(mux *http.ServeMux, app *riotClient, token string) {
 			os.Exit(0)
 		}()
 	})
+	mux.HandleFunc("/api/devtools/friends-report", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			w.WriteHeader(http.StatusMethodNotAllowed)
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 28*time.Second)
+		defer cancel()
+		raw := fdRegistry(ctx, app)
+		now := time.Now()
+		name := "valvet-friend-diag-" + now.Format("20060102-150405") + ".txt"
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
+		_, _ = w.Write([]byte(fdText(raw, now)))
+	})
 	mux.HandleFunc("/api/launch", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")

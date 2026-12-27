@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.78
+
+- Settings > Developer: a new Friend presence report button saves a file with everything the Riot Client and the League client report about your friends next to what Valvet and Lolvet computed, so friend state problems can be diagnosed from a single file. Tokens and passwords are never included.
+- Lolvet Collection: the skin picked for the header card is shown whole on the right of the card instead of being cropped.
+- Website: the mode name is written Lolvet (and Valvet) with only the first letter capital everywhere.
+
 ## 1.10.77
 
 - League friends now show "In game" again in both Valvet and LOLVET: League presence rows are recognised even when the Riot Client labels their product differently, and the League client friend list is read through both the v1 and v2 endpoints with wrapped responses unwrapped.

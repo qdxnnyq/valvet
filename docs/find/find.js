@@ -1,4 +1,4 @@
-/* Valvet Find / LOLVET Find — no-login looking-for-group board.
+/* Valvet Find / Lolvet Find — no-login looking-for-group board.
    Cards are posted as JSON to one topic on a pool of public ntfy servers and
    read back from their message caches. Each server keeps messages for 12
    hours, which is exactly how long a card should live. Every card carries a
@@ -58,13 +58,13 @@
 
   const GAMES = {
     valorant: {
-      name: "Valorant", short: "V", brand: "VALVET", mark: "../assets/mark.svg",
+      name: "Valorant", short: "V", brand: "Valvet", mark: "../assets/mark.svg",
       title: "Valvet Find — looking for group in Valorant and League",
       modes: ["Competitive", "Unrated", "Swiftplay", "Spike Rush", "Premier", "Deathmatch", "Team Deathmatch"],
     },
     league: {
-      name: "League", short: "L", brand: "LOLVET", mark: "../assets/mark-lol.svg",
-      title: "LOLVET Find — looking for group in League",
+      name: "League", short: "L", brand: "Lolvet", mark: "../assets/mark-lol.svg",
+      title: "Lolvet Find — looking for group in League",
       modes: ["Ranked Solo/Duo", "Ranked Flex", "ARAM", "ARAM: Mayhem", "Normal Draft", "Arena", "Clash", "Swiftplay"],
     },
   };
@@ -451,15 +451,15 @@
       brandWord.append(el("b", null, "FIND"));
     }
     const back = $("back-link");
-    if (back) back.firstChild.textContent = g.brand === "LOLVET" ? "LOLVET app " : "Valvet app ";
+    if (back) back.firstChild.textContent = g.brand === "Lolvet" ? "Lolvet app " : "Valvet app ";
     document.title = g.title;
     document.querySelectorAll("[data-game-word]").forEach((n) => { n.textContent = g.name; });
     const brand = $("post-brand");
-    if (brand) brand.textContent = g.brand === "LOLVET" ? "LOLVET · League mode" : "Valvet · Valorant";
+    if (brand) brand.textContent = g.brand === "Lolvet" ? "Lolvet · League mode" : "Valvet · Valorant";
     const foot = $("foot-brand");
     if (foot) foot.textContent = g.brand + " Find";
     $("hero-eyebrow").textContent = g.name + " · looking for group";
-    $("hero-title").innerHTML = g.brand === "LOLVET"
+    $("hero-title").innerHTML = g.brand === "Lolvet"
       ? "Find someone<br /><em>to queue with.</em>"
       : "Find someone<br /><em>to queue with.</em>";
     fillModes(game, keepMode);

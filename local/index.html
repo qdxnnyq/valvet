@@ -903,9 +903,11 @@
                   <button class="tiny solid" id="devlog-start" type="button"><span data-i18n="Start 20-minute log">Start 20-minute log</span></button>
                   <button class="tiny" id="devlog-stop" type="button" hidden><span data-i18n="Stop">Stop</span></button>
                   <a class="tiny" id="devlog-download" href="/api/devtools/download" download="valvet-diagnostics.jsonl"><span data-i18n="Download log">Download log</span></a>
+                  <button class="tiny" id="friend-diag" type="button"><span data-i18n="Friend presence report">Friend presence report</span></button>
                   <button class="tiny" id="devmode-lock" type="button"><span data-i18n="Lock developer settings">Lock developer settings</span></button>
                 </div>
                 <p class="sub" id="devlog-status" role="status">Checking diagnostic writer…</p>
+                <p class="sub" id="friend-diag-note" role="status">While friends are in a game, Friend presence report saves everything Riot and League report about them next to what Valvet and Lolvet think. Send the downloaded file back. Tokens and passwords are never included.</p>
                 <div class="sim-deck" id="sim-deck">
                   <h2>Simulators</h2>
                   <p class="sub">Fake Riot states in the same shape Valvet normally reads, shown on the real Live page, Friends list and post-game card. Nothing is sent to Riot, Discord or saved to your history; leaving the simulator restores what was there before.</p>

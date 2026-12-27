@@ -1036,6 +1036,29 @@
           if (devlogStatus) devlogStatus.textContent = error.message || "Could not download the diagnostic capture.";
         }
       };
+      const friendDiagBtn = document.getElementById("friend-diag");
+      const friendDiagNote = document.getElementById("friend-diag-note");
+      if (friendDiagBtn) friendDiagBtn.onclick = async () => {
+        friendDiagBtn.disabled = true;
+        if (friendDiagNote) friendDiagNote.textContent = "Reading friend presence from Riot and League…";
+        try {
+          const response = await fetch("/api/devtools/friends-report", { cache: "no-store" });
+          if (!response.ok) throw new Error("Could not build the friend report.");
+          const header = response.headers.get("Content-Disposition") || "";
+          const match = header.match(/filename="([^"]+)"/);
+          const filename = match ? match[1] : "valvet-friend-diag.txt";
+          const url = URL.createObjectURL(await response.blob());
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = filename;
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          if (friendDiagNote) friendDiagNote.textContent = "Saved " + filename + " to your Downloads. Send that file back.";
+        } catch (error) {
+          if (friendDiagNote) friendDiagNote.textContent = error.message || "Could not build the friend report.";
+        }
+        friendDiagBtn.disabled = false;
+      };
       const developerLock = document.getElementById("devmode-lock");
       if (developerLock) developerLock.onclick = async () => {
         try { await devtoolRequest("lock"); }

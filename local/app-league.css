@@ -812,6 +812,17 @@ body[data-game="lol"] #pane-live > .wait .lol-client-note[hidden] { display: non
 body[data-game="lol"] #expressions .rail { padding: 2px 2px 10px; }
 body[data-game="lol"] #expressions .rail .empty { flex: 1 1 auto; }
 body[data-game="lol"] #expressions .scroller .nudge { height: 104px; }
+/* The skin picked for the Collection header card is shown whole, fitted to the
+   right of the banner, instead of being cropped by a cover background. */
+body[data-game="lol"] #loadout .identity {
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: right center;
+  background-color: #0a1526;
+}
+body[data-game="lol"] #loadout .identity .veil {
+  background: linear-gradient(90deg, rgba(8, 16, 30, .96) 0%, rgba(8, 16, 30, .86) 40%, rgba(8, 16, 30, .28) 72%, rgba(8, 16, 30, 0) 100%);
+}
 body[data-game="lol"] #expressions .collect-card.lol-collect,
 body[data-game="lol"] #lol-collection .collect-card.lol-collect { flex: 0 0 150px; width: 150px; scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; padding: 8px 8px 10px; text-align: center; }
 body[data-game="lol"] .collect-card.lol-collect[hidden] { display: none !important; }

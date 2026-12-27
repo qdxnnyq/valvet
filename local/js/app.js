@@ -13317,6 +13317,11 @@ function announce(text) {
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.78", title: "Friend presence report in Developer settings and a fitted Collection header skin", lines: [
+          "Settings > Developer has a Friend presence report button: run it while friends are in a game and it saves a file with the raw Riot and League friend data next to what Valvet and Lolvet show.",
+          "Lolvet Collection shows the whole picked skin on the Collection header card instead of cropping it.",
+          "The website writes Lolvet with only the first letter capital, matching Valvet.",
+        ] },
         { ver: "1.10.77", title: "League friends show In game again, and Collection header picks work", lines: [
           "League friends in a match now show \"In game\" in both Valvet and LOLVET, including when the Riot Client labels the League row with an unexpected product name.",
           "The League client friend list is read through both the v1 and v2 endpoints and LOLVET uses the same League overlay as Valvet for party and friend cards.",
@@ -17427,8 +17432,10 @@ function announce(text) {
                     const banner = document.querySelector("#loadout .identity");
                     if (!banner) return;
                     banner.style.backgroundImage = "url(\"" + String(cardArt).replace(/"/g, "") + "\")";
-                    banner.style.backgroundSize = "cover";
-                    banner.style.backgroundPosition = "center";
+                    // The banner's CSS fits the whole splash on the right
+                    // (contain) instead of cropping it with cover.
+                    banner.style.backgroundSize = "";
+                    banner.style.backgroundPosition = "";
                     try { writeJSON("valvet-lol-coll-bg", { id: item.id || nameKey, name: item.name || "", icon: cardArt }); } catch (e) {}
                     root.querySelectorAll(".lol-collect.sel").forEach((n) => { n.classList.remove("sel"); n.setAttribute("aria-pressed", "false"); });
                     card.classList.add("sel");
@@ -19485,6 +19492,29 @@ function announce(text) {
         } catch (error) {
           if (devlogStatus) devlogStatus.textContent = error.message || "Could not download the diagnostic capture.";
         }
+      };
+      const friendDiagBtn = document.getElementById("friend-diag");
+      const friendDiagNote = document.getElementById("friend-diag-note");
+      if (friendDiagBtn) friendDiagBtn.onclick = async () => {
+        friendDiagBtn.disabled = true;
+        if (friendDiagNote) friendDiagNote.textContent = "Reading friend presence from Riot and League…";
+        try {
+          const response = await fetch("/api/devtools/friends-report", { cache: "no-store" });
+          if (!response.ok) throw new Error("Could not build the friend report.");
+          const header = response.headers.get("Content-Disposition") || "";
+          const match = header.match(/filename="([^"]+)"/);
+          const filename = match ? match[1] : "valvet-friend-diag.txt";
+          const url = URL.createObjectURL(await response.blob());
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = filename;
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          if (friendDiagNote) friendDiagNote.textContent = "Saved " + filename + " to your Downloads. Send that file back.";
+        } catch (error) {
+          if (friendDiagNote) friendDiagNote.textContent = error.message || "Could not build the friend report.";
+        }
+        friendDiagBtn.disabled = false;
       };
       const developerLock = document.getElementById("devmode-lock");
       if (developerLock) developerLock.onclick = async () => {

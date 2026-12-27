@@ -914,6 +914,11 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.78", title: "Friend presence report in Developer settings and a fitted Collection header skin", lines: [
+          "Settings > Developer has a Friend presence report button: run it while friends are in a game and it saves a file with the raw Riot and League friend data next to what Valvet and Lolvet show.",
+          "Lolvet Collection shows the whole picked skin on the Collection header card instead of cropping it.",
+          "The website writes Lolvet with only the first letter capital, matching Valvet.",
+        ] },
         { ver: "1.10.77", title: "League friends show In game again, and Collection header picks work", lines: [
           "League friends in a match now show \"In game\" in both Valvet and LOLVET, including when the Riot Client labels the League row with an unexpected product name.",
           "The League client friend list is read through both the v1 and v2 endpoints and LOLVET uses the same League overlay as Valvet for party and friend cards.",
