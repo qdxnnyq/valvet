@@ -28,16 +28,46 @@ function playwright() {
   throw new Error('cannot load playwright (set PLAYWRIGHT_PATH):\n  ' + errors.join('\n  '));
 }
 
+// The app's boot update check asks raw.githubusercontent.com and api.github.com.
+// Probes must not depend on GitHub being reachable or unthrottled (a 403 from
+// rate limiting shows up as a console error and fails the "no page errors" checks),
+// so every context answers those two hosts with the current release.
+const GITHUB_LATEST = JSON.stringify({ tag_name: 'v299', name: '1.10.75', assets: [] });
+const GITHUB_VERSION = JSON.stringify({ version: 299, name: '1.10.75', label: '1.10.75', notes: '' });
+
+async function mockGitHub(context) {
+  const headers = { 'access-control-allow-origin': '*' };
+  if (typeof context.route === 'function') {
+    await context.route('https://api.github.com/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', headers, body: GITHUB_LATEST }));
+    await context.route('https://raw.githubusercontent.com/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', headers, body: GITHUB_VERSION }));
+  }
+  return context;
+}
+
 async function launch() {
   const { chromium } = playwright();
   const exe = process.env.CHROMIUM_PATH;
-  if (exe) return chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
-  try {
-    return await chromium.launch();
-  } catch (first) {
-    if (!fs.existsSync(FALLBACK_CHROMIUM)) throw first;
-    return chromium.launch({ executablePath: FALLBACK_CHROMIUM, args: ['--no-sandbox'] });
+  let browser;
+  if (exe) browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
+  else {
+    try {
+      browser = await chromium.launch();
+    } catch (first) {
+      if (!fs.existsSync(FALLBACK_CHROMIUM)) throw first;
+      browser = await chromium.launch({ executablePath: FALLBACK_CHROMIUM, args: ['--no-sandbox'] });
+    }
   }
+  const newContext = browser.newContext.bind(browser);
+  browser.newContext = async (...args) => mockGitHub(await newContext(...args));
+  const newPage = browser.newPage.bind(browser);
+  browser.newPage = async (...args) => {
+    const page = await newPage(...args);
+    await mockGitHub(page.context());
+    return page;
+  };
+  return browser;
 }
 
 const results = [];
