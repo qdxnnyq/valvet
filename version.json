@@ -1,8 +1,8 @@
 {
-  "version": 304,
-  "label": "1.10.80",
-  "name": "1.10.80",
-  "notes": "- LOLVET Builds: a full recommended build (several item sets, situational items and augments) now fits on one screen without scrolling from 1280x720 up to 1920x1080. Item sections lay out across the card, ARAM Mayhem shares the row with augments, and short windows get a tighter layout. - League friends now show their game mode and party size (for example 2/5) on friend cards in Valvet and LOLVET, like Valorant friends already do. The count is read from the League client and from Riot's party presence, and a queue or party count the League client does not report no longer wipes the one Riot presence supplied. - LOLVET Profile header is back to the original identity layout (LOLVET Profile, name, level, pills and summoner icon) with the saved background splash shown whole in its own frame beside it instead of cropped behind it.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v304/Valvet.exe",
-  "sha256": "98b25a79d472c7bd7fc6cab7cf5689fd073a25948821e2ec3ed0faa649cfcf7a"
+  "version": 305,
+  "label": "1.10.81",
+  "name": "1.10.81",
+  "notes": "- LOLVET Collection: the header card is back to its original card look (same size, copy on the left, picked skin as the card art) with the whole picture fitted on the right instead of being cropped, without the blurred backdrop card added in 1.10.79.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v305/Valvet.exe",
+  "sha256": "6ddbe4208952c330ca53e10d280bc085d3c6ce36ba8c2c327117eea7a269b92f"
 }
