@@ -914,6 +914,12 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.73", title: "Collection pictures, can-leave hint, ARAM bench, Find polish", lines: [
+          "LOLVET Collection now loads champion portraits, skin tiles, chromas, emotes and ward skins, with a letter tile only when a picture is missing.",
+          "Pick helper tells you when you can leave without losing LP outside ranked, and ARAM / ARAM: Mayhem live games show the bench above the players.",
+          "Valvet Find no longer pins the promo bar or header over the board, and refreshes patch cards in place so an open report panel and your scroll position stay put.",
+          "Sidebar and presence polish: the same sidebar in Valvet and LOLVET with keyboard navigation, and friend states that update reliably.",
+        ] },
         { ver: "1.10.72", title: "Find tab, offline loadout art, League pages", lines: [
           "Find is now a tab in Valvet and LOLVET: read and post party cards on the public Valvet Find board without leaving the app.",
           "Loadout champion icons, skin tiles, ward skins, emotes and chromas stay available with the League client closed.",

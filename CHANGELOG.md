@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.10.73
+
+- LOLVET Collection pictures: champion cards load their champion portrait, each champion's wardrobe lists its skins with owned flags and tiles, chromas load from your owned skins, and emotes and ward skins read from the League inventory (with the ward catalog for names) instead of relying on one endpoint. A letter tile is shown only when a picture is genuinely missing.
+- Pick helper can-leave hint: outside ranked modes the champion-select helper says when you can leave without an LP loss, and the removed Recommended items card stays gone.
+- ARAM and ARAM: Mayhem live games show the champion bench (Bench · 5/…) above the players; it is remembered from champion select and also read from the live game data when the client reports it.
+- Valvet Find site: the Valvet promo bar is now a slim strip in the page flow, the header and post panel no longer stick over the board, refresh and the 25 s poll patch cards in place so an open report panel, focus and scroll position stay put, the hero has a new ornament, and a By Danny link (x.com/qdxnnyq) sits in the header and footer.
+- Fixes from the previous round: friend presence states refresh reliably, Valvet and LOLVET share the same sidebar with arrow-key navigation, LOLVET's idle background stays continuous, and ARAM: Mayhem build spacing is tidier.
+
 ## 1.10.72
 
 - New Find tab in Valvet and LOLVET: the public Valvet Find board inside the app. Valvet shows Valorant cards and LOLVET shows League cards, and you can post a card, copy Riot IDs, party codes and Discord names, then remove cards you posted. It uses the same board servers and "My card" memory as the website, so a card posted on one shows in the other, and expired, removed and moderator-banned cards stay hidden.
