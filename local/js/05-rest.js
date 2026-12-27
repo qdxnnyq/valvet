@@ -2776,9 +2776,17 @@
               return;
             }
             if (data.stale) root.append(el("div", "sub", "League client is closed · showing the last saved collection."));
-            const group = (title, rows, none) => {
-              root.append(el("h3", null, title));
-              if (!(rows || []).length) { root.append(el("div", "empty", none)); return; }
+            // Collapsible groups, owned/equipped-looking ones first. The open
+            // groups start expanded; wards and chromas start folded so the
+            // page is short like Valvet's own collection.
+            const group = (title, rows, none, open) => {
+              const details = document.createElement("details");
+              details.className = "collect-group lol-collect-group";
+              details.open = !!open;
+              const summary = document.createElement("summary");
+              summary.append(el("b", null, title), el("i", null, String((rows || []).length)));
+              details.append(summary);
+              if (!(rows || []).length) { details.append(el("div", "empty", none)); root.append(details); return; }
               const rail = el("div", "rail");
               for (const item of rows) {
                 const card = el("article", "collect-card lol-collect");
@@ -2799,16 +2807,18 @@
                 } else {
                   card.append(tile());
                 }
-                const meta = [item.rarity, item.type ? String(item.type).replace(/_/g, " ").toLowerCase() : ""].filter(Boolean).join(" · ");
+                const meta = [item.champion, item.rarity, item.type ? String(item.type).replace(/_/g, " ").toLowerCase() : ""].filter(Boolean).join(" · ");
                 if (meta) card.append(el("div", "meta", meta));
                 card.append(el("b", null, item.name || title));
                 rail.append(card);
               }
-              root.append(scroller(rail));
+              details.append(scroller(rail));
+              root.append(details);
             };
-            group("Emotes", data.emotes, "No emotes owned yet.");
-            group("Ward skins", data.wards, "No ward skins owned yet.");
-            group("Chromas", data.chromas, "No chromas owned yet.");
+            group("Owned skins", data.skins, "No skins owned yet.", true);
+            group("Emotes", data.emotes, "No emotes owned yet.", true);
+            group("Ward skins", data.wards, "No ward skins owned yet.", false);
+            group("Chromas", data.chromas, "No chromas owned yet.", false);
             filterCollection();
           } catch {
             root.replaceChildren(el("h2", null, "Emotes, wards and chromas"), el("div", "empty", "Couldn't load emotes, wards and chromas."));

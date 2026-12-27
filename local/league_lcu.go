@@ -214,7 +214,30 @@ func leagueYouFrom(v map[string]any) leagueYou {
 	if i := strings.LastIndex(you.Name, "#"); i > 0 && you.Tag == "" {
 		you.Name, you.Tag = you.Name[:i], you.Name[i+1:]
 	}
+	you.backgroundSkinID = leagueYouBackgroundID(v)
+	if you.Icon == 0 {
+		you.Icon = asInt(v["icon"])
+	}
 	return you
+}
+
+// leagueYouBackgroundID reads the profile background skin id from the shapes
+// the client uses (current-summoner, chat /me and their nested lol block).
+func leagueYouBackgroundID(v map[string]any) int {
+	if v == nil {
+		return 0
+	}
+	for _, src := range []map[string]any{v, asMap(v["lol"])} {
+		if src == nil {
+			continue
+		}
+		for _, k := range []string{"backgroundSkinId", "profileBackgroundSkinId", "backgroundSkinID"} {
+			if id := asInt(src[k]); id > 0 {
+				return id
+			}
+		}
+	}
+	return 0
 }
 
 // summonerNames resolves the summoner ids in a lobby or champ select session.
@@ -836,7 +859,7 @@ func leagueChampionsInventory(ctx context.Context, port, password string, summon
 				continue
 			}
 			row.SkinsTotal++
-			sown := asMap(sm["ownership"])["owned"] == true
+			sown := asMap(sm["ownership"])["owned"] == true || sm["owned"] == true || sm["isOwned"] == true || sm["unlocked"] == true
 			if sown {
 				row.SkinsOwned++
 				owned[sid] = true
@@ -1087,14 +1110,14 @@ func (s *leagueStore) liveRead(ctx context.Context, champs map[int]leagueChampio
 	out.AramLike = out.Family == modeAram || out.Family == modeBrawl
 	out.Arena = out.Family == modeArena
 	active := asMap(root["activePlayer"])
-	activeName := strings.TrimSpace(str(active["summonerName"]))
+	activeName, activeTag, activePuuid := leagueRiotIdentity(active)
 	champByName := map[string]leagueChampion{}
 	for _, c := range champs {
 		champByName[strings.ToLower(c.Name)] = c
 	}
 	for _, raw := range asList(root["allPlayers"]) {
 		p := asMap(raw)
-		name := strings.TrimSpace(str(p["summonerName"]))
+		name, tag, puuid := leagueRiotIdentity(p)
 		champName := strings.TrimSpace(str(p["championName"]))
 		champID := 0
 		if c, ok := champByName[strings.ToLower(champName)]; ok {
@@ -1104,7 +1127,7 @@ func (s *leagueStore) liveRead(ctx context.Context, champs map[int]leagueChampio
 		row := leaguePlayer{
 			ChampionID: champID, Champion: champName,
 			Roles: leagueChampRoles(champs, champID),
-			Name:  name, Team: 100,
+			Name:  name, Tag: tag, Puuid: puuid, Team: 100,
 			Kills: asInt(scores["kills"]), Deaths: asInt(scores["deaths"]), Assists: asInt(scores["assists"]),
 			Level: asInt(p["level"]),
 		}
@@ -1114,7 +1137,9 @@ func (s *leagueStore) liveRead(ctx context.Context, champs map[int]leagueChampio
 				row.Champion = raw[i+1:]
 			}
 		}
-		if strings.EqualFold(name, activeName) {
+		if activePuuid != "" && strings.EqualFold(puuid, activePuuid) {
+			row.Local = true
+		} else if activeName != "" && leagueIdentityMatch(puuid, name, tag, "", activeName, activeTag) {
 			row.Local = true
 		}
 		row.Sub = strconv.Itoa(asInt(scores["creepScore"]))

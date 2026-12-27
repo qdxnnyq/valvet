@@ -416,7 +416,7 @@
         const note = friendNote(person.puuid);
         if (note) body.append(el("div", "friend-note", note));
         const extra = [person.map, person.score, person.rank].filter(Boolean);
-        const together = person.you ? "" : lastTogether(person.puuid, history);
+        const together = person.you ? "" : lastTogether(person.puuid, (lastPeople && lastPeople.history) || history);
         if (together) extra.push(together);
         if (extra.length) body.append(el("div", "subline", extra.join(" · ")));
         card.append(body);
@@ -617,7 +617,7 @@
         }
         const q = ((friendQuery && friendQuery.value) || "").trim().toLowerCase();
         const hit = (person) => !q || ((person.name || "") + " #" + (person.tag || "") + " " + (person.rank || "")).toLowerCase().includes(q);
-        const together = [...partySrc, ...friendsSrc, ...offlineSrc].map((person) => (person.puuid || "") + ":" + lastTogether(person.puuid, history)).join("|");
+        const together = [...partySrc, ...friendsSrc, ...offlineSrc].map((person) => (person.puuid || "") + ":" + lastTogether(person.puuid, data.history || history)).join("|");
         const noteSig = [...partySrc, ...friendsSrc, ...offlineSrc].map((person) => friendNote(person.puuid)).join("\n");
         const key = JSON.stringify([partySrc, friendsSrc, offlineSrc, knownLevel, together, showOfflineFriends, noteSig, q]);
         seenFeedObservation = sessionLogic.seenObservation(data, Date.now(), seenFreshnessMs());

@@ -914,6 +914,13 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.74", title: "League Live ranks, pictures, profile and Mayhem builds", lines: [
+          "League Live shows friend ranks and icons again, tags premade groups (Party A/B) in live and champ-select games, and keeps the lobby tidy with several friends in it.",
+          "League pictures fall back to the public CommunityDragon mirror and stay cached on disk when the client cannot serve them.",
+          "LOLVET Profile gets a League hero with your summoner icon and saved background skin; last-played in LOLVET now follows League history.",
+          "ARAM Mayhem builds hide runes and show recommended augments first, with a toggle for the full list, tier filters and search.",
+          "LOLVET Collection puts owned items first in collapsible groups, and Valvet Find's \"0 logins\" pill is now \"Free · no account needed\".",
+        ] },
         { ver: "1.10.73", title: "Collection pictures, can-leave hint, ARAM bench, Find polish", lines: [
           "LOLVET Collection now loads champion portraits, skin tiles, chromas, emotes and ward skins, with a letter tile only when a picture is missing.",
           "Pick helper tells you when you can leave without losing LP outside ranked, and ARAM / ARAM: Mayhem live games show the bench above the players.",

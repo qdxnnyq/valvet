@@ -19,7 +19,7 @@ const mock = require('./fixture.cjs');
   const json = (r, b) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b) });
   const lol = {
     ok: true, leagueOpen: true, stale: false, phase: 'ChampSelect', phaseLabel: 'Champion select', queueId: 2400, queue: 'ARAM: Mayhem', gameMode: 'KIWI', map: 'Howling Abyss', modeLabel: 'Mayhem',
-    you: { name: 'Mira', tag: 'cat', level: 212, icon: 29 },
+    you: { name: 'Mira', tag: 'cat', level: 212, icon: 29, background: '/api/league/asset?p=%2Flol-game-data%2Fassets%2Fv1%2Fchampions%2F103%2F103001.jpg' },
     champSelect: { localCell: 1, timer: 21, myPick: 'Ahri', locked: false,
       myTeam: [{ champion: 'Ahri', name: 'Mira', position: 'Mid', local: true, picking: true }, { champion: '', name: 'Kai', picking: true }, { champion: 'Ornn', name: 'Rin' }],
       enemies: [], bench: ['Ashe', 'Ornn'] },
@@ -533,13 +533,14 @@ const mock = require('./fixture.cjs');
   const ex = await page.evaluate(() => {
     const root = document.getElementById('expressions');
     return {
-      heads: [...root.querySelectorAll('h3')].map((n) => clean(n.textContent)),
+      heads: [...root.querySelectorAll('summary b')].map((n) => clean(n.textContent)),
+      groups: [...root.querySelectorAll('details.collect-group')].map((n) => ({ open: n.open, title: clean(n.querySelector('summary b').textContent) })),
       cards: [...root.querySelectorAll('.lol-collect')].map((n) => clean(n.textContent)),
       imgs: root.querySelectorAll('.lol-collect img').length,
       text: clean(root.textContent).slice(0, 300),
     };
   });
-  check('collection: emotes, ward skins and chromas replace sprays and flex', /Emotes, wards and chromas/.test(ex.text) && ex.heads.join('|') === 'Emotes|Ward skins|Chromas' && ex.cards.length === 3 && ex.imgs === 3 && /Heart Emote/.test(ex.cards[0]) && /rare \u00b7 emote/i.test(ex.cards[0]) && /Arcade Ward/.test(ex.cards[1]) && /epic \u00b7 ward skin/i.test(ex.cards[1]) && /Ruby Ahri/.test(ex.cards[2]) && /rare \u00b7 chroma/i.test(ex.cards[2]) && !/Sprays|Flex/i.test(ex.heads.join('|')), JSON.stringify(ex).slice(0, 360));
+  check('collection: owned skins, emotes, ward skins and chromas replace sprays and flex in collapsible groups', /Emotes, wards and chromas/.test(ex.text) && ex.heads.join('|') === 'Owned skins|Emotes|Ward skins|Chromas' && ex.groups.length === 4 && ex.groups[0].open && ex.groups[1].open && !ex.groups[2].open && !ex.groups[3].open && ex.cards.length === 3 && ex.imgs === 3 && /Heart Emote/.test(ex.cards[0]) && /rare \u00b7 emote/i.test(ex.cards[0]) && /Arcade Ward/.test(ex.cards[1]) && /epic \u00b7 ward skin/i.test(ex.cards[1]) && /Ruby Ahri/.test(ex.cards[2]) && /rare \u00b7 chroma/i.test(ex.cards[2]) && !/Sprays|Flex/i.test(ex.heads.join('|')), JSON.stringify(ex).slice(0, 400));
 
   const cx = await tabText('clash', 800);
   check('clash: tier, tickets and check-in state', cx.shown && /Clash tier/.test(cx.text) && /Checked into a Clash tournament/.test(cx.text) && /Primary role/.test(cx.text) && /Mid/.test(cx.text) && /1 tournament/.test(cx.text), cx.text.slice(0, 240));
@@ -594,6 +595,17 @@ const mock = require('./fixture.cjs');
   });
   check('profile: League identity banner with the summoner icon, level badge, rank crest and KPI tiles', pfArt.ava && /profile-icons%2F29\.jpg/.test(pfArt.src) && pfArt.w > 0 && !pfArt.fallbackShown && pfArt.lv === '212' && /Platinum II 64 LP/.test(pfArt.rank) && /Solo\/Duo/.test(pfArt.rank) && pfArt.crest && pfArt.boxes.join('|') === 'Ranked|Your games|From your saved games|Top champions|Mastery|League Points' && pfArt.tiles.some((t) => /games saved/.test(t)) && pfArt.tiles.some((t) => /KDA/.test(t)) && pfArt.champs === 2 && pfArt.arts >= 2 && pfArt.artsLoaded === pfArt.arts && pfArt.cols === 2 && !pfArt.overflow && pfArt.boxW > 280, JSON.stringify(pfArt).slice(0, 420));
   check('profile: Valvet\'s own Profile page shows the League profile, ranked and top champions', pf.shown && pfDom.shown && pfDom.hero === 'Profile' && /Mira #cat/.test(pfDom.text) && /Platinum II 64 LP/.test(pfDom.text) && /Level 212/.test(pfDom.text) && /Ranked/.test(pfDom.text) && /Solo\/Duo · 64 LP/.test(pfDom.text) && /41W 33L · 55%/.test(pfDom.text) && /Your games/.test(pfDom.text) && /50% win rate/.test(pfDom.text) && /Top champions/.test(pfDom.text) && /Ahri/.test(pfDom.text) && /Mastery 9/.test(pfDom.text) && /From your saved games/.test(pfDom.text) && /kill participation/.test(pfDom.text) && /MVP ·/.test(pfDom.text) && /League Points/.test(pfDom.text) && /\+19 LP/.test(pfDom.text) && !/Recent League games/.test(pfDom.text) && !/lol-recent/.test(pfDom.html || '') && !/client closed|League client is not open|Ranked climb|Acts|RR|HS%|ADR|ACS/i.test(pfDom.text) && !pfDom.poster && !pfDom.habits, JSON.stringify({ text: pfDom.text.slice(0, 400), titles: pfTitles }).slice(0, 520));
+
+  const lpHero = await (async () => {
+    await page.evaluate(() => document.getElementById('loltab-profile').click()); await page.waitForTimeout(900);
+    return page.evaluate(() => {
+      const hero = document.querySelector('#profile .lp-hero');
+      if (!hero) return null;
+      const img = hero.querySelector('.lp-ava-img');
+      return { hasBg: hero.classList.contains('has-bg'), icon: img ? img.getAttribute('src') : '', bg: getComputedStyle(hero).backgroundImage, title: clean((hero.querySelector('h2') || {}).textContent || '') };
+    });
+  })();
+  check('profile: LOLVET shows its own hero with the League summoner icon and the saved background skin', !!lpHero && lpHero.hasBg && /Mira #cat/.test(lpHero.title) && /profile-icons%2F29\.jpg/.test(lpHero.icon) && /103001\.jpg/.test(lpHero.bg), JSON.stringify(lpHero));
 
   await page.evaluate(() => document.getElementById('tab-settings').click()); await page.waitForTimeout(500);
   const st = await page.evaluate(() => ({ set: !document.getElementById('pane-settings').hidden, lolHidden: document.getElementById('pane-lol-profile').hidden }));
@@ -753,8 +765,21 @@ const mock = require('./fixture.cjs');
     };
   });
   check('builds: in-app Blitz builds pane with champion search and mode dropdown (Mayhem default)', bl.shown && bl.noLineups && /Champion builds/.test(bl.text) && blDom.mode === 'mayhem' && blDom.modes.join('|') === 'ARAM Mayhem|ARAM|Ranked Solo/Duo|URF' && blDom.posHidden && /Ahri/.test(blDom.picked) && blDom.cards === 1 && /Ahri · ARAM Mayhem/.test(blDom.text) && blDom.blitzIframe === 0, JSON.stringify(blDom).slice(0, 420));
-  check('builds: rows show items, win/pick rates, runes, spells and skill order', /53\.1%/.test(blDom.text) && /72\.3%/.test(blDom.text) && /Starting items/.test(blDom.text) && /Core build/.test(blDom.text) && /Liandry's Torment/.test(blDom.text) && /Dark Harvest/.test(blDom.text) && /Cheap Shot/.test(blDom.text) && /Manaflow Band/.test(blDom.text) && /Adaptive Force/.test(blDom.text) && /Flash/.test(blDom.text) && /Mark/.test(blDom.text) && /Skill order/.test(blDom.text) && /Situational/.test(blDom.text), blDom.text.slice(0, 420));
-  check('builds: ARAM Mayhem tab shows Mayhem augments and weapons', /ARAM Mayhem/.test(blDom.text) && /Weapons of Destiny/.test(blDom.text) && /Augments/.test(blDom.text) && blDom.augs.length === 2 && /BEES!!!/.test(blDom.augs[0]) && /Primal Fury/.test(blDom.augs[1]) && /Cleansed for display/.test(blDom.augs[0]) && !/%i:/.test(blDom.augs[0]), JSON.stringify(blDom.augs).slice(0, 260));
+  check('builds: rows show items, win/pick rates, spells and skill order, and Mayhem hides runes', /53\.1%/.test(blDom.text) && /72\.3%/.test(blDom.text) && /Starting items/.test(blDom.text) && /Core build/.test(blDom.text) && /Liandry's Torment/.test(blDom.text) && !/Dark Harvest/.test(blDom.text) && !/Runes/.test(blDom.text) && /Flash/.test(blDom.text) && /Mark/.test(blDom.text) && /Skill order/.test(blDom.text) && /Situational/.test(blDom.text), blDom.text.slice(0, 260));
+  check('builds: ARAM Mayhem tab shows recommended augments (collapsed) and weapons, expandable to all', /ARAM Mayhem/.test(blDom.text) && /Weapons of Destiny/.test(blDom.text) && /Augments/.test(blDom.text) && /Recommended augments/.test(blDom.text) && /Show all 2 augments/.test(blDom.text), blDom.text.slice(0, 260));
+  check('builds: Mayhem augment cards are clean and the expand toggle shows tier filters and search', blDom.augs.length === 2 && /BEES!!!/.test(blDom.augs[0]) && /Primal Fury/.test(blDom.augs[1]) && /Cleansed for display/.test(blDom.augs[0]) && !/%i:/.test(blDom.augs[0]), JSON.stringify(blDom.augs).slice(0, 260));
+  const blExp = await page.evaluate(async () => {
+    const toggle = document.getElementById('lol-aug-toggle');
+    if (!toggle) return { ok: false };
+    toggle.click();
+    await new Promise((r) => setTimeout(r, 80));
+    const pane = document.getElementById('pane-lol-builds');
+    const open = { filters: pane.querySelectorAll('.lol-aug-filter').length, search: !!document.getElementById('lol-aug-search'), label: clean((document.getElementById('lol-aug-toggle') || {}).textContent || ''), augs: pane.querySelectorAll('.lol-aug').length };
+    document.getElementById('lol-aug-toggle').click();
+    await new Promise((r) => setTimeout(r, 80));
+    return Object.assign(open, { closedLabel: clean((document.getElementById('lol-aug-toggle') || {}).textContent || '') });
+  });
+  check('builds: ARAM Mayhem augment list expands to tier filters + search and collapses back to recommended', blExp.filters === 3 && blExp.search && blExp.augs === 2 && /Show all 2 augments/.test(blExp.closedLabel), JSON.stringify(blExp));
   opens.length = 0;
   await page.evaluate(() => document.querySelector('#pane-lol-builds .lol-builds-go').click());
   await page.waitForTimeout(350);

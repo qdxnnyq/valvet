@@ -38,13 +38,16 @@ const (
 )
 
 type leagueYou struct {
-	Name     string `json:"name,omitempty"`
-	Tag      string `json:"tag,omitempty"`
-	Level    int    `json:"level,omitempty"`
-	Icon     int    `json:"icon,omitempty"`
-	Summoner string `json:"summoner,omitempty"`
-	Puuid    string `json:"puuid,omitempty"`
-	State    string `json:"state,omitempty"`
+	Name       string `json:"name,omitempty"`
+	Tag        string `json:"tag,omitempty"`
+	Level      int    `json:"level,omitempty"`
+	Icon       int    `json:"icon,omitempty"`
+	Summoner   string `json:"summoner,omitempty"`
+	Puuid      string `json:"puuid,omitempty"`
+	State      string `json:"state,omitempty"`
+	Background string `json:"background,omitempty"`
+
+	backgroundSkinID int
 }
 
 type leaguePlayer struct {
@@ -70,15 +73,21 @@ type leaguePlayer struct {
 
 	// Match-history scoreboard detail filled from the LCU participant stats.
 	// Missing stats stay 0 / "" instead of being guessed.
-	Damage int    `json:"damage,omitempty"`
-	Gold   int    `json:"gold,omitempty"`
-	CS     int    `json:"cs,omitempty"`
-	Vision int    `json:"vision,omitempty"`
-	MVP    bool   `json:"mvp,omitempty"`
-	SVP    bool   `json:"svp,omitempty"`
-	Party  int    `json:"party,omitempty"`
-	Rank   string `json:"rank,omitempty"`
-	Lp     int    `json:"lp,omitempty"`
+	Damage int  `json:"damage,omitempty"`
+	Gold   int  `json:"gold,omitempty"`
+	CS     int  `json:"cs,omitempty"`
+	Vision int  `json:"vision,omitempty"`
+	MVP    bool `json:"mvp,omitempty"`
+	SVP    bool `json:"svp,omitempty"`
+	Party  int  `json:"party,omitempty"`
+	// Honors is how many honors this player received after the game, when
+	// the client exposes it; 0 stays hidden rather than showing a guess.
+	Honors int `json:"honors,omitempty"`
+	// Premade is the live/champ-select party chip label ("Party A", ...);
+	// Party stays the numeric group used by saved match history.
+	Premade string `json:"premade,omitempty"`
+	Rank    string `json:"rank,omitempty"`
+	Lp      int    `json:"lp,omitempty"`
 }
 
 type leagueChampSelect struct {
@@ -1248,6 +1257,17 @@ func leagueFriendActivity(lf leagueFriend) (state, mode, champ string) {
 // leagueMergeFriendStatus folds the League client's friend list into the Riot
 // presence friend cards. Friends only the League client knows about are added
 // while they are online, so nothing is lost when Riot presence lags behind.
+// leagueFriendRankLabel is a friend's rank with LP when the client knows it.
+func leagueFriendRankLabel(lf leagueFriend) string {
+	if lf.Rank == "" {
+		return ""
+	}
+	if lf.LP > 0 {
+		return lf.Rank + " · " + strconv.Itoa(lf.LP) + " LP"
+	}
+	return lf.Rank
+}
+
 func leagueMergeFriendStatus(friends []friend, lcu []leagueFriend) []friend {
 	if len(lcu) == 0 {
 		return friends
@@ -1303,7 +1323,7 @@ func leagueMergeFriendStatus(friends []friend, lcu []leagueFriend) []friend {
 			row := friend{
 				Name: lf.Name, Tag: lf.Tag, PUUID: lf.Puuid, Product: "league",
 				State: state, Mode: mode, Map: champ, Champion: champ,
-				Rank: lf.Rank, Level: lf.Level, Card: leagueProfileIconPath(lf.Icon),
+				Rank: leagueFriendRankLabel(lf), Level: lf.Level, Card: leagueProfileIconPath(lf.Icon),
 			}
 			friends = append(friends, row)
 			byPUUID[strings.ToLower(lf.Puuid)] = len(friends) - 1
@@ -1322,11 +1342,14 @@ func leagueMergeFriendStatus(friends []friend, lcu []leagueFriend) []friend {
 			f.Map = champ
 			f.Champion = champ
 			f.Idle = false
-			if f.Rank == "" && lf.Rank != "" {
-				f.Rank = lf.Rank
+			if label := leagueFriendRankLabel(lf); label != "" {
+				f.Rank = label
 			}
 			if f.Level == 0 {
 				f.Level = lf.Level
+			}
+			if lf.Icon > 0 {
+				f.Card = leagueProfileIconPath(lf.Icon)
 			}
 			continue
 		}
@@ -1366,10 +1389,12 @@ func leagueMergeFriendStatus(friends []friend, lcu []leagueFriend) []friend {
 			if lf.Online && f.Level == 0 {
 				f.Level = lf.Level
 			}
-			if lf.Online && f.Rank == "" && lf.Rank != "" {
-				f.Rank = lf.Rank
+			if label := leagueFriendRankLabel(lf); label != "" {
+				f.Rank = label
 			}
-			if lf.Online && f.Card == "" && lf.Icon > 0 {
+			// The League summoner icon is the right picture for a League
+			// friend even when Riot presence already supplied a card.
+			if lf.Icon > 0 {
 				f.Card = leagueProfileIconPath(lf.Icon)
 			}
 		}
@@ -1752,6 +1777,27 @@ func leagueRead(ctx context.Context) leagueSnapshot {
 			}
 		}
 		champs = lolStore.champions(ctx, port, password)
+		// The profile background is a skin id on the client profile; resolve
+		// it to splash art and keep it on the saved snapshot so the LOLVET
+		// profile still shows the background when the client is closed.
+		if me.backgroundSkinID == 0 {
+			if chat, err := lolStore.getMap(ctx, port, password, "/lol-chat/v1/me"); err == nil {
+				me.backgroundSkinID = leagueYouBackgroundID(chat)
+				if me.Icon == 0 {
+					me.Icon = asInt(chat["icon"])
+				}
+			}
+		}
+		if me.backgroundSkinID > 0 {
+			cat := lolStore.skinCatalog(ctx, port, password, champs)
+			if sk, ok := cat[me.backgroundSkinID]; ok {
+				if sk.Splash != "" {
+					me.Background = leagueAssetPath(sk.Splash)
+				} else if c, ok := champs[sk.ChampionID]; ok {
+					me.Background = leagueDDChampArt(ctx, c.Alias, "splash", me.backgroundSkinID%1000)
+				}
+			}
+		}
 		session, serr := lolStore.getMap(ctx, port, password, "/lol-gameflow/v1/session")
 		if serr == nil {
 			answered = true
@@ -1856,6 +1902,7 @@ func leagueRead(ctx context.Context) leagueSnapshot {
 		// just read (your ranked stats and the friend list). Unknown players
 		// stay empty; nothing is guessed and Valorant's rank code is untouched.
 		leagueStampLiveRanks(&snap, leagueFriends, me)
+		leaguePartyApply(&snap)
 		// Match history comes from the client, so games played before LOLVET
 		// was installed show up too, not only games watched live.
 		snap.History = lolStore.syncHistory(ctx, port, password, me, accountID, me.Puuid, champs)
@@ -2075,6 +2122,42 @@ func leagueChampSelectFrom(cs map[string]any, me leagueYou, champs map[int]leagu
 		}
 		return name
 	}
+	identityFor := func(p map[string]any, local bool) (string, string, string) {
+		name, tag, puuid := leagueRiotIdentity(p)
+		if name == "" {
+			name = nameFor(p, local)
+		}
+		if local {
+			if name == "" {
+				name = strings.TrimSpace(me.Name)
+			}
+			if tag == "" && strings.EqualFold(name, me.Name) {
+				tag = me.Tag
+			}
+			if puuid == "" && strings.EqualFold(name, me.Name) {
+				puuid = me.Puuid
+			}
+		}
+		return name, tag, puuid
+	}
+	// Champion select carries the pre-made party id for each player; keep it
+	// so the live scoreboard can still show who queued together.
+	partyRaw := func(p map[string]any) string {
+		for _, k := range []string{"partyId", "partyID", "premadeId", "groupId", "lobbyGroupId"} {
+			if id := strings.TrimSpace(str(p[k])); id != "" {
+				return id
+			}
+		}
+		return ""
+	}
+	rawParty := map[string]string{}
+	rowKey := func(p leaguePlayer) string {
+		if p.Puuid != "" {
+			return "p:" + strings.ToLower(p.Puuid)
+		}
+		full, _ := leagueNameKey(p.Name, p.Tag)
+		return "n:" + full
+	}
 	for _, raw := range asList(cs["myTeam"]) {
 		p := asMap(raw)
 		cell := asInt(p["cellId"])
@@ -2085,16 +2168,24 @@ func leagueChampSelectFrom(cs map[string]any, me leagueYou, champs map[int]leagu
 				_ = intent
 			}
 		}
+		local := cell == asInt(cs["localPlayerCellId"])
+		name, tag, puuid := identityFor(p, local)
 		row := leaguePlayer{
 			Cell:       cell,
 			ChampionID: champID,
 			Champion:   leagueChampName(champs, champID),
 			Roles:      leagueChampRoles(champs, champID),
-			Name:       nameFor(p, cell == asInt(cs["localPlayerCellId"])),
+			Name:       name,
+			Tag:        tag,
+			Puuid:      puuid,
+			Icon:       asInt(p["icon"]),
 			Position:   leaguePositionLabel(str(p["assignedPosition"])),
 			Team:       100,
-			Local:      cell == asInt(cs["localPlayerCellId"]),
+			Local:      local,
 			Picking:    pickingCell[cell],
+		}
+		if id := partyRaw(p); id != "" {
+			rawParty[rowKey(row)] = id
 		}
 		if row.Local {
 			out.MyPick = row.Champion
@@ -2106,11 +2197,48 @@ func leagueChampSelectFrom(cs map[string]any, me leagueYou, champs map[int]leagu
 	for _, raw := range asList(cs["theirTeam"]) {
 		p := asMap(raw)
 		champID := asInt(p["championId"])
-		out.Enemies = append(out.Enemies, leaguePlayer{
+		name, tag, puuid := identityFor(p, false)
+		row := leaguePlayer{
 			ChampionID: champID, Champion: leagueChampName(champs, champID), Roles: leagueChampRoles(champs, champID),
-			Name: nameFor(p, false), Position: leaguePositionLabel(str(p["assignedPosition"])), Team: 200,
-		})
+			Name: name, Tag: tag, Puuid: puuid, Icon: asInt(p["icon"]),
+			Position: leaguePositionLabel(str(p["assignedPosition"])), Team: 200,
+		}
+		if id := partyRaw(p); id != "" {
+			rawParty[rowKey(row)] = id
+		}
+		out.Enemies = append(out.Enemies, row)
 	}
+	// Label only groups with two or more players; solo players get no chip.
+	partyCount := map[string]int{}
+	for _, rows := range [][]leaguePlayer{out.MyTeam, out.Enemies} {
+		for _, p := range rows {
+			if id := rawParty[rowKey(p)]; id != "" {
+				partyCount[id]++
+			}
+		}
+	}
+	partyLabels := map[string]string{}
+	partyGroups := map[string][]leaguePlayer{}
+	nextParty := 0
+	assignParty := func(rows []leaguePlayer) {
+		for i := range rows {
+			id := rawParty[rowKey(rows[i])]
+			if id == "" || partyCount[id] < 2 {
+				continue
+			}
+			label, ok := partyLabels[id]
+			if !ok {
+				label = "Party " + string(rune('A'+nextParty%26))
+				partyLabels[id] = label
+				nextParty++
+			}
+			rows[i].Premade = label
+			partyGroups[label] = append(partyGroups[label], rows[i])
+		}
+	}
+	assignParty(out.MyTeam)
+	assignParty(out.Enemies)
+	leagueRememberParty(partyGroups)
 	// The bench arrives as benchChampions ([{championId}]) on most builds and
 	// as benchChampionIds ([id]) on newer ones.
 	for _, raw := range asList(cs["benchChampions"]) {
@@ -2159,12 +2287,14 @@ func leagueGameFrom(gd map[string]any, queueID int, champs map[int]leagueChampio
 			if cid == 0 {
 				cid = asInt(p["championPickIntent"])
 			}
-			name := strings.TrimSpace(str(p["summonerName"]))
+			name, tag, puuid := leagueRiotIdentity(p)
 			if name == "" {
 				name = strings.TrimSpace(str(p["gameName"]))
 			}
-			row := leaguePlayer{ChampionID: cid, Champion: leagueChampName(champs, cid), Roles: leagueChampRoles(champs, cid), Name: name, Team: id}
-			if name != "" && me.Name != "" && strings.EqualFold(strings.SplitN(name, "#", 2)[0], strings.SplitN(me.Name, "#", 2)[0]) {
+			row := leaguePlayer{ChampionID: cid, Champion: leagueChampName(champs, cid), Roles: leagueChampRoles(champs, cid), Name: name, Tag: tag, Puuid: puuid, Icon: asInt(p["icon"]), Team: id}
+			if me.Puuid != "" && strings.EqualFold(puuid, me.Puuid) {
+				row.Local = true
+			} else if me.Name != "" && leagueIdentityMatch(puuid, name, tag, me.Puuid, me.Name, me.Tag) {
 				row.Local = true
 			}
 			rows = append(rows, row)

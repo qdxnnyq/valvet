@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.10.74
+
+- League Live panel: friend cards show each friend's rank (tier, division and LP), icon and live state again; live and champion-select games label premade groups (Party A/B) and remember them from champion select into the game. Valvet's own party and rank system is unchanged.
+- League pictures: the League summoner icon (yours and your friends'), champion, skin, chroma, emote and ward art now fall back to the public CommunityDragon mirror and are cached on disk when the League client cannot serve them.
+- League lobby: friend cards sit in a compact scrolling grid with tidy, clipped names and pills instead of breaking when several friends are in the lobby.
+- LOLVET Profile has a League hero card with your summoner icon and the saved profile background skin; last-played in LOLVET comes from League history while Valvet keeps Valorant history.
+- ARAM Mayhem builds no longer show runes (the mode has none). Six recommended augments are shown first with a "Show all N augments" toggle that expands into the tier filters, search and full list, like Blitz.
+- LOLVET Collection sorts owned items first and folds champions, skins, emotes, ward skins, chromas and rune pages into collapsible groups; owned skins now appear alongside wards, emotes and chromas.
+- Valvet Find's "0 logins" pill is replaced with "Free · no account needed".
+- Honor counts in match details appear only when the League client reports them.
+
 ## 1.10.73
 
 - LOLVET Collection pictures: champion cards load their champion portrait, each champion's wardrobe lists its skins with owned flags and tiles, chromas load from your owned skins, and emotes and ward skins read from the League inventory (with the ward catalog for names) instead of relying on one endpoint. A letter tile is shown only when a picture is genuinely missing.

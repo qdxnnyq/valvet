@@ -176,13 +176,13 @@ const mock = require('./fixture.cjs');
   check('mayhem: augments AND the recommended build both render, build above augments', a.augs.length === 2 && /BEES!!!/.test(a.augs[0]) && /Primal Fury/.test(a.augs[1]) && !/%i:/.test(a.augs[0]) && a.hasMayhem && a.cards === 1 && a.buildFirst && /Starting items/.test(a.cardText) && /Core build/.test(a.cardText) && /Liandry's Torment/.test(a.cardText) && /Malignance/.test(a.cardText), JSON.stringify({ augs: a.augs, card: a.cardText.slice(0, 220) }));
   check('mayhem: build card carries spells and an 18-step skill order', a.spells.join('+') === 'Flash+Mark' && a.skills.length === 18 && a.skills.slice(0, 6) === 'QW EQQR'.replace(' ', '') && /Skill order/.test(a.cardText), JSON.stringify({ spells: a.spells, skills: a.skills }));
   check('mayhem: two variants produce a picker labelled by Blitz tags with game counts', a.variants.length === 2 && a.variants[0].label === 'AP' && a.variants[1].label === 'Bruiser' && /49k games/.test(a.variants[0].meta) && /1\.8k games/.test(a.variants[1].meta) && a.variants[0].on && a.variants[0].selected === 'true' && !a.variants[1].on && a.variants[1].selected === 'false', JSON.stringify(a.variants));
-  check('mayhem: first variant shows variant 1 items only', /Doran's Ring/.test(a.cardText) && /Dark Harvest/.test(a.cardText) && /Shadowflame/.test(a.cardText) && !/Riftmaker/.test(a.cardText) && !/Grasp of the Undying/.test(a.cardText), a.cardText.slice(0, 260));
+  check('mayhem: first variant shows variant 1 items only and hides runes', /Doran's Ring/.test(a.cardText) && /Shadowflame/.test(a.cardText) && !/Riftmaker/.test(a.cardText) && !/Dark Harvest/.test(a.cardText) && !/Grasp of the Undying/.test(a.cardText) && !/Runes/.test(a.cardText), a.cardText.slice(0, 260));
 
   // ---- 2. Switching variant swaps items, runes, spells and skill order
   await clickVariant(1);
   const b = await view();
   check('mayhem: clicking variant 2 marks it selected and keeps the augments', b.variants.length === 2 && b.variants[1].on && b.variants[1].selected === 'true' && !b.variants[0].on && b.augs.length === 2 && b.hasMayhem && b.cards === 1, JSON.stringify(b.variants));
-  check('mayhem: variant 2 shows its own core / next / situational items', /Riftmaker/.test(b.cardText) && /Bloodletter's Curse/.test(b.cardText) && /Mercury's Treads/.test(b.cardText) && /Rabadon's Deathcap/.test(b.cardText) && /Heartsteel/.test(b.cardText) && /Grasp of the Undying/.test(b.cardText) && /Demolish/.test(b.cardText), b.cardText.slice(0, 300));
+  check('mayhem: variant 2 shows its own core / next / situational items without runes', /Riftmaker/.test(b.cardText) && /Bloodletter's Curse/.test(b.cardText) && /Mercury's Treads/.test(b.cardText) && /Rabadon's Deathcap/.test(b.cardText) && /Heartsteel/.test(b.cardText) && !/Grasp of the Undying/.test(b.cardText) && !/Demolish/.test(b.cardText) && /Flash/.test(b.cardText), b.cardText.slice(0, 300));
   check('mayhem: variant 2 no longer shows variant 1 items', !/Malignance/.test(b.cardText) && !/Dark Harvest/.test(b.cardText) && !/Cheap Shot/.test(b.cardText) && !/Shadowflame/.test(b.cardText), b.cardText.slice(0, 220));
   check('mayhem: variant 2 skill order differs (starts E, Q, W)', b.skills.length === 18 && b.skills.slice(0, 6) === 'EQWEER' && b.skills !== a.skills, JSON.stringify({ v1: a.skills, v2: b.skills }));
   // Back to variant 1.
@@ -198,7 +198,7 @@ const mock = require('./fixture.cjs');
   await page.evaluate(() => document.querySelector('#lol-build-suggest .lol-build-hit').click());
   await page.waitForTimeout(1200);
   const c = await view();
-  check('mayhem: a champion with one build gets no variant picker', c.picked.indexOf('Ahri') >= 0 && c.variants.length === 0 && c.cards === 1 && /Luden's Companion/.test(c.cardText) && /Electrocute/.test(c.cardText), JSON.stringify({ picked: c.picked, variants: c.variants.length, card: c.cardText.slice(0, 200) }));
+  check('mayhem: a champion with one build gets no variant picker', c.picked.indexOf('Ahri') >= 0 && c.variants.length === 0 && c.cards === 1 && /Luden's Companion/.test(c.cardText) && /Flash/.test(c.cardText) && !/Electrocute/.test(c.cardText) && !/Runes/.test(c.cardText), JSON.stringify({ picked: c.picked, variants: c.variants.length, card: c.cardText.slice(0, 200) }));
   check('mayhem: single-variant champion still shows augments under the build', c.hasMayhem && c.augs.length === 2 && /BEES!!!/.test(c.augs[0]) && c.buildFirst, JSON.stringify(c.augs));
 
   // ---- 4. Plain ARAM: rows render, picker works, no Mayhem extras

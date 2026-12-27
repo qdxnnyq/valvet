@@ -2008,7 +2008,10 @@
         const masteries = (Array.isArray(s.masteries) ? s.masteries : []).slice(0, 6);
         const lpLog = (Array.isArray(s.lpLog) ? s.lpLog : []).slice(0, 8);
         const iconId = lolNum(you.icon);
-        const sig = JSON.stringify([you, iconId, ranked, allLol.length, avgs, st.games, st.winRate, st.wins, st.kda, champs, masteries, lpLog, !!s.stale, s.cachedAt || "", !!s.ok]);
+        // Saved League profile background (a RP/chest backdrop skin); shown
+        // behind the identity banner the same way Valvet shows its card.
+        const bgArt = typeof you.background === "string" ? you.background.replace(/["\\\n\r]/g, "") : "";
+        const sig = JSON.stringify([you, iconId, bgArt, ranked, allLol.length, avgs, st.games, st.winRate, st.wins, st.kda, champs, masteries, lpLog, !!s.stale, s.cachedAt || "", !!s.ok]);
         if (root.dataset.lolSig === sig && root.querySelector(".lp-card")) return;
         root.dataset.lolSig = sig;
         root.className = "";
@@ -2021,7 +2024,12 @@
         const rankLabel = (e) => e.label || (e.queue === "RANKED_SOLO_5x5" ? "Solo/Duo" : e.queue === "RANKED_FLEX_SR" ? "Flex 5v5" : e.queue || "Ranked");
 
         // ---- identity banner ----
-        const card = el("section", "lp-card lp-hero");
+        const card = el("section", "lp-card lp-hero" + (bgArt ? " has-bg" : ""));
+        if (bgArt) {
+          card.style.backgroundImage = "linear-gradient(90deg, rgba(7,13,23,.94) 0%, rgba(7,13,23,.72) 46%, rgba(7,13,23,.24) 100%), linear-gradient(0deg, rgba(7,13,23,.55), transparent 60%), url(" + JSON.stringify(bgArt) + ")";
+          card.style.backgroundSize = "cover";
+          card.style.backgroundPosition = "center 28%";
+        }
         const ava = el("div", "lp-ava" + (tierName ? " t-" + tierName.toLowerCase() : ""));
         if (iconId) {
           const img = document.createElement("img");

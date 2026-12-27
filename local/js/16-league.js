@@ -59,7 +59,7 @@ function lolPick(val, lolVal) {
   // Builds tab: real Blitz builds fetched by the Go server, shown inside the app.
   let blitzQuery = "", blitzChamp = 0, blitzMode = "mayhem", blitzPos = "";
   let blitzData = null, blitzBusy = false, blitzErr = "", blitzReq = "", blitzAt = 0;
-  let blitzAugTier = 0, blitzAugQuery = "";   // Mayhem augment tier filter (0 = all) and search text
+  let blitzAugTier = 0, blitzAugQuery = "", blitzAugOpen = false;   // Mayhem augment tier filter (0 = all), search text, expand state
   let blitzVariant = 0;   // which of Blitz's recommended builds (rows) is shown when a champion has several
   let blitzRefs = null;
   let lolFriendQuery = "";
@@ -210,10 +210,23 @@ function lolPick(val, lolVal) {
     // Valvet's drawPeople drops party cards whose product says League. In
     // League mode your lobby strip is the real party, so mark those cards as
     // ordinary for Valvet's own, untouched party code.
+    const you = (s && s.you) || {};
+    const icon = num(you.icon, 0);
     if (out && Array.isArray(out.party)) {
-      const party = out.party.map((p) => (p && String(p.product || "").toLowerCase() === "league" ? Object.assign({}, p, { product: "" }) : p));
+      const party = out.party.map((p) => {
+        if (!p) return p;
+        let next = p;
+        if (String(p.product || "").toLowerCase() === "league") next = Object.assign({}, next, { product: "" });
+        // Your own lobby card carries your League summoner icon, served from
+        // the client's own profile-icon asset (same proxy as friends).
+        if (p.you && icon > 0) next = Object.assign({}, next, { card: "/api/league/asset?p=" + encodeURIComponent("/lol-game-data/assets/v1/profile-icons/" + icon + ".jpg") });
+        return next;
+      });
       if (party.some((p, i) => p !== out.party[i])) out = Object.assign({}, out, { party });
     }
+    // Friend cards' "last together" must come from League history, not the
+    // Valorant history Valvet keeps in its global history variable.
+    if (out && s) out = Object.assign({}, out, { history: lolHistoryRows(s) });
     return out;
   }
   // Valvet's party/friends code stays untouched; League only adjusts the copy
@@ -401,6 +414,11 @@ function lolPick(val, lolVal) {
         const line = h("div", "p" + (p.local ? " you" : ""));
         line.append(h("b", null, (p.champion || "?") + " — " + (p.name || "Unknown")));
         line.append(h("span", null, kdaLine(p)));
+        if (num(p.honors, 0) > 0) {
+          const honor = h("span", "lol-honor", "★ " + num(p.honors, 0) + (num(p.honors, 0) === 1 ? " honor" : " honors"));
+          honor.title = num(p.honors, 0) + (num(p.honors, 0) === 1 ? " honor received after this game" : " honors received after this game");
+          line.append(honor);
+        }
         col.append(line);
       });
       box.append(col);
@@ -462,7 +480,7 @@ function lolPick(val, lolVal) {
   function lolPlayerRow(p, team, enemy) {
     const src = p || {};
     const name = src.name || "Player";
-    const party = src.party ? String(src.party) : "";
+    const party = src.premade ? String(src.premade) : (src.party ? String(src.party) : "");
     const rank = lolRankText(src);
     return {
       puuid: src.puuid || ("lol-" + team + "-" + num(src.cell, num(src.championId, 0)) + "-" + name),
@@ -599,7 +617,7 @@ function lolPick(val, lolVal) {
         agent: p.champion || "", agentIcon: p.champion ? lolChampIcon(p.championId, p.champion) : "",
         kills: num(p.kills, 0), deaths: num(p.deaths, 0), assists: num(p.assists, 0),
         damage: num(p.damage, 0), gold: num(p.gold, 0), cs: num(p.cs, 0), vision: num(p.vision, 0),
-        level: num(p.level, 0), mvp: !!p.mvp, svp: !!p.svp, party: num(p.party, 0), rank: String(p.rank || ""),
+        level: num(p.level, 0), mvp: !!p.mvp, svp: !!p.svp, honors: num(p.honors, 0), party: num(p.party, 0), rank: String(p.rank || ""),
         hs: "", items: Array.isArray(p.items) ? p.items.map((it) => num(it, 0)).filter((it) => it > 0) : [],
       }));
       const queue = m.queue || m.gameMode || "League";
@@ -855,7 +873,7 @@ function lolPick(val, lolVal) {
     if (bits.childNodes.length) box.append(bits);
     return box;
   }
-  function blitzRow(row) {
+  function blitzRow(row, mode) {
     const box = h("article", "lol-build-card");
     // Header: rank + role/patch, then win / pick / games with metre bars.
     const top = h("header", "lol-build-head");
@@ -920,10 +938,12 @@ function lolPick(val, lolVal) {
       add("Situational", wrap);
     }
 
-    // Runes, spells and skill order.
+    // Runes, spells and skill order. ARAM Mayhem has no rune page, so never
+    // show runes for it even if Blitz returns a default page.
     const kit = h("div", "lol-bkit");
     const runes = h("div", "lol-brunes");
-    if (row.keystone || (row.primary || []).length) {
+    const noRunes = String(mode || "").toLowerCase() === "mayhem";
+    if (!noRunes && (row.keystone || (row.primary || []).length)) {
       const block = h("div", "lol-brune-block primary");
       const head = h("div", "lol-bline");
       head.append(h("span", "lol-blabel", row.primaryTree || "Primary"));
@@ -936,7 +956,7 @@ function lolPick(val, lolVal) {
       if (names) block.append(names);
       runes.append(block);
     }
-    if ((row.secondary || []).length) {
+    if (!noRunes && (row.secondary || []).length) {
       const block = h("div", "lol-brune-block");
       const head = h("div", "lol-bline");
       head.append(h("span", "lol-blabel", row.secondaryTree || "Secondary"));
@@ -948,7 +968,7 @@ function lolPick(val, lolVal) {
       if (names) block.append(names);
       runes.append(block);
     }
-    if ((row.shards || []).length) {
+    if (!noRunes && (row.shards || []).length) {
       const block = h("div", "lol-brune-block");
       const head = h("div", "lol-bline");
       head.append(h("span", "lol-blabel", "Shards"));
@@ -960,7 +980,7 @@ function lolPick(val, lolVal) {
       if (names) block.append(names);
       runes.append(block);
     }
-    if (runes.childNodes.length) {
+    if (!noRunes && runes.childNodes.length) {
       const sec = h("div", "lol-build-sec lol-bsec-runes");
       sec.append(h("h3", null, "Runes"), runes);
       kit.append(sec);
@@ -1047,7 +1067,7 @@ function lolPick(val, lolVal) {
       wrap.append(head, blitzVariantBar(rows));
     }
     const box = h("div", "lol-builds-rows single");
-    box.append(blitzRow(rows[blitzVariant] || rows[0]));
+    box.append(blitzRow(rows[blitzVariant] || rows[0], mode));
     wrap.append(box);
     return wrap;
   }
@@ -1144,46 +1164,77 @@ function lolPick(val, lolVal) {
     if (all.length) {
       const sec = h("div", "lol-build-sec lol-aug-sec");
       sec.append(h("h3", null, "Augments"));
-      const tools = h("div", "lol-aug-tools");
-      const filters = h("div", "lol-aug-filters");
-      filters.setAttribute("role", "group");
-      filters.setAttribute("aria-label", "Filter augments by tier");
-      const list = h("div", "lol-aug-list");
-      list.id = "lol-aug-list";
-      const buttons = [];
-      const mkFilter = (tier, label, count) => {
-        const b = h("button", "lol-aug-filter" + ((blitzAugTier || 0) === tier ? " on" : ""));
-        b.type = "button";
-        b.dataset.tier = String(tier);
-        b.setAttribute("aria-pressed", (blitzAugTier || 0) === tier ? "true" : "false");
-        b.append(h("span", null, label), h("i", null, String(count)));
-        b.addEventListener("click", () => {
-          blitzAugTier = tier;
-          buttons.forEach((x) => {
-            const on = num(x.dataset.tier, 0) === blitzAugTier;
-            x.classList.toggle("on", on);
-            x.setAttribute("aria-pressed", on ? "true" : "false");
-          });
-          blitzPaintAugs(list, mh);
-        });
-        buttons.push(b);
-        return b;
+      const toggle = h("button", "tiny lol-aug-toggle");
+      toggle.type = "button";
+      toggle.id = "lol-aug-toggle";
+      toggle.setAttribute("aria-expanded", blitzAugOpen ? "true" : "false");
+      toggle.addEventListener("click", () => { blitzAugOpen = !blitzAugOpen; blitzRenderBody(); });
+      const augCard = (a, t) => {
+        const row = h("article", "lol-aug t" + t);
+        row.append(blitzIcon(a, "aug"));
+        const copy = h("div", "lol-aug-copy");
+        const nm = h("b", null, a.name || "Augment");
+        nm.append(h("i", "lol-aug-tier t" + t, blitzTier(a.tier)));
+        copy.append(nm);
+        const desc = blitzClean(a.desc);
+        if (desc) copy.append(h("span", null, desc));
+        row.append(copy);
+        row.title = desc || a.name || "";
+        return row;
       };
-      filters.append(mkFilter(0, "All", all.length));
-      tierKeys.forEach((t) => filters.append(mkFilter(t, blitzTier(t), tierCounts[t])));
-      const search = document.createElement("input");
-      search.id = "lol-aug-search";
-      search.type = "search";
-      search.placeholder = "Search augments";
-      search.autocomplete = "off";
-      search.spellcheck = false;
-      search.setAttribute("aria-label", "Search Mayhem augments");
-      search.value = blitzAugQuery;
-      search.addEventListener("input", () => { blitzAugQuery = search.value; blitzPaintAugs(list, mh); });
-      search.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && search.value) { ev.stopPropagation(); blitzAugQuery = ""; search.value = ""; blitzPaintAugs(list, mh); } });
-      tools.append(filters, search);
-      sec.append(tools, list);
-      blitzPaintAugs(list, mh);
+      if (!blitzAugOpen) {
+        // Collapsed by default: show a short recommended pick list, then let
+        // the full Blitz list (tier filters + search) be opened on demand.
+        sec.append(h("p", "lol-note lol-aug-rec-note", "Recommended augments for this champion — open the full list to filter by tier or search."));
+        const picks = all.slice().sort((a, b) => blitzAugTierOf(a) - blitzAugTierOf(b) || String(a.name || "").localeCompare(String(b.name || ""))).slice(0, 6);
+        const rec = h("div", "lol-aug-grid lol-aug-rec");
+        picks.forEach((a) => rec.append(augCard(a, blitzAugTierOf(a))));
+        toggle.textContent = "Show all " + all.length + " augments";
+        sec.append(rec, toggle);
+      } else {
+        toggle.textContent = "Show recommended only";
+        sec.append(toggle);
+        const tools = h("div", "lol-aug-tools");
+        const filters = h("div", "lol-aug-filters");
+        filters.setAttribute("role", "group");
+        filters.setAttribute("aria-label", "Filter augments by tier");
+        const list = h("div", "lol-aug-list");
+        list.id = "lol-aug-list";
+        const buttons = [];
+        const mkFilter = (tier, label, count) => {
+          const b = h("button", "lol-aug-filter" + ((blitzAugTier || 0) === tier ? " on" : ""));
+          b.type = "button";
+          b.dataset.tier = String(tier);
+          b.setAttribute("aria-pressed", (blitzAugTier || 0) === tier ? "true" : "false");
+          b.append(h("span", null, label), h("i", null, String(count)));
+          b.addEventListener("click", () => {
+            blitzAugTier = tier;
+            buttons.forEach((x) => {
+              const on = num(x.dataset.tier, 0) === blitzAugTier;
+              x.classList.toggle("on", on);
+              x.setAttribute("aria-pressed", on ? "true" : "false");
+            });
+            blitzPaintAugs(list, mh);
+          });
+          buttons.push(b);
+          return b;
+        };
+        filters.append(mkFilter(0, "All", all.length));
+        tierKeys.forEach((t) => filters.append(mkFilter(t, blitzTier(t), tierCounts[t])));
+        const search = document.createElement("input");
+        search.id = "lol-aug-search";
+        search.type = "search";
+        search.placeholder = "Search augments";
+        search.autocomplete = "off";
+        search.spellcheck = false;
+        search.setAttribute("aria-label", "Search Mayhem augments");
+        search.value = blitzAugQuery;
+        search.addEventListener("input", () => { blitzAugQuery = search.value; blitzPaintAugs(list, mh); });
+        search.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && search.value) { ev.stopPropagation(); blitzAugQuery = ""; search.value = ""; blitzPaintAugs(list, mh); } });
+        tools.append(filters, search);
+        sec.append(tools, list);
+        blitzPaintAugs(list, mh);
+      }
       c.append(sec);
     }
     return c;
@@ -1963,7 +2014,35 @@ function lolPick(val, lolVal) {
     const pills = s.ok ? [pill("Connected", "live")] : [pill("Client closed", "off")];
     const top = (rk.entries || [])[0];
     if (top) pills.unshift(pill((rk.topTier ? String(rk.topTier).charAt(0) + String(rk.topTier).slice(1).toLowerCase() : "") + (rk.topDivision ? " " + rk.topDivision : "") + " · " + num(rk.topLp, 0) + " LP", "gold"));
-    root.append(head("LOLVET Profile", name, sub, pills));
+    // League profile hero: the summoner icon, name/level/rank and the saved
+    // profile background skin, with the same card look as Valvet's profile.
+    const hero = h("section", "lol-profile-hero");
+    if (you.background) {
+      const bg = h("div", "lol-profile-bg");
+      bg.style.backgroundImage = "url(\"" + String(you.background).replace(/"/g, "") + "\")";
+      hero.append(bg);
+    }
+    hero.append(h("div", "lol-profile-shade"));
+    const inner = h("div", "lol-profile-id");
+    const iconBox = h("div", "lol-profile-icon");
+    if (you.icon) {
+      const img = document.createElement("img");
+      img.alt = "";
+      img.src = "/api/league/asset?p=" + encodeURIComponent("/lol-game-data/assets/v1/profile-icons/" + num(you.icon, 0) + ".jpg");
+      img.addEventListener("error", () => { if (img.parentNode === iconBox) img.replaceWith(h("span", null, initial(you.name || "?"))); });
+      iconBox.append(img);
+    } else {
+      iconBox.append(h("span", null, initial(you.name || "?")));
+    }
+    inner.append(iconBox);
+    const copy = h("div", "lol-profile-copy");
+    copy.append(h("p", "lol-profile-eyebrow", "LOLVET Profile"), h("h1", null, name), h("p", "lol-profile-sub", sub));
+    const pillRow = h("div", "lol-pills lol-profile-pills");
+    pills.forEach((p) => pillRow.append(p));
+    copy.append(pillRow);
+    inner.append(copy);
+    hero.append(inner);
+    root.append(hero);
     root.append(paintStatsCard(st, null));
 
     const grid = h("div", "lol-grid lol-gap");
@@ -3045,8 +3124,20 @@ function lolPick(val, lolVal) {
     let list = champs;
     if (collFilter === "owned") list = champs.filter((c) => c.owned || c.freeToPlay);
     if (collFilter === "mastery") list = champs.filter((c) => num(c.mastery, 0) >= 5);
-    list = list.slice().sort((a, b) => num(b.points, 0) - num(a.points, 0) || String(a.name).localeCompare(String(b.name)));
-    const c = card(null);
+    // Owned champions first, then free rotation, then locked; mastery breaks
+    // ties inside each group.
+    const ownedRank = (ch) => (ch.owned ? 0 : (ch.freeToPlay ? 1 : 2));
+    list = list.slice().sort((a, b) => ownedRank(a) - ownedRank(b) || num(b.points, 0) - num(a.points, 0) || String(a.name).localeCompare(String(b.name)));
+    const fold = (title, count, open) => {
+      const d = document.createElement("details");
+      d.className = "collect-group lol-collect-group";
+      d.open = !!open;
+      const s = document.createElement("summary");
+      s.append(h("b", null, title), h("i", null, String(count)));
+      d.append(s);
+      return d;
+    };
+    const champsFold = fold("Champions", list.length, true);
     const grid = h("div", "lol-coll");
     list.forEach((ch) => {
       const cell = h("div", "lol-coll-row" + (ch.owned ? " owned" : (ch.freeToPlay ? " free" : " locked")) + (num(ch.mastery, 0) ? " has-mastery" : ""));
@@ -3066,26 +3157,26 @@ function lolPick(val, lolVal) {
       cell.append(tags);
       grid.append(cell);
     });
-    c.append(grid);
-    root.append(c);
+    champsFold.append(grid);
+    root.append(champsFold);
     const skins = col.skins || [];
     if (skins.length) {
-      const sc = card("Owned skins · " + skins.length);
+      const sc = fold("Owned skins", skins.length, true);
       const strip = h("div", "lol-skins");
-      skins.slice(0, 36).forEach((sk) => {
+      skins.forEach((sk) => {
         const cell = h("div", "lol-skin");
         cell.append(pic(sk.splash || sk.tile, sk.champion || sk.name, "splash"));
         cell.append(h("b", null, sk.name || "Skin"), h("span", null, sk.champion || ""));
         strip.append(cell);
       });
       sc.append(strip);
-      if (skins.length > 36) sc.append(h("p", "lol-empty-line", "+ " + (skins.length - 36) + " more owned skins on this account."));
       root.append(sc);
     }
     const pages = col.runePages || [];
     if (pages.length) {
-      const pc = card("Rune pages");
-      pages.forEach((pg) => {
+      const pc = fold("Rune pages", pages.length, false);
+      const current = pages.slice().sort((a, b) => Number(!!b.current) - Number(!!a.current));
+      current.forEach((pg) => {
         const row = h("div", "lol-rune-page" + (pg.current ? " current" : ""));
         row.append(h("b", null, pg.name || "Rune page"), h("span", null, [pg.primary, pg.secondary].filter(Boolean).join(" + ") || "—"));
         if (pg.runeNames && pg.runeNames.length) row.append(h("p", null, pg.runeNames.join(" · ")));

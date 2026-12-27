@@ -494,7 +494,19 @@ func leagueFlairFromClient(ctx context.Context, port, password string, summonerI
 					if c, ok := champs[ref.champID]; ok {
 						champName = c.Name
 					}
-					for _, raw := range asList(v) {
+					list := asList(v)
+					if len(list) == 0 {
+						// Some client builds wrap the chroma list in an object.
+						if m := asMap(v); m != nil {
+							for _, key := range []string{"chromas", "items", "data"} {
+								if inner := asList(m[key]); len(inner) > 0 {
+									list = inner
+									break
+								}
+							}
+						}
+					}
+					for _, raw := range list {
 						m := asMap(raw)
 						if m == nil || !lolInventoryOwned(m) {
 							continue
@@ -1147,6 +1159,15 @@ func registerLeagueExtraRoutes(mux *http.ServeMux) {
 					mime = leagueAssetMime(path)
 				}
 				saveLeagueAsset(path, a.Body)
+			}
+		}
+		if len(body) == 0 {
+			// The client did not have this picture (closed, or not cached):
+			// fetch the same game-data file from CommunityDragon and keep it
+			// on disk so it loads instantly next time.
+			if m, b, ok := fetchLeagueCDN(r.Context(), path); ok {
+				mime, body, fromDisk = m, b, false
+				saveLeagueAsset(path, b)
 			}
 		}
 		if len(body) == 0 {

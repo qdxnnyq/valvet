@@ -239,8 +239,39 @@ func leagueFlairRead(ctx context.Context) map[string]any {
 	if chromas == nil {
 		chromas = []leagueFlairItem{}
 	}
+	// Owned skins (with Data Dragon/asset splash art) belong in the same
+	// collectibles view as emotes, wards and chromas.
+	skins := make([]map[string]any, 0, len(col.Skins))
+	art := map[int]string{}
+	for _, cards := range col.ChampSkins {
+		for _, card := range cards {
+			if card.Owned && card.Art != "" {
+				art[card.ID] = card.Art
+			}
+		}
+	}
+	for _, sk := range col.Skins {
+		if sk.Base || sk.Name == "" {
+			continue
+		}
+		icon := art[sk.ID]
+		if icon == "" && sk.Splash != "" {
+			icon = leagueAssetPath(sk.Splash)
+		}
+		if icon == "" && sk.Tile != "" {
+			icon = leagueAssetPath(sk.Tile)
+		}
+		row := map[string]any{"id": fmt.Sprint(sk.ID), "name": sk.Name, "champion": sk.Champion, "type": "SKIN"}
+		if sk.Rarity != "" {
+			row["rarity"] = sk.Rarity
+		}
+		if icon != "" {
+			row["icon"] = icon
+		}
+		skins = append(skins, row)
+	}
 	out := map[string]any{
-		"ok": col.OK, "emotes": emotes, "wards": wards, "chromas": chromas,
+		"ok": col.OK, "emotes": emotes, "wards": wards, "chromas": chromas, "skins": skins,
 		"stale": col.Stale, "cachedAt": col.CachedAt,
 		"slots": []any{}, "sprays": []any{}, "expressions": []any{},
 	}
