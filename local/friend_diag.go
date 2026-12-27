@@ -497,7 +497,17 @@ func fdText(raw map[string]any, now time.Time) string {
 			fmt.Fprintf(&b, "Riot presences: none\n")
 		}
 		for i, p := range r.presences {
-			fmt.Fprintf(&b, "Riot presence[%d]: product=%q state=%q private=%s\n", i, str(p["product"]), str(p["state"]), fdCompact(fdDecodePrivate(str(p["private"]))))
+			packed := fdDecodePrivate(str(p["packedData"]))
+			packedText := ""
+			if packed != nil {
+				if act := asMap(packed["activity"]); act != nil {
+					packedText = " activity=" + fdCompact(act)
+				}
+				if pl := asMap(packed["player"]); pl != nil && str(pl["state"]) != "" {
+					packedText += " player.state=" + str(pl["state"])
+				}
+			}
+			fmt.Fprintf(&b, "Riot presence[%d]: product=%q state=%q private=%s%s\n", i, str(p["product"]), str(p["state"]), fdCompact(fdDecodePrivate(str(p["private"]))), packedText)
 		}
 		if r.leagueFriend != nil {
 			fmt.Fprintf(&b, "League v1 friend: availability=%s gameStatus=%s lol=%s full=%s\n",

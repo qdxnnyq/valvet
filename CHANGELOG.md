@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.79
+
+- League and Teamfight Tactics friends whose Riot presence is "dnd" now show In game (and their queue, such as TFT or TFT Ranked) when the match state is carried in the packedData presence blob. Private presence data for TFT only carries the account rank, so those friends used to look plain Online.
+- The Friend presence report now also decodes packedData for each presence, so future reports show where Riot put the game state.
+- Lolvet Collection: the picked header card skin is shown large and whole on the right of a taller card, with a blurred copy of the same art filling the rest of the card instead of a tiny image in the corner.
+
 ## 1.10.78
 
 - Settings > Developer: a new Friend presence report button saves a file with everything the Riot Client and the League client report about your friends next to what Valvet and Lolvet computed, so friend state problems can be diagnosed from a single file. Tokens and passwords are never included.

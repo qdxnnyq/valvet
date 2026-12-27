@@ -173,6 +173,8 @@ func activity(priv map[string]any, availability, product string) (state, mode, m
 	if leagueProduct(product) || strings.EqualFold(product, "league") {
 		if label := leagueGameLabel(priv); label != "" {
 			state = label
+		} else if packedActive, _ := packedInGame(priv); packedActive {
+			state = "In game"
 		}
 	}
 	switch {
@@ -214,8 +216,14 @@ func activity(priv map[string]any, availability, product string) (state, mode, m
 	// League carries its queue in gameQueueType (Ranked Solo, ARAM, ...), not
 	// the Valorant queue id handled above.
 	if leagueProduct(product) {
+		_, packedQueue := packedInGame(priv)
 		if league := leagueMode(priv, product); league != "" {
 			mode = league
+		}
+		if packedQueue != "" {
+			if qm := prettyLeague(packedQueue); qm != "" {
+				mode = qm
+			}
 		}
 	}
 	mapName = prettyMap(mapPath)
@@ -272,6 +280,9 @@ func leagueClient(p map[string]any) bool {
 	}
 	priv := presenceBlob(p)
 	if priv != nil && str(presencePick(priv, "sessionLoopState", "SessionLoopState", "queueId", "queueID", "QueueID")) == "" && leagueField(priv) != nil {
+		return true
+	}
+	if active, _ := packedInGame(priv); active {
 		return true
 	}
 	return false
@@ -483,7 +494,85 @@ func presenceBlob(p map[string]any) map[string]any {
 			}
 		}
 	}
+	for _, key := range []string{"packedData", "packed_data", "PackedData"} {
+		packed := presenceNested(p[key])
+		if packed == nil {
+			continue
+		}
+		if merged == nil {
+			merged = map[string]any{}
+		}
+		merged["packedData"] = packed
+		break
+	}
 	return merged
+}
+
+// packedInGame reads Riot's packedData social blob that ships next to private.
+// League of Legends and Teamfight Tactics rows often keep their match state
+// only there while private carries just accountRank: activity.mode is
+// game_display_name_queueId_<id>, activity.location is game_map_displayname_<n>
+// and a running match adds a START_TIME progress. Without this those friends
+// look plainly Online.
+func packedInGame(priv map[string]any) (bool, string) {
+	if priv == nil {
+		return false, ""
+	}
+	packed := presencePacked(priv)
+	if packed == nil {
+		return false, ""
+	}
+	act := asMap(pick(packed, "activity", "Activity"))
+	mode := strings.TrimSpace(str(presencePick(act, "mode", "Mode")))
+	loc := strings.TrimSpace(str(presencePick(act, "location", "Location")))
+	progress := asMap(pick(act, "progress", "Progress"))
+	ptype := loopStateLabel(str(presencePick(progress, "type", "Type")))
+	queue := packedQueueId(mode)
+	phase := loopStateLabel(str(presencePick(asMap(pick(packed, "player", "Player")), "state", "State")))
+	if phase == "INGAME" || phase == "INMATCH" || phase == "PLAYING" {
+		return true, queue
+	}
+	if mode == "" && loc == "" && ptype == "" {
+		return false, ""
+	}
+	lowMode := strings.ToLower(mode)
+	lowLoc := strings.ToLower(loc)
+	active := strings.HasPrefix(lowLoc, "game_map") || strings.HasPrefix(lowLoc, "game_") ||
+		strings.Contains(lowMode, "game_display_name") || queue != "" ||
+		ptype == "STARTTIME" || ptype == "ELAPSED" || ptype == "SCORE" || ptype == "CUSTOM"
+	return active, queue
+}
+
+func presencePacked(priv map[string]any) map[string]any {
+	if priv == nil {
+		return nil
+	}
+	if m := asMap(priv["packedData"]); m != nil {
+		return m
+	}
+	for _, key := range []string{"packed_data", "PackedData"} {
+		if m := asMap(priv[key]); m != nil {
+			return m
+		}
+	}
+	return presenceNested(priv["packedData"])
+}
+
+// packedQueueId pulls the numeric queue id out of Riot's localized activity
+// mode token, for example game_display_name_queueId_1090 -> 1090.
+func packedQueueId(mode string) string {
+	i := strings.LastIndex(strings.ToLower(mode), "queueid_")
+	if i < 0 {
+		return ""
+	}
+	digits := ""
+	for _, r := range mode[i+len("queueid_"):] {
+		if r < '0' || r > '9' {
+			break
+		}
+		digits += string(r)
+	}
+	return digits
 }
 
 func leagueField(priv map[string]any) any {
@@ -598,6 +687,11 @@ func presenceRank(p map[string]any) int {
 			score += 4
 		}
 	}
+	// A row whose match state lives in packedData (League / TFT) must beat the
+	// bare Riot Client row for the same friend as well.
+	if active, _ := packedInGame(presenceDetail(p)); active {
+		score += 10
+	}
 	return score
 }
 
@@ -697,6 +791,9 @@ func leagueStatus(p map[string]any) string {
 	// leave isIdle set while a player is loading into or playing a game.
 	if label := leagueGameLabel(priv); label != "" {
 		return label
+	}
+	if active, _ := packedInGame(priv); active {
+		return "In game"
 	}
 	idle, _ := presencePick(priv, "isIdle", "IsIdle").(bool)
 	if chat == "away" || chat == "idle" || chat == "afk" || idle {

@@ -914,6 +914,11 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.79", title: "TFT and League In game from packedData, full Collection header art", lines: [
+          "League and TFT friends in game show In game with their queue (TFT, TFT Ranked, Ranked Solo, ...) even when Riot's private presence only has their rank; the match state is read from the packedData presence blob.",
+          "Friend presence report now decodes packedData per presence.",
+          "Lolvet Collection header card shows the picked skin large and uncropped on the right with a blurred copy of the art filling the card.",
+        ] },
         { ver: "1.10.78", title: "Friend presence report in Developer settings and a fitted Collection header skin", lines: [
           "Settings > Developer has a Friend presence report button: run it while friends are in a game and it saves a file with the raw Riot and League friend data next to what Valvet and Lolvet show.",
           "Lolvet Collection shows the whole picked skin on the Collection header card instead of cropping it.",
