@@ -261,7 +261,7 @@ func leagueFlairRead(ctx context.Context) map[string]any {
 		if icon == "" && sk.Tile != "" {
 			icon = leagueAssetPath(sk.Tile)
 		}
-		row := map[string]any{"id": fmt.Sprint(sk.ID), "name": sk.Name, "champion": sk.Champion, "type": "SKIN"}
+		row := map[string]any{"id": fmt.Sprint(sk.ID), "name": sk.Name, "champion": sk.Champion, "championId": sk.ChampionID, "type": "SKIN"}
 		if sk.Rarity != "" {
 			row["rarity"] = sk.Rarity
 		}

@@ -360,6 +360,19 @@
         img.onerror = () => img.remove();
         return img;
       }
+      // Which match list "Last together" reads. League mode carries its own
+      // history on the League snapshot (lolPeople attaches it); Valvet always
+      // reads Valvet's own history, never a League list left over from a mode
+      // switch.
+      function togetherHistory(data) {
+        let lol = false;
+        try { lol = document.body && document.body.getAttribute("data-game") === "lol"; } catch (e) {}
+        if (lol) {
+          if (data && Array.isArray(data.history)) return data.history;
+          if (lastPeople && Array.isArray(lastPeople.history)) return lastPeople.history;
+        }
+        return history;
+      }
       function personCard(person) {
         const offline = String(person.state || "").toLowerCase() === "offline";
         const card = el("button", "pcard" + (person.you ? " you" : "") + (offline ? " offline" : ""));
@@ -416,7 +429,7 @@
         const note = friendNote(person.puuid);
         if (note) body.append(el("div", "friend-note", note));
         const extra = [person.map, person.score, person.rank].filter(Boolean);
-        const together = person.you ? "" : lastTogether(person.puuid, (lastPeople && lastPeople.history) || history);
+        const together = person.you ? "" : lastTogether(person.puuid, togetherHistory(lastPeople));
         if (together) extra.push(together);
         if (extra.length) body.append(el("div", "subline", extra.join(" · ")));
         card.append(body);
@@ -617,7 +630,7 @@
         }
         const q = ((friendQuery && friendQuery.value) || "").trim().toLowerCase();
         const hit = (person) => !q || ((person.name || "") + " #" + (person.tag || "") + " " + (person.rank || "")).toLowerCase().includes(q);
-        const together = [...partySrc, ...friendsSrc, ...offlineSrc].map((person) => (person.puuid || "") + ":" + lastTogether(person.puuid, data.history || history)).join("|");
+        const together = [...partySrc, ...friendsSrc, ...offlineSrc].map((person) => (person.puuid || "") + ":" + lastTogether(person.puuid, togetherHistory(data))).join("|");
         const noteSig = [...partySrc, ...friendsSrc, ...offlineSrc].map((person) => friendNote(person.puuid)).join("\n");
         const key = JSON.stringify([partySrc, friendsSrc, offlineSrc, knownLevel, together, showOfflineFriends, noteSig, q]);
         seenFeedObservation = sessionLogic.seenObservation(data, Date.now(), seenFreshnessMs());

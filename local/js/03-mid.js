@@ -914,6 +914,13 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.75", title: "Pick your games on first open, a new link picture and a rebuilt League Collection", lines: [
+          "First open now asks which games you play — Valorant and League of Legends, one slider each — before the tutorial. Pick just one and the other disappears from the app; change it any time in Settings → Look → Change games.",
+          "LOLVET Collection: owned skins, emotes, ward skins and chromas are left/right rail carousels (no more champions list at the bottom), the search box filters inside them, and clicking an owned skin or chroma opens every skin for that champion.",
+          "LOLVET chromas load again: emotes, wards and chromas are read in parallel with a longer budget on the collection read.",
+          "LOLVET Builds puts ARAM Mayhem in two columns with recommended augments above the items so the whole build fits on one screen.",
+          "League friends in an active game show \"In game\" and their mode, \"last together\" uses the right game's history, the scrollbar can be dragged after it fades, and links to the site now preview a Valvet lobby board card.",
+        ] },
         { ver: "1.10.74", title: "League Live ranks, pictures, profile and Mayhem builds", lines: [
           "League Live shows friend ranks and icons again, tags premade groups (Party A/B) in live and champ-select games, and keeps the lobby tidy with several friends in it.",
           "League pictures fall back to the public CommunityDragon mirror and stay cached on disk when the client cannot serve them.",

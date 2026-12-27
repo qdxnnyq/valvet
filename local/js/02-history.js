@@ -1224,6 +1224,20 @@
           node.hidden = hide;
           if (!hide) shown += 1;
         });
+        // League Collection: skins, emotes, ward skins and chromas live in
+        // collapsible groups. While searching, groups with no hits fold their
+        // carousel away, counts show matched/total and groups with hits open
+        // so matches are never hidden behind a closed summary.
+        document.querySelectorAll("#loadout #expressions details.collect-group").forEach((group) => {
+          const cards = Array.from(group.querySelectorAll(".collect-card"));
+          if (!cards.length) return;
+          const visible = cards.filter((card) => !card.hidden).length;
+          const rail = group.querySelector(":scope > .scroller");
+          if (rail) rail.hidden = !!q && visible === 0;
+          const badge = group.querySelector("summary i");
+          if (badge) badge.textContent = q ? visible + " / " + cards.length : String(cards.length);
+          if (q && visible > 0) group.open = true;
+        });
         const count = document.getElementById("collect-count");
         if (count) count.textContent = q ? shown + (shown === 1 ? " match" : " matches") : "";
       }
@@ -1235,7 +1249,7 @@
         const find = el("div", "collect-find");
         const search = document.createElement("input");
         const lolColl = typeof window.valvetIsLol === "function" && window.valvetIsLol();
-        search.placeholder = lolColl ? "Champion or skin" : "Weapon, skin, or buddy";
+        search.placeholder = lolColl ? "Skin, emote, ward or chroma" : "Weapon, skin, or buddy";
         search.setAttribute("aria-label", "Search collection");
         search.type = "search";
         search.value = collectQuery;
@@ -1268,35 +1282,41 @@
         const expressions = el("div");
         expressions.id = "expressions";
         root.append(expressions);
-        root.append(el("h2", null, lolPick("Weapons", "Champions")));
-        const rail = el("div", "rail weapon-rail");
-        for (const gun of data.guns || []) {
-          const card = el("article", "skin weapon");
-          card.dataset.id = gun.id || "";
-          card.append(gunMedia(gun));
-          const body = el("div", "weapon-copy");
-          body.append(el("div", "meta", gun.name));
-          body.append(el("b", null, gun.skin));
-          if (gun.buddy || gun.buddyIcon) {
-            const buddy = el("div", "buddy");
-            if (gun.buddyIcon) {
-              const img = document.createElement("img");
-              img.alt = "";
-              img.src = gun.buddyIcon;
-              buddy.append(img);
+        // Valvet's Collection scrolls through weapons and opens a weapon's
+        // skins. League's Collection shows the collectibles you own instead,
+        // so the champion rail that used to sit under it is gone; clicking an
+        // owned skin or chroma still opens that champion's full skin rail.
+        if (!lolColl) {
+          root.append(el("h2", null, lolPick("Weapons", "Champions")));
+          const rail = el("div", "rail weapon-rail");
+          for (const gun of data.guns || []) {
+            const card = el("article", "skin weapon");
+            card.dataset.id = gun.id || "";
+            card.append(gunMedia(gun));
+            const body = el("div", "weapon-copy");
+            body.append(el("div", "meta", gun.name));
+            body.append(el("b", null, gun.skin));
+            if (gun.buddy || gun.buddyIcon) {
+              const buddy = el("div", "buddy");
+              if (gun.buddyIcon) {
+                const img = document.createElement("img");
+                img.alt = "";
+                img.src = gun.buddyIcon;
+                buddy.append(img);
+              }
+              buddy.append(document.createTextNode(gun.buddy || "Buddy"));
+              body.append(buddy);
             }
-            buddy.append(document.createTextNode(gun.buddy || "Buddy"));
-            body.append(buddy);
+            card.append(body);
+            card.onclick = () => openWardrobe(gun);
+            rail.append(card);
           }
-          card.append(body);
-          card.onclick = () => openWardrobe(gun);
-          rail.append(card);
+          root.append(scroller(rail));
         }
-        root.append(scroller(rail));
         const armory = el("div");
         armory.id = "armory";
         root.append(armory);
-        if (!(data.guns || []).length) root.append(el("div", "empty", lolPick("No weapons on the loadout.", "No champions owned on this League account yet.")));
+        if (!lolColl && !(data.guns || []).length) root.append(el("div", "empty", lolPick("No weapons on the loadout.", "No champions owned on this League account yet.")));
         fillExpressions();
         filterCollection();
       }

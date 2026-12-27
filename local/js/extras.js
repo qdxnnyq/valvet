@@ -1397,6 +1397,9 @@ var VALVET_EXTRA = (() => {
     let timer = 0;
     let last = null;
     let hovering = false;
+    let dragging = false;
+    let dragOffset = 0;
+    let dragId = null;
     const scroller = (node) => {
       if (!node || node.nodeType !== 1) return null;
       if (node.matches && node.matches(".settings-scroll, #board")) return node;
@@ -1435,7 +1438,18 @@ var VALVET_EXTRA = (() => {
       tip.style.top = Math.max(0, Math.min(track - 22, (y - top) + h / 2 - 11)).toFixed(1) + "px";
       bar.classList.add("on");
       clearTimeout(timer);
-      timer = setTimeout(() => { if (last === target && !hovering) { bar.classList.remove("on", "hover"); hovering = false; } }, 1000);
+      timer = setTimeout(() => { if (last === target && !hovering && !dragging) { bar.classList.remove("on", "hover"); hovering = false; } }, 1000);
+    };
+    const dragTo = (clientY) => {
+      if (!last || !bar.clientHeight) return;
+      const rect = bar.getBoundingClientRect();
+      const track = rect.height;
+      const h = thumb.offsetHeight || 0;
+      const span = Math.max(1, track - h);
+      const frac = Math.max(0, Math.min(1, (clientY - rect.top - dragOffset) / span));
+      const max = last.scrollHeight - last.clientHeight;
+      if (max > 0) last.scrollTop = frac * max;
+      paint(last);
     };
     document.addEventListener("scroll", (event) => {
       const target = scroller(event.target);
@@ -1452,9 +1466,51 @@ var VALVET_EXTRA = (() => {
     bar.addEventListener("mouseenter", () => { hovering = true; if (last) { bar.classList.add("on", "hover"); clearTimeout(timer); } });
     bar.addEventListener("mouseleave", () => {
       hovering = false;
+      if (dragging) return;
       bar.classList.remove("hover");
       clearTimeout(timer);
-      timer = setTimeout(() => bar.classList.remove("on"), 380);
+      timer = setTimeout(() => { if (!dragging) bar.classList.remove("on"); }, 380);
+    });
+    bar.addEventListener("pointerdown", (event) => {
+      if (event.button !== undefined && event.button !== 0) return;
+      if (!last || !bar.classList.contains("on")) return;
+      const thumbRect = thumb.getBoundingClientRect();
+      const onThumb = event.clientY >= thumbRect.top && event.clientY <= thumbRect.bottom;
+      // Grabbing the thumb keeps the pointer where it was on the thumb; a
+      // click on the track above or below jumps the thumb under the pointer.
+      dragOffset = onThumb ? event.clientY - thumbRect.top : thumbRect.height / 2;
+      dragging = true;
+      dragId = event.pointerId;
+      hovering = true;
+      clearTimeout(timer);
+      bar.classList.add("on", "hover", "drag");
+      try { bar.setPointerCapture(event.pointerId); } catch (e) {}
+      event.preventDefault();
+      dragTo(event.clientY);
+    });
+    bar.addEventListener("pointermove", (event) => {
+      if (!dragging || (dragId !== null && event.pointerId !== dragId)) return;
+      event.preventDefault();
+      dragTo(event.clientY);
+    });
+    const endDrag = (event) => {
+      if (!dragging || (dragId !== null && event.pointerId !== undefined && event.pointerId !== dragId)) return;
+      dragging = false;
+      dragId = null;
+      bar.classList.remove("drag");
+      try { bar.releasePointerCapture(event.pointerId); } catch (e) {}
+      const inside = event.clientY >= bar.getBoundingClientRect().top && event.clientY <= bar.getBoundingClientRect().bottom && bar.matches(":hover");
+      hovering = !!inside;
+      clearTimeout(timer);
+      timer = setTimeout(() => { if (!dragging && !hovering) bar.classList.remove("on", "hover"); }, 900);
+    };
+    bar.addEventListener("pointerup", endDrag);
+    bar.addEventListener("pointercancel", endDrag);
+    bar.addEventListener("lostpointercapture", () => {
+      if (!dragging) return;
+      dragging = false;
+      dragId = null;
+      bar.classList.remove("drag");
     });
     window.addEventListener("resize", () => { if (last && bar.classList.contains("on")) paint(last); });
   })();

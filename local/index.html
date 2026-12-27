@@ -713,6 +713,14 @@
               </div>
               <p class="sub">The friend sound plays only when a friend is in your match and not in your party.</p>
             </section>
+              <section class="set-card" id="games-card" data-set="look">
+                <div class="eyebrow" data-i18n="Games">Games</div>
+                <h2 data-i18n="Which games you play">Which games you play</h2>
+                <p class="sub" id="set-games-note">Valorant and League of Legends</p>
+                <div class="set-actions">
+                  <button type="button" class="tiny" id="set-games-open"><span data-i18n="Change games">Change games</span></button>
+                </div>
+              </section>
               <section class="set-card" id="look-sample" data-set="look">
                 <div class="eyebrow" data-i18n="Preview">Preview</div>
                 <h2 data-i18n="Preview your look">Preview your look</h2>
@@ -1087,6 +1095,36 @@
     </div>
     <div class="agent-sheet" id="agent-sheet" role="dialog" aria-modal="true" aria-labelledby="agent-sheet-title" hidden>
       <div class="sheet" id="agent-sheet-body"></div>
+    </div>
+    <div class="gamesetup" id="game-setup" role="dialog" aria-modal="true" aria-labelledby="setup-title" hidden>
+      <div class="setup-card">
+        <div class="eyebrow" id="setup-kicker" data-i18n="First open">First open</div>
+        <h2 id="setup-title" data-i18n="Which games do you play?">Which games do you play?</h2>
+        <p class="sub" id="setup-sub" data-i18n="Turn on the games Valvet should show. Pick just one and the other disappears from the app. You can change this later in Settings.">Turn on the games Valvet should show. Pick just one and the other disappears from the app. You can change this later in Settings.</p>
+        <div class="setup-games" role="group" aria-label="Games" data-i18n-aria="Games">
+          <label class="setup-game setup-val" for="setup-val">
+            <span class="setup-badge" aria-hidden="true"><img src="/pack/mark.svg" alt="" /></span>
+            <span class="setup-copy">
+              <b>Valorant</b>
+              <i data-i18n="Lobby board, match history, store, collection and friends">Lobby board, match history, store, collection and friends</i>
+            </span>
+            <input type="checkbox" id="setup-val" class="setup-slider" role="switch" checked />
+          </label>
+          <label class="setup-game setup-lol" for="setup-lol">
+            <span class="setup-badge" aria-hidden="true"><img src="/pack/mark-lol.svg" alt="" /></span>
+            <span class="setup-copy">
+              <b>League of Legends</b>
+              <i data-i18n="LOLVET: live game, friends, champions, builds and collection">LOLVET: live game, friends, champions, builds and collection</i>
+            </span>
+            <input type="checkbox" id="setup-lol" class="setup-slider" role="switch" checked />
+          </label>
+        </div>
+        <p class="sub setup-note" id="setup-note" role="status"></p>
+        <div class="setup-actions">
+          <span></span>
+          <button type="button" class="tiny solid" id="setup-go"><span data-i18n="Continue">Continue</span></button>
+        </div>
+      </div>
     </div>
     <div class="thanks" id="thanks" hidden>
       <div class="tour-card">

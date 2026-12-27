@@ -14,6 +14,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -42,11 +43,13 @@ type leagueLootRow struct {
 // leagueFlairItem is one owned League collectible (emote, ward skin or
 // chroma) shown on the Collection page instead of Valorant sprays and flex.
 type leagueFlairItem struct {
-	ID     string `json:"id,omitempty"`
-	Name   string `json:"name"`
-	Type   string `json:"type,omitempty"`
-	Rarity string `json:"rarity,omitempty"`
-	Icon   string `json:"icon,omitempty"`
+	ID         string `json:"id,omitempty"`
+	Name       string `json:"name"`
+	Type       string `json:"type,omitempty"`
+	Rarity     string `json:"rarity,omitempty"`
+	Icon       string `json:"icon,omitempty"`
+	Champion   string `json:"champion,omitempty"`
+	ChampionID int    `json:"championId,omitempty"`
 }
 
 // leagueSkinCard is one skin in a champion's wardrobe, owned or not, with
@@ -425,7 +428,7 @@ func lolInventoryChromas(ctx context.Context, port, password string, summonerID 
 				}
 				seen[id] = true
 				icon := lolFirstAsset(ch, "chromaPath", "tilePath", "splashPath")
-				out = append(out, leagueFlairItem{ID: strconv.Itoa(id), Name: lolChromaName(champName, skinName, strings.TrimSpace(str(ch["name"]))), Type: "CHROMA", Icon: icon})
+				out = append(out, leagueFlairItem{ID: strconv.Itoa(id), Name: lolChromaName(champName, skinName, strings.TrimSpace(str(ch["name"]))), Type: "CHROMA", Icon: icon, Champion: champName, ChampionID: cid})
 			}
 		}
 	}
@@ -438,9 +441,15 @@ func lolInventoryChromas(ctx context.Context, port, password string, summonerID 
 // skin collection and inventory, and the chromas on owned skins. The loot tab
 // does not list owned collectibles, so it is only a fallback.
 func leagueFlairFromClient(ctx context.Context, port, password string, summonerID int, catalog map[int]leagueOwnedSkin, champs map[int]leagueChampion, owned map[int]bool) (emotes, wards, chromas []leagueFlairItem) {
-	emotes = lolOwnedEmotes(ctx, port, password)
-	wards = lolOwnedWards(ctx, port, password, summonerID)
-	chromas = lolInventoryChromas(ctx, port, password, summonerID, champs)
+	// Emotes, wards and the chroma inventory are independent reads: fetch
+	// them side by side so the slower chroma fan-out gets the full request
+	// budget instead of whatever is left after the other two.
+	var wg sync.WaitGroup
+	wg.Add(3)
+	go func() { defer wg.Done(); emotes = lolOwnedEmotes(ctx, port, password) }()
+	go func() { defer wg.Done(); wards = lolOwnedWards(ctx, port, password, summonerID) }()
+	go func() { defer wg.Done(); chromas = lolInventoryChromas(ctx, port, password, summonerID, champs) }()
+	wg.Wait()
 	// Chromas: ask for each owned non-base skin (capped, a few at a time).
 	// When the inventory already listed chromas this only tops them up.
 	if summonerID > 0 {
@@ -475,7 +484,7 @@ func leagueFlairFromClient(ctx context.Context, port, password string, summonerI
 		}
 		jobs := make(chan int)
 		results := make(chan chromaRes, len(refs))
-		workers := 4
+		workers := 6
 		if len(refs) < workers {
 			workers = len(refs)
 		}
@@ -516,7 +525,7 @@ func leagueFlairFromClient(ctx context.Context, port, password string, summonerI
 							continue
 						}
 						icon := lolFirstAsset(m, "chromaPath", "tilePath", "splashPath")
-						rows = append(rows, leagueFlairItem{ID: strconv.Itoa(id), Name: lolChromaName(champName, ref.skin, strings.TrimSpace(str(m["name"]))), Type: "CHROMA", Icon: icon})
+						rows = append(rows, leagueFlairItem{ID: strconv.Itoa(id), Name: lolChromaName(champName, ref.skin, strings.TrimSpace(str(m["name"]))), Type: "CHROMA", Icon: icon, Champion: champName, ChampionID: ref.champID})
 					}
 					results <- chromaRes{idx: i, rows: rows}
 				}
@@ -835,6 +844,15 @@ func leagueCollectionRead(ctx context.Context) leagueCollection {
 	out.OK = true
 	inv, owned := leagueChampionsInventory(ctx, port, password, summonerID, champs)
 	catalog := lolStore.skinCatalog(ctx, port, password, champs)
+	// Collectibles (emotes, ward skins, chromas) depend on the catalog and
+	// are the slowest part of this read: start them now so they run beside
+	// the mastery, skin-card and rune-page reads instead of after them.
+	type flairResult struct{ emotes, wards, chromas []leagueFlairItem }
+	flairCh := make(chan flairResult, 1)
+	go func() {
+		e, w, c := leagueFlairFromClient(ctx, port, password, summonerID, catalog, champs, owned)
+		flairCh <- flairResult{e, w, c}
+	}()
 	masteries := lolStore.masteries(ctx, port, password, strconv.Itoa(summonerID), champs)
 	// Every champion in the catalog, with ownership and mastery folded in.
 	ids := make([]int, 0, len(champs))
@@ -921,7 +939,8 @@ func leagueCollectionRead(ctx context.Context) leagueCollection {
 	// Full skin lists for every champion's wardrobe (owned and not owned),
 	// plus the League collectibles that replace Valorant sprays and flex.
 	out.ChampSkins = leagueSkinCards(ctx, catalog, champs, owned)
-	out.Emotes, out.Wards, out.Chromas = leagueFlairFromClient(ctx, port, password, summonerID, catalog, champs, owned)
+	fr := <-flairCh
+	out.Emotes, out.Wards, out.Chromas = fr.emotes, fr.wards, fr.chromas
 	if len(out.Emotes)+len(out.Wards)+len(out.Chromas) == 0 {
 		out.Emotes, out.Wards, out.Chromas = leagueFlairFromLoot(ctx, port, password)
 	}
@@ -1108,7 +1127,10 @@ func registerLeagueExtraRoutes(mux *http.ServeMux) {
 		_ = json.NewEncoder(w).Encode(v)
 	}
 	mux.HandleFunc("/api/league/collection", func(w http.ResponseWriter, r *http.Request) {
-		ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
+		// The full collection read fans out to the local client for skins and
+		// chromas; give it the same budget as /api/loadout so chromas aren't
+		// cut off when the client answers slowly.
+		ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
 		defer cancel()
 		writeJSON(w, leagueCollectionRead(ctx))
 	})

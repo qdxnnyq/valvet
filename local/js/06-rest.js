@@ -325,6 +325,7 @@
       let tourSteps = [];
       let tourChapter = "quick";
       let sampleLive = false;
+      let setupFirst = false; // game setup opened on the very first open (before the tour)
       function sampleRoster() {
         const youName = String((latestState && latestState.you) || "You").split("#")[0] || "You";
         const row = (name, agent, team, you, enemy, rank, peak, party) => ({ name, agent, team, you, enemy, rank, peak, party, puuid: "sample-" + name.toLowerCase(), rankPeak: false });
@@ -645,6 +646,117 @@
         }
       });
       document.getElementById("tour-again").onclick = () => openTour("all");
+
+      // ---------- First-open game setup ----------
+      // Asks which games are played (Valorant, League of Legends) with one
+      // slider each, before the tutorial on the first open. "valvet-games"
+      // keeps the answer: "both", "val" or "lol". With a single game the
+      // other one disappears from the app (16-league.js applies the mode and
+      // hides the game switch) and the choice can be changed later in
+      // Settings > Look > Change games.
+      function savedGames() {
+        try {
+          const v = localStorage.getItem("valvet-games");
+          return v === "val" || v === "lol" || v === "both" ? v : "";
+        } catch (e) { return ""; }
+      }
+      function setupGamesSync() {
+        const val = document.getElementById("setup-val");
+        const lol = document.getElementById("setup-lol");
+        const go = document.getElementById("setup-go");
+        const note = document.getElementById("setup-note");
+        if (!val || !lol) return;
+        const none = !val.checked && !lol.checked;
+        if (go) go.disabled = none;
+        if (note) {
+          note.textContent = none ? "Turn on at least one game."
+            : val.checked && !lol.checked ? "Only Valvet (Valorant) will show in the app."
+            : lol.checked && !val.checked ? "Only LOLVET (League of Legends) will show in the app."
+            : "";
+        }
+      }
+      function setupGamesNote() {
+        const note = document.getElementById("set-games-note");
+        if (!note) return;
+        const v = savedGames();
+        note.textContent = v === "val" ? "Valorant only"
+          : v === "lol" ? "League of Legends only"
+          : v === "both" ? "Valorant and League of Legends"
+          : "Not chosen yet";
+      }
+      function openGameSetup(first) {
+        const panel = document.getElementById("game-setup");
+        if (!panel) return;
+        const val = document.getElementById("setup-val");
+        const lol = document.getElementById("setup-lol");
+        const pick = savedGames();
+        // On the very first open both sliders start on, so Continue without
+        // touching them keeps the app exactly as it was before this screen.
+        if (val) val.checked = pick ? pick !== "lol" : true;
+        if (lol) lol.checked = pick ? pick !== "val" : true;
+        setupFirst = !!first;
+        const kicker = document.getElementById("setup-kicker");
+        if (kicker) kicker.textContent = first ? "First open" : "Games";
+        const title = document.getElementById("setup-title");
+        if (title) title.textContent = first ? "Which games do you play?" : "Change games";
+        setupGamesSync();
+        panel.hidden = false;
+        document.body.classList.add("setting-up");
+        const go = document.getElementById("setup-go");
+        if (go) { try { go.focus({ preventScroll: true }); } catch (e) {} }
+      }
+      function hideGameSetup() {
+        const panel = document.getElementById("game-setup");
+        if (panel) panel.hidden = true;
+        document.body.classList.remove("setting-up");
+        setupFirst = false;
+      }
+      function finishGameSetup() {
+        const val = document.getElementById("setup-val");
+        const lol = document.getElementById("setup-lol");
+        if (!val || !lol || (!val.checked && !lol.checked)) return;
+        const pick = val.checked && lol.checked ? "both" : val.checked ? "val" : "lol";
+        try { localStorage.setItem("valvet-games", pick); } catch (e) {}
+        const first = setupFirst;
+        hideGameSetup();
+        setupGamesNote();
+        if (typeof window.valvetApplyGames === "function") {
+          try { window.valvetApplyGames(pick); } catch (e) {}
+        }
+        if (first) {
+          if (pick === "lol") {
+            // The tour walks Valvet's pages; in a League-only app it would
+            // point at things that are not there, so it is marked as seen.
+            try { localStorage.setItem("valvet-tour", "done"); } catch (e) {}
+          } else if (!localStorage.getItem("valvet-tour")) {
+            openTour();
+          }
+        }
+      }
+      {
+        const setupPanel = document.getElementById("game-setup");
+        const valBox = document.getElementById("setup-val");
+        const lolBox = document.getElementById("setup-lol");
+        if (setupPanel && valBox && lolBox) {
+          [valBox, lolBox].forEach((box) => {
+            box.addEventListener("change", () => {
+              // One game always stays on: the last slider cannot be turned off.
+              if (!valBox.checked && !lolBox.checked) box.checked = true;
+              setupGamesSync();
+            });
+          });
+          document.getElementById("setup-go").onclick = finishGameSetup;
+          // Clicking the dark backdrop cancels when changing games from
+          // Settings; on the first open a choice is required.
+          setupPanel.addEventListener("click", (event) => { if (event.target === setupPanel && !setupFirst) hideGameSetup(); });
+          document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape" && !setupPanel.hidden && !setupFirst) hideGameSetup();
+          });
+        }
+        const changeBtn = document.getElementById("set-games-open");
+        if (changeBtn) changeBtn.onclick = () => openGameSetup(false);
+        setupGamesNote();
+      }
       function openTwitter() {
         fetch("/api/open?url=" + encodeURIComponent("https://x.com/qdxnnyq")).catch(() => {});
       }
@@ -1973,7 +2085,11 @@
       if (!localStorage.getItem("valvet-tour")) {
         if (thanks) thanks.hidden = true;
         if (notesCard) notesCard.hidden = true;
-        openTour();
+        // First open: the game setup comes before the tutorial and only then
+        // does the tour start (League-only skips the Valvet tour).
+        if (!savedGames()) openGameSetup(true);
+        else if (savedGames() === "lol") localStorage.setItem("valvet-tour", "done");
+        else openTour();
       } else {
         if (thanks) thanks.hidden = true;
         showWhatsNew();

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.10.75
+
+- First-open game setup: before the tutorial on the first open, a small setup asks which games you play — Valorant and League of Legends, one slider each. Both start on; the last slider can't be turned off. Pick one game and the other disappears completely from the app (the Valvet/LOLVET switch is hidden and the mode is locked); pick both and the switch stays. The choice is remembered and can be changed later in Settings → Look → Change games.
+- Site link preview: the social image (og.jpg) is now a 1200×630 card made from the Valvet lobby board, with the wordmark and "Know the lobby before the round starts." so shared links show the app instead of the old picture.
+- LOLVET Collection: the champions rail at the bottom is gone; owned skins, emotes, ward skins and chromas are four left/right rail carousels with arrows instead of long grids, and the Collection search box ("Skin, emote, ward or chroma") filters inside those groups, folds empty ones, and shows matched/total counts.
+- LOLVET Collection: clicking an owned skin or chroma opens that champion's full horizontal skin rail, the same gesture as clicking a weapon in Valvet's Collection.
+- LOLVET chromas now load: emote, ward skin and chroma reads run in parallel, start alongside the rest of the collection read, fan out with 6 workers and get a 20 s budget on `/api/league/collection`.
+- LOLVET Builds: ARAM Mayhem splits into two columns on one screen with recommended augments above the items so they show without scrolling.
+- Buttons that are scrolled off screen keep scrolling while the pointer is held, and the scrollbar can be grabbed and dragged after it fades in.
+- Friends: "last together" shows the right game's history again in both Valvet and LOLVET, and League friends in an active game now show "In game" / their mode instead of only "Online".
+
 ## 1.10.74
 
 - League Live panel: friend cards show each friend's rank (tier, division and LP), icon and live state again; live and champion-select games label premade groups (Party A/B) and remember them from champion select into the game. Valvet's own party and rank system is unchanged.

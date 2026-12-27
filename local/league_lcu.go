@@ -383,6 +383,14 @@ func leagueLolBlock(v any) map[string]any {
 		return m
 	}
 	if s, ok := v.(string); ok && strings.TrimSpace(s) != "" {
+		s = strings.TrimSpace(s)
+		// Some builds wrap the JSON string one more time inside quotes.
+		if strings.HasPrefix(s, "\"") {
+			var inner string
+			if json.Unmarshal([]byte(s), &inner) == nil && strings.TrimSpace(inner) != "" {
+				s = strings.TrimSpace(inner)
+			}
+		}
 		var m map[string]any
 		if json.Unmarshal([]byte(s), &m) == nil {
 			return m
@@ -442,12 +450,29 @@ func leagueFriendsFrom(v any, champs map[int]leagueChampion) []leagueFriend {
 			row.Group = strings.TrimSpace(str(f["displayGroupName"]))
 		}
 		lol := leagueLolBlock(f["lol"])
-		if lol != nil {
-			status := leagueGameKind(lol["gameStatus"])
-			queue := str(lol["gameQueueType"])
+		if lol == nil {
+			lol = map[string]any{}
+		}
+		// Some client builds publish the game fields at the top level of the
+		// friend row instead of inside "lol". Use those when the block itself
+		// has no active game state (or is missing altogether).
+		status := leagueGameKind(lol["gameStatus"])
+		if top := leagueGameKind(pick(f, "gameStatus", "gameStatusString", "lolGameStatus")); top != "" && top != "outofgame" && (status == "" || status == "outofgame") {
+			status = top
+		}
+		lolQueue := str(lol["gameQueueType"])
+		if lolQueue == "" {
+			lolQueue = str(pick(f, "gameQueueType", "lolGameQueueType"))
+		}
+		lolChamp := asInt(lol["championId"])
+		if lolChamp <= 0 {
+			lolChamp = asInt(pick(f, "championId"))
+		}
+		if len(lol) > 0 || status != "" || lolQueue != "" || lolChamp > 0 {
+			queue := lolQueue
 			row.Queue = leagueQueueTypeLabel(queue)
 			row.Game = status
-			row.ChampionID = asInt(lol["championId"])
+			row.ChampionID = lolChamp
 			if row.ChampionID > 0 {
 				row.Champion = leagueChampName(champs, row.ChampionID)
 			}
@@ -495,6 +520,11 @@ func leagueFriendsFrom(v any, champs map[int]leagueChampion) []leagueFriend {
 			row.Mastery = asInt(lol["masteryScore"])
 		}
 		row.Online = row.Availability != "" && row.Availability != "offline"
+		// No availability field at all, but the client says the friend is in
+		// a match, queue or lobby: they are online.
+		if row.Availability == "" && (row.InGame || row.Game == "inqueue" || row.Game == "lobby" || row.Game == "hostinggame") {
+			row.Online = true
+		}
 		if row.Availability == "away" || row.Availability == "dnd" {
 			row.Away = true
 		}

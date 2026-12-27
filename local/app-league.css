@@ -804,14 +804,20 @@ body[data-game="lol"] #pane-live > .wait .lol-client-note[hidden] { display: non
 .lol-champ-skin-grid .lol-skin.owned .lol-skin-copy span { color: #e0c588; }
 
 /* ---------- Collection: emote / ward / chroma cards ---------- */
-body[data-game="lol"] #expressions .scroller { display: block; }
-body[data-game="lol"] #expressions .scroller .nudge { display: none; }
-body[data-game="lol"] #expressions .rail { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 10px; overflow: visible; padding: 0 0 6px; scroll-snap-type: none; }
-body[data-game="lol"] #expressions .rail .empty { grid-column: 1 / -1; }
-body[data-game="lol"] #expressions h3 { margin: 14px 0 8px; font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
-body[data-game="lol"] .collect-card.lol-collect { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; padding: 8px 8px 10px; text-align: center; }
+/* League's collectibles use the same left/right rail carousel as Valvet's
+   Collection: one row per group with the ‹ › nudges, not a long grid of
+   every card ("100 lists"). */
+body[data-game="lol"] #expressions .rail { padding: 2px 2px 10px; }
+body[data-game="lol"] #expressions .rail .empty { flex: 1 1 auto; }
+body[data-game="lol"] #expressions .scroller .nudge { height: 104px; }
+body[data-game="lol"] #expressions .collect-card.lol-collect,
+body[data-game="lol"] #lol-collection .collect-card.lol-collect { flex: 0 0 150px; width: 150px; scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; padding: 8px 8px 10px; text-align: center; }
 body[data-game="lol"] .collect-card.lol-collect[hidden] { display: none !important; }
+body[data-game="lol"] .collect-card.lol-collect.can-open { cursor: pointer; transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease; }
+body[data-game="lol"] .collect-card.lol-collect.can-open:hover { border-color: rgba(111, 168, 255, .6); transform: translateY(-2px); }
+body[data-game="lol"] .collect-card.lol-collect.can-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 body[data-game="lol"] .collect-card.lol-collect img { width: 100%; height: 88px; padding: 8px; object-fit: contain; border-radius: 10px; background: radial-gradient(120px 56px at 50% 62%, rgba(63, 160, 255, .16), transparent 72%), #0d1728; }
+body[data-game="lol"] .collect-card.lol-collect .lol-collect-tile { height: 88px; aspect-ratio: auto; font-size: 24px; border-radius: 10px; }
 body[data-game="lol"] .collect-card.lol-collect .meta { font-size: 9.5px; font-weight: 760; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); }
 body[data-game="lol"] .collect-card.lol-collect b { font-size: 11.5px; font-weight: 700; line-height: 1.25; color: var(--ink); overflow-wrap: anywhere; }
 body[data-game="lol"] #expressions .collect-card.lol-collect:has(img) b { min-height: 2.5em; }
@@ -1136,6 +1142,49 @@ body[data-game="lol"] #pane-lol-builds .lol-bvariant { padding: 3px 12px; }
 .lol-builds-rows.single .lol-build-card > .lol-bkit .lol-bskills u { margin: 0 1px; font-size: 11px; }
 .lol-builds-rows.single .lol-build-card > .lol-bkit .lol-bskill-line .lol-blabel { min-width: 0; }
 
+/* Fourth pass: ARAM Mayhem puts the build card and the augment panel side by
+   side on wide screens, with recommended augments at the top of the panel, so
+   items and augments are both on screen without scrolling. */
+.lol-builds-body.lol-builds-split { display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr); align-items: start; gap: 8px 12px; }
+.lol-builds-body.lol-builds-split > .lol-build-meta,
+.lol-builds-body.lol-builds-split > .lol-builds-foot { grid-column: 1 / -1; }
+.lol-builds-split .lol-mayhem { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; min-width: 0; }
+.lol-builds-split .lol-mayhem > h2 { margin: 0; font-size: 15px; }
+.lol-builds-split .lol-mayhem .lol-mayhem-pills { margin: 0; }
+.lol-builds-split .lol-aug-sec { margin-top: 0; }
+.lol-builds-split .lol-aug-sec > h3 { margin: 0 0 4px; }
+.lol-builds-split .lol-aug-rec-note { display: none; }
+.lol-builds-split .lol-aug-rec { grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 6px; }
+.lol-builds-split .lol-aug { grid-template-columns: 36px minmax(0, 1fr); gap: 8px; padding: 7px 9px 7px 7px; border-radius: 11px; }
+.lol-builds-split .lol-bicon.aug { width: 36px; height: 36px; border-radius: 10px; }
+.lol-builds-split .lol-aug-copy b { font-size: 12px; gap: 5px; }
+.lol-builds-split .lol-aug-copy span { font-size: 10.5px; line-height: 1.35; -webkit-line-clamp: 2; }
+.lol-builds-split .lol-aug-toggle { align-self: flex-start; margin-top: 0; }
+.lol-builds-split .lol-bshow-grid { gap: 6px; }
+.lol-builds-split .lol-bshow { flex: 1 1 170px; min-width: 0; grid-template-columns: 38px minmax(0, 1fr); padding: 5px 10px 5px 5px; column-gap: 8px; }
+.lol-builds-split .lol-bshow .lol-bicon.lg { width: 38px; height: 38px; border-radius: 10px; }
+.lol-builds-split .lol-bitem-grid { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 4px; }
+.lol-builds-split .lol-bitem { padding: 3px 7px 3px 3px; gap: 6px; font-size: 11px; border-radius: 9px; }
+.lol-builds-split .lol-bitem .lol-bicon { width: 26px; height: 26px; border-radius: 7px; }
+/* The build card sits in a narrower split column: one column of sections, the
+   item groups in a 2x2 grid, then runes/spells/skill order when a mode has them. */
+.lol-builds-body.lol-builds-split .lol-builds-rows.single .lol-build-card { grid-template-columns: minmax(0, 1fr); padding: 11px 12px; row-gap: 6px; column-gap: 0; }
+.lol-builds-body.lol-builds-split .lol-builds-rows.single .lol-build-card > .lol-bgrid,
+.lol-builds-body.lol-builds-split .lol-builds-rows.single .lol-build-card > .lol-bkit { grid-column: 1; padding-left: 0; border-left: 0; }
+.lol-builds-body.lol-builds-split .lol-builds-rows.single .lol-build-card > .lol-bkit { padding-top: 6px; border-top: 1px solid rgba(108, 150, 222, .16); }
+.lol-builds-body.lol-builds-split .lol-builds-rows.single .lol-build-card > .lol-bgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 1080px) {
+  .lol-builds-body.lol-builds-split { display: flex; }
+  .lol-builds-split .lol-mayhem { padding: 12px 14px; }
+  .lol-builds-body.lol-builds-split .lol-builds-rows.single .lol-build-card { grid-template-columns: minmax(0, 1fr); }
+  .lol-builds-body.lol-builds-split .lol-builds-rows.single .lol-build-card > .lol-bgrid,
+  .lol-builds-body.lol-builds-split .lol-builds-rows.single .lol-build-card > .lol-bkit { grid-column: 1; padding-left: 0; border-left: 0; }
+  .lol-builds-body.lol-builds-split .lol-builds-rows.single .lol-build-card > .lol-bkit { padding-top: 8px; border-top: 1px solid rgba(108, 150, 222, .16); }
+}
+@media (max-width: 900px) {
+  .lol-builds-body.lol-builds-split .lol-builds-rows.single .lol-build-card > .lol-bgrid { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* ───────────── LOLVET: Can-leave hint and the ARAM bench strip ───────────── */
 .lol-can-leave {
   display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px;
@@ -1191,3 +1240,76 @@ body[data-game="lol"] #pane-lol-builds .lol-bvariant { padding: 3px 12px; }
 .lol-aug-toggle { margin: 2px 0 10px; }
 .lol-aug-rec { margin-bottom: 4px; }
 .lol-aug-rec-note { margin: 0 0 8px; }
+
+/* ───────────── First-open game setup ───────────── */
+/* Shown once before the tutorial, and again from Settings > Change games:
+   two slider switches (Valorant, League of Legends) and a Continue button.
+   When only one game is on the other one disappears from the app (the game
+   switch is hidden by data-games), and at least one slider always stays on. */
+.gamesetup {
+  position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 24px;
+  background:
+    radial-gradient(900px 520px at 10% 6%, rgba(255, 95, 162, .22), transparent 62%),
+    radial-gradient(900px 520px at 92% 94%, rgba(63, 160, 255, .24), transparent 62%),
+    rgba(6, 4, 9, .84);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  overflow-y: auto; overscroll-behavior: contain;
+}
+.gamesetup[hidden] { display: none !important; }
+body.setting-up { overflow: hidden; }
+.setup-card {
+  width: min(560px, 100%); margin: auto; padding: 26px 26px 20px; border-radius: 26px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  background: linear-gradient(180deg, #201725, #14101a 72%);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .06);
+  color: #f4eef6; text-align: left;
+}
+.setup-card .eyebrow { color: #ff8fbd; font-size: 10.5px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+.setup-card h2 { margin: 6px 0 8px; font-size: clamp(24px, 3.4vw, 32px); line-height: 1.05; letter-spacing: -.035em; color: #fbf7fd; }
+.setup-card .sub { margin: 0 0 16px; color: #b9afc4; font-size: 12.5px; line-height: 1.5; }
+.setup-games { display: grid; gap: 10px; }
+.setup-game {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px;
+  padding: 13px 14px; border-radius: 18px; border: 1px solid rgba(255, 255, 255, .09);
+  background: rgba(255, 255, 255, .03); cursor: pointer;
+  transition: border-color .2s ease, background .2s ease;
+}
+.setup-game:hover { border-color: rgba(255, 255, 255, .22); }
+.setup-game:has(.setup-slider:checked).setup-val { border-color: rgba(255, 95, 162, .58); background: linear-gradient(90deg, rgba(255, 95, 162, .15), rgba(255, 95, 162, .03) 62%); }
+.setup-game:has(.setup-slider:checked).setup-lol { border-color: rgba(224, 197, 136, .58); background: linear-gradient(90deg, rgba(224, 197, 136, .14), rgba(224, 197, 136, .03) 62%); }
+.setup-badge { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .09); }
+.setup-badge img { width: 30px; height: 30px; display: block; }
+.setup-copy { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.setup-copy b { font-size: 15px; font-weight: 760; letter-spacing: -.01em; color: #fbf7fd; }
+.setup-copy i { font-style: normal; font-size: 11.5px; line-height: 1.4; color: #a99eb5; }
+.setup-game .setup-slider {
+  -webkit-appearance: none; appearance: none; position: relative; flex: none; width: 54px; height: 32px;
+  margin: 0; padding: 0; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .16);
+  background: rgba(255, 255, 255, .08); cursor: pointer; transition: background .2s ease, border-color .2s ease;
+}
+.setup-game .setup-slider::after {
+  content: ""; position: absolute; top: 4px; left: 4px; width: 22px; height: 22px; border-radius: 999px;
+  background: #cfc6d6; box-shadow: 0 2px 6px rgba(0, 0, 0, .45);
+  transition: transform .22s cubic-bezier(.2, .8, .2, 1), background .2s ease;
+}
+.setup-game .setup-slider:checked::after { transform: translateX(22px); background: #fff; }
+.setup-val .setup-slider:checked { background: linear-gradient(180deg, #ff8fbd, #ff5fa2); border-color: transparent; }
+.setup-lol .setup-slider:checked { background: linear-gradient(180deg, #e0c588, #b89352); border-color: transparent; }
+.setup-game .setup-slider:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.setup-note { min-height: 18px; margin: 10px 2px 0; font-size: 11.5px; color: #e7b7cc; }
+.setup-actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 10px; }
+.setup-actions .tiny.solid { min-width: 128px; height: 36px; border: 0; font-weight: 760; color: #21091a; background: linear-gradient(180deg, #ff8fbd, #ff5fa2); }
+.setup-actions .tiny.solid:hover { filter: brightness(1.06); }
+.setup-actions .tiny.solid:disabled { opacity: .42; cursor: not-allowed; filter: none; }
+
+/* One game chosen: the switch between Valvet and LOLVET is gone. */
+body[data-games="val"] #game-switch,
+body[data-games="lol"] #game-switch { display: none !important; }
+
+@media (max-width: 560px) {
+  .gamesetup { padding: 14px; }
+  .setup-card { padding: 20px 16px 16px; border-radius: 22px; }
+  .setup-game { gap: 11px; padding: 11px 12px; }
+  .setup-badge { width: 40px; height: 40px; border-radius: 12px; }
+  .setup-badge img { width: 26px; height: 26px; }
+}

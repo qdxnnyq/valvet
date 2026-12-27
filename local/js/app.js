@@ -8022,6 +8022,19 @@ function announce(text) {
         img.onerror = () => img.remove();
         return img;
       }
+      // Which match list "Last together" reads. League mode carries its own
+      // history on the League snapshot (lolPeople attaches it); Valvet always
+      // reads Valvet's own history, never a League list left over from a mode
+      // switch.
+      function togetherHistory(data) {
+        let lol = false;
+        try { lol = document.body && document.body.getAttribute("data-game") === "lol"; } catch (e) {}
+        if (lol) {
+          if (data && Array.isArray(data.history)) return data.history;
+          if (lastPeople && Array.isArray(lastPeople.history)) return lastPeople.history;
+        }
+        return history;
+      }
       function personCard(person) {
         const offline = String(person.state || "").toLowerCase() === "offline";
         const card = el("button", "pcard" + (person.you ? " you" : "") + (offline ? " offline" : ""));
@@ -8078,7 +8091,7 @@ function announce(text) {
         const note = friendNote(person.puuid);
         if (note) body.append(el("div", "friend-note", note));
         const extra = [person.map, person.score, person.rank].filter(Boolean);
-        const together = person.you ? "" : lastTogether(person.puuid, (lastPeople && lastPeople.history) || history);
+        const together = person.you ? "" : lastTogether(person.puuid, togetherHistory(lastPeople));
         if (together) extra.push(together);
         if (extra.length) body.append(el("div", "subline", extra.join(" · ")));
         card.append(body);
@@ -8279,7 +8292,7 @@ function announce(text) {
         }
         const q = ((friendQuery && friendQuery.value) || "").trim().toLowerCase();
         const hit = (person) => !q || ((person.name || "") + " #" + (person.tag || "") + " " + (person.rank || "")).toLowerCase().includes(q);
-        const together = [...partySrc, ...friendsSrc, ...offlineSrc].map((person) => (person.puuid || "") + ":" + lastTogether(person.puuid, data.history || history)).join("|");
+        const together = [...partySrc, ...friendsSrc, ...offlineSrc].map((person) => (person.puuid || "") + ":" + lastTogether(person.puuid, togetherHistory(data))).join("|");
         const noteSig = [...partySrc, ...friendsSrc, ...offlineSrc].map((person) => friendNote(person.puuid)).join("\n");
         const key = JSON.stringify([partySrc, friendsSrc, offlineSrc, knownLevel, together, showOfflineFriends, noteSig, q]);
         seenFeedObservation = sessionLogic.seenObservation(data, Date.now(), seenFreshnessMs());
@@ -9950,6 +9963,20 @@ function announce(text) {
           node.hidden = hide;
           if (!hide) shown += 1;
         });
+        // League Collection: skins, emotes, ward skins and chromas live in
+        // collapsible groups. While searching, groups with no hits fold their
+        // carousel away, counts show matched/total and groups with hits open
+        // so matches are never hidden behind a closed summary.
+        document.querySelectorAll("#loadout #expressions details.collect-group").forEach((group) => {
+          const cards = Array.from(group.querySelectorAll(".collect-card"));
+          if (!cards.length) return;
+          const visible = cards.filter((card) => !card.hidden).length;
+          const rail = group.querySelector(":scope > .scroller");
+          if (rail) rail.hidden = !!q && visible === 0;
+          const badge = group.querySelector("summary i");
+          if (badge) badge.textContent = q ? visible + " / " + cards.length : String(cards.length);
+          if (q && visible > 0) group.open = true;
+        });
         const count = document.getElementById("collect-count");
         if (count) count.textContent = q ? shown + (shown === 1 ? " match" : " matches") : "";
       }
@@ -9961,7 +9988,7 @@ function announce(text) {
         const find = el("div", "collect-find");
         const search = document.createElement("input");
         const lolColl = typeof window.valvetIsLol === "function" && window.valvetIsLol();
-        search.placeholder = lolColl ? "Champion or skin" : "Weapon, skin, or buddy";
+        search.placeholder = lolColl ? "Skin, emote, ward or chroma" : "Weapon, skin, or buddy";
         search.setAttribute("aria-label", "Search collection");
         search.type = "search";
         search.value = collectQuery;
@@ -9994,35 +10021,41 @@ function announce(text) {
         const expressions = el("div");
         expressions.id = "expressions";
         root.append(expressions);
-        root.append(el("h2", null, lolPick("Weapons", "Champions")));
-        const rail = el("div", "rail weapon-rail");
-        for (const gun of data.guns || []) {
-          const card = el("article", "skin weapon");
-          card.dataset.id = gun.id || "";
-          card.append(gunMedia(gun));
-          const body = el("div", "weapon-copy");
-          body.append(el("div", "meta", gun.name));
-          body.append(el("b", null, gun.skin));
-          if (gun.buddy || gun.buddyIcon) {
-            const buddy = el("div", "buddy");
-            if (gun.buddyIcon) {
-              const img = document.createElement("img");
-              img.alt = "";
-              img.src = gun.buddyIcon;
-              buddy.append(img);
+        // Valvet's Collection scrolls through weapons and opens a weapon's
+        // skins. League's Collection shows the collectibles you own instead,
+        // so the champion rail that used to sit under it is gone; clicking an
+        // owned skin or chroma still opens that champion's full skin rail.
+        if (!lolColl) {
+          root.append(el("h2", null, lolPick("Weapons", "Champions")));
+          const rail = el("div", "rail weapon-rail");
+          for (const gun of data.guns || []) {
+            const card = el("article", "skin weapon");
+            card.dataset.id = gun.id || "";
+            card.append(gunMedia(gun));
+            const body = el("div", "weapon-copy");
+            body.append(el("div", "meta", gun.name));
+            body.append(el("b", null, gun.skin));
+            if (gun.buddy || gun.buddyIcon) {
+              const buddy = el("div", "buddy");
+              if (gun.buddyIcon) {
+                const img = document.createElement("img");
+                img.alt = "";
+                img.src = gun.buddyIcon;
+                buddy.append(img);
+              }
+              buddy.append(document.createTextNode(gun.buddy || "Buddy"));
+              body.append(buddy);
             }
-            buddy.append(document.createTextNode(gun.buddy || "Buddy"));
-            body.append(buddy);
+            card.append(body);
+            card.onclick = () => openWardrobe(gun);
+            rail.append(card);
           }
-          card.append(body);
-          card.onclick = () => openWardrobe(gun);
-          rail.append(card);
+          root.append(scroller(rail));
         }
-        root.append(scroller(rail));
         const armory = el("div");
         armory.id = "armory";
         root.append(armory);
-        if (!(data.guns || []).length) root.append(el("div", "empty", lolPick("No weapons on the loadout.", "No champions owned on this League account yet.")));
+        if (!lolColl && !(data.guns || []).length) root.append(el("div", "empty", lolPick("No weapons on the loadout.", "No champions owned on this League account yet.")));
         fillExpressions();
         filterCollection();
       }
@@ -13279,6 +13312,13 @@ function announce(text) {
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.75", title: "Pick your games on first open, a new link picture and a rebuilt League Collection", lines: [
+          "First open now asks which games you play — Valorant and League of Legends, one slider each — before the tutorial. Pick just one and the other disappears from the app; change it any time in Settings → Look → Change games.",
+          "LOLVET Collection: owned skins, emotes, ward skins and chromas are left/right rail carousels (no more champions list at the bottom), the search box filters inside them, and clicking an owned skin or chroma opens every skin for that champion.",
+          "LOLVET chromas load again: emotes, wards and chromas are read in parallel with a longer budget on the collection read.",
+          "LOLVET Builds puts ARAM Mayhem in two columns with recommended augments above the items so the whole build fits on one screen.",
+          "League friends in an active game show \"In game\" and their mode, \"last together\" uses the right game's history, the scrollbar can be dragged after it fades, and links to the site now preview a Valvet lobby board card.",
+        ] },
         { ver: "1.10.74", title: "League Live ranks, pictures, profile and Mayhem builds", lines: [
           "League Live shows friend ranks and icons again, tags premade groups (Party A/B) in live and champ-select games, and keeps the lobby tidy with several friends in it.",
           "League pictures fall back to the public CommunityDragon mirror and stay cached on disk when the client cannot serve them.",
@@ -17341,9 +17381,9 @@ function announce(text) {
               return;
             }
             if (data.stale) root.append(el("div", "sub", "League client is closed · showing the last saved collection."));
-            // Collapsible groups, owned/equipped-looking ones first. The open
-            // groups start expanded; wards and chromas start folded so the
-            // page is short like Valvet's own collection.
+            // Collapsible groups, owned/equipped-looking ones first. Each group
+            // is a left/right carousel like Valvet's own collection rails, so
+            // every group starts expanded and the page stays one screen tall.
             const group = (title, rows, none, open) => {
               const details = document.createElement("details");
               details.className = "collect-group lol-collect-group";
@@ -17355,6 +17395,18 @@ function announce(text) {
               const rail = el("div", "rail");
               for (const item of rows) {
                 const card = el("article", "collect-card lol-collect");
+                // Owned skins and chromas open the champion's whole skin rail,
+                // the same way a weapon card opens its skins in Valvet.
+                if (item.championId) {
+                  card.classList.add("can-open");
+                  card.tabIndex = 0;
+                  card.setAttribute("role", "button");
+                  card.title = "See every " + (item.champion || "champion") + " skin";
+                  card.setAttribute("aria-label", (item.name || title) + " — see every " + (item.champion || "champion") + " skin");
+                  const openIt = () => { openWardrobe({ id: "champ-" + item.championId, name: item.champion || title }); };
+                  card.addEventListener("click", openIt);
+                  card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openIt(); } });
+                }
                 // League collectibles show a small letter tile when the client
                 // picture is missing or failed to load, so the card never
                 // collapses to bare text.
@@ -17366,6 +17418,8 @@ function announce(text) {
                 if (item.icon) {
                   const img = document.createElement("img");
                   img.alt = "";
+                  img.loading = "lazy";
+                  img.decoding = "async";
                   img.addEventListener("error", () => { if (img.parentNode === card) img.replaceWith(tile()); });
                   img.src = item.icon;
                   card.append(img);
@@ -17382,8 +17436,8 @@ function announce(text) {
             };
             group("Owned skins", data.skins, "No skins owned yet.", true);
             group("Emotes", data.emotes, "No emotes owned yet.", true);
-            group("Ward skins", data.wards, "No ward skins owned yet.", false);
-            group("Chromas", data.chromas, "No chromas owned yet.", false);
+            group("Ward skins", data.wards, "No ward skins owned yet.", true);
+            group("Chromas", data.chromas, "No chromas owned yet.", true);
             filterCollection();
           } catch {
             root.replaceChildren(el("h2", null, "Emotes, wards and chromas"), el("div", "empty", "Couldn't load emotes, wards and chromas."));
@@ -18686,6 +18740,7 @@ function announce(text) {
       let tourSteps = [];
       let tourChapter = "quick";
       let sampleLive = false;
+      let setupFirst = false; // game setup opened on the very first open (before the tour)
       function sampleRoster() {
         const youName = String((latestState && latestState.you) || "You").split("#")[0] || "You";
         const row = (name, agent, team, you, enemy, rank, peak, party) => ({ name, agent, team, you, enemy, rank, peak, party, puuid: "sample-" + name.toLowerCase(), rankPeak: false });
@@ -19006,6 +19061,117 @@ function announce(text) {
         }
       });
       document.getElementById("tour-again").onclick = () => openTour("all");
+
+      // ---------- First-open game setup ----------
+      // Asks which games are played (Valorant, League of Legends) with one
+      // slider each, before the tutorial on the first open. "valvet-games"
+      // keeps the answer: "both", "val" or "lol". With a single game the
+      // other one disappears from the app (16-league.js applies the mode and
+      // hides the game switch) and the choice can be changed later in
+      // Settings > Look > Change games.
+      function savedGames() {
+        try {
+          const v = localStorage.getItem("valvet-games");
+          return v === "val" || v === "lol" || v === "both" ? v : "";
+        } catch (e) { return ""; }
+      }
+      function setupGamesSync() {
+        const val = document.getElementById("setup-val");
+        const lol = document.getElementById("setup-lol");
+        const go = document.getElementById("setup-go");
+        const note = document.getElementById("setup-note");
+        if (!val || !lol) return;
+        const none = !val.checked && !lol.checked;
+        if (go) go.disabled = none;
+        if (note) {
+          note.textContent = none ? "Turn on at least one game."
+            : val.checked && !lol.checked ? "Only Valvet (Valorant) will show in the app."
+            : lol.checked && !val.checked ? "Only LOLVET (League of Legends) will show in the app."
+            : "";
+        }
+      }
+      function setupGamesNote() {
+        const note = document.getElementById("set-games-note");
+        if (!note) return;
+        const v = savedGames();
+        note.textContent = v === "val" ? "Valorant only"
+          : v === "lol" ? "League of Legends only"
+          : v === "both" ? "Valorant and League of Legends"
+          : "Not chosen yet";
+      }
+      function openGameSetup(first) {
+        const panel = document.getElementById("game-setup");
+        if (!panel) return;
+        const val = document.getElementById("setup-val");
+        const lol = document.getElementById("setup-lol");
+        const pick = savedGames();
+        // On the very first open both sliders start on, so Continue without
+        // touching them keeps the app exactly as it was before this screen.
+        if (val) val.checked = pick ? pick !== "lol" : true;
+        if (lol) lol.checked = pick ? pick !== "val" : true;
+        setupFirst = !!first;
+        const kicker = document.getElementById("setup-kicker");
+        if (kicker) kicker.textContent = first ? "First open" : "Games";
+        const title = document.getElementById("setup-title");
+        if (title) title.textContent = first ? "Which games do you play?" : "Change games";
+        setupGamesSync();
+        panel.hidden = false;
+        document.body.classList.add("setting-up");
+        const go = document.getElementById("setup-go");
+        if (go) { try { go.focus({ preventScroll: true }); } catch (e) {} }
+      }
+      function hideGameSetup() {
+        const panel = document.getElementById("game-setup");
+        if (panel) panel.hidden = true;
+        document.body.classList.remove("setting-up");
+        setupFirst = false;
+      }
+      function finishGameSetup() {
+        const val = document.getElementById("setup-val");
+        const lol = document.getElementById("setup-lol");
+        if (!val || !lol || (!val.checked && !lol.checked)) return;
+        const pick = val.checked && lol.checked ? "both" : val.checked ? "val" : "lol";
+        try { localStorage.setItem("valvet-games", pick); } catch (e) {}
+        const first = setupFirst;
+        hideGameSetup();
+        setupGamesNote();
+        if (typeof window.valvetApplyGames === "function") {
+          try { window.valvetApplyGames(pick); } catch (e) {}
+        }
+        if (first) {
+          if (pick === "lol") {
+            // The tour walks Valvet's pages; in a League-only app it would
+            // point at things that are not there, so it is marked as seen.
+            try { localStorage.setItem("valvet-tour", "done"); } catch (e) {}
+          } else if (!localStorage.getItem("valvet-tour")) {
+            openTour();
+          }
+        }
+      }
+      {
+        const setupPanel = document.getElementById("game-setup");
+        const valBox = document.getElementById("setup-val");
+        const lolBox = document.getElementById("setup-lol");
+        if (setupPanel && valBox && lolBox) {
+          [valBox, lolBox].forEach((box) => {
+            box.addEventListener("change", () => {
+              // One game always stays on: the last slider cannot be turned off.
+              if (!valBox.checked && !lolBox.checked) box.checked = true;
+              setupGamesSync();
+            });
+          });
+          document.getElementById("setup-go").onclick = finishGameSetup;
+          // Clicking the dark backdrop cancels when changing games from
+          // Settings; on the first open a choice is required.
+          setupPanel.addEventListener("click", (event) => { if (event.target === setupPanel && !setupFirst) hideGameSetup(); });
+          document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape" && !setupPanel.hidden && !setupFirst) hideGameSetup();
+          });
+        }
+        const changeBtn = document.getElementById("set-games-open");
+        if (changeBtn) changeBtn.onclick = () => openGameSetup(false);
+        setupGamesNote();
+      }
       function openTwitter() {
         fetch("/api/open?url=" + encodeURIComponent("https://x.com/qdxnnyq")).catch(() => {});
       }
@@ -20334,7 +20500,11 @@ function announce(text) {
       if (!localStorage.getItem("valvet-tour")) {
         if (thanks) thanks.hidden = true;
         if (notesCard) notesCard.hidden = true;
-        openTour();
+        // First open: the game setup comes before the tutorial and only then
+        // does the tour start (League-only skips the Valvet tour).
+        if (!savedGames()) openGameSetup(true);
+        else if (savedGames() === "lol") localStorage.setItem("valvet-tour", "done");
+        else openTour();
       } else {
         if (thanks) thanks.hidden = true;
         showWhatsNew();
@@ -24255,6 +24425,9 @@ var VALVET_EXTRA = (() => {
     let timer = 0;
     let last = null;
     let hovering = false;
+    let dragging = false;
+    let dragOffset = 0;
+    let dragId = null;
     const scroller = (node) => {
       if (!node || node.nodeType !== 1) return null;
       if (node.matches && node.matches(".settings-scroll, #board")) return node;
@@ -24293,7 +24466,18 @@ var VALVET_EXTRA = (() => {
       tip.style.top = Math.max(0, Math.min(track - 22, (y - top) + h / 2 - 11)).toFixed(1) + "px";
       bar.classList.add("on");
       clearTimeout(timer);
-      timer = setTimeout(() => { if (last === target && !hovering) { bar.classList.remove("on", "hover"); hovering = false; } }, 1000);
+      timer = setTimeout(() => { if (last === target && !hovering && !dragging) { bar.classList.remove("on", "hover"); hovering = false; } }, 1000);
+    };
+    const dragTo = (clientY) => {
+      if (!last || !bar.clientHeight) return;
+      const rect = bar.getBoundingClientRect();
+      const track = rect.height;
+      const h = thumb.offsetHeight || 0;
+      const span = Math.max(1, track - h);
+      const frac = Math.max(0, Math.min(1, (clientY - rect.top - dragOffset) / span));
+      const max = last.scrollHeight - last.clientHeight;
+      if (max > 0) last.scrollTop = frac * max;
+      paint(last);
     };
     document.addEventListener("scroll", (event) => {
       const target = scroller(event.target);
@@ -24310,9 +24494,51 @@ var VALVET_EXTRA = (() => {
     bar.addEventListener("mouseenter", () => { hovering = true; if (last) { bar.classList.add("on", "hover"); clearTimeout(timer); } });
     bar.addEventListener("mouseleave", () => {
       hovering = false;
+      if (dragging) return;
       bar.classList.remove("hover");
       clearTimeout(timer);
-      timer = setTimeout(() => bar.classList.remove("on"), 380);
+      timer = setTimeout(() => { if (!dragging) bar.classList.remove("on"); }, 380);
+    });
+    bar.addEventListener("pointerdown", (event) => {
+      if (event.button !== undefined && event.button !== 0) return;
+      if (!last || !bar.classList.contains("on")) return;
+      const thumbRect = thumb.getBoundingClientRect();
+      const onThumb = event.clientY >= thumbRect.top && event.clientY <= thumbRect.bottom;
+      // Grabbing the thumb keeps the pointer where it was on the thumb; a
+      // click on the track above or below jumps the thumb under the pointer.
+      dragOffset = onThumb ? event.clientY - thumbRect.top : thumbRect.height / 2;
+      dragging = true;
+      dragId = event.pointerId;
+      hovering = true;
+      clearTimeout(timer);
+      bar.classList.add("on", "hover", "drag");
+      try { bar.setPointerCapture(event.pointerId); } catch (e) {}
+      event.preventDefault();
+      dragTo(event.clientY);
+    });
+    bar.addEventListener("pointermove", (event) => {
+      if (!dragging || (dragId !== null && event.pointerId !== dragId)) return;
+      event.preventDefault();
+      dragTo(event.clientY);
+    });
+    const endDrag = (event) => {
+      if (!dragging || (dragId !== null && event.pointerId !== undefined && event.pointerId !== dragId)) return;
+      dragging = false;
+      dragId = null;
+      bar.classList.remove("drag");
+      try { bar.releasePointerCapture(event.pointerId); } catch (e) {}
+      const inside = event.clientY >= bar.getBoundingClientRect().top && event.clientY <= bar.getBoundingClientRect().bottom && bar.matches(":hover");
+      hovering = !!inside;
+      clearTimeout(timer);
+      timer = setTimeout(() => { if (!dragging && !hovering) bar.classList.remove("on", "hover"); }, 900);
+    };
+    bar.addEventListener("pointerup", endDrag);
+    bar.addEventListener("pointercancel", endDrag);
+    bar.addEventListener("lostpointercapture", () => {
+      if (!dragging) return;
+      dragging = false;
+      dragId = null;
+      bar.classList.remove("drag");
     });
     window.addEventListener("resize", () => { if (last && bar.classList.contains("on")) paint(last); });
   })();
@@ -28087,7 +28313,11 @@ function lolPick(val, lolVal) {
         sec.append(tools, list);
         blitzPaintAugs(list, mh);
       }
-      c.append(sec);
+      // Recommended augments come first in the Mayhem panel (and beside the
+      // build on wide screens) so they never sit below the weapons/items
+      // showcase at the bottom of a long scroll.
+      if (showcase.childNodes.length) c.insertBefore(sec, showcase);
+      else c.append(sec);
     }
     return c;
   }
@@ -28128,6 +28358,9 @@ function lolPick(val, lolVal) {
     // included), with the Mayhem augment list right under them.
     if (rows.length) body.append(blitzBuildsCard(rows, d.mode));
     if (mayhemCard) body.append(mayhemCard);
+    // ARAM Mayhem: build card and augment panel share one row on wide screens
+    // so items and recommended augments are visible without scrolling.
+    if (rows.length && mayhemCard) body.classList.add("lol-builds-split");
     if (!rows.length && !d.error) {
       if (d.mode === "mayhem") {
         body.append(empty("No ARAM Mayhem item build yet", "Blitz has not published a recommended item build for this champion in ARAM Mayhem yet" + (mayhemCard ? " — the augments below are still current" : "") + ". Try the ARAM tab for the classic ARAM build."));
@@ -29529,7 +29762,13 @@ function lolPick(val, lolVal) {
     const sw = document.getElementById("game-switch");
     if (sw && !sw.dataset.bound) {
       sw.dataset.bound = "1";
-      sw.addEventListener("click", () => apply(!isLol()));
+      sw.addEventListener("click", () => {
+        // A single-game setup locks the app to that game; the switch is
+        // hidden then and never flips even if something clicks it.
+        const games = document.body.getAttribute("data-games");
+        if (games === "val" || games === "lol") return;
+        apply(!isLol());
+      });
     }
     const nav = document.getElementById("lol-nav");
     if (nav && !nav.dataset.bound) {
@@ -30122,8 +30361,21 @@ function lolPick(val, lolVal) {
     // LOLVET always opens on Live.
     tab = "live";
     try { parkedTab = localStorage.getItem("valvet-tab") || "live"; } catch (e) {}
+    // The first-open setup ("valvet-games": "val", "lol" or "both") wins over
+    // the last switch position: a single game locks the app to it and the
+    // switch disappears; "both" (or never asked) opens in the last game used.
+    let pick = "both";
+    try {
+      const g = localStorage.getItem("valvet-games");
+      if (g === "val" || g === "lol" || g === "both") {
+        pick = g;
+        document.body.setAttribute("data-games", g);
+      }
+    } catch (e) {}
     let mode = "val";
     try { mode = localStorage.getItem(GAME_KEY) === "lol" ? "lol" : "val"; } catch (e) {}
+    if (pick === "val") mode = "val";
+    else if (pick === "lol") mode = "lol";
     apply(mode === "lol");
     // Poll while League mode is on and the window is visible; paused otherwise.
     setInterval(() => {
@@ -30369,6 +30621,15 @@ function lolPick(val, lolVal) {
   // stay untouched, and Valvet's saved page caches are kept under their own
   // keys so the two games never show each other's data.
   window.valvetIsLol = isLol;
+  // The games picked on first open (or in Settings > Look > Change games):
+  // "both" brings the Valvet/LOLVET switch back; "val" or "lol" hides it and
+  // locks the app to that game (data-games CSS + init()).
+  window.valvetApplyGames = function (pick) {
+    const one = pick === "val" || pick === "lol";
+    document.body.setAttribute("data-games", one ? pick : "both");
+    if (pick === "lol" && !isLol()) apply(true);
+    else if (pick === "val" && isLol()) apply(false);
+  };
   // Valvet's wallet painter asks this while League mode is on, so its store
   // polling never overwrites the LP activity with VP.
   window.__lolPaintWatchActivity = function () { try { lolWatchActivity(snap()); } catch (e) {} };

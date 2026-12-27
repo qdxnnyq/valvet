@@ -396,7 +396,9 @@
       main > section:not(#pane-settings), .settings-scroll, #pane-live, #board { scrollbar-width: none; }
       main > section:not(#pane-settings)::-webkit-scrollbar, .settings-scroll::-webkit-scrollbar, #pane-live::-webkit-scrollbar, #board::-webkit-scrollbar { width: 0; height: 0; }
       .app-scroll { position: fixed; top: 42px; right: 0; width: 16px; height: 40vh; pointer-events: none; opacity: 0; transition: opacity .38s ease; z-index: 60; }
-      .app-scroll.on { opacity: 1; pointer-events: auto; }
+      .app-scroll.on { opacity: 1; pointer-events: auto; cursor: grab; touch-action: none; }
+      .app-scroll.drag { cursor: grabbing; }
+      .app-scroll.drag i { right: 2px; width: 7px; }
       .app-scroll i { position: absolute; right: 3px; top: 0; width: 5px; height: 40px; border-radius: 99px; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 78%, #fff 14%), color-mix(in srgb, var(--accent) 62%, var(--val-shade4))); box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 50%, transparent); will-change: transform; transition: width .16s ease, right .16s ease; }
       .app-scroll.hover i { right: 2px; width: 7px; }
       .app-scroll-tip { position: absolute; right: 20px; top: 0; padding: 4px 9px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent); background: var(--val-panel2); color: var(--ink); font-size: 10px; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; white-space: nowrap; box-shadow: 0 6px 18px rgba(0,0,0,.35); opacity: 0; transform: translateX(5px); transition: opacity .18s ease, transform .18s ease; pointer-events: none; }

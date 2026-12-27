@@ -85,6 +85,13 @@ func registerLiveRoutes(mux *http.ServeMux, app *riotClient, token string) {
 			pollMode = "balanced"
 		}
 		snap := app.state(ctx, pollMode)
+		// League friends look plain "Online" in Riot presence even while they
+		// are in a match; the League client itself knows. Fold its status
+		// into the existing friend and party cards.
+		if len(snap.Friends) > 0 || len(snap.Party) > 0 {
+			snap.Friends = leagueOverlayFriends(ctx, snap.Friends)
+			snap.Party = leagueOverlayFriends(ctx, snap.Party)
+		}
 		if tab := takeTrayTab(); tab != "" {
 			snap.Tray = tab
 		}

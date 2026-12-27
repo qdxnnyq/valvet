@@ -1235,7 +1235,11 @@ function lolPick(val, lolVal) {
         sec.append(tools, list);
         blitzPaintAugs(list, mh);
       }
-      c.append(sec);
+      // Recommended augments come first in the Mayhem panel (and beside the
+      // build on wide screens) so they never sit below the weapons/items
+      // showcase at the bottom of a long scroll.
+      if (showcase.childNodes.length) c.insertBefore(sec, showcase);
+      else c.append(sec);
     }
     return c;
   }
@@ -1276,6 +1280,9 @@ function lolPick(val, lolVal) {
     // included), with the Mayhem augment list right under them.
     if (rows.length) body.append(blitzBuildsCard(rows, d.mode));
     if (mayhemCard) body.append(mayhemCard);
+    // ARAM Mayhem: build card and augment panel share one row on wide screens
+    // so items and recommended augments are visible without scrolling.
+    if (rows.length && mayhemCard) body.classList.add("lol-builds-split");
     if (!rows.length && !d.error) {
       if (d.mode === "mayhem") {
         body.append(empty("No ARAM Mayhem item build yet", "Blitz has not published a recommended item build for this champion in ARAM Mayhem yet" + (mayhemCard ? " — the augments below are still current" : "") + ". Try the ARAM tab for the classic ARAM build."));
@@ -2677,7 +2684,13 @@ function lolPick(val, lolVal) {
     const sw = document.getElementById("game-switch");
     if (sw && !sw.dataset.bound) {
       sw.dataset.bound = "1";
-      sw.addEventListener("click", () => apply(!isLol()));
+      sw.addEventListener("click", () => {
+        // A single-game setup locks the app to that game; the switch is
+        // hidden then and never flips even if something clicks it.
+        const games = document.body.getAttribute("data-games");
+        if (games === "val" || games === "lol") return;
+        apply(!isLol());
+      });
     }
     const nav = document.getElementById("lol-nav");
     if (nav && !nav.dataset.bound) {
@@ -3270,8 +3283,21 @@ function lolPick(val, lolVal) {
     // LOLVET always opens on Live.
     tab = "live";
     try { parkedTab = localStorage.getItem("valvet-tab") || "live"; } catch (e) {}
+    // The first-open setup ("valvet-games": "val", "lol" or "both") wins over
+    // the last switch position: a single game locks the app to it and the
+    // switch disappears; "both" (or never asked) opens in the last game used.
+    let pick = "both";
+    try {
+      const g = localStorage.getItem("valvet-games");
+      if (g === "val" || g === "lol" || g === "both") {
+        pick = g;
+        document.body.setAttribute("data-games", g);
+      }
+    } catch (e) {}
     let mode = "val";
     try { mode = localStorage.getItem(GAME_KEY) === "lol" ? "lol" : "val"; } catch (e) {}
+    if (pick === "val") mode = "val";
+    else if (pick === "lol") mode = "lol";
     apply(mode === "lol");
     // Poll while League mode is on and the window is visible; paused otherwise.
     setInterval(() => {
@@ -3517,6 +3543,15 @@ function lolPick(val, lolVal) {
   // stay untouched, and Valvet's saved page caches are kept under their own
   // keys so the two games never show each other's data.
   window.valvetIsLol = isLol;
+  // The games picked on first open (or in Settings > Look > Change games):
+  // "both" brings the Valvet/LOLVET switch back; "val" or "lol" hides it and
+  // locks the app to that game (data-games CSS + init()).
+  window.valvetApplyGames = function (pick) {
+    const one = pick === "val" || pick === "lol";
+    document.body.setAttribute("data-games", one ? pick : "both");
+    if (pick === "lol" && !isLol()) apply(true);
+    else if (pick === "val" && isLol()) apply(false);
+  };
   // Valvet's wallet painter asks this while League mode is on, so its store
   // polling never overwrites the LP activity with VP.
   window.__lolPaintWatchActivity = function () { try { lolWatchActivity(snap()); } catch (e) {} };

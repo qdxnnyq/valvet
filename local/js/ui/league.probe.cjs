@@ -115,9 +115,11 @@ const mock = require('./fixture.cjs');
     { id: '103002', name: 'Star Guardian Ahri', rarity: 'Legendary', owned: true, icon: '/api/league/champimg?p=Ahri.png' },
   ] };
   const lolFlairBook = { ok: true, stale: false, slots: [], sprays: [], expressions: [],
-    emotes: [{ name: 'Heart Emote', rarity: 'Rare', type: 'EMOTE', icon: '/api/league/champimg?p=Ahri.png' }],
+    skins: [{ id: '103002', name: 'Star Guardian Ahri', champion: 'Ahri', championId: 103, rarity: 'Legendary', type: 'SKIN', icon: '/api/league/champimg?p=Ahri.png' }],
+    emotes: [{ name: 'Heart Emote', rarity: 'Rare', type: 'EMOTE', icon: '/api/league/champimg?p=Ahri.png' },
+      { name: 'Wave Emote', rarity: 'Rare', type: 'EMOTE', icon: '/api/league/champimg?p=Ahri.png' }],
     wards: [{ name: 'Arcade Ward', rarity: 'Epic', type: 'WARD_SKIN', icon: '/api/league/champimg?p=Ahri.png' }],
-    chromas: [{ name: 'Ruby Ahri', rarity: 'Rare', type: 'CHROMA', icon: '/api/league/champimg?p=Ahri.png' }] };
+    chromas: [{ name: 'Ahri — Dynasty Ahri · Ruby', champion: 'Ahri', championId: 103, rarity: 'Rare', type: 'CHROMA', icon: '/api/league/champimg?p=Ahri.png' }] };
   // Valvet's own social book (/api/social): LOLVET's Watch tab reads the very
   // same saved list, so these are Valvet-shaped rows.
   const socialBook = {
@@ -504,17 +506,18 @@ const mock = require('./fixture.cjs');
   await page.evaluate(() => window.LOLVET.show('collection')); await page.waitForTimeout(400);
 
   const co2 = await tabText('collection', 1000);
-  const coDom = await page.evaluate(() => ({ shown: !document.getElementById('pane-loadout').hidden, hero: clean(document.querySelector('#pane-loadout .page-hero h1').textContent), cards: [...document.querySelectorAll('#loadout .skin.weapon')].map((n) => clean(n.textContent)), name: clean((document.querySelector('#loadout .identity h1') || {}).textContent || ''), level: clean((document.querySelector('#loadout .identity .sub') || {}).textContent || ''), ph: (document.querySelector('#loadout .collect-find input') || {}).placeholder || '' }));
-  check('collection: Valvet\'s Loadout page as Collection, League champions as the owned cards', co2.shown && coDom.hero === 'Collection' && coDom.name === 'Mira#cat' && coDom.level === 'Level 212' && coDom.cards.length === 2 && /Ahri/.test(coDom.cards[0]) && /1 of 1 skins owned/.test(coDom.cards[0]) && /Mastery 9 · 184,300 points/.test(coDom.cards[0]) && /Ashe/.test(coDom.cards[1]) && /Free to play this week/.test(coDom.cards[1]) && coDom.ph === 'Champion or skin', JSON.stringify(coDom).slice(0, 320));
-  await page.evaluate(() => { const i = document.querySelector('#loadout .collect-find input'); i.value = 'ashe'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+  const coDom = await page.evaluate(() => ({ shown: !document.getElementById('pane-loadout').hidden, hero: clean(document.querySelector('#pane-loadout .page-hero h1').textContent), champRail: document.querySelectorAll('#loadout > .scroller .skin.weapon, #loadout > h2').length, groups: [...document.querySelectorAll('#expressions details.collect-group summary b')].map((n) => clean(n.textContent)), name: clean((document.querySelector('#loadout .identity h1') || {}).textContent || ''), level: clean((document.querySelector('#loadout .identity .sub') || {}).textContent || '') }));
+  check('collection: Valvet\'s Loadout page as Collection, League collectibles instead of the champion rail', co2.shown && coDom.hero === 'Collection' && coDom.name === 'Mira#cat' && coDom.level === 'Level 212' && coDom.champRail === 0 && coDom.groups.join('|') === 'Owned skins|Emotes|Ward skins|Chromas', JSON.stringify(coDom).slice(0, 400));
+  await page.evaluate(() => { const i = document.querySelector('#loadout .collect-find input'); i.value = 'arcade'; i.dispatchEvent(new Event('input', { bubbles: true })); });
   await page.waitForTimeout(350);
-  const coFilt = await page.evaluate(() => ({ shown: [...document.querySelectorAll('#loadout .skin.weapon')].filter((n) => !n.hidden).map((n) => clean(n.textContent)), count: clean((document.getElementById('collect-count') || {}).textContent || '') }));
-  check('collection: search narrows to the matching champion', coFilt.shown.length === 1 && /Ashe/.test(coFilt.shown[0]) && coFilt.count === '1 match', JSON.stringify(coFilt).slice(0, 220));
+  const coFilt = await page.evaluate(() => ({ shown: [...document.querySelectorAll('#expressions .lol-collect')].filter((n) => !n.hidden).map((n) => clean(n.textContent)), hiddenRails: [...document.querySelectorAll('#expressions details.collect-group')].filter((d) => { const s = d.querySelector(':scope > .scroller'); return s && s.hidden; }).length, count: clean((document.getElementById('collect-count') || {}).textContent || '') }));
+  check('collection: search box filters skins, emotes, wards and chromas', coFilt.shown.length === 1 && /Arcade Ward/.test(coFilt.shown[0]) && coFilt.hiddenRails === 3 && coFilt.count === '1 match', JSON.stringify(coFilt).slice(0, 240));
 
-  // Clicking a champion opens their whole skin rail: default, not owned and owned.
+  // Clicking an owned skin opens its champion's whole skin rail, the same
+  // gesture as clicking a weapon in Valvet's Collection.
   await page.evaluate(() => { const i = document.querySelector('#loadout .collect-find input'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); });
   await page.waitForTimeout(250);
-  await page.evaluate(() => { const c = document.querySelector('#loadout .skin.weapon'); if (c) c.click(); });
+  await page.evaluate(() => { const c = document.querySelector('#expressions .lol-collect.can-open'); if (c) c.click(); });
   await page.waitForTimeout(700);
   const arm = await page.evaluate(() => {
     const a = document.getElementById('armory');
@@ -524,9 +527,11 @@ const mock = require('./fixture.cjs');
       cards: [...a.querySelectorAll('.lol-skin')].map((n) => clean(n.textContent)),
       imgs: a.querySelectorAll('.lol-skin img').length,
       owned: a.querySelectorAll('.lol-skin.owned').length,
+      nudges: a.querySelectorAll('.scroller .nudge').length,
+      rail: !!a.querySelector('.scroller .rail'),
     };
   });
-  check('collection: clicking a champion opens every skin, default, not owned and owned', arm.h2 === 'Ahri \u00b7 skins' && /Every skin for Ahri/.test(arm.sub) && /equipped in the League client/.test(arm.sub) && arm.cards.length === 3 && arm.imgs === 3 && arm.owned === 1 && /Base skin/.test(arm.cards[0]) && /Default/.test(arm.cards[0]) && /Epic/.test(arm.cards[1]) && /Dynasty Ahri/.test(arm.cards[1]) && /Not owned/.test(arm.cards[1]) && /Legendary/.test(arm.cards[2]) && /Star Guardian Ahri/.test(arm.cards[2]) && /Owned/.test(arm.cards[2]), JSON.stringify(arm).slice(0, 360));
+  check('collection: clicking an owned skin opens every skin in a left/right rail', arm.h2 === 'Ahri \u00b7 skins' && /Every skin for Ahri/.test(arm.sub) && /equipped in the League client/.test(arm.sub) && arm.cards.length === 3 && arm.imgs === 3 && arm.owned === 1 && arm.rail && arm.nudges === 2, JSON.stringify(arm).slice(0, 400));
 
   // Emotes, ward skins and chromas replace Valorant sprays and flex.
   await page.waitForSelector('#expressions .lol-collect', { timeout: 4000 }).catch(() => {});
@@ -534,13 +539,15 @@ const mock = require('./fixture.cjs');
     const root = document.getElementById('expressions');
     return {
       heads: [...root.querySelectorAll('summary b')].map((n) => clean(n.textContent)),
-      groups: [...root.querySelectorAll('details.collect-group')].map((n) => ({ open: n.open, title: clean(n.querySelector('summary b').textContent) })),
+      groups: [...root.querySelectorAll('details.collect-group')].map((n) => ({ open: n.open, title: clean(n.querySelector('summary b').textContent), scroller: !!n.querySelector(':scope > .scroller .rail') })),
       cards: [...root.querySelectorAll('.lol-collect')].map((n) => clean(n.textContent)),
       imgs: root.querySelectorAll('.lol-collect img').length,
+      nudgeHidden: root.querySelectorAll('.nudge[hidden]').length,
+      nudgeShown: [...root.querySelectorAll('.nudge')].filter((n) => !n.hidden).length,
       text: clean(root.textContent).slice(0, 300),
     };
   });
-  check('collection: owned skins, emotes, ward skins and chromas replace sprays and flex in collapsible groups', /Emotes, wards and chromas/.test(ex.text) && ex.heads.join('|') === 'Owned skins|Emotes|Ward skins|Chromas' && ex.groups.length === 4 && ex.groups[0].open && ex.groups[1].open && !ex.groups[2].open && !ex.groups[3].open && ex.cards.length === 3 && ex.imgs === 3 && /Heart Emote/.test(ex.cards[0]) && /rare \u00b7 emote/i.test(ex.cards[0]) && /Arcade Ward/.test(ex.cards[1]) && /epic \u00b7 ward skin/i.test(ex.cards[1]) && /Ruby Ahri/.test(ex.cards[2]) && /rare \u00b7 chroma/i.test(ex.cards[2]) && !/Sprays|Flex/i.test(ex.heads.join('|')), JSON.stringify(ex).slice(0, 400));
+  check('collection: owned skins, emotes, ward skins and chromas replace sprays and flex in left/right rails', /Emotes, wards and chromas/.test(ex.text) && ex.heads.join('|') === 'Owned skins|Emotes|Ward skins|Chromas' && ex.groups.length === 4 && ex.groups.every((g) => g.open && g.scroller) && ex.cards.length === 5 && ex.imgs === 5 && /Star Guardian Ahri/.test(ex.cards[0]) && /Heart Emote/.test(ex.cards[1]) && /Wave Emote/.test(ex.cards[2]) && /Arcade Ward/.test(ex.cards[3]) && /epic \u00b7 ward skin/i.test(ex.cards[3]) && /Ruby/.test(ex.cards[4]) && /rare \u00b7 chroma/i.test(ex.cards[4]) && /chroma/i.test(ex.cards[4]) && ex.nudgeShown === 8 && !/Sprays|Flex/i.test(ex.heads.join('|')), JSON.stringify(ex).slice(0, 500));
 
   const cx = await tabText('clash', 800);
   check('clash: tier, tickets and check-in state', cx.shown && /Clash tier/.test(cx.text) && /Checked into a Clash tournament/.test(cx.text) && /Primary role/.test(cx.text) && /Mid/.test(cx.text) && /1 tournament/.test(cx.text), cx.text.slice(0, 240));

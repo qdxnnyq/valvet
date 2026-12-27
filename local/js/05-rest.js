@@ -2776,9 +2776,9 @@
               return;
             }
             if (data.stale) root.append(el("div", "sub", "League client is closed · showing the last saved collection."));
-            // Collapsible groups, owned/equipped-looking ones first. The open
-            // groups start expanded; wards and chromas start folded so the
-            // page is short like Valvet's own collection.
+            // Collapsible groups, owned/equipped-looking ones first. Each group
+            // is a left/right carousel like Valvet's own collection rails, so
+            // every group starts expanded and the page stays one screen tall.
             const group = (title, rows, none, open) => {
               const details = document.createElement("details");
               details.className = "collect-group lol-collect-group";
@@ -2790,6 +2790,18 @@
               const rail = el("div", "rail");
               for (const item of rows) {
                 const card = el("article", "collect-card lol-collect");
+                // Owned skins and chromas open the champion's whole skin rail,
+                // the same way a weapon card opens its skins in Valvet.
+                if (item.championId) {
+                  card.classList.add("can-open");
+                  card.tabIndex = 0;
+                  card.setAttribute("role", "button");
+                  card.title = "See every " + (item.champion || "champion") + " skin";
+                  card.setAttribute("aria-label", (item.name || title) + " — see every " + (item.champion || "champion") + " skin");
+                  const openIt = () => { openWardrobe({ id: "champ-" + item.championId, name: item.champion || title }); };
+                  card.addEventListener("click", openIt);
+                  card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openIt(); } });
+                }
                 // League collectibles show a small letter tile when the client
                 // picture is missing or failed to load, so the card never
                 // collapses to bare text.
@@ -2801,6 +2813,8 @@
                 if (item.icon) {
                   const img = document.createElement("img");
                   img.alt = "";
+                  img.loading = "lazy";
+                  img.decoding = "async";
                   img.addEventListener("error", () => { if (img.parentNode === card) img.replaceWith(tile()); });
                   img.src = item.icon;
                   card.append(img);
@@ -2817,8 +2831,8 @@
             };
             group("Owned skins", data.skins, "No skins owned yet.", true);
             group("Emotes", data.emotes, "No emotes owned yet.", true);
-            group("Ward skins", data.wards, "No ward skins owned yet.", false);
-            group("Chromas", data.chromas, "No chromas owned yet.", false);
+            group("Ward skins", data.wards, "No ward skins owned yet.", true);
+            group("Chromas", data.chromas, "No chromas owned yet.", true);
             filterCollection();
           } catch {
             root.replaceChildren(el("h2", null, "Emotes, wards and chromas"), el("div", "empty", "Couldn't load emotes, wards and chromas."));
