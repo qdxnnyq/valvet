@@ -2765,11 +2765,11 @@
         const lolFlair = typeof window.valvetIsLol === "function" && window.valvetIsLol();
         if (lolFlair) {
           // League has no sprays or flex: show the League collectibles you own
-          // (emotes, ward skins, chromas) from the Collection instead.
-          root.replaceChildren(el("h2", null, "Emotes, wards and chromas"), el("div", "empty", "Loading what you own…"));
+          // (emotes and ward skins) from the Collection instead.
+          root.replaceChildren(el("h2", null, "Emotes and wards"), el("div", "empty", "Loading what you own…"));
           try {
             const data = await (await fetch("/api/loadout?weapon=flair", { cache: "no-store" })).json();
-            root.replaceChildren(el("h2", null, "Emotes, wards and chromas"));
+            root.replaceChildren(el("h2", null, "Emotes and wards"));
             if (data.error) {
               root.append(el("div", "empty", data.error));
               filterCollection();
@@ -2790,17 +2790,26 @@
               const rail = el("div", "rail");
               for (const item of rows) {
                 const card = el("article", "collect-card lol-collect");
-                // Owned skins and chromas open the champion's whole skin rail,
-                // the same way a weapon card opens its skins in Valvet.
+                // Clicking an owned skin puts its splash on the Collection
+                // header card and remembers the choice for the next visit.
                 if (item.championId) {
                   card.classList.add("can-open");
                   card.tabIndex = 0;
                   card.setAttribute("role", "button");
-                  card.title = "See every " + (item.champion || "champion") + " skin";
-                  card.setAttribute("aria-label", (item.name || title) + " — see every " + (item.champion || "champion") + " skin");
-                  const openIt = () => { openWardrobe({ id: "champ-" + item.championId, name: item.champion || title }); };
-                  card.addEventListener("click", openIt);
-                  card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openIt(); } });
+                  card.title = "Show " + (item.name || "this skin") + " on the Collection card";
+                  card.setAttribute("aria-label", (item.name || title) + " — show on the Collection card");
+                  const pickIt = () => {
+                    const banner = document.querySelector("#loadout .identity");
+                    if (!banner) return;
+                    if (item.icon) banner.style.backgroundImage = "url(" + item.icon + ")";
+                    try { writeJSON("valvet-lol-coll-bg", { id: item.id || "", name: item.name || "", icon: item.icon || "" }); } catch (e) {}
+                    root.querySelectorAll(".lol-collect.sel").forEach((n) => n.classList.remove("sel"));
+                    card.classList.add("sel");
+                  };
+                  card.addEventListener("click", pickIt);
+                  card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickIt(); } });
+                  const picked = readJSON("valvet-lol-coll-bg");
+                  if (picked && picked.id && String(picked.id) === String(item.id)) card.classList.add("sel");
                 }
                 // League collectibles show a small letter tile when the client
                 // picture is missing or failed to load, so the card never
@@ -2832,10 +2841,9 @@
             group("Owned skins", data.skins, "No skins owned yet.", true);
             group("Emotes", data.emotes, "No emotes owned yet.", true);
             group("Ward skins", data.wards, "No ward skins owned yet.", true);
-            group("Chromas", data.chromas, "No chromas owned yet.", true);
             filterCollection();
           } catch {
-            root.replaceChildren(el("h2", null, "Emotes, wards and chromas"), el("div", "empty", "Couldn't load emotes, wards and chromas."));
+            root.replaceChildren(el("h2", null, "Emotes and wards"), el("div", "empty", "Couldn't load emotes and wards."));
           }
           return;
         }

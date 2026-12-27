@@ -119,7 +119,7 @@ const mock = require('./fixture.cjs');
     emotes: [{ name: 'Heart Emote', rarity: 'Rare', type: 'EMOTE', icon: '/api/league/champimg?p=Ahri.png' },
       { name: 'Wave Emote', rarity: 'Rare', type: 'EMOTE', icon: '/api/league/champimg?p=Ahri.png' }],
     wards: [{ name: 'Arcade Ward', rarity: 'Epic', type: 'WARD_SKIN', icon: '/api/league/champimg?p=Ahri.png' }],
-    chromas: [{ name: 'Ahri — Dynasty Ahri · Ruby', champion: 'Ahri', championId: 103, rarity: 'Rare', type: 'CHROMA', icon: '/api/league/champimg?p=Ahri.png' }] };
+    };
   // Valvet's own social book (/api/social): LOLVET's Watch tab reads the very
   // same saved list, so these are Valvet-shaped rows.
   const socialBook = {
@@ -507,33 +507,25 @@ const mock = require('./fixture.cjs');
 
   const co2 = await tabText('collection', 1000);
   const coDom = await page.evaluate(() => ({ shown: !document.getElementById('pane-loadout').hidden, hero: clean(document.querySelector('#pane-loadout .page-hero h1').textContent), champRail: document.querySelectorAll('#loadout > .scroller .skin.weapon, #loadout > h2').length, groups: [...document.querySelectorAll('#expressions details.collect-group summary b')].map((n) => clean(n.textContent)), name: clean((document.querySelector('#loadout .identity h1') || {}).textContent || ''), level: clean((document.querySelector('#loadout .identity .sub') || {}).textContent || '') }));
-  check('collection: Valvet\'s Loadout page as Collection, League collectibles instead of the champion rail', co2.shown && coDom.hero === 'Collection' && coDom.name === 'Mira#cat' && coDom.level === 'Level 212' && coDom.champRail === 0 && coDom.groups.join('|') === 'Owned skins|Emotes|Ward skins|Chromas', JSON.stringify(coDom).slice(0, 400));
+  check('collection: Valvet\'s Loadout page as Collection, League collectibles instead of the champion rail', co2.shown && coDom.hero === 'Collection' && coDom.name === 'Mira#cat' && coDom.level === 'Level 212' && coDom.champRail === 0 && coDom.groups.join('|') === 'Owned skins|Emotes|Ward skins', JSON.stringify(coDom).slice(0, 400));
   await page.evaluate(() => { const i = document.querySelector('#loadout .collect-find input'); i.value = 'arcade'; i.dispatchEvent(new Event('input', { bubbles: true })); });
   await page.waitForTimeout(350);
   const coFilt = await page.evaluate(() => ({ shown: [...document.querySelectorAll('#expressions .lol-collect')].filter((n) => !n.hidden).map((n) => clean(n.textContent)), hiddenRails: [...document.querySelectorAll('#expressions details.collect-group')].filter((d) => { const s = d.querySelector(':scope > .scroller'); return s && s.hidden; }).length, count: clean((document.getElementById('collect-count') || {}).textContent || '') }));
-  check('collection: search box filters skins, emotes, wards and chromas', coFilt.shown.length === 1 && /Arcade Ward/.test(coFilt.shown[0]) && coFilt.hiddenRails === 3 && coFilt.count === '1 match', JSON.stringify(coFilt).slice(0, 240));
+  check('collection: search box filters skins, emotes and wards', coFilt.shown.length === 1 && /Arcade Ward/.test(coFilt.shown[0]) && coFilt.hiddenRails === 2 && coFilt.count === '1 match', JSON.stringify(coFilt).slice(0, 240));
 
-  // Clicking an owned skin opens its champion's whole skin rail, the same
-  // gesture as clicking a weapon in Valvet's Collection.
+  // Clicking an owned skin puts its art on the Collection header card and
+  // remembers the pick; it no longer opens a skin rail.
   await page.evaluate(() => { const i = document.querySelector('#loadout .collect-find input'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); });
   await page.waitForTimeout(250);
-  await page.evaluate(() => { const c = document.querySelector('#expressions .lol-collect.can-open'); if (c) c.click(); });
-  await page.waitForTimeout(700);
-  const arm = await page.evaluate(() => {
-    const a = document.getElementById('armory');
-    return {
-      h2: clean((a.querySelector('h2') || {}).textContent || ''),
-      sub: clean((a.querySelector('.sub') || {}).textContent || ''),
-      cards: [...a.querySelectorAll('.lol-skin')].map((n) => clean(n.textContent)),
-      imgs: a.querySelectorAll('.lol-skin img').length,
-      owned: a.querySelectorAll('.lol-skin.owned').length,
-      nudges: a.querySelectorAll('.scroller .nudge').length,
-      rail: !!a.querySelector('.scroller .rail'),
-    };
+  const picked = await page.evaluate(() => {
+    const c = document.querySelector('#expressions .lol-collect.can-open'); if (c) c.click();
+    const b = document.querySelector('#loadout .identity');
+    let saved = null; try { saved = JSON.parse(localStorage.getItem('valvet-lol-coll-bg')); } catch (e) {}
+    return { bg: b ? b.style.backgroundImage : '', sel: document.querySelectorAll('#expressions .lol-collect.sel').length, saved, armory: !!document.getElementById('armory').querySelector('.lol-skin') };
   });
-  check('collection: clicking an owned skin opens every skin in a left/right rail', arm.h2 === 'Ahri \u00b7 skins' && /Every skin for Ahri/.test(arm.sub) && /equipped in the League client/.test(arm.sub) && arm.cards.length === 3 && arm.imgs === 3 && arm.owned === 1 && arm.rail && arm.nudges === 2, JSON.stringify(arm).slice(0, 400));
+  check('collection: clicking an owned skin sets the header card background and remembers it', /champimg/.test(picked.bg) && picked.sel === 1 && picked.saved && picked.saved.name === 'Star Guardian Ahri' && /champimg/.test(picked.saved.icon) && !picked.armory, JSON.stringify(picked).slice(0, 300));
 
-  // Emotes, ward skins and chromas replace Valorant sprays and flex.
+  // Emotes and ward skins replace Valorant sprays and flex (no chromas).
   await page.waitForSelector('#expressions .lol-collect', { timeout: 4000 }).catch(() => {});
   const ex = await page.evaluate(() => {
     const root = document.getElementById('expressions');
@@ -547,7 +539,7 @@ const mock = require('./fixture.cjs');
       text: clean(root.textContent).slice(0, 300),
     };
   });
-  check('collection: owned skins, emotes, ward skins and chromas replace sprays and flex in left/right rails', /Emotes, wards and chromas/.test(ex.text) && ex.heads.join('|') === 'Owned skins|Emotes|Ward skins|Chromas' && ex.groups.length === 4 && ex.groups.every((g) => g.open && g.scroller) && ex.cards.length === 5 && ex.imgs === 5 && /Star Guardian Ahri/.test(ex.cards[0]) && /Heart Emote/.test(ex.cards[1]) && /Wave Emote/.test(ex.cards[2]) && /Arcade Ward/.test(ex.cards[3]) && /epic \u00b7 ward skin/i.test(ex.cards[3]) && /Ruby/.test(ex.cards[4]) && /rare \u00b7 chroma/i.test(ex.cards[4]) && /chroma/i.test(ex.cards[4]) && ex.nudgeShown === 8 && !/Sprays|Flex/i.test(ex.heads.join('|')), JSON.stringify(ex).slice(0, 500));
+  check('collection: owned skins, emotes and ward skins replace sprays and flex in left/right rails', /Emotes and wards/.test(ex.text) && ex.heads.join('|') === 'Owned skins|Emotes|Ward skins' && ex.groups.length === 3 && ex.groups.every((g) => g.open && g.scroller) && ex.cards.length === 4 && ex.imgs === 4 && /Star Guardian Ahri/.test(ex.cards[0]) && /Heart Emote/.test(ex.cards[1]) && /Wave Emote/.test(ex.cards[2]) && /Arcade Ward/.test(ex.cards[3]) && /epic \u00b7 ward skin/i.test(ex.cards[3]) && ex.nudgeShown === 6 && !/Sprays|Flex|Chroma/i.test(ex.heads.join('|')), JSON.stringify(ex).slice(0, 500));
 
   const cx = await tabText('clash', 800);
   check('clash: tier, tickets and check-in state', cx.shown && /Clash tier/.test(cx.text) && /Checked into a Clash tournament/.test(cx.text) && /Primary role/.test(cx.text) && /Mid/.test(cx.text) && /1 tournament/.test(cx.text), cx.text.slice(0, 240));
@@ -898,10 +890,10 @@ const mock = require('./fixture.cjs');
     const bench = board.querySelector(':scope > .lol-live-bench');
     const firstTeam = board.querySelector(':scope > .grid');
     return { text: clean(pane.textContent), match: pane.classList.contains('match'), phase: clean(document.getElementById('phase').textContent), score: clean(document.getElementById('score').textContent), teams: [...pane.querySelectorAll('#board .team .eyebrow')].map((n) => clean(n.textContent)),
-      bench: bench ? clean(bench.textContent) : '', benchFirst: !!(bench && firstTeam && (bench.compareDocumentPosition(firstTeam) & Node.DOCUMENT_POSITION_FOLLOWING)) };
+      bench: bench ? clean(bench.textContent) : '', benchChips: bench ? [...bench.querySelectorAll('.lol-bench-chip')].map((n) => n.title) : [], benchIcons: bench ? bench.querySelectorAll('.lol-bench-chip img.lol-bench-icon').length : 0, benchFirst: !!(bench && firstTeam && (bench.compareDocumentPosition(firstTeam) & Node.DOCUMENT_POSITION_FOLLOWING)) };
   });
   check('simulator: live Mayhem game shows the live scoreboard', simLive.match && /In game/.test(simLive.phase) && /Howling Abyss/.test(simLive.text) && /ARAM: Mayhem/.test(simLive.text) && simLive.teams.join('|') === 'Your side|Enemy' && /18/.test(simLive.score) && /12/.test(simLive.score) && /SimTester/.test(simLive.text) && /Ahri/.test(simLive.text), JSON.stringify({ phase: simLive.phase, teams: simLive.teams, score: simLive.score }) + simLive.text.slice(0, 160));
-  check('simulator: ARAM Mayhem live game puts the bench strip above the players and marks it Can leave', /Bench · 5/.test(simLive.bench) && /Ashe/.test(simLive.bench) && /Yasuo/.test(simLive.bench) && simLive.benchFirst && /Can leave/.test(simLive.phase) && /no LP/.test(simLive.phase), JSON.stringify({ bench: simLive.bench, first: simLive.benchFirst, phase: simLive.phase }));
+  check('simulator: ARAM Mayhem live game puts the bench strip above the players and marks it Can leave', /Bench · 5/.test(simLive.bench) && simLive.benchChips.length === 5 && simLive.benchChips.includes('Ashe') && simLive.benchChips.includes('Yasuo') && simLive.benchIcons === 5 && simLive.benchFirst && /Can leave/.test(simLive.phase) && /no LP/.test(simLive.phase), JSON.stringify({ bench: simLive.bench, chips: simLive.benchChips, icons: simLive.benchIcons, first: simLive.benchFirst, phase: simLive.phase }));
   await page.evaluate(() => document.querySelector('#lol-sim-grid button[data-sim="lol-friends"]').click());
   await page.waitForTimeout(500);
   await page.evaluate(() => window.LOLVET.show('friends')); await page.waitForTimeout(500);

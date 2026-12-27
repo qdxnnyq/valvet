@@ -1180,6 +1180,14 @@ func (s *leagueStore) liveRead(ctx context.Context, champs map[int]leagueChampio
 			out.TeamOne = append(out.TeamOne, row)
 		}
 	}
+	// Team kills: the live score /api/league/state reports is the sum of the
+	// players' kills on each side.
+	for _, p := range out.TeamOne {
+		out.ScoreOne += p.Kills
+	}
+	for _, p := range out.TeamTwo {
+		out.ScoreTwo += p.Kills
+	}
 	events := asMap(root["events"])
 	for _, raw := range asList(events["Events"]) {
 		e := asMap(raw)

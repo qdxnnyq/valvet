@@ -914,6 +914,12 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.76", title: "League friends show In game again, a cleaner Collection and one-screen builds", lines: [
+          "League friends now show \"In game\" even when the Riot Client also lists a Valorant row that is only online, and the friend list no longer goes blank when the League client is slow to answer.",
+          "LOLVET Collection: clicking an owned skin sets it as the header card background and remembers it; chromas are gone from the Collection.",
+          "LOLVET Builds fits each mode on one screen with items and recommended augments, and the ARAM bench shows champion portraits instead of text pills.",
+          "LOLVET Live shows the team kill score and keeps it updating during a game; the developer simulations were tidied up so the Live board and champion select no longer overlap or clip.",
+        ] },
         { ver: "1.10.75", title: "Pick your games on first open, a new link picture and a rebuilt League Collection", lines: [
           "First open now asks which games you play — Valorant and League of Legends, one slider each — before the tutorial. Pick just one and the other disappears from the app; change it any time in Settings → Look → Change games.",
           "LOLVET Collection: owned skins, emotes, ward skins and chromas are left/right rail carousels (no more champions list at the bottom), the search box filters inside them, and clicking an owned skin or chroma opens every skin for that champion.",

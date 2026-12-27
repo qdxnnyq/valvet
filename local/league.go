@@ -1744,6 +1744,17 @@ func leagueSuggestForPicks(st leagueStats, team []leaguePlayer, benchIDs []int, 
 	return out
 }
 
+type leagueRiotRead struct {
+	party, friends []friend
+	at             time.Time
+	fresh, open    bool
+}
+
+type leagueFriendsRead struct {
+	list any
+	err  error
+}
+
 // leagueRead is the whole snapshot for /api/league/state.
 func leagueRead(ctx context.Context) leagueSnapshot {
 	now := time.Now()
@@ -1754,6 +1765,28 @@ func leagueRead(ctx context.Context) leagueSnapshot {
 		PresenceAt: now.UTC().Format(time.RFC3339),
 	}
 	port, password, lockOK := leagueLockfile()
+	// Riot presence (friends and your lobby) starts right away, in parallel
+	// with the League client reads, on its own deadline. It is the source of
+	// "In game" for the Friends list and must never wait behind a slow
+	// League client call.
+	riotCh := make(chan leagueRiotRead, 1)
+	go func() {
+		p, f, at, fresh, open := leagueRiotLobbyRead(context.WithoutCancel(ctx))
+		riotCh <- leagueRiotRead{party: p, friends: f, at: at, fresh: fresh, open: open}
+	}()
+	// The League client's own friend list also starts immediately with a
+	// deadline of its own, so a slow gameflow or history call cannot leave
+	// it unread when the request budget runs out.
+	var lcuFriendsCh chan leagueFriendsRead
+	if lockOK {
+		lcuFriendsCh = make(chan leagueFriendsRead, 1)
+		go func() {
+			fctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 4*time.Second)
+			defer cancel()
+			list, err := lolStore.get(fctx, port, password, "/lol-chat/v1/friends")
+			lcuFriendsCh <- leagueFriendsRead{list: list, err: err}
+		}()
+	}
 	champs := lolStore.championsSnapshot()
 	me := leagueYou{}
 	accountID := ""
@@ -1894,9 +1927,11 @@ func leagueRead(ctx context.Context) leagueSnapshot {
 		// The League client's friend list adds rank and LP to the Watch page.
 		// What the Friends and Seen pages show comes from Valvet's own Riot
 		// Client reader below, exactly like /api/state.
-		if list, err := lolStore.get(ctx, port, password, "/lol-chat/v1/friends"); err == nil {
-			answered = true
-			leagueFriends = leagueFriendsFrom(list, champs)
+		if lcuFriendsCh != nil {
+			if res := <-lcuFriendsCh; res.err == nil {
+				answered = true
+				leagueFriends = leagueFriendsFrom(res.list, champs)
+			}
 		}
 		// Fill rank and LP on the live board players from the League-side data
 		// just read (your ranked stats and the friend list). Unknown players
@@ -1919,7 +1954,8 @@ func leagueRead(ctx context.Context) leagueSnapshot {
 	// call that fills Valvet's /api/state. It runs for League-open and
 	// League-closed polls alike, so the Riot presence lobby (and your own
 	// card) is always live whenever the Riot Client answered.
-	party, friends, presenceAt, presenceFresh, riotOpen := leagueRiotLobbyRead(ctx)
+	rr := <-riotCh
+	party, friends, presenceAt, presenceFresh, riotOpen := rr.party, rr.friends, rr.at, rr.fresh, rr.open
 	snap.RiotClient = riotOpen
 	snap.Party = party
 	if friends != nil {

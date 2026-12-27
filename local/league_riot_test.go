@@ -174,6 +174,28 @@ func TestLeagueReadRiotOnlyFriends(t *testing.T) {
 	t.Setenv("VALVET_LEAGUE_LOCKFILE", filepath.Join(base, "no-league-client", "lockfile"))
 	t.Setenv("VALVET_LEAGUE_DATA", filepath.Join(base, "league-matches.json"))
 
+	// A cancelled caller context (like an exhausted request budget) must not
+	// starve the Riot presence read: it runs on its own deadline.
+	dead, cancelDead := context.WithCancel(context.Background())
+	cancelDead()
+	presParty, presFriends, _, presFresh, presOpen := leagueRiotLobbyRead(dead)
+	if !presOpen || !presFresh {
+		t.Fatalf("cancelled caller context starved Riot read: open=%v fresh=%v", presOpen, presFresh)
+	}
+	sawKai := false
+	for _, f := range append(append([]friend(nil), presParty...), presFriends...) {
+		if f.Name == "Kai" {
+			sawKai = true
+			if f.State != "In game" || f.Mode != "ARAM" {
+				t.Fatalf("Kai from Riot presence = %+v", f)
+			}
+		}
+	}
+	if !sawKai {
+		t.Fatalf("Kai missing from Riot party/friends: party=%+v friends=%+v", presParty, presFriends)
+	}
+	resetLeagueRiot(t)
+
 	snap := leagueRead(context.Background())
 	if snap.OK {
 		t.Fatal("snapshot should not be ok without the League client")

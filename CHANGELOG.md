@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.10.76
+
+- LOLVET Collection: clicking an owned skin now puts that skin's splash on the Collection header card and remembers it as your Collection background; the old skin rail popup is gone.
+- LOLVET Collection: chromas are removed completely — no Chroma group, no chroma reads from the League client and no chromas in the collection API.
+- LOLVET Builds: every mode fits on one screen with items and recommended augments visible without scrolling.
+- LOLVET Live: the live score now shows each team's kills and updates during a game, and the ARAM bench strip shows small champion portraits with the champion name as tooltip instead of a plain text pill.
+- League friends now show "In game" when they are in a League game even if the Riot Client also lists a Valorant row that is only online; Riot presence and the League client's friend list are read in parallel with their own timeouts so a slow League client can no longer starve the friend list.
+- LOLVET developer simulations: the Live board keeps the bench strip above the players instead of squeezing the teams into a column, champion select no longer clips the roster, and the waiting-screen states show a lobby card again.
+
 ## 1.10.75
 
 - First-open game setup: before the tutorial on the first open, a small setup asks which games you play — Valorant and League of Legends, one slider each. Both start on; the last slider can't be turned off. Pick one game and the other disappears completely from the app (the Valvet/LOLVET switch is hidden and the mode is locked); pick both and the switch stays. The choice is remembered and can be changed later in Settings → Look → Change games.

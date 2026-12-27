@@ -39,6 +39,11 @@ func leagueRiotClient() *riotClient {
 // Client lockfile is there. When Riot stops answering, the last good read is
 // kept with fresh=false, exactly like Valvet's own lobby cache.
 func leagueRiotLobbyRead(ctx context.Context) (party, friends []friend, at time.Time, fresh, open bool) {
+	// Riot presence gets its own short deadline detached from the caller's
+	// request budget: a slow League client must never starve the Riot read
+	// (which is what carries In game for the rest of the friend list).
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 6*time.Second)
+	defer cancel()
 	c := leagueRiotClient()
 	env, ok := c.openPollEnv(ctx)
 	if !ok {

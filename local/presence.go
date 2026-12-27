@@ -704,6 +704,35 @@ func classifyLobbyPresence(rows []map[string]any) (string, string, map[string]an
 	valorant := bestPresence(rows, func(row map[string]any) bool {
 		return strings.ToLower(str(pick(row, "state", "show"))) != "offline" && valorantPresence(row)
 	})
+	// A friend actually playing League must show In game even when the Riot
+	// Client also lists a Valorant row that is only Online (the Riot Client
+	// keeps a second product row around). A live Valorant game still wins.
+	league := bestPresence(rows, func(row map[string]any) bool {
+		if strings.ToLower(str(pick(row, "state", "show"))) == "offline" {
+			return false
+		}
+		bucket, _ := presenceBucket(row)
+		return bucket == "league"
+	})
+	if league != nil {
+		label := leagueStatus(league)
+		leagueActive := label == "In game" || label == "In queue" || label == "In lobby" || label == "In champ select"
+		valActive := false
+		if valorant != nil {
+			if person, _ := friendFromPresence(valorant, "", nil); person.State == "In game" || person.State == "Agent select" || person.State == "In champ select" {
+				valActive = true
+			}
+			// A Valorant lobby row carries the party membership used for
+			// party rosters, so keep it when it has a party ID.
+			if presencePartyKey(valorant) != "" {
+				valActive = true
+			}
+		}
+		if leagueActive && !valActive {
+			bucket, lbl := presenceBucket(league)
+			return bucket, lbl, league
+		}
+	}
 	if valorant != nil {
 		bucket, label := presenceBucket(valorant)
 		return bucket, label, valorant

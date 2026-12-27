@@ -142,18 +142,18 @@ func TestLeagueCollectionPictures(t *testing.T) {
 		t.Fatalf("Midnight Ahri should be listed as not owned: %#v", byID["103004"])
 	}
 
-	// Emotes, ward skins and chromas: owned ones only, each with a picture.
+	// Emotes and ward skins: owned ones only, each with a picture. Chromas
+	// are not part of LOLVET Collection and must not be returned.
 	flair := leagueFlairRead(context.Background())
 	emotes, _ := flair["emotes"].([]leagueFlairItem)
 	wards, _ := flair["wards"].([]leagueFlairItem)
-	chromas, _ := flair["chromas"].([]leagueFlairItem)
 	if len(emotes) != 1 || emotes[0].Name != "GGWP" || !strings.Contains(emotes[0].Icon, "/api/league/asset?p=") {
 		t.Fatalf("emotes = %+v", emotes)
 	}
 	if len(wards) != 1 || wards[0].Name != "Cat Ward" || !strings.Contains(wards[0].Icon, "/api/league/asset?p=") {
 		t.Fatalf("wards = %+v", wards)
 	}
-	if len(chromas) != 1 || chromas[0].ID != "103003" || !strings.Contains(chromas[0].Name, "Dynasty Ahri") || !strings.Contains(chromas[0].Icon, "/api/league/asset?p=") {
-		t.Fatalf("chromas = %+v", chromas)
+	if _, ok := flair["chromas"]; ok {
+		t.Fatalf("collection flair must not include chromas: %+v", flair["chromas"])
 	}
 }

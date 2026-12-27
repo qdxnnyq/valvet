@@ -9988,7 +9988,7 @@ function announce(text) {
         const find = el("div", "collect-find");
         const search = document.createElement("input");
         const lolColl = typeof window.valvetIsLol === "function" && window.valvetIsLol();
-        search.placeholder = lolColl ? "Skin, emote, ward or chroma" : "Weapon, skin, or buddy";
+        search.placeholder = lolColl ? "Skin, emote or ward" : "Weapon, skin, or buddy";
         search.setAttribute("aria-label", "Search collection");
         search.type = "search";
         search.value = collectQuery;
@@ -10002,7 +10002,11 @@ function announce(text) {
           return;
         }
         const banner = el("div", "identity");
-        if (data.card) banner.style.backgroundImage = "url(" + data.card + ")";
+        // League: a skin picked from the owned skins rail becomes the header
+        // card art and stays there across repaints.
+        const picked = lolColl ? readJSON("valvet-lol-coll-bg") : null;
+        const bannerArt = (picked && picked.icon) || data.card;
+        if (bannerArt) banner.style.backgroundImage = "url(" + bannerArt + ")";
         banner.append(el("div", "veil"));
         const copy = el("div", "copy");
         copy.append(el("div", "eyebrow", "Collection"));
@@ -10024,7 +10028,7 @@ function announce(text) {
         // Valvet's Collection scrolls through weapons and opens a weapon's
         // skins. League's Collection shows the collectibles you own instead,
         // so the champion rail that used to sit under it is gone; clicking an
-        // owned skin or chroma still opens that champion's full skin rail.
+        // owned skin puts its splash on the header card above the list.
         if (!lolColl) {
           root.append(el("h2", null, lolPick("Weapons", "Champions")));
           const rail = el("div", "rail weapon-rail");
@@ -13312,6 +13316,12 @@ function announce(text) {
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.76", title: "League friends show In game again, a cleaner Collection and one-screen builds", lines: [
+          "League friends now show \"In game\" even when the Riot Client also lists a Valorant row that is only online, and the friend list no longer goes blank when the League client is slow to answer.",
+          "LOLVET Collection: clicking an owned skin sets it as the header card background and remembers it; chromas are gone from the Collection.",
+          "LOLVET Builds fits each mode on one screen with items and recommended augments, and the ARAM bench shows champion portraits instead of text pills.",
+          "LOLVET Live shows the team kill score and keeps it updating during a game; the developer simulations were tidied up so the Live board and champion select no longer overlap or clip.",
+        ] },
         { ver: "1.10.75", title: "Pick your games on first open, a new link picture and a rebuilt League Collection", lines: [
           "First open now asks which games you play — Valorant and League of Legends, one slider each — before the tutorial. Pick just one and the other disappears from the app; change it any time in Settings → Look → Change games.",
           "LOLVET Collection: owned skins, emotes, ward skins and chromas are left/right rail carousels (no more champions list at the bottom), the search box filters inside them, and clicking an owned skin or chroma opens every skin for that champion.",
@@ -17370,11 +17380,11 @@ function announce(text) {
         const lolFlair = typeof window.valvetIsLol === "function" && window.valvetIsLol();
         if (lolFlair) {
           // League has no sprays or flex: show the League collectibles you own
-          // (emotes, ward skins, chromas) from the Collection instead.
-          root.replaceChildren(el("h2", null, "Emotes, wards and chromas"), el("div", "empty", "Loading what you own…"));
+          // (emotes and ward skins) from the Collection instead.
+          root.replaceChildren(el("h2", null, "Emotes and wards"), el("div", "empty", "Loading what you own…"));
           try {
             const data = await (await fetch("/api/loadout?weapon=flair", { cache: "no-store" })).json();
-            root.replaceChildren(el("h2", null, "Emotes, wards and chromas"));
+            root.replaceChildren(el("h2", null, "Emotes and wards"));
             if (data.error) {
               root.append(el("div", "empty", data.error));
               filterCollection();
@@ -17395,17 +17405,26 @@ function announce(text) {
               const rail = el("div", "rail");
               for (const item of rows) {
                 const card = el("article", "collect-card lol-collect");
-                // Owned skins and chromas open the champion's whole skin rail,
-                // the same way a weapon card opens its skins in Valvet.
+                // Clicking an owned skin puts its splash on the Collection
+                // header card and remembers the choice for the next visit.
                 if (item.championId) {
                   card.classList.add("can-open");
                   card.tabIndex = 0;
                   card.setAttribute("role", "button");
-                  card.title = "See every " + (item.champion || "champion") + " skin";
-                  card.setAttribute("aria-label", (item.name || title) + " — see every " + (item.champion || "champion") + " skin");
-                  const openIt = () => { openWardrobe({ id: "champ-" + item.championId, name: item.champion || title }); };
-                  card.addEventListener("click", openIt);
-                  card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openIt(); } });
+                  card.title = "Show " + (item.name || "this skin") + " on the Collection card";
+                  card.setAttribute("aria-label", (item.name || title) + " — show on the Collection card");
+                  const pickIt = () => {
+                    const banner = document.querySelector("#loadout .identity");
+                    if (!banner) return;
+                    if (item.icon) banner.style.backgroundImage = "url(" + item.icon + ")";
+                    try { writeJSON("valvet-lol-coll-bg", { id: item.id || "", name: item.name || "", icon: item.icon || "" }); } catch (e) {}
+                    root.querySelectorAll(".lol-collect.sel").forEach((n) => n.classList.remove("sel"));
+                    card.classList.add("sel");
+                  };
+                  card.addEventListener("click", pickIt);
+                  card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickIt(); } });
+                  const picked = readJSON("valvet-lol-coll-bg");
+                  if (picked && picked.id && String(picked.id) === String(item.id)) card.classList.add("sel");
                 }
                 // League collectibles show a small letter tile when the client
                 // picture is missing or failed to load, so the card never
@@ -17437,10 +17456,9 @@ function announce(text) {
             group("Owned skins", data.skins, "No skins owned yet.", true);
             group("Emotes", data.emotes, "No emotes owned yet.", true);
             group("Ward skins", data.wards, "No ward skins owned yet.", true);
-            group("Chromas", data.chromas, "No chromas owned yet.", true);
             filterCollection();
           } catch {
-            root.replaceChildren(el("h2", null, "Emotes, wards and chromas"), el("div", "empty", "Couldn't load emotes, wards and chromas."));
+            root.replaceChildren(el("h2", null, "Emotes and wards"), el("div", "empty", "Couldn't load emotes and wards."));
           }
           return;
         }
@@ -28360,7 +28378,7 @@ function lolPick(val, lolVal) {
     if (mayhemCard) body.append(mayhemCard);
     // ARAM Mayhem: build card and augment panel share one row on wide screens
     // so items and recommended augments are visible without scrolling.
-    if (rows.length && mayhemCard) body.classList.add("lol-builds-split");
+    body.classList.toggle("lol-builds-split", !!(rows.length && mayhemCard));
     if (!rows.length && !d.error) {
       if (d.mode === "mayhem") {
         body.append(empty("No ARAM Mayhem item build yet", "Blitz has not published a recommended item build for this champion in ARAM Mayhem yet" + (mayhemCard ? " — the augments below are still current" : "") + ". Try the ARAM tab for the classic ARAM build."));
@@ -28574,7 +28592,20 @@ function lolPick(val, lolVal) {
     const strip = h("div", "lol-live-bench");
     strip.append(h("span", "lol-live-bench-title", "Bench · " + list.length));
     const chips = h("div", "lol-bench");
-    list.forEach((name) => chips.append(h("span", null, String(name))));
+    list.forEach((name) => {
+      // A tiny champion portrait (with the name as tooltip) instead of a
+      // plain text pill.
+      const chip = h("span", "lol-bench-chip");
+      chip.title = String(name);
+      chip.setAttribute("aria-label", String(name));
+      const img = document.createElement("img");
+      img.className = "lol-bench-icon";
+      img.alt = "";
+      img.decoding = "async";
+      img.src = lolChampIcon(0, name);
+      chip.append(img);
+      chips.append(chip);
+    });
     strip.append(chips);
     return strip;
   }
@@ -28718,6 +28749,7 @@ function lolPick(val, lolVal) {
           }
         }
         board.classList.toggle("select-stage", picking);
+        board.classList.toggle("lol-has-bench", !!benchStrip);
         if (picking) {
           const extra = lolChampSelectExtras(s);
           if (extra) board.append(extra);
@@ -28730,7 +28762,7 @@ function lolPick(val, lolVal) {
       if (board && lolLive.boardKey) {
         lolLive.boardKey = "";
         board.replaceChildren();
-        board.classList.remove("select-stage");
+        board.classList.remove("select-stage", "lol-has-bench");
       }
     }
     if (tab === "live") {
@@ -30447,8 +30479,15 @@ function lolPick(val, lolVal) {
     if (!Array.isArray(stats.modes) || !stats.modes.length) stats.modes = [{ mode: "ARAM: Mayhem", games: 1, wins: 1, winRate: 100 }, { mode: "ARAM", games: 1, wins: 0, winRate: 0 }, { mode: "Ranked Solo/Duo", games: 1, wins: 1, winRate: 100 }];
     const you = { name: "SimTester", tag: "lol", level: 212, summoner: "SimTester", icon: 0 };
     const queues = Array.isArray(base.queues) && base.queues.some((q) => q && /mayhem/i.test(q.name || "")) ? base.queues : simQueues();
+    // Your own lobby card, the same shape Valvet's Riot lobby read hands
+    // over when the Riot Client is signed in.
+    const selfCard = (acct, extra) => Object.assign({
+      name: acct.name, tag: acct.tag, puuid: "sim-lol-self", state: "Online", product: "riot",
+      you: true, owner: true, level: acct.level || 212, rank: "Platinum II · 64 LP", partySize: 1,
+    }, extra || {});
+    const lobbyMate = (f, partySize) => Object.assign({}, f, { partySize, owner: false, you: false });
     const common = {
-      you, history: hist, stats, queues, friends, friendsOnline: 7, party: [], level: 212,
+      you, history: hist, stats, queues, friends, friendsOnline: 7, party: [selfCard(you)], level: 212, riotClient: true,
       presenceAt: new Date().toISOString(), presenceFresh: false,
       ranked: base.ranked && base.ranked.entries && base.ranked.entries.length ? base.ranked : { entries: [{ queue: "RANKED_SOLO_5x5", label: "Solo/Duo", tier: "PLATINUM", division: "II", lp: 64, wins: 41, losses: 33, winRate: 55, hotStreak: true }], topQueue: "RANKED_SOLO_5x5", topTier: "PLATINUM", topDivision: "II", topLp: 64, peakTier: "DIAMOND", peakDivision: "IV" },
       masteries: [{ championId: 103, champion: "Ahri", level: 9, points: 184300, grade: "S+" }],
@@ -30489,7 +30528,11 @@ function lolPick(val, lolVal) {
       });
     }
     if (key === "lol-lobby") {
+      const inLobby = [friends[0], friends[1]].map((f) => lobbyMate(f, 3));
+      inLobby[0] = Object.assign({}, inLobby[0], { state: "In lobby" });
+      inLobby[1] = Object.assign({}, inLobby[1], { state: "In lobby" });
       return Object.assign({}, common, {
+        party: [selfCard(you, { partySize: 3, state: "In lobby", owner: true, champion: "Ahri" })].concat(inLobby),
         ok: true, phase: "Lobby", phaseLabel: "Lobby", queueId: 2400, queue: "ARAM: Mayhem", gameMode: "KIWI", map: "Howling Abyss", modeLabel: "Mayhem",
         champSelect: null, live: null, game: null,
         lobby: { queue: "ARAM: Mayhem", map: "Howling Abyss", maxSize: 5, isCustom: false,
@@ -30528,15 +30571,17 @@ function lolPick(val, lolVal) {
     if (key === "lol-new") {
       const fresh = { name: "Fresh", tag: "new", level: 12, summoner: "Fresh", icon: 0 };
       return Object.assign({}, common, {
+        party: [selfCard(fresh, { rank: "", level: 12, partySize: 1 })],
         ok: true, you: fresh, history: [], friendsOnline: 1, friends: friends.slice(0, 2),
         stats: { games: 0, wins: 0, winRate: 0, kda: 0, form: "", streak: "", streakN: 0, champions: [], modes: [] },
         ranked: { entries: [], topQueue: "", topTier: "", topDivision: "", topLp: 0 },
-        masteries: [], rivals: [], highlights: [], records: [], watch: [], lpLog: [], party: [],
+        masteries: [], rivals: [], highlights: [], records: [], watch: [], lpLog: [],
         phase: "None", phaseLabel: "None", queue: "", map: "", modeLabel: "", champSelect: null, lobby: null, live: null, game: null,
       });
     }
     if (key === "lol-climb") {
       return Object.assign({}, common, {
+        party: [selfCard(you, { rank: "Diamond I · 97 LP" })],
         ok: true, you: Object.assign({}, you, { icon: 29 }),
         ranked: { entries: [
           { queue: "RANKED_SOLO_5x5", label: "Solo/Duo", tier: "DIAMOND", division: "I", lp: 97, wins: 88, losses: 60, winRate: 59, hotStreak: true, series: "2–1" },

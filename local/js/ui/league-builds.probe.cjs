@@ -169,6 +169,20 @@ const mock = require('./fixture.cjs');
     await page.evaluate((n) => { const b = document.querySelectorAll('#lol-build-variants .lol-bvariant')[n]; if (b) b.click(); }, i);
     await page.waitForTimeout(350);
   };
+  // One screen: at a 1366x768 laptop window the picker, the build card, the
+  // recommended augments and the Blitz button must all be visible without
+  // scrolling the pane.
+  const fitAt = async (w, h) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForTimeout(300);
+    return page.evaluate(() => {
+      const pane = document.getElementById('pane-lol-builds');
+      const sc = pane.querySelector('.lol-scroll') || pane;
+      const sb = sc.getBoundingClientRect();
+      const bottom = (sel) => { const n = pane.querySelector(sel); return n ? Math.round(n.getBoundingClientRect().bottom - sb.top) : null; };
+      return { overflow: sc.scrollHeight - sc.clientHeight, clientH: sc.clientHeight, card: bottom('.lol-builds-wrap .lol-build-card'), augs: bottom('.lol-aug-rec'), runes: bottom('.lol-brunes'), foot: bottom('.lol-builds-foot'), pick: bottom('.lol-builds-pick') };
+    });
+  };
 
   // ---- 1. ARAM Mayhem, two variants + augments (Rumble is the default pick)
   const a = await view();
@@ -190,6 +204,10 @@ const mock = require('./fixture.cjs');
   const back = await view();
   check('mayhem: switching back to variant 1 restores its items', back.variants[0].on && /Liandry's Torment/.test(back.cardText) && /Malignance/.test(back.cardText) && !/Riftmaker/.test(back.cardText), back.cardText.slice(0, 200));
   check('mayhem: no page errors so far', errors.length === 0, errors.join(' | '));
+  const fitA = await fitAt(1366, 768);
+  check('mayhem: build card and recommended augments fit one 1366x768 screen without scrolling', fitA.overflow <= 1 && fitA.pick !== null && fitA.card !== null && fitA.augs !== null && fitA.foot !== null && Math.max(fitA.pick, fitA.card, fitA.augs, fitA.foot) <= fitA.clientH, JSON.stringify(fitA));
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.waitForTimeout(200);
 
   // ---- 3. Single-variant champion: no picker
   server.mayhemRows = 'single';
@@ -207,6 +225,10 @@ const mock = require('./fixture.cjs');
   check('aram: ARAM mode calls the endpoint with mode=aram and renders its rows', d.mode === 'aram' && server.calls.includes('103|aram') && d.cards === 1 && /Blackfire Torch/.test(d.cardText) && /Liandry's Torment/.test(d.cardText) && /Skill order/.test(d.cardText) && d.spells.join('+') === 'Flash+Mark', JSON.stringify({ mode: d.mode, calls: server.calls.slice(-2), card: d.cardText.slice(0, 220) }));
   check('aram: no Mayhem augment card in plain ARAM', !d.hasMayhem && d.augs.length === 0 && !/Weapons of Destiny|Augments/.test(d.text), d.text.slice(0, 200));
   check('aram: two ARAM builds get the same picker', d.variants.length === 2 && d.variants[0].label === 'AP' && d.variants[1].label === 'Tank' && d.variants[0].on, JSON.stringify(d.variants));
+  const fitD = await fitAt(1366, 768);
+  check('aram: build card, runes and spells fit one 1366x768 screen without scrolling', fitD.overflow <= 1 && fitD.pick !== null && fitD.card !== null && fitD.runes !== null && fitD.foot !== null && Math.max(fitD.pick, fitD.card, fitD.runes, fitD.foot) <= fitD.clientH, JSON.stringify(fitD));
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.waitForTimeout(200);
   await clickVariant(1);
   const e = await view();
   check('aram: switching to the Tank build swaps the items and runes', e.variants[1].on && /Heartsteel/.test(e.cardText) && /Warmog's Armor/.test(e.cardText) && /Sunfire Aegis/.test(e.cardText) && /Grasp of the Undying/.test(e.cardText) && !/Blackfire Torch/.test(e.cardText) && !/Liandry's Torment/.test(e.cardText), e.cardText.slice(0, 240));

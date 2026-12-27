@@ -178,6 +178,60 @@ func TestLobbyPresencePrefersRowWithSessionData(t *testing.T) {
 	}
 }
 
+// A friend in a League game must show In game even when the Riot Client also
+// lists a Valorant row that is merely Online (no Valorant session, no party).
+func TestLobbyPresenceLeagueInGameBeatsOnlineValorantRow(t *testing.T) {
+	const id = "cccccccc-cccc-cccc-cccc-cccccccccccc"
+	leagueRow := map[string]any{
+		"puuid": id, "product": "league_of_legends", "state": "chat",
+		"private": `{"dat":{"gameStatus":"inGame","gameQueueType":"ARAM"}}`,
+	}
+	valorantRow := map[string]any{"puuid": id, "product": "valorant", "state": "chat"}
+	bucket, label, chosen := classifyLobbyPresence([]map[string]any{valorantRow, leagueRow})
+	if bucket != "league" || label != "In game" || chosen == nil {
+		t.Fatalf("bucket=%q label=%q chosen=%v", bucket, label, chosen)
+	}
+	person, _ := friendFromPresence(chosen, "self", nil)
+	if person.State != "In game" || person.Product != "league_of_legends" || person.Mode != "ARAM" {
+		t.Fatalf("person = %+v", person)
+	}
+	// Queue and lobby count too.
+	for _, status := range []string{"inQueue", "hostingGame"} {
+		row := map[string]any{
+			"puuid": id, "product": "league_of_legends", "state": "chat",
+			"private": `{"gameStatus":"` + status + `"}`,
+		}
+		if bucket, label, _ := classifyLobbyPresence([]map[string]any{valorantRow, row}); bucket != "league" || (label != "In queue" && label != "In lobby") {
+			t.Fatalf("%s: bucket=%q label=%q", status, bucket, label)
+		}
+	}
+}
+
+// A live Valorant game still outranks a League row that is only online.
+func TestLobbyPresenceLiveValorantBeatsLeagueRow(t *testing.T) {
+	const id = "dddddddd-dddd-dddd-dddd-dddddddddddd"
+	leagueRow := map[string]any{
+		"puuid": id, "product": "league_of_legends", "state": "chat",
+		"private": `{"gameStatus":"outOfGame"}`,
+	}
+	valorantRow := map[string]any{
+		"puuid": id, "product": "valorant", "state": "chat",
+		"private": b64json(t, map[string]any{"sessionLoopState": "INGAME", "queueId": "competitive"}),
+	}
+	bucket, _, chosen := classifyLobbyPresence([]map[string]any{leagueRow, valorantRow})
+	if bucket != "valorant" || chosen == nil {
+		t.Fatalf("bucket=%q chosen=%v", bucket, chosen)
+	}
+	if person, _ := friendFromPresence(chosen, "self", nil); person.State != "In game" {
+		t.Fatalf("state = %q", person.State)
+	}
+	// Two online rows keep the old Valorant preference.
+	plain := map[string]any{"puuid": id, "product": "valorant", "state": "chat"}
+	if bucket, _, _ := classifyLobbyPresence([]map[string]any{leagueRow, plain}); bucket != "valorant" {
+		t.Fatalf("online rows: bucket=%q", bucket)
+	}
+}
+
 // A multi-game payload keeps the top-level Valorant row alongside child games.
 func TestFlattenPresenceKeepsTopLevelValorantRow(t *testing.T) {
 	raw := map[string]any{

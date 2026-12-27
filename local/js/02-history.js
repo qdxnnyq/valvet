@@ -1249,7 +1249,7 @@
         const find = el("div", "collect-find");
         const search = document.createElement("input");
         const lolColl = typeof window.valvetIsLol === "function" && window.valvetIsLol();
-        search.placeholder = lolColl ? "Skin, emote, ward or chroma" : "Weapon, skin, or buddy";
+        search.placeholder = lolColl ? "Skin, emote or ward" : "Weapon, skin, or buddy";
         search.setAttribute("aria-label", "Search collection");
         search.type = "search";
         search.value = collectQuery;
@@ -1263,7 +1263,11 @@
           return;
         }
         const banner = el("div", "identity");
-        if (data.card) banner.style.backgroundImage = "url(" + data.card + ")";
+        // League: a skin picked from the owned skins rail becomes the header
+        // card art and stays there across repaints.
+        const picked = lolColl ? readJSON("valvet-lol-coll-bg") : null;
+        const bannerArt = (picked && picked.icon) || data.card;
+        if (bannerArt) banner.style.backgroundImage = "url(" + bannerArt + ")";
         banner.append(el("div", "veil"));
         const copy = el("div", "copy");
         copy.append(el("div", "eyebrow", "Collection"));
@@ -1285,7 +1289,7 @@
         // Valvet's Collection scrolls through weapons and opens a weapon's
         // skins. League's Collection shows the collectibles you own instead,
         // so the champion rail that used to sit under it is gone; clicking an
-        // owned skin or chroma still opens that champion's full skin rail.
+        // owned skin puts its splash on the header card above the list.
         if (!lolColl) {
           root.append(el("h2", null, lolPick("Weapons", "Champions")));
           const rail = el("div", "rail weapon-rail");

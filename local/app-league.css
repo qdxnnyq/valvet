@@ -218,6 +218,8 @@ main > section.lol-pane { overflow: hidden; }
 
 .lol-bench { display: flex; flex-wrap: wrap; gap: 6px; }
 .lol-bench span { padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(108, 150, 222, .26); background: rgba(255, 255, 255, .03); font-size: 11.5px; font-weight: 650; color: #d9dfe8; white-space: nowrap; }
+.lol-bench span.lol-bench-chip { width: 28px; height: 28px; padding: 2px; display: grid; place-items: center; border-radius: 999px; overflow: hidden; background: rgba(10, 18, 32, .7); }
+.lol-bench-icon { width: 24px; height: 24px; display: block; border-radius: 999px; object-fit: cover; }
 
 /* Filter pills */
 .lol-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
@@ -579,7 +581,7 @@ body[data-game="lol"] #hist-act,
 body[data-game="lol"] #hist-picks select[aria-label="Mode"] { display: none !important; }
 
 /* lolvet: expected win on the live board (Valvet's banner, League colours). */
-#pane-live.match .expect { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: center; gap: 8px; margin: 0 0 4px; cursor: help; }
+#pane-live.match .expect { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: center; gap: 8px; min-height: 42px; margin: 0 0 4px; cursor: help; }
 #pane-live.match .expect b { font-size: 42px; line-height: .9; letter-spacing: -0.05em; color: var(--accent); }
 #pane-live.match .expect span { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint, var(--muted)); font-weight: 750; }
 
@@ -816,6 +818,8 @@ body[data-game="lol"] .collect-card.lol-collect[hidden] { display: none !importa
 body[data-game="lol"] .collect-card.lol-collect.can-open { cursor: pointer; transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease; }
 body[data-game="lol"] .collect-card.lol-collect.can-open:hover { border-color: rgba(111, 168, 255, .6); transform: translateY(-2px); }
 body[data-game="lol"] .collect-card.lol-collect.can-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+body[data-game="lol"] .collect-card.lol-collect.sel { border-color: rgba(224, 197, 136, .8); box-shadow: 0 0 0 1px rgba(224, 197, 136, .45), 0 12px 26px rgba(2, 6, 14, .42); }
+body[data-game="lol"] .collect-card.lol-collect.sel b { color: #f0dfb6; }
 body[data-game="lol"] .collect-card.lol-collect img { width: 100%; height: 88px; padding: 8px; object-fit: contain; border-radius: 10px; background: radial-gradient(120px 56px at 50% 62%, rgba(63, 160, 255, .16), transparent 72%), #0d1728; }
 body[data-game="lol"] .collect-card.lol-collect .lol-collect-tile { height: 88px; aspect-ratio: auto; font-size: 24px; border-radius: 10px; }
 body[data-game="lol"] .collect-card.lol-collect .meta { font-size: 9.5px; font-weight: 760; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); }
@@ -1185,6 +1189,54 @@ body[data-game="lol"] #pane-lol-builds .lol-bvariant { padding: 3px 12px; }
   .lol-builds-body.lol-builds-split .lol-builds-rows.single .lol-build-card > .lol-bgrid { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* Fifth pass: short windows. On laptops (768px tall and below) the build
+   card and its recommended augments must still fit on one screen without
+   scrolling: the hero keeps only its title, the picker drops its heading and
+   shrinks, the meta line and the Blitz note fold away, and the card uses
+   tighter spacing and icons. */
+@media (max-height: 840px) {
+  body[data-game="lol"] #pane-lol-builds .lol-scroll { padding-bottom: 8px; }
+  body[data-game="lol"] #pane-lol-builds .page-hero { margin: 0 0 4px; padding-bottom: 2px; }
+  body[data-game="lol"] #pane-lol-builds .page-hero .sub { display: none; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-pick { padding: 6px 12px 7px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-pick > h2 { display: none; }
+  body[data-game="lol"] #pane-lol-builds .lol-build-bar select,
+  body[data-game="lol"] #pane-lol-builds .lol-build-search input { height: 30px; }
+  body[data-game="lol"] #pane-lol-builds .lol-build-picked { grid-template-columns: 30px minmax(0, 1fr); column-gap: 8px; margin-top: 4px; padding-top: 4px; }
+  body[data-game="lol"] #pane-lol-builds .lol-build-picked-face { width: 30px; height: 30px; border-radius: 8px; }
+  body[data-game="lol"] #pane-lol-builds .lol-build-picked-copy b { font-size: 14px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-body { gap: 6px; }
+  body[data-game="lol"] #pane-lol-builds .lol-build-meta { display: none; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-foot { padding: 4px 10px; border-radius: 10px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-foot .lol-note { display: none; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-go { padding: 4px 12px; font-size: 11.5px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-wrap { gap: 4px; }
+  body[data-game="lol"] #pane-lol-builds .lol-bvariants-head { line-height: 1.05; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-rows.single .lol-build-card { padding: 8px 11px; row-gap: 5px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-rows.single .lol-build-card > .lol-build-head { padding-bottom: 4px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-rows.single .lol-bstat { padding: 3px 7px 4px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-rows.single .lol-bstat b { font-size: 13px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-rows.single .lol-bstat-track { margin-top: 2px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-rows.single .lol-build-card > .lol-bgrid { gap: 4px 10px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-rows.single .lol-build-sec h3 { margin: 0 0 2px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-rows.single .lol-bsets { gap: 3px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-rows.single .lol-bset { padding: 4px 7px 5px; gap: 3px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-rows.single .lol-bicon { width: 28px; height: 28px; border-radius: 8px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-rows.single .lol-bicon.big { width: 34px; height: 34px; border-radius: 9px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-rows.single .lol-bnames { font-size: 10.5px; line-height: 1.15; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-rows.single .lol-bmeter { padding: 1px 5px 2px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-rows.single .lol-bsit { grid-template-columns: 26px minmax(0, 1fr); gap: 6px; padding: 3px 5px 3px 3px; }
+  body[data-game="lol"] #pane-lol-builds .lol-bicon.sit { width: 26px; height: 26px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-rows.single .lol-bkit .lol-bcast { gap: 3px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-rows.single .lol-bkit .lol-bspell { padding: 1px 8px 1px 1px; }
+  body[data-game="lol"] #pane-lol-builds .lol-bicon.spell { width: 26px; height: 26px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-rows.single .lol-bkit .lol-bskills i { width: 16px; height: 17px; font-size: 9px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-split .lol-mayhem { padding: 8px 11px; gap: 6px; }
+  body[data-game="lol"] #pane-lol-builds .lol-aug-rec { gap: 5px; }
+  body[data-game="lol"] #pane-lol-builds .lol-aug { padding: 5px 8px 5px 5px; }
+  body[data-game="lol"] #pane-lol-builds .lol-aug-toggle { margin-top: 2px; }
+}
+
 /* ───────────── LOLVET: Can-leave hint and the ARAM bench strip ───────────── */
 .lol-can-leave {
   display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px;
@@ -1201,6 +1253,17 @@ body[data-game="lol"] #pane-lol-builds .lol-bvariant { padding: 3px 12px; }
 .lol-live-bench-title { flex: none; font-size: 9.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
 .lol-live-bench .lol-bench { flex-wrap: nowrap; overflow: hidden; }
 #board.select-stage .lol-live-bench { margin-bottom: 6px; }
+/* #board is a row for Valorant's single .grid child; with the bench strip above
+   the roster it must stack, or the strip stretches the full board height and
+   squeezes the teams into a narrow column. */
+#pane-live.match #board.lol-has-bench { flex-direction: column; align-items: stretch; }
+#pane-live.match #board.lol-has-bench .lol-live-bench { flex: none; align-self: flex-start; max-width: 100%; }
+#pane-live.match #board.lol-has-bench .grid { flex: 1 1 0; min-height: 0; }
+/* Champion select with the bench strip and the pick helper on screen: trim the
+   roster rows so the five ally rows fit above the helper instead of clipping. */
+#pane-live.match #board.select-stage.lol-has-bench .grid { align-content: start; }
+#pane-live.match #board.select-stage.lol-has-bench .row { min-height: 44px; padding-top: 3px; padding-bottom: 3px; }
+#pane-live.match #board.select-stage.lol-has-bench .agent { width: 36px; height: 36px; border-radius: 10px; }
 
 /* Collection collectibles (emotes, wards, chromas): letter tile when the
    client picture is missing, so a card never collapses to bare text. */

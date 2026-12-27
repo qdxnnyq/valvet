@@ -148,7 +148,7 @@ func TestLeagueFlairFromLoot(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("VALVET_LEAGUE_LOCKFILE", lock)
-	emotes, wards, chromas := leagueFlairFromLoot(context.Background(), port, "pw:https")
+	emotes, wards := leagueFlairFromLoot(context.Background(), port, "pw:https")
 	if len(emotes) != 1 || emotes[0].Name != "Braum Wave" || emotes[0].Rarity != "Epic" {
 		t.Fatalf("emotes = %+v", emotes)
 	}
@@ -158,8 +158,10 @@ func TestLeagueFlairFromLoot(t *testing.T) {
 	if len(wards) != 1 || wards[0].Name != "Arcade Ward" {
 		t.Fatalf("wards = %+v", wards)
 	}
-	if len(chromas) != 1 || chromas[0].Name != "Ruby Ahri" {
-		t.Fatalf("chromas = %+v", chromas)
+	for _, item := range append(append([]leagueFlairItem(nil), emotes...), wards...) {
+		if strings.Contains(strings.ToLower(item.Name), "ruby ahri") || item.Type == "CHROMA" {
+			t.Fatalf("chroma leaked into loot collectibles: %+v", item)
+		}
 	}
 }
 

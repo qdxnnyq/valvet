@@ -224,23 +224,20 @@ func leagueLoadoutSkins(ctx context.Context, weapon string) map[string]any {
 	return out
 }
 
-// leagueFlairRead is the Collection page's League extras: owned emotes, ward
-// skins and chromas instead of Valorant sprays and flex. Falls back to the
-// saved collection when the League client is closed.
+// leagueFlairRead is the Collection page's League extras: owned emotes and
+// ward skins instead of Valorant sprays and flex (no chromas). Falls back to
+// the saved collection when the League client is closed.
 func leagueFlairRead(ctx context.Context) map[string]any {
 	col := leagueCollectionRead(ctx)
-	emotes, wards, chromas := col.Emotes, col.Wards, col.Chromas
+	emotes, wards := col.Emotes, col.Wards
 	if emotes == nil {
 		emotes = []leagueFlairItem{}
 	}
 	if wards == nil {
 		wards = []leagueFlairItem{}
 	}
-	if chromas == nil {
-		chromas = []leagueFlairItem{}
-	}
 	// Owned skins (with Data Dragon/asset splash art) belong in the same
-	// collectibles view as emotes, wards and chromas.
+	// collectibles view as emotes and wards.
 	skins := make([]map[string]any, 0, len(col.Skins))
 	art := map[int]string{}
 	for _, cards := range col.ChampSkins {
@@ -271,7 +268,7 @@ func leagueFlairRead(ctx context.Context) map[string]any {
 		skins = append(skins, row)
 	}
 	out := map[string]any{
-		"ok": col.OK, "emotes": emotes, "wards": wards, "chromas": chromas, "skins": skins,
+		"ok": col.OK, "emotes": emotes, "wards": wards, "skins": skins,
 		"stale": col.Stale, "cachedAt": col.CachedAt,
 		"slots": []any{}, "sprays": []any{}, "expressions": []any{},
 	}
