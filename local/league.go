@@ -1227,6 +1227,9 @@ func leagueFriendActivity(lf leagueFriend) (state, mode, champ string) {
 	// The client's structured gameStatus is the fallback when the label is
 	// missing or still says "online": a friend who is inGame is in a game even
 	// if the label has not caught up.
+	if state == "" && lf.InGame {
+		state = "In game"
+	}
 	if lf.Online && (state == "" || state == "Online" || state == "Away") {
 		switch leagueGameKind(lf.Game) {
 		case "ingame":
@@ -1781,9 +1784,22 @@ func leagueRead(ctx context.Context) leagueSnapshot {
 	if lockOK {
 		lcuFriendsCh = make(chan leagueFriendsRead, 1)
 		go func() {
-			fctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 4*time.Second)
+			fctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 			defer cancel()
-			list, err := lolStore.get(fctx, port, password, "/lol-chat/v1/friends")
+			var list any
+			var err error
+			for _, path := range []string{"/lol-chat/v1/friends", "/lol-chat/v2/friends"} {
+				list, err = lolStore.get(fctx, port, password, path)
+				if err == nil {
+					break
+				}
+				if !errors.Is(err, errLeagueNotFound) {
+					// A real failure on v1 (timeout, connection) should not be
+					// retried blindly against v2; fall through to it anyway
+					// only when the endpoint itself is missing.
+					break
+				}
+			}
 			lcuFriendsCh <- leagueFriendsRead{list: list, err: err}
 		}()
 	}
@@ -1930,7 +1946,13 @@ func leagueRead(ctx context.Context) leagueSnapshot {
 		if lcuFriendsCh != nil {
 			if res := <-lcuFriendsCh; res.err == nil {
 				answered = true
-				leagueFriends = leagueFriendsFrom(res.list, champs)
+				list := res.list
+				if m := asMap(list); m != nil {
+					if inner := pick(m, "friends", "Friends", "data"); inner != nil {
+						list = inner
+					}
+				}
+				leagueFriends = leagueFriendsFrom(list, champs)
 			}
 		}
 		// Fill rank and LP on the live board players from the League-side data
@@ -1965,6 +1987,16 @@ func leagueRead(ctx context.Context) leagueSnapshot {
 	// knows about champion select, lobbies, the queue and the champion being
 	// played. Fold that into the Live friend cards.
 	snap.Friends = leagueMergeFriendStatus(snap.Friends, leagueFriends)
+	// Friends in your lobby/party show under Party, not Friends; the League
+	// client's friend list knows their in-game state there too.
+	snap.Party = leagueMergeFriendStatus(snap.Party, leagueFriends)
+	// Run Valvet's own /api/state overlay on top, exactly like routes_live.go
+	// does: it reads the League client through its cached 800ms path and
+	// applies leagueApplyOverlay, so LOLVET sees the same In game/queue/lobby
+	// state as Valvet even when the merge above missed a row or its read
+	// timed out.
+	snap.Friends = leagueOverlayFriends(ctx, snap.Friends)
+	snap.Party = leagueOverlayFriends(ctx, snap.Party)
 	snap.PresenceFresh = presenceFresh
 	if !presenceAt.IsZero() {
 		snap.PresenceAt = presenceAt.UTC().Format(time.RFC3339)

@@ -7973,9 +7973,9 @@ function announce(text) {
       // Riot sends states in mixed case ("In game", "online", "MENUS"...).
       // statusText makes one clean label; statusClass picks the pill colour.
       function statusText(state) {
-        const low = String(state || "").trim().toLowerCase();
+        const low = String(state || "").trim().toLowerCase().replace(/[_\-]+/g, " ");
         if (!low) return "Online";
-        if (low === "in game" || low === "ingame" || low === "playing") return "In game";
+        if (low === "in game" || low === "ingame" || low === "playing" || low === "in match" || low === "in progress" || low === "in a game") return "In game";
         if (low === "agent select" || low === "agentselect" || low === "pregame" || low === "select") return "Agent select";
         if (low === "in queue" || low === "inqueue" || low === "matchmaking" || low === "queued") return "In queue";
         if (low === "in lobby" || low === "inlobby" || low === "menus" || low === "lobby") return "In lobby";
@@ -8183,7 +8183,8 @@ function announce(text) {
         friends.append(grid);
       }
       function isLeague(person) {
-        return String((person && person.product) || "").toLowerCase() === "league";
+        const p = String((person && person.product) || "").toLowerCase();
+        return p === "league" || p === "league_of_legends" || p === "leagueclient" || p === "lol" || p === "tft" || p.startsWith("league") || p.indexOf("teamfight") >= 0;
       }
       function isRiot(person) {
         return String((person && person.product) || "").toLowerCase() === "riot";
@@ -17405,9 +17406,13 @@ function announce(text) {
               const rail = el("div", "rail");
               for (const item of rows) {
                 const card = el("article", "collect-card lol-collect");
-                // Clicking an owned skin puts its splash on the Collection
-                // header card and remembers the choice for the next visit.
-                if (item.championId) {
+                // Clicking any owned skin (or collectible with art) puts its
+                // picture on the Collection header card and remembers the
+                // choice for the next visit. Never gate this on championId:
+                // some cached/client skin rows omit it.
+                const nameKey = "item:" + String(title || "") + ":" + String(item.name || "");
+                const cardArt = item.icon || (item.championId ? "/api/league/champimg?champ=" + encodeURIComponent(String(item.championId)) : "");
+                if (cardArt) {
                   card.classList.add("can-open");
                   card.tabIndex = 0;
                   card.setAttribute("role", "button");
@@ -17416,15 +17421,22 @@ function announce(text) {
                   const pickIt = () => {
                     const banner = document.querySelector("#loadout .identity");
                     if (!banner) return;
-                    if (item.icon) banner.style.backgroundImage = "url(" + item.icon + ")";
-                    try { writeJSON("valvet-lol-coll-bg", { id: item.id || "", name: item.name || "", icon: item.icon || "" }); } catch (e) {}
-                    root.querySelectorAll(".lol-collect.sel").forEach((n) => n.classList.remove("sel"));
+                    banner.style.backgroundImage = "url(\"" + String(cardArt).replace(/"/g, "") + "\")";
+                    banner.style.backgroundSize = "cover";
+                    banner.style.backgroundPosition = "center";
+                    try { writeJSON("valvet-lol-coll-bg", { id: item.id || nameKey, name: item.name || "", icon: cardArt }); } catch (e) {}
+                    root.querySelectorAll(".lol-collect.sel").forEach((n) => { n.classList.remove("sel"); n.setAttribute("aria-pressed", "false"); });
                     card.classList.add("sel");
+                    card.setAttribute("aria-pressed", "true");
                   };
                   card.addEventListener("click", pickIt);
                   card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickIt(); } });
                   const picked = readJSON("valvet-lol-coll-bg");
-                  if (picked && picked.id && String(picked.id) === String(item.id)) card.classList.add("sel");
+                  const key = String(item.id || nameKey);
+                  if (picked && picked.id && String(picked.id) === key) card.classList.add("sel");
+                  card.setAttribute("aria-pressed", picked && String(picked.id || "") === key ? "true" : "false");
+                } else if (item.championId) {
+                  card.classList.add("can-open");
                 }
                 // League collectibles show a small letter tile when the client
                 // picture is missing or failed to load, so the card never
@@ -17434,13 +17446,13 @@ function announce(text) {
                   span.textContent = String(item.name || title || "?").replace(/^[^A-Za-z0-9]+/, "").slice(0, 1).toUpperCase() || "?";
                   return span;
                 };
-                if (item.icon) {
+                if (cardArt) {
                   const img = document.createElement("img");
                   img.alt = "";
                   img.loading = "lazy";
                   img.decoding = "async";
                   img.addEventListener("error", () => { if (img.parentNode === card) img.replaceWith(tile()); });
-                  img.src = item.icon;
+                  img.src = cardArt;
                   card.append(img);
                 } else {
                   card.append(tile());

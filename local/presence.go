@@ -324,6 +324,12 @@ func presenceBucket(p map[string]any) (string, string) {
 		return "valorant", ""
 	case leagueClient(p):
 		return "league", leagueStatus(p)
+	case !valorantProduct(product) && leagueField(presenceDetail(p)) != nil:
+		// The Riot Client sometimes labels League rows with an unexpected
+		// product string (for example "lol.pvp" or a bare resource name), but
+		// the presence detail still carries League's gameStatus. Treat it as
+		// League so In game / In queue / In lobby are not lost.
+		return "league", leagueStatus(p)
 	default:
 		switch {
 		case chat == "away" || chat == "idle":
@@ -488,7 +494,16 @@ func leagueField(priv map[string]any) any {
 		return v
 	}
 	for _, nest := range []string{"dat", "data", "body", "player", "private"} {
-		if m := asMap(priv[nest]); m != nil {
+		m := asMap(priv[nest])
+		if m == nil {
+			// Some payloads carry "dat" as a JSON string or base64 blob.
+			if s, ok := priv[nest].(string); ok {
+				if decoded := decodePrivate(s); decoded != nil {
+					m = decoded
+				}
+			}
+		}
+		if m != nil {
 			if v := presencePick(m, "gameStatus", "GameStatus", "gameStatusString", "GameStatusString", "championSelectState", "ChampionSelectState"); v != nil {
 				return v
 			}

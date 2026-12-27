@@ -311,9 +311,9 @@
       // Riot sends states in mixed case ("In game", "online", "MENUS"...).
       // statusText makes one clean label; statusClass picks the pill colour.
       function statusText(state) {
-        const low = String(state || "").trim().toLowerCase();
+        const low = String(state || "").trim().toLowerCase().replace(/[_\-]+/g, " ");
         if (!low) return "Online";
-        if (low === "in game" || low === "ingame" || low === "playing") return "In game";
+        if (low === "in game" || low === "ingame" || low === "playing" || low === "in match" || low === "in progress" || low === "in a game") return "In game";
         if (low === "agent select" || low === "agentselect" || low === "pregame" || low === "select") return "Agent select";
         if (low === "in queue" || low === "inqueue" || low === "matchmaking" || low === "queued") return "In queue";
         if (low === "in lobby" || low === "inlobby" || low === "menus" || low === "lobby") return "In lobby";
@@ -521,7 +521,8 @@
         friends.append(grid);
       }
       function isLeague(person) {
-        return String((person && person.product) || "").toLowerCase() === "league";
+        const p = String((person && person.product) || "").toLowerCase();
+        return p === "league" || p === "league_of_legends" || p === "leagueclient" || p === "lol" || p === "tft" || p.startsWith("league") || p.indexOf("teamfight") >= 0;
       }
       function isRiot(person) {
         return String((person && person.product) || "").toLowerCase() === "riot";

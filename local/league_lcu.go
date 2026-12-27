@@ -395,6 +395,10 @@ func leagueLolBlock(v any) map[string]any {
 		if json.Unmarshal([]byte(s), &m) == nil {
 			return m
 		}
+		// Some builds base64 the lol block like a presence blob.
+		if m := decodePrivate(s); m != nil {
+			return m
+		}
 	}
 	return nil
 }

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"sync"
 	"time"
@@ -41,7 +42,26 @@ func leagueOverlayRead(ctx context.Context) []leagueFriend {
 	}
 	rctx, cancel := context.WithTimeout(ctx, 800*time.Millisecond)
 	defer cancel()
-	list, err := lolStore.get(rctx, port, password, "/lol-chat/v1/friends")
+	var list any
+	var err error
+	for _, path := range []string{"/lol-chat/v1/friends", "/lol-chat/v2/friends"} {
+		list, err = lolStore.get(rctx, port, password, path)
+		if err == nil {
+			break
+		}
+		if !errors.Is(err, errLeagueNotFound) {
+			break
+		}
+	}
+	if err == nil {
+		// Newer clients wrap the list in an object; unwrap it so the overlay
+		// reads the same rows LOLVET's merge does.
+		if m := asMap(list); m != nil {
+			if inner := pick(m, "friends", "Friends", "data"); inner != nil {
+				list = inner
+			}
+		}
+	}
 	if err != nil {
 		// A single failed read keeps the previous answer only while the
 		// cache is fresh; here it is simply dropped so a closed client does

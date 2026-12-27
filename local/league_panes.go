@@ -247,6 +247,12 @@ func leagueFlairRead(ctx context.Context) map[string]any {
 			}
 		}
 	}
+	aliases := map[int]string{}
+	for _, c := range col.Champions {
+		if c.Alias != "" {
+			aliases[c.ID] = c.Alias
+		}
+	}
 	for _, sk := range col.Skins {
 		if sk.Base || sk.Name == "" {
 			continue
@@ -257,6 +263,19 @@ func leagueFlairRead(ctx context.Context) map[string]any {
 		}
 		if icon == "" && sk.Tile != "" {
 			icon = leagueAssetPath(sk.Tile)
+		}
+		if icon == "" && sk.ChampionID > 0 {
+			if alias := aliases[sk.ChampionID]; alias != "" {
+				n := sk.ID % 1000
+				if n <= 0 {
+					n = 1
+				}
+				if a := leagueDDChampArt(ctx, alias, "splash", n); a != "" {
+					icon = a
+				} else if a := leagueDDChampArt(ctx, alias, "portrait", 0); a != "" {
+					icon = a
+				}
+			}
 		}
 		row := map[string]any{"id": fmt.Sprint(sk.ID), "name": sk.Name, "champion": sk.Champion, "championId": sk.ChampionID, "type": "SKIN"}
 		if sk.Rarity != "" {
