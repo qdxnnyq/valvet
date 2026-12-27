@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.10.81
+
+- LOLVET Collection: the header card is back to its original card look (same size, copy on the left, picked skin as the card art) with the whole picture fitted on the right instead of being cropped, without the blurred backdrop card added in 1.10.79.
+
 ## 1.10.80
 
 - LOLVET Builds: a full recommended build (several item sets, situational items and augments) now fits on one screen without scrolling from 1280x720 up to 1920x1080. Item sections lay out across the card, ARAM Mayhem shares the row with augments, and short windows get a tighter layout.

@@ -13317,6 +13317,9 @@ function announce(text) {
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.81", title: "LOLVET Collection header card back to the original look with the whole picture", lines: [
+          "LOLVET Collection: the header card is back to its original card look, with the picked skin shown whole on the right instead of cropped and no blurred backdrop card.",
+        ] },
         { ver: "1.10.80", title: "LOLVET Builds fit one screen, League friends show mode and party size", lines: [
           "LOLVET Builds: full builds with many item sets, situational items and augments stay on one screen without scrolling, from 1280x720 laptops to 1080p.",
           "League friends show their game mode and party size (2/5) on friend cards in Valvet and LOLVET, like Valorant friends do.",

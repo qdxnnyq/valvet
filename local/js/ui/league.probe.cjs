@@ -508,6 +508,13 @@ const mock = require('./fixture.cjs');
   const co2 = await tabText('collection', 1000);
   const coDom = await page.evaluate(() => ({ shown: !document.getElementById('pane-loadout').hidden, hero: clean(document.querySelector('#pane-loadout .page-hero h1').textContent), champRail: document.querySelectorAll('#loadout > .scroller .skin.weapon, #loadout > h2').length, groups: [...document.querySelectorAll('#expressions details.collect-group summary b')].map((n) => clean(n.textContent)), name: clean((document.querySelector('#loadout .identity h1') || {}).textContent || ''), level: clean((document.querySelector('#loadout .identity .sub') || {}).textContent || '') }));
   check('collection: Valvet\'s Loadout page as Collection, League collectibles instead of the champion rail', co2.shown && coDom.hero === 'Collection' && coDom.name === 'Mira#cat' && coDom.level === 'Level 212' && coDom.champRail === 0 && coDom.groups.join('|') === 'Owned skins|Emotes|Ward skins', JSON.stringify(coDom).slice(0, 400));
+  const coHead = await page.evaluate(() => {
+    const b = document.querySelector('#loadout .identity');
+    if (!b) return null;
+    const cs = getComputedStyle(b), bf = getComputedStyle(b, '::before');
+    return { h: Math.round(b.getBoundingClientRect().height), size: cs.backgroundSize, repeat: cs.backgroundRepeat, pos: cs.backgroundPosition, before: bf.content };
+  });
+  check('collection: header card keeps its original card look with the whole art fitted (no blurred backdrop)', !!coHead && coHead.h <= 180 && /contain/.test(coHead.size) && /no-repeat/.test(coHead.repeat) && /(right|100%)/.test(coHead.pos) && (coHead.before === 'none' || coHead.before === 'normal'), JSON.stringify(coHead));
   await page.evaluate(() => { const i = document.querySelector('#loadout .collect-find input'); i.value = 'arcade'; i.dispatchEvent(new Event('input', { bubbles: true })); });
   await page.waitForTimeout(350);
   const coFilt = await page.evaluate(() => ({ shown: [...document.querySelectorAll('#expressions .lol-collect')].filter((n) => !n.hidden).map((n) => clean(n.textContent)), hiddenRails: [...document.querySelectorAll('#expressions details.collect-group')].filter((d) => { const s = d.querySelector(':scope > .scroller'); return s && s.hidden; }).length, count: clean((document.getElementById('collect-count') || {}).textContent || '') }));
