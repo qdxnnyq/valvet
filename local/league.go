@@ -1326,6 +1326,7 @@ func leagueMergeFriendStatus(friends []friend, lcu []leagueFriend) []friend {
 			row := friend{
 				Name: lf.Name, Tag: lf.Tag, PUUID: lf.Puuid, Product: "league",
 				State: state, Mode: mode, Map: champ, Champion: champ,
+				PartySize: lf.PartySize, MaxParty: lf.MaxParty,
 				Rank: leagueFriendRankLabel(lf), Level: lf.Level, Card: leagueProfileIconPath(lf.Icon),
 			}
 			friends = append(friends, row)
@@ -1341,10 +1342,17 @@ func leagueMergeFriendStatus(friends []friend, lcu []leagueFriend) []friend {
 			// The League client is the source of truth for League activity.
 			f.Product = "league"
 			f.State = state
-			f.Mode = mode
+			if mode != "" {
+				f.Mode = mode
+			}
 			f.Map = champ
 			f.Champion = champ
 			f.Idle = false
+			if lf.PartySize > 0 {
+				f.PartySize, f.MaxParty = lf.PartySize, lf.MaxParty
+			} else if lf.MaxParty > 0 && f.PartySize > 0 {
+				f.MaxParty = lf.MaxParty
+			}
 			if label := leagueFriendRankLabel(lf); label != "" {
 				f.Rank = label
 			}

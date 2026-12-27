@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.80
+
+- LOLVET Builds: a full recommended build (several item sets, situational items and augments) now fits on one screen without scrolling from 1280x720 up to 1920x1080. Item sections lay out across the card, ARAM Mayhem shares the row with augments, and short windows get a tighter layout.
+- League friends now show their game mode and party size (for example 2/5) on friend cards in Valvet and LOLVET, like Valorant friends already do. The count is read from the League client and from Riot's party presence, and a queue or party count the League client does not report no longer wipes the one Riot presence supplied.
+- LOLVET Profile header is back to the original identity layout (LOLVET Profile, name, level, pills and summoner icon) with the saved background splash shown whole in its own frame beside it instead of cropped behind it.
+
 ## 1.10.79
 
 - League and Teamfight Tactics friends whose Riot presence is "dnd" now show In game (and their queue, such as TFT or TFT Ranked) when the match state is carried in the packedData presence blob. Private presence data for TFT only carries the account rank, so those friends used to look plain Online.

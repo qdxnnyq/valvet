@@ -33,6 +33,8 @@ type leagueFriend struct {
 	GameLabel    string `json:"gameLabel,omitempty"`
 	Queue        string `json:"queue,omitempty"`
 	GameTime     int    `json:"gameTime,omitempty"`
+	PartySize    int    `json:"partySize,omitempty"`
+	MaxParty     int    `json:"maxParty,omitempty"`
 	Champion     string `json:"champion,omitempty"`
 	ChampionID   int    `json:"championId,omitempty"`
 	Group        string `json:"group,omitempty"`
@@ -427,6 +429,58 @@ func leagueGameKind(v any) string {
 	return s
 }
 
+// leagueFriendParty reads a friend's party size from the League client's row.
+// Depending on the client build the count sits in the lol block, on the row
+// itself (partySize / summonerCount / ...), or in a party object whose
+// summoners/members list gives the size. Zero means the client did not say.
+func leagueFriendParty(f, lol map[string]any) (int, int) {
+	size, max := 0, 0
+	readCounts := func(m map[string]any) {
+		if m == nil {
+			return
+		}
+		if n := asInt(pick(m, "partySize", "PartySize", "party_size", "summonerCount", "SummonerCount", "partyMemberCount", "memberCount", "numPlayers", "players")); n > size && n <= 10 {
+			size = n
+		}
+		if n := asInt(pick(m, "maxPartySize", "MaxPartySize", "max_party_size", "maxSummoners", "partyMaxSize", "teamSize")); n > 0 && n <= 10 {
+			max = n
+		}
+	}
+	readPartyList := func(raw any) {
+		if raw == nil {
+			return
+		}
+		p := jsonObject(raw)
+		if p == nil {
+			if s, ok := raw.(string); ok {
+				p = decodePrivate(s)
+			}
+		}
+		if p == nil {
+			return
+		}
+		readCounts(p)
+		for _, listKey := range []string{"summoners", "members", "partyMembers", "players", "Members", "Summoners"} {
+			if list := asArr(p[listKey]); len(list) > size && len(list) <= 10 {
+				size = len(list)
+			}
+		}
+	}
+	for _, m := range []map[string]any{lol, f} {
+		if m == nil {
+			continue
+		}
+		readCounts(m)
+		for _, key := range []string{"party", "pty", "Party", "partyInfo", "partyPresence"} {
+			readPartyList(m[key])
+		}
+	}
+	if size > 0 && max == 0 {
+		max = 5
+	}
+	return size, max
+}
+
 // leagueFriendsFrom maps /lol-chat/v1/friends.
 func leagueFriendsFrom(v any, champs map[int]leagueChampion) []leagueFriend {
 	out := []leagueFriend{}
@@ -472,6 +526,7 @@ func leagueFriendsFrom(v any, champs map[int]leagueChampion) []leagueFriend {
 		if lolChamp <= 0 {
 			lolChamp = asInt(pick(f, "championId"))
 		}
+		row.PartySize, row.MaxParty = leagueFriendParty(f, lol)
 		if len(lol) > 0 || status != "" || lolQueue != "" || lolChamp > 0 {
 			queue := lolQueue
 			row.Queue = leagueQueueTypeLabel(queue)

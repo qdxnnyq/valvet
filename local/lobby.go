@@ -145,7 +145,15 @@ func (c *riotClient) lobby(ctx context.Context, port, auth string, sess riotSess
 			party = ""
 			prod := strings.ToLower(str(pick(p, "product", "productName", "Product")))
 			if label == "In game" || label == "In queue" || label == "In lobby" {
-				person.Mode = leagueMode(detail, prod)
+				mode := leagueMode(detail, prod)
+				if _, packedQueue := packedInGame(detail); packedQueue != "" {
+					if qm := prettyLeague(packedQueue); qm != "" {
+						mode = qm
+					}
+				}
+				if mode != "" {
+					person.Mode = mode
+				}
 			}
 			person.Idle = label == "AFK"
 		case "riot":

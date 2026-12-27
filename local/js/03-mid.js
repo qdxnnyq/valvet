@@ -914,6 +914,11 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.80", title: "LOLVET Builds fit one screen, League friends show mode and party size", lines: [
+          "LOLVET Builds: full builds with many item sets, situational items and augments stay on one screen without scrolling, from 1280x720 laptops to 1080p.",
+          "League friends show their game mode and party size (2/5) on friend cards in Valvet and LOLVET, like Valorant friends do.",
+          "LOLVET Profile header keeps the original identity look with the saved background splash shown whole beside it instead of cropped.",
+        ] },
         { ver: "1.10.79", title: "TFT and League In game from packedData, full Collection header art", lines: [
           "League and TFT friends in game show In game with their queue (TFT, TFT Ranked, Ranked Solo, ...) even when Riot's private presence only has their rank; the match state is read from the packedData presence blob.",
           "Friend presence report now decodes packedData per presence.",

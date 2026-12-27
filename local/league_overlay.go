@@ -158,10 +158,17 @@ func leagueApplyOverlay(friends []friend, lcu []leagueFriend) []friend {
 		if active {
 			f.Product = "league"
 			f.State = state
-			f.Mode = mode
+			if mode != "" {
+				f.Mode = mode
+			}
 			f.Map = champ
 			f.Champion = champ
 			f.Idle = false
+			if lf.PartySize > 0 {
+				f.PartySize, f.MaxParty = lf.PartySize, lf.MaxParty
+			} else if lf.MaxParty > 0 && f.PartySize > 0 {
+				f.MaxParty = lf.MaxParty
+			}
 			if label := leagueFriendRankLabel(lf); label != "" {
 				f.Rank = label
 			}

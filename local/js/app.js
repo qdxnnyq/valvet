@@ -13317,6 +13317,11 @@ function announce(text) {
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.80", title: "LOLVET Builds fit one screen, League friends show mode and party size", lines: [
+          "LOLVET Builds: full builds with many item sets, situational items and augments stay on one screen without scrolling, from 1280x720 laptops to 1080p.",
+          "League friends show their game mode and party size (2/5) on friend cards in Valvet and LOLVET, like Valorant friends do.",
+          "LOLVET Profile header keeps the original identity look with the saved background splash shown whole beside it instead of cropped.",
+        ] },
         { ver: "1.10.79", title: "TFT and League In game from packedData, full Collection header art", lines: [
           "League and TFT friends in game show In game with their queue (TFT, TFT Ranked, Ranked Solo, ...) even when Riot's private presence only has their rank; the match state is read from the packedData presence blob.",
           "Friend presence report now decodes packedData per presence.",
@@ -29183,15 +29188,10 @@ function lolPick(val, lolVal) {
     const pills = s.ok ? [pill("Connected", "live")] : [pill("Client closed", "off")];
     const top = (rk.entries || [])[0];
     if (top) pills.unshift(pill((rk.topTier ? String(rk.topTier).charAt(0) + String(rk.topTier).slice(1).toLowerCase() : "") + (rk.topDivision ? " " + rk.topDivision : "") + " · " + num(rk.topLp, 0) + " LP", "gold"));
-    // League profile hero: the summoner icon, name/level/rank and the saved
-    // profile background skin, with the same card look as Valvet's profile.
+    // League profile header: the original identity block (eyebrow, name,
+    // level and pills, summoner icon beside it) with the saved background
+    // splash shown whole as its own picture on the right, never cropped.
     const hero = h("section", "lol-profile-hero");
-    if (you.background) {
-      const bg = h("div", "lol-profile-bg");
-      bg.style.backgroundImage = "url(\"" + String(you.background).replace(/"/g, "") + "\")";
-      hero.append(bg);
-    }
-    hero.append(h("div", "lol-profile-shade"));
     const inner = h("div", "lol-profile-id");
     const iconBox = h("div", "lol-profile-icon");
     if (you.icon) {
@@ -29211,6 +29211,17 @@ function lolPick(val, lolVal) {
     copy.append(pillRow);
     inner.append(copy);
     hero.append(inner);
+    if (you.background) {
+      const art = h("div", "lol-profile-art");
+      const img = document.createElement("img");
+      img.alt = "";
+      img.src = String(you.background).replace(/"/g, "");
+      img.addEventListener("error", () => { art.remove(); hero.classList.add("no-art"); });
+      art.append(img);
+      hero.append(art);
+    } else {
+      hero.classList.add("no-art");
+    }
     root.append(hero);
     root.append(paintStatsCard(st, null));
 

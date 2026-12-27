@@ -956,14 +956,31 @@ func leagueParty(priv map[string]any) (int, int) {
 	if priv == nil {
 		return 0, 0
 	}
-	size := num(presencePick(priv, "partySize", "PartySize", "summonerCount"))
-	max := num(presencePick(priv, "maxPartySize", "MaxPartySize"))
-	raw := str(presencePick(priv, "pty", "party"))
-	if raw != "" && strings.HasPrefix(strings.TrimSpace(raw), "{") {
+	size := num(presencePick(priv, "partySize", "PartySize", "party_size", "summonerCount", "SummonerCount", "partyMemberCount", "memberCount", "numPlayers"))
+	max := num(presencePick(priv, "maxPartySize", "MaxPartySize", "max_party_size", "maxSummoners", "partyMaxSize"))
+	// Riot carries the League party in "pty" (sometimes "party"), either as a
+	// JSON string or as an already decoded object, with the members listed
+	// under summoners/members. Count them when no partySize field is present.
+	if raw := presencePick(priv, "pty", "party", "Party", "partyInfo", "partyPresence"); raw != nil {
 		var body map[string]any
-		if json.Unmarshal([]byte(raw), &body) == nil {
-			if n := len(asArr(pick(body, "summoners", "members", "Members"))); n > size {
+		switch t := raw.(type) {
+		case map[string]any:
+			body = t
+		case string:
+			body = jsonObject(t)
+			if body == nil {
+				body = decodePrivate(t)
+			}
+		}
+		if body != nil {
+			if n := len(asArr(pick(body, "summoners", "members", "partyMembers", "players", "Members", "Summoners"))); n > size {
 				size = n
+			}
+			if n := num(pick(body, "partySize", "PartySize", "party_size", "summonerCount", "SummonerCount", "memberCount", "partyMemberCount", "numPlayers")); n > size {
+				size = n
+			}
+			if n := num(pick(body, "maxPartySize", "MaxPartySize", "max_party_size", "maxSummoners", "partyMaxSize")); n > 0 {
+				max = n
 			}
 		}
 	}

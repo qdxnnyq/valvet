@@ -1219,7 +1219,7 @@ body[data-game="lol"] #pane-lol-builds .lol-bvariant { padding: 3px 12px; }
    scrolling: the hero keeps only its title, the picker drops its heading and
    shrinks, the meta line and the Blitz note fold away, and the card uses
    tighter spacing and icons. */
-@media (max-height: 840px) {
+@media (max-height: 960px) {
   body[data-game="lol"] #pane-lol-builds .lol-scroll { padding-bottom: 8px; }
   body[data-game="lol"] #pane-lol-builds .page-hero { margin: 0 0 4px; padding-bottom: 2px; }
   body[data-game="lol"] #pane-lol-builds .page-hero .sub { display: none; }
@@ -1262,6 +1262,88 @@ body[data-game="lol"] #pane-lol-builds .lol-bvariant { padding: 3px 12px; }
   body[data-game="lol"] #pane-lol-builds .lol-aug-toggle { margin-top: 2px; }
 }
 
+/* Sixth pass: real builds carry several item sets and many situational items,
+   so the card lays its four item sections out across the width instead of
+   stacking them. ARAM Mayhem gives the build two thirds of the row and the
+   augment panel one third; both stay inside the pane without scrolling even
+   at 1536x864 / 1366x768 with a full-size build. */
+@media (min-width: 901px) {
+  .lol-builds-rows.single .lol-build-card > .lol-bgrid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+    gap: 6px 10px; align-items: start;
+  }
+  .lol-builds-rows.single .lol-build-card > .lol-bgrid > .lol-build-sec { min-width: 0; }
+}
+@media (min-width: 1081px) {
+  .lol-builds-body.lol-builds-split { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .lol-builds-body.lol-builds-split .lol-builds-rows.single .lol-build-card > .lol-bgrid {
+    grid-template-columns: repeat(auto-fit, minmax(142px, 1fr));
+  }
+}
+.lol-builds-body.lol-builds-split .lol-bset { gap: 3px; padding: 5px 6px 6px; border-radius: 10px; }
+.lol-builds-body.lol-builds-split .lol-bsets { gap: 4px; }
+.lol-builds-body.lol-builds-split .lol-bitems { gap: 4px; }
+.lol-builds-body.lol-builds-split .lol-bicon { width: 28px; height: 28px; border-radius: 8px; }
+.lol-builds-body.lol-builds-split .lol-bicon.big { width: 34px; height: 34px; border-radius: 9px; }
+.lol-builds-body.lol-builds-split .lol-bnames { font-size: 10px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.lol-builds-body.lol-builds-split .lol-bmeter { padding: 2px 6px 3px; font-size: 9.5px; }
+.lol-builds-body.lol-builds-split .lol-bmeter b { font-size: 10.5px; }
+.lol-builds-body.lol-builds-split .lol-bsit-grid { gap: 4px; }
+.lol-builds-body.lol-builds-split .lol-bsit {
+  grid-template-columns: 24px minmax(0, 1fr); gap: 5px; padding: 2px 5px 2px 2px; border-radius: 8px;
+}
+.lol-builds-body.lol-builds-split .lol-bicon.sit { width: 24px; height: 24px; border-radius: 6px; }
+.lol-builds-body.lol-builds-split .lol-bsit-copy b { font-size: 10.5px; }
+.lol-builds-body.lol-builds-split .lol-bsit-copy span { font-size: 9.5px; }
+.lol-builds-body.lol-builds-split .lol-aug-rec { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 5px; }
+
+/* Seventh pass: 768px-tall and shorter laptop windows. The build card and the
+   augment panel must both stay fully visible without scrolling, so the page
+   title folds away, the picker and footer slim down, item names stay on one
+   line and augments sit two across. */
+@media (max-height: 800px) {
+  body[data-game="lol"] #pane-lol-builds .page-hero { display: none; }
+  body[data-game="lol"] #pane-lol-builds .lol-scroll { padding-bottom: 2px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-pick { padding: 4px 10px 5px; }
+  body[data-game="lol"] #pane-lol-builds .lol-build-bar select,
+  body[data-game="lol"] #pane-lol-builds .lol-build-search input { height: 26px; font-size: 11.5px; }
+  body[data-game="lol"] #pane-lol-builds .lol-build-picked { grid-template-columns: 24px minmax(0, 1fr); margin-top: 3px; padding-top: 3px; }
+  body[data-game="lol"] #pane-lol-builds .lol-build-picked-face { width: 24px; height: 24px; border-radius: 7px; }
+  body[data-game="lol"] #pane-lol-builds .lol-build-picked-copy b { font-size: 12.5px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-rows.single .lol-build-card { padding: 6px 9px; row-gap: 4px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-rows.single .lol-build-card > .lol-build-head { padding-bottom: 3px; gap: 3px 8px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-rows.single .lol-build-who > b { font-size: 12.5px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-rows.single .lol-bstat { padding: 2px 6px 3px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-rows.single .lol-bstat b { font-size: 12px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-rows.single .lol-build-card > .lol-bgrid { gap: 3px 8px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-rows.single .lol-build-sec h3 { margin: 0 0 1px; font-size: 9px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-rows.single .lol-bsets { gap: 2px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-rows.single .lol-bset { padding: 3px 5px 4px; gap: 2px; border-radius: 8px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-rows.single .lol-bitems { gap: 3px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-rows.single .lol-bicon,
+  body[data-game="lol"] #pane-lol-builds .lol-builds-body.lol-builds-split .lol-bicon { width: 24px; height: 24px; border-radius: 7px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-rows.single .lol-bicon.big,
+  body[data-game="lol"] #pane-lol-builds .lol-builds-body.lol-builds-split .lol-bicon.big { width: 28px; height: 28px; border-radius: 8px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-rows.single .lol-bnames,
+  body[data-game="lol"] #pane-lol-builds .lol-builds-body.lol-builds-split .lol-bnames {
+    font-size: 9.5px; line-height: 1.15; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-line-clamp: unset;
+  }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-rows.single .lol-bmeter { padding: 1px 4px 2px; font-size: 9px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-rows.single .lol-bmeter b { font-size: 10px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-rows.single .lol-bsit { grid-template-columns: 22px minmax(0, 1fr); gap: 4px; padding: 2px 4px 2px 2px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-rows.single .lol-bicon.sit,
+  body[data-game="lol"] #pane-lol-builds .lol-builds-body.lol-builds-split .lol-bicon.sit { width: 22px; height: 22px; border-radius: 6px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-split .lol-mayhem { padding: 6px 9px; gap: 4px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-split .lol-aug-rec { gap: 4px; }
+  body[data-game="lol"] #pane-lol-builds .lol-aug { grid-template-columns: 28px minmax(0, 1fr); gap: 5px; padding: 3px 6px 3px 3px; border-radius: 8px; }
+  body[data-game="lol"] #pane-lol-builds .lol-aug .lol-bicon.aug { width: 28px; height: 28px; border-radius: 8px; }
+  body[data-game="lol"] #pane-lol-builds .lol-aug-copy b { font-size: 11px; }
+  body[data-game="lol"] #pane-lol-builds .lol-aug-copy span { font-size: 9.5px; line-height: 1.2; -webkit-line-clamp: 1; }
+  body[data-game="lol"] #pane-lol-builds .lol-aug-toggle { margin-top: 0; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-foot { padding: 2px 8px; }
+  body[data-game="lol"] #pane-lol-builds .lol-builds-go { padding: 3px 10px; font-size: 10.5px; }
+}
+
 /* ───────────── LOLVET: Can-leave hint and the ARAM bench strip ───────────── */
 .lol-can-leave {
   display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px;
@@ -1299,11 +1381,20 @@ body[data-game="lol"] #pane-lol-builds .lol-bvariant { padding: 3px 12px; }
   border: 1px solid rgba(108, 150, 222, .26);
 }
 
-/* ───────────── LOLVET Profile hero (League icon + saved background) ───────────── */
-.lol-profile-hero { position: relative; overflow: hidden; margin: 0 0 14px; border-radius: 20px; border: 1px solid rgba(111, 168, 255, .26); background: linear-gradient(135deg, #14233a, #0e1726 62%, #1b2b45); min-height: 164px; box-shadow: 0 18px 42px rgba(3, 8, 18, .34); }
-.lol-profile-bg { position: absolute; inset: 0; background-size: cover; background-position: center 28%; transform: scale(1.02); opacity: .88; }
-.lol-profile-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(7, 13, 23, .94) 0%, rgba(7, 13, 23, .72) 46%, rgba(7, 13, 23, .22) 100%), linear-gradient(0deg, rgba(7, 13, 23, .6), transparent 55%); }
-.lol-profile-id { position: relative; z-index: 1; display: flex; align-items: center; gap: 18px; padding: 24px 26px; min-height: 164px; }
+/* ───────────── LOLVET Profile header (original identity + whole saved art) ─────────────
+   The identity keeps the original profile look: eyebrow, name, level, pills
+   and summoner icon. The saved background splash sits beside it as its own
+   picture, scaled to fit, so the whole image is visible without any crop or
+   dark overlay covering it. */
+.lol-profile-hero {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 46%);
+  align-items: center; gap: 0; margin: 0 0 14px; overflow: hidden;
+  border-radius: 20px; border: 1px solid rgba(111, 168, 255, .26);
+  background: linear-gradient(135deg, #14233a, #0e1726 62%, #1b2b45);
+  box-shadow: 0 18px 42px rgba(3, 8, 18, .34);
+}
+.lol-profile-hero.no-art { grid-template-columns: minmax(0, 1fr); }
+.lol-profile-id { display: flex; align-items: center; gap: 18px; padding: 24px 26px; min-width: 0; }
 .lol-profile-icon { flex: none; width: 92px; height: 92px; border-radius: 24px; overflow: hidden; display: grid; place-items: center; border: 2px solid rgba(224, 197, 136, .82); background: linear-gradient(160deg, #30527e, #16263e); box-shadow: 0 12px 28px rgba(2, 6, 14, .48), inset 0 0 0 1px rgba(255, 255, 255, .08); font-size: 34px; font-weight: 800; color: #f2e4bf; }
 .lol-profile-icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .lol-profile-copy { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
@@ -1312,8 +1403,13 @@ body[data-game="lol"] #pane-lol-builds .lol-bvariant { padding: 3px 12px; }
 .lol-profile-sub { margin: 0; font-size: 12.5px; color: var(--muted); }
 .lol-profile-pills { margin-top: 6px; }
 .lol-profile-pills .pill { background: rgba(255, 255, 255, .09); }
-@media (max-width: 640px) {
-  .lol-profile-id { padding: 18px; gap: 13px; min-height: 140px; }
+.lol-profile-art { align-self: stretch; display: flex; align-items: center; justify-content: flex-end; min-width: 0; padding: 12px 14px 12px 0; }
+.lol-profile-art img { display: block; width: auto; height: auto; max-width: 100%; max-height: clamp(200px, 34vh, 340px); object-fit: contain; border-radius: 14px; border: 1px solid rgba(224, 197, 136, .38); box-shadow: 0 12px 30px rgba(2, 6, 14, .5); }
+@media (max-width: 760px) {
+  .lol-profile-hero { grid-template-columns: minmax(0, 1fr); }
+  .lol-profile-art { order: -1; justify-content: center; padding: 12px 12px 0; }
+  .lol-profile-art img { width: 100%; max-height: none; border-radius: 14px; }
+  .lol-profile-id { padding: 18px; gap: 13px; }
   .lol-profile-icon { width: 68px; height: 68px; border-radius: 18px; }
 }
 

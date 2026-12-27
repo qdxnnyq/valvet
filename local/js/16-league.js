@@ -2035,15 +2035,10 @@ function lolPick(val, lolVal) {
     const pills = s.ok ? [pill("Connected", "live")] : [pill("Client closed", "off")];
     const top = (rk.entries || [])[0];
     if (top) pills.unshift(pill((rk.topTier ? String(rk.topTier).charAt(0) + String(rk.topTier).slice(1).toLowerCase() : "") + (rk.topDivision ? " " + rk.topDivision : "") + " · " + num(rk.topLp, 0) + " LP", "gold"));
-    // League profile hero: the summoner icon, name/level/rank and the saved
-    // profile background skin, with the same card look as Valvet's profile.
+    // League profile header: the original identity block (eyebrow, name,
+    // level and pills, summoner icon beside it) with the saved background
+    // splash shown whole as its own picture on the right, never cropped.
     const hero = h("section", "lol-profile-hero");
-    if (you.background) {
-      const bg = h("div", "lol-profile-bg");
-      bg.style.backgroundImage = "url(\"" + String(you.background).replace(/"/g, "") + "\")";
-      hero.append(bg);
-    }
-    hero.append(h("div", "lol-profile-shade"));
     const inner = h("div", "lol-profile-id");
     const iconBox = h("div", "lol-profile-icon");
     if (you.icon) {
@@ -2063,6 +2058,17 @@ function lolPick(val, lolVal) {
     copy.append(pillRow);
     inner.append(copy);
     hero.append(inner);
+    if (you.background) {
+      const art = h("div", "lol-profile-art");
+      const img = document.createElement("img");
+      img.alt = "";
+      img.src = String(you.background).replace(/"/g, "");
+      img.addEventListener("error", () => { art.remove(); hero.classList.add("no-art"); });
+      art.append(img);
+      hero.append(art);
+    } else {
+      hero.classList.add("no-art");
+    }
     root.append(hero);
     root.append(paintStatsCard(st, null));
 
