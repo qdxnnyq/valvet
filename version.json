@@ -1,8 +1,8 @@
 {
-  "version": 300,
-  "label": "1.10.76",
-  "name": "1.10.76",
-  "notes": "- LOLVET Collection: clicking an owned skin now puts that skin's splash on the Collection header card and remembers it as your Collection background; the old skin rail popup is gone. - LOLVET Collection: chromas are removed completely — no Chroma group, no chroma reads from the League client and no chromas in the collection API. - LOLVET Builds: every mode fits on one screen with items and recommended augments visible without scrolling. - LOLVET Live: the live score now shows each team's kills and updates during a game, and the ARAM bench strip shows small champion portraits with the champion name as tooltip instead of a plain text pill. - League friends now show \"In game\" when they are in a League game even if the Riot Client also lists a Valorant row that is only online; Riot presence and the League client's friend list are read in parallel with their own timeouts so a slow League client can no longer starve the friend list. - LOLVET developer simulations: the Live board keeps the bench strip above the players instead of squeezing the teams into a column, champion select no longer clips the roster, and the waiting-screen states show a lobby card again.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v300/Valvet.exe",
-  "sha256": "db972b4e6cf69eca1ffac0d742555ba89be887ea2b13e4bf7a50930672480b31"
+  "version": 301,
+  "label": "1.10.77",
+  "name": "1.10.77",
+  "notes": "- League friends now show \"In game\" again in both Valvet and LOLVET: League presence rows are recognised even when the Riot Client labels their product differently, and the League client friend list is read through both the v1 and v2 endpoints with wrapped responses unwrapped. - LOLVET now runs the same League-client overlay as Valvet on both party and friend cards, so in-game, queue, champion-select and lobby states match Valvet. - LOLVET Collection: clicking any owned skin with art now sets it as the Collection header card background and remembers it, even when the skin row has no champion id.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v301/Valvet.exe",
+  "sha256": "5eff606af5d9e956202621e814070b81f0e0cde1dcb83a8dd3cad979d73f5ab6"
 }
