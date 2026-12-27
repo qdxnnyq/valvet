@@ -5,6 +5,11 @@ Cards are JSON messages on a public ntfy topic, read by every visitor straight
 from the ntfy servers. There is no server of our own; everything below works
 with tools you already have.
 
+The Valvet promo strip at the top and the header scroll with the page (nothing
+is pinned over the board), and a poll or Refresh patches only the cards that
+changed: cards keep their DOM node, an open report panel stays open, and focus
+and scroll position are left alone.
+
 ## Topics
 
 | What | Topic | Where |

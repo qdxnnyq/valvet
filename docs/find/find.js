@@ -102,6 +102,10 @@
     region: "",
     size: "",
     mode: "",
+    // Cards keep their DOM nodes between refreshes (key -> node), so an open
+    // report panel, focus and scroll position survive a poll.
+    cardNodes: new Map(),
+    openReports: new Set(),
   };
 
   /* ───────────── time ───────────── */
@@ -816,7 +820,12 @@
     row.append(send, cancel);
     panel.append(title, reasons, row, msgLine);
 
-    cancel.addEventListener("click", () => { panel.hidden = true; });
+    cancel.addEventListener("click", () => {
+      panel.hidden = true;
+      state.openReports.delete(key);
+      const btn = panel.parentNode && panel.parentNode.querySelector(".report-btn");
+      if (btn) btn.setAttribute("aria-expanded", "false");
+    });
     send.addEventListener("click", async () => {
       const picked = panel.querySelector('input[type="radio"]:checked');
       if (!picked) { msgLine.textContent = "Pick a reason first."; return; }
@@ -826,6 +835,7 @@
       try {
         await sendReport(entry, picked.value);
         remember(state.reported, STORE.reported, key);
+        state.openReports.delete(key);
         toast("Report sent — a moderator will take a look. Thanks.");
         render();
       } catch {
@@ -856,8 +866,11 @@
     if (!card.riot) name.title = "This player shared a party code instead of a Riot ID";
     who.append(name);
     const when = el("span", "when");
-    when.append(icon("clock"), el("span", null, (mine ? "Your card" : ago(time)) + " · " + left(entry)));
+    const whenText = el("span", null, (mine ? "Your card" : ago(time)) + " · " + left(entry));
+    when.append(icon("clock"), whenText);
     who.append(when);
+    node._when = whenText;
+    node._entry = entry;
     const hide = el("button", "hide-btn");
     hide.type = "button";
     hide.title = "Hide this card on this device";
@@ -932,6 +945,7 @@
     } else {
       reportBtn.addEventListener("click", () => {
         panel.hidden = !panel.hidden;
+        if (panel.hidden) state.openReports.delete(reportKey); else state.openReports.add(reportKey);
         reportBtn.setAttribute("aria-expanded", panel.hidden ? "false" : "true");
         if (!panel.hidden) {
           const first = panel.querySelector('input[type="radio"]:checked');
@@ -942,6 +956,33 @@
     acts.append(main, reportBtn);
     node.append(acts, panel);
     return node;
+  }
+
+  // A card's identity and visible content. A card keeps its DOM node while
+  // this stays the same, so a refresh only touches what actually changed.
+  const cardKey = (entry) => entry.uid || entry.id;
+  function cardSig(entry) {
+    const c = entry.card;
+    return JSON.stringify([
+      entry.id, entry.uid || "", entry.ids.join(","), c.game, c.mode, c.size, c.region, c.age, c.gender,
+      c.note || "", c.party || "", c.discord || "", c.riot || "", isMine(entry), state.reported.has(cardKey(entry)),
+    ]);
+  }
+  // Tick the "12m ago · 5h left" line in place instead of rebuilding the card.
+  function syncCardClock(node, entry) {
+    if (node._when) {
+      const text = (isMine(entry) ? "Your card" : ago(entry.time)) + " · " + left(entry);
+      if (node._when.textContent !== text) node._when.textContent = text;
+    }
+    node.classList.toggle("soon", expiryOf(entry) - Date.now() <= 20 * 60 * 1000);
+  }
+  // A re-created card keeps its report panel open if it was open before.
+  function restoreOpenReport(node, key) {
+    if (!state.openReports.has(key)) return;
+    const panel = node.querySelector(".report-panel");
+    const btn = node.querySelector(".report-btn");
+    if (panel) panel.hidden = false;
+    if (btn) btn.setAttribute("aria-expanded", "true");
   }
 
   function render() {
@@ -958,8 +999,36 @@
 
     const live = liveGame();
     const rows = visible();
-    list.replaceChildren();
-    for (const row of rows) list.append(makeCard(row));
+    // Patch the cards in place: reuse every card whose content has not
+    // changed, only add new cards and drop the ones that left the board.
+    const keep = new Set();
+    let at = 0;
+    for (const row of rows) {
+      const key = cardKey(row);
+      const sig = cardSig(row);
+      let node = state.cardNodes.get(key);
+      if (!node || node._sig !== sig) {
+        const fresh = makeCard(row);
+        fresh._sig = sig;
+        fresh._entry = row;
+        restoreOpenReport(fresh, key);
+        if (node && node.parentNode === list) node.replaceWith(fresh);
+        node = fresh;
+        state.cardNodes.set(key, node);
+      }
+      node._entry = row;
+      syncCardClock(node, row);
+      keep.add(node);
+      const here = list.children[at] || null;
+      if (here !== node) list.insertBefore(node, here);
+      at += 1;
+    }
+    for (const node of [...list.children]) {
+      if (!keep.has(node)) node.remove();
+    }
+    for (const [key, node] of [...state.cardNodes]) {
+      if (!keep.has(node)) state.cardNodes.delete(key);
+    }
 
     if (!state.loaded) {
       empty.hidden = true;

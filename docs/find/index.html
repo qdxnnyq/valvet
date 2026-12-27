@@ -14,26 +14,13 @@
 <body data-game="valorant">
   <a class="skip" href="#board">Skip to the board</a>
 
-  <!-- Floating Valvet promo bar: fixed at the top, text scrolls like a ticker. -->
+  <!-- Slim Valvet promo strip: sits in the page flow and scrolls away with it. -->
   <aside class="adbar" id="adbar" aria-label="Valvet promotion">
-    <div class="adbar-track" aria-hidden="true">
-      <div class="adbar-group">
-        <span>Valvet — free Windows companion for Valorant</span><i>◆</i>
-        <span>Live lobby, friends, every match, store, lineups &amp; coach notes</span><i>◆</i>
-        <span>LOLVET is in beta — League friends, LP changes &amp; match history</span><i>◆</i>
-        <span>Free &amp; open source — no account, everything stays on your PC</span><i>◆</i>
-        <span>Download for Windows</span><i>◆</i>
-      </div>
-      <div class="adbar-group">
-        <span>Valvet — free Windows companion for Valorant</span><i>◆</i>
-        <span>Live lobby, friends, every match, store, lineups &amp; coach notes</span><i>◆</i>
-        <span>LOLVET is in beta — League friends, LP changes &amp; match history</span><i>◆</i>
-        <span>Free &amp; open source — no account, everything stays on your PC</span><i>◆</i>
-        <span>Download for Windows</span><i>◆</i>
-      </div>
+    <div class="adbar-in">
+      <span class="adbar-mark" aria-hidden="true">◆</span>
+      <p class="adbar-text"><b>Valvet</b> — the free Windows companion for Valorant and League. Live lobby, friends, every match, store, lineups and coach notes.</p>
+      <a class="adbar-cta" href="https://github.com/qdxnnyq/valvet/releases/latest/download/ValvetSetup.exe">Get Valvet <span aria-hidden="true">↓</span></a>
     </div>
-    <span class="sr">Valvet — free Windows companion for Valorant and League. Download it from the Valvet website.</span>
-    <a class="adbar-cta" href="https://github.com/qdxnnyq/valvet/releases/latest/download/ValvetSetup.exe">Get Valvet <span aria-hidden="true">↓</span></a>
   </aside>
 
   <header class="top">
@@ -46,12 +33,14 @@
         <button type="button" class="gs on" data-game-btn="valorant" aria-pressed="true"><i></i>Valorant</button>
         <button type="button" class="gs" data-game-btn="league" aria-pressed="false"><i></i>League</button>
       </div>
+      <a class="byline" href="https://x.com/qdxnnyq" rel="noopener" target="_blank">By Danny <span aria-hidden="true">↗</span></a>
       <a class="back" id="back-link" href="../">Valvet app <span aria-hidden="true">↗</span></a>
     </div>
   </header>
 
   <main>
     <section class="hero wrap">
+      <div class="hero-copy">
       <p class="eyebrow" id="hero-eyebrow">Valorant · looking for group</p>
       <h1 id="hero-title">Find someone<br /><em>to queue with.</em></h1>
       <p class="hero-sub">Post who you are, what you're playing and how people can add you. No account, no login. You pick how long your card stays up — it drops off the board after 1 to 12 hours.</p>
@@ -60,6 +49,12 @@
         <li><b>1–12 h</b> card lifetime, you pick</li>
         <li><b>0</b> logins</li>
       </ul>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span>
+        <span class="core">V</span>
+        <span class="pip p1">Valorant</span><span class="pip p2">League</span><span class="pip p3">LFG</span>
+      </div>
     </section>
 
     <div class="wrap layout">
@@ -260,7 +255,7 @@
   <footer class="foot">
     <div class="wrap foot-in">
       <span><span id="foot-brand">Valvet Find</span> · <a href="../">Valvet and LOLVET</a> for Windows</span>
-      <span>No account. No tracking. Cards expire 1–12 hours after posting.</span>
+      <span>No account. No tracking. Cards expire 1–12 hours after posting. · <a href="https://x.com/qdxnnyq" rel="noopener" target="_blank">By Danny</a></span>
     </div>
   </footer>
 

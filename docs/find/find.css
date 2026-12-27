@@ -63,7 +63,6 @@ html { scroll-behavior: smooth; }
 body {
   margin: 0;
   min-height: 100vh;
-  padding-top: var(--ad-h);
   background:
     radial-gradient(900px 520px at 8% -8%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 65%),
     radial-gradient(760px 480px at 100% 0%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 70%),
@@ -85,35 +84,27 @@ button, input, select { font: inherit; color: inherit; }
 .skip:focus { left: 12px; }
 .wrap { width: 100%; max-width: var(--wrap); margin: 0 auto; padding: 0 var(--pad); }
 
-/* ───────────── Floating Valvet ad bar (top, scrolling ticker) ───────────── */
+/* ───────────── Valvet promo strip (in the page flow, scrolls away) ───────────── */
 .adbar {
-  position: fixed; inset: 0 0 auto 0; z-index: 50; height: var(--ad-h);
-  display: flex; align-items: stretch; overflow: hidden;
+  position: relative; z-index: 5;
   background:
-    linear-gradient(90deg, color-mix(in srgb, var(--accent) 22%, #140a11), #1d0f18 45%, color-mix(in srgb, var(--accent) 16%, #140a11));
-  border-bottom: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+    linear-gradient(90deg, color-mix(in srgb, var(--accent) 20%, var(--bg-2)), var(--bg-2) 46%, color-mix(in srgb, var(--accent) 14%, var(--bg-2)));
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
   color: var(--ink);
-  box-shadow: 0 10px 26px -18px rgba(0, 0, 0, .9);
 }
-.adbar-track {
-  flex: 1 1 auto; min-width: 0; display: flex; align-items: center; overflow: hidden;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 26px, #000 calc(100% - 18px), transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0, #000 26px, #000 calc(100% - 18px), transparent 100%);
+.adbar-in {
+  display: flex; align-items: center; gap: 12px; min-height: var(--ad-h);
+  width: 100%; max-width: var(--wrap); margin: 0 auto; padding: 7px var(--pad);
 }
-.adbar-group {
-  flex: none; display: flex; align-items: center; white-space: nowrap;
-  animation: adscroll 42s linear infinite; will-change: transform;
+.adbar-mark { flex: none; font-size: 9px; color: var(--accent); }
+.adbar-text {
+  flex: 1 1 auto; min-width: 0; margin: 0; font-size: 12.5px; line-height: 1.35; color: var(--muted);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.adbar:hover .adbar-group, .adbar:focus-within .adbar-group { animation-play-state: paused; }
-.adbar-group span {
-  padding: 0 20px; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
-  color: color-mix(in srgb, var(--ink) 92%, transparent);
-}
-.adbar-group i { font-style: normal; font-size: 8px; color: var(--accent); opacity: .9; }
-@keyframes adscroll { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+.adbar-text b { color: var(--ink); font-family: var(--display); font-weight: 800; letter-spacing: .02em; }
 .adbar-cta {
-  flex: none; display: inline-flex; align-items: center; gap: 5px; align-self: center;
-  height: calc(var(--ad-h) - 12px); margin: 0 10px 0 6px; padding: 0 14px; border-radius: 999px;
+  flex: none; display: inline-flex; align-items: center; gap: 5px;
+  height: 28px; padding: 0 14px; border-radius: 999px;
   background: linear-gradient(180deg, var(--accent-2), var(--accent)); color: var(--accent-ink);
   font-family: var(--display); font-weight: 800; font-size: 12.5px; letter-spacing: -.005em; text-decoration: none; white-space: nowrap;
   box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--accent) 90%, transparent);
@@ -124,9 +115,8 @@ button, input, select { font: inherit; color: inherit; }
 
 /* ───────────── Top bar ───────────── */
 .top {
-  position: sticky; top: var(--ad-h); z-index: 10;
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
-  backdrop-filter: blur(14px);
+  position: relative; z-index: 4;
+  background: color-mix(in srgb, var(--bg) 62%, transparent);
   border-bottom: 1px solid var(--line);
 }
 .top-in { display: flex; align-items: center; gap: 18px; height: var(--top-h); }
@@ -156,9 +146,45 @@ button, input, select { font: inherit; color: inherit; }
 body[data-game="league"] .game-switch::before { transform: translateX(100%); }
 .back { font-size: 13px; font-weight: 600; color: var(--muted); text-decoration: none; white-space: nowrap; }
 .back:hover { color: var(--ink); }
+.byline {
+  font-size: 12.5px; font-weight: 650; color: var(--dim); text-decoration: none; white-space: nowrap;
+  padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line);
+  transition: color .15s ease, border-color .15s ease;
+}
+.byline:hover { color: var(--ink); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
 
 /* ───────────── Hero ───────────── */
-.hero { padding-top: clamp(30px, 5vw, 64px); padding-bottom: clamp(22px, 3.2vw, 42px); }
+.hero {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: clamp(18px, 3vw, 40px);
+  padding-top: clamp(30px, 5vw, 64px); padding-bottom: clamp(22px, 3.2vw, 42px);
+}
+.hero-copy { grid-column: 1; min-width: 0; }
+.hero-art {
+  grid-column: 2; position: relative; width: clamp(190px, 22vw, 280px); aspect-ratio: 1 / 1;
+  display: grid; place-items: center; pointer-events: none;
+}
+.hero-art .ring {
+  position: absolute; inset: 0; border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--accent) 34%, transparent);
+}
+.hero-art .r2 { inset: 15%; border-style: dashed; border-color: color-mix(in srgb, var(--accent) 42%, transparent); }
+.hero-art .r3 { inset: 31%; border-color: color-mix(in srgb, var(--ink) 16%, transparent); }
+.hero-art .core {
+  position: relative; display: grid; place-items: center; width: 30%; aspect-ratio: 1 / 1; border-radius: 50%;
+  font-family: var(--display); font-weight: 800; font-size: clamp(26px, 3.4vw, 44px); color: var(--accent-ink);
+  background: radial-gradient(circle at 32% 28%, var(--accent-2), var(--accent) 68%);
+  box-shadow: 0 0 44px -8px color-mix(in srgb, var(--accent) 70%, transparent), inset 0 -6px 14px rgba(0, 0, 0, .22);
+}
+.hero-art .pip {
+  position: absolute; padding: 4px 10px; border-radius: 999px; white-space: nowrap;
+  font-size: 10.5px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--ink); background: color-mix(in srgb, var(--panel) 88%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  box-shadow: 0 10px 22px -14px rgba(0, 0, 0, .9);
+}
+.hero-art .p1 { top: 4%; left: 2%; }
+.hero-art .p2 { top: 32%; right: -6%; }
+.hero-art .p3 { bottom: 8%; left: 8%; }
 .eyebrow {
   margin: 0 0 8px; font-size: 11px; font-weight: 700; letter-spacing: .18em;
   text-transform: uppercase; color: var(--accent);
@@ -185,7 +211,7 @@ body[data-game="league"] .game-switch::before { transform: translateX(100%); }
 
 /* ───────────── Post panel ───────────── */
 .post-panel {
-  position: sticky; top: calc(var(--ad-h) + var(--top-h) + 16px);
+  position: relative;
   padding: 20px 20px 18px; border-radius: var(--radius);
   border: 1px solid var(--line);
   background:
@@ -634,8 +660,11 @@ body[data-game="league"] .game-switch::before { transform: translateX(100%); }
 }
 @media (max-width: 640px) {
   :root { --ad-h: 36px; --top-h: 56px; }
-  .adbar-group span { padding: 0 14px; font-size: 10.5px; letter-spacing: .1em; }
-  .adbar-cta { margin: 0 7px 0 4px; padding: 0 11px; font-size: 11.5px; }
+  .adbar-text { font-size: 11.5px; }
+  .adbar-cta { padding: 0 11px; height: 26px; font-size: 11.5px; }
+  .byline { display: none; }
+  .hero { grid-template-columns: 1fr; }
+  .hero-art { display: none; }
   .top-in { height: 56px; gap: 10px; }
   .back { display: none; }
   .game-switch { height: 32px; }
@@ -655,6 +684,4 @@ body[data-game="league"] .game-switch::before { transform: translateX(100%); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   html { scroll-behavior: auto; }
-  /* Ticker stops on the first phrase instead of moving. */
-  .adbar-group { transform: none !important; }
 }
