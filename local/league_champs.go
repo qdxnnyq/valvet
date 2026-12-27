@@ -447,6 +447,25 @@ func registerLeagueChampRoutes(mux *http.ServeMux) {
 	})
 	mux.HandleFunc("/api/league/champimg", func(w http.ResponseWriter, r *http.Request) {
 		path := r.URL.Query().Get("p")
+		if path == "" {
+			// Fallback for pages that only know the champion or skin id:
+			// resolve it to the public Data Dragon picture by itself.
+			ctx, cancel := context.WithTimeout(r.Context(), 6*time.Second)
+			ver, verErr := leagueDDVersion(ctx)
+			cancel()
+			if verErr == nil && ver != "" {
+				champs := lolStore.championsSnapshot()
+				if id := asInt(r.URL.Query().Get("champ")); id > 0 {
+					if c, ok := champs[id]; ok && c.Alias != "" {
+						path = "/cdn/" + ver + "/img/champion/" + c.Alias + ".png"
+					}
+				} else if sid := asInt(r.URL.Query().Get("skin")); sid >= 1000 {
+					if c, ok := champs[sid/1000]; ok && c.Alias != "" && sid%1000 > 0 {
+						path = "/cdn/" + ver + "/img/champion/splash/" + c.Alias + "_" + strconv.Itoa(sid%1000) + ".jpg"
+					}
+				}
+			}
+		}
 		if !leagueDDImagePathOK(path) {
 			http.Error(w, "bad image", http.StatusBadRequest)
 			return

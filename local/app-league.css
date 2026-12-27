@@ -1147,3 +1147,12 @@ body[data-game="lol"] #pane-lol-builds .lol-bvariant { padding: 3px 12px; }
 .lol-live-bench-title { flex: none; font-size: 9.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
 .lol-live-bench .lol-bench { flex-wrap: nowrap; overflow: hidden; }
 #board.select-stage .lol-live-bench { margin-bottom: 6px; }
+
+/* Collection collectibles (emotes, wards, chromas): letter tile when the
+   client picture is missing, so a card never collapses to bare text. */
+.lol-collect-tile {
+  display: grid; place-items: center; width: 100%; aspect-ratio: 1 / 1; border-radius: 12px;
+  font-size: 26px; font-weight: 800; color: #cfe0ff;
+  background: radial-gradient(circle at 30% 25%, rgba(108, 150, 222, .34), rgba(20, 34, 58, .7) 70%);
+  border: 1px solid rgba(108, 150, 222, .26);
+}

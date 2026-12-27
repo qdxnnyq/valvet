@@ -3289,7 +3289,7 @@ function lolPick(val, lolVal) {
       return Object.assign({}, common, {
         ok: true, phase: "InProgress", phaseLabel: "In game", queueId: 2400, queue: "ARAM: Mayhem", gameMode: "KIWI", map: "Howling Abyss", modeLabel: "Mayhem",
         champSelect: null, lobby: null,
-        live: { ok: true, map: "Howling Abyss", mode: "KIWI", aramLike: true, family: "aram", duration: 734, scoreOne: 18, scoreTwo: 12, teamOne: one, teamTwo: two,
+        live: { ok: true, map: "Howling Abyss", mode: "KIWI", aramLike: true, family: "aram", duration: 734, scoreOne: 18, scoreTwo: 12, teamOne: one, teamTwo: two, bench: ["Ashe", "Lux", "Jinx", "Thresh", "Yasuo"],
           events: [{ time: 120, kind: "kill", text: "First blood — SimTester on Ahri" }, { time: 310, kind: "ace", text: "Team ace" }, { time: 620, kind: "kill", text: "Double kill — SimTester on Ahri" }] },
       });
     }

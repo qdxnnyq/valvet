@@ -786,7 +786,7 @@ const mock = require('./fixture.cjs');
     const b = box ? box.querySelector('.lol-build') : null;
     return { text: clean(document.getElementById('pane-live').textContent), build: clean(b ? b.textContent : ''), hasCard: !!(box && /Recommended items/.test(box.textContent)) };
   });
-  check('champ select: recommended items card for your pick, built on this PC', lv2.hasCard && /Recommended items · Ahri/.test(lv2.text) && /Luden's Companion/.test(lv2.build) && /saved game on Ahri/.test(lv2.build) && /100% won/.test(lv2.build) && /Core build 2,750 gold/.test(lv2.build) && /no website needed/.test(lv2.build) && /Ability power and mana/.test(lv2.build), lv2.build.slice(0, 260));
+  check('champ select: Pick helper shows a Can leave hint and no Recommended items card', !lv2.hasCard && /Pick helper/.test(lv2.text) && /Can leave/.test(lv2.text) && !/Recommended items/.test(lv2.text) && /no LP/.test(lv2.text), lv2.text.slice(0, 260));
 
   // League open, no game running: the Live tab shows Valvet's own waiting card
   // (cat, sweep, four pips, "Waiting for a live game") and nothing of the setup card.
@@ -857,14 +857,19 @@ const mock = require('./fixture.cjs');
   await page.waitForTimeout(500);
   await page.evaluate(() => window.LOLVET.show('live')); await page.waitForTimeout(500);
   const simSel = await page.evaluate(() => ({ key: window.LOLVET.simKey(), on: !!document.querySelector('#lol-sim-grid button[data-sim="lol-select"].on'), exit: !document.getElementById('sim-exit').hidden, text: clean(document.getElementById('pane-live').textContent) }));
-  check('simulator: champion select shows a fake League pick phase', simSel.key === 'lol-select' && simSel.on && simSel.exit && /SimTester/.test(simSel.text) && /Champion select/.test(simSel.text) && /Recommended items · Ahri/.test(simSel.text), JSON.stringify({ key: simSel.key, on: simSel.on, exit: simSel.exit }) + simSel.text.slice(0, 160));
+  check('simulator: champion select shows a fake League pick phase', simSel.key === 'lol-select' && simSel.on && simSel.exit && /SimTester/.test(simSel.text) && /Champion select/.test(simSel.text) && /Pick helper/.test(simSel.text) && /Can leave/.test(simSel.text) && !/Recommended items/.test(simSel.text), JSON.stringify({ key: simSel.key, on: simSel.on, exit: simSel.exit }) + simSel.text.slice(0, 160));
   await page.evaluate(() => document.querySelector('#lol-sim-grid button[data-sim="lol-live"]').click());
   await page.waitForTimeout(500);
   const simLive = await page.evaluate(() => {
     const pane = document.getElementById('pane-live');
-    return { text: clean(pane.textContent), match: pane.classList.contains('match'), phase: clean(document.getElementById('phase').textContent), score: clean(document.getElementById('score').textContent), teams: [...pane.querySelectorAll('#board .team .eyebrow')].map((n) => clean(n.textContent)) };
+    const board = document.getElementById('board');
+    const bench = board.querySelector(':scope > .lol-live-bench');
+    const firstTeam = board.querySelector(':scope > .grid');
+    return { text: clean(pane.textContent), match: pane.classList.contains('match'), phase: clean(document.getElementById('phase').textContent), score: clean(document.getElementById('score').textContent), teams: [...pane.querySelectorAll('#board .team .eyebrow')].map((n) => clean(n.textContent)),
+      bench: bench ? clean(bench.textContent) : '', benchFirst: !!(bench && firstTeam && (bench.compareDocumentPosition(firstTeam) & Node.DOCUMENT_POSITION_FOLLOWING)) };
   });
   check('simulator: live Mayhem game shows the live scoreboard', simLive.match && /In game/.test(simLive.phase) && /Howling Abyss/.test(simLive.text) && /ARAM: Mayhem/.test(simLive.text) && simLive.teams.join('|') === 'Your side|Enemy' && /18/.test(simLive.score) && /12/.test(simLive.score) && /SimTester/.test(simLive.text) && /Ahri/.test(simLive.text), JSON.stringify({ phase: simLive.phase, teams: simLive.teams, score: simLive.score }) + simLive.text.slice(0, 160));
+  check('simulator: ARAM Mayhem live game puts the bench strip above the players and marks it Can leave', /Bench · 5/.test(simLive.bench) && /Ashe/.test(simLive.bench) && /Yasuo/.test(simLive.bench) && simLive.benchFirst && /Can leave/.test(simLive.phase) && /no LP/.test(simLive.phase), JSON.stringify({ bench: simLive.bench, first: simLive.benchFirst, phase: simLive.phase }));
   await page.evaluate(() => document.querySelector('#lol-sim-grid button[data-sim="lol-friends"]').click());
   await page.waitForTimeout(500);
   await page.evaluate(() => window.LOLVET.show('friends')); await page.waitForTimeout(500);
@@ -880,6 +885,7 @@ const mock = require('./fixture.cjs');
     return { mode: t('mode'), map: t('map'), phase: t('phase'), score: t('score'), text: clean(pane.textContent), teams: [...pane.querySelectorAll('#board .team .eyebrow')].map((n) => clean(n.textContent)) };
   });
   check('simulator: ranked Rift game shows Summoner\'s Rift, its queue, both teams and the 17–11 score', /Ranked Solo\/Duo/.test(simRift.mode) && /Summoner's Rift/.test(simRift.map) && /In game/.test(simRift.phase) && /17/.test(simRift.score) && /11/.test(simRift.score) && simRift.teams.join('|') === 'Your side|Enemy' && /SimTester/.test(simRift.text) && /Yasuo/.test(simRift.text) && /Ally 5/.test(simRift.text) && /Enemy 5/.test(simRift.text), JSON.stringify({ m: simRift.mode, map: simRift.map, ph: simRift.phase, sc: simRift.score, teams: simRift.teams }));
+  check('simulator: ranked Rift game shows no Can leave hint and no bench strip', !/Can leave/.test(simRift.phase) && !/Bench ·/.test(simRift.text), simRift.phase);
   await simClick('lol-arena'); await page.waitForTimeout(500);
   const simArena = await page.evaluate(() => {
     const pane = document.getElementById('pane-live'), t = (id) => clean((document.getElementById(id) || {}).textContent || '');

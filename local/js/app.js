@@ -17289,9 +17289,10 @@ function announce(text) {
         };
         img.onerror = () => {
           const lolMode = typeof window.valvetIsLol === "function" && window.valvetIsLol();
-          if (lolMode && gun.name && !/\/api\/league\/champimg/.test(img.src)) {
+          const champId = /^champ-(\d+)$/.exec(String(gun.id || ""));
+          if (lolMode && champId && !/\/api\/league\/champimg/.test(img.src)) {
             img.onerror = letter;
-            img.src = "/api/league/champimg?p=" + encodeURIComponent(String(gun.name) + ".png");
+            img.src = "/api/league/champimg?champ=" + champId[1];
             return;
           }
           letter();
@@ -17325,14 +17326,22 @@ function announce(text) {
               const rail = el("div", "rail");
               for (const item of rows) {
                 const card = el("article", "collect-card lol-collect");
+                // League collectibles show a small letter tile when the client
+                // picture is missing or failed to load, so the card never
+                // collapses to bare text.
+                const tile = () => {
+                  const span = el("span", "lol-collect-tile");
+                  span.textContent = String(item.name || title || "?").replace(/^[^A-Za-z0-9]+/, "").slice(0, 1).toUpperCase() || "?";
+                  return span;
+                };
                 if (item.icon) {
                   const img = document.createElement("img");
                   img.alt = "";
-                  // A picture that never loaded (client closed before it was
-                  // cached) is dropped instead of showing a broken image.
-                  img.addEventListener("error", () => img.remove());
+                  img.addEventListener("error", () => { if (img.parentNode === card) img.replaceWith(tile()); });
                   img.src = item.icon;
                   card.append(img);
+                } else {
+                  card.append(tile());
                 }
                 const meta = [item.rarity, item.type ? String(item.type).replace(/_/g, " ").toLowerCase() : ""].filter(Boolean).join(" · ");
                 if (meta) card.append(el("div", "meta", meta));
@@ -30101,7 +30110,7 @@ function lolPick(val, lolVal) {
       return Object.assign({}, common, {
         ok: true, phase: "InProgress", phaseLabel: "In game", queueId: 2400, queue: "ARAM: Mayhem", gameMode: "KIWI", map: "Howling Abyss", modeLabel: "Mayhem",
         champSelect: null, lobby: null,
-        live: { ok: true, map: "Howling Abyss", mode: "KIWI", aramLike: true, family: "aram", duration: 734, scoreOne: 18, scoreTwo: 12, teamOne: one, teamTwo: two,
+        live: { ok: true, map: "Howling Abyss", mode: "KIWI", aramLike: true, family: "aram", duration: 734, scoreOne: 18, scoreTwo: 12, teamOne: one, teamTwo: two, bench: ["Ashe", "Lux", "Jinx", "Thresh", "Yasuo"],
           events: [{ time: 120, kind: "kill", text: "First blood — SimTester on Ahri" }, { time: 310, kind: "ace", text: "Team ace" }, { time: 620, kind: "kill", text: "Double kill — SimTester on Ahri" }] },
       });
     }

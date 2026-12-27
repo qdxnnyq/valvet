@@ -760,6 +760,11 @@ func (s *leagueStore) skinCatalog(ctx context.Context, port, password string, ch
 			continue
 		}
 		cid := asInt(m["championId"])
+		if cid <= 0 && id >= 1000 {
+			// The game-data skin catalog carries no championId: the champion
+			// is the skin id without its last three digits (103002 -> 103).
+			cid = id / 1000
+		}
 		out[id] = leagueOwnedSkin{
 			ID: id, ChampionID: cid, Champion: leagueChampName(champs, cid),
 			Name: strings.TrimSpace(str(m["name"])), Rarity: strings.TrimPrefix(strings.TrimSpace(str(m["rarity"])), "k"),
