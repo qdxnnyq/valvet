@@ -170,25 +170,26 @@ type snapshot struct {
 }
 
 type friend struct {
-	Name      string `json:"name"`
-	Tag       string `json:"tag"`
-	PUUID     string `json:"puuid,omitempty"`
-	State     string `json:"state"`
-	You       bool   `json:"you,omitempty"`
-	Owner     bool   `json:"owner,omitempty"`
-	Idle      bool   `json:"idle,omitempty"`
-	Mode      string `json:"mode,omitempty"`
-	Map       string `json:"map,omitempty"`
-	Score     string `json:"score,omitempty"`
-	Rank      string `json:"rank,omitempty"`
-	RankIcon  string `json:"rankIcon,omitempty"`
-	Level     int    `json:"level,omitempty"`
-	Card      string `json:"card,omitempty"`
-	PartySize int    `json:"partySize,omitempty"`
-	MaxParty  int    `json:"maxParty,omitempty"`
-	Product   string `json:"product,omitempty"`
-	Mobile    bool   `json:"mobile,omitempty"`
-	Champion  string `json:"champion,omitempty"`
+	Name         string `json:"name"`
+	Tag          string `json:"tag"`
+	PUUID        string `json:"puuid,omitempty"`
+	State        string `json:"state"`
+	You          bool   `json:"you,omitempty"`
+	Owner        bool   `json:"owner,omitempty"`
+	Idle         bool   `json:"idle,omitempty"`
+	Mode         string `json:"mode,omitempty"`
+	Map          string `json:"map,omitempty"`
+	Score        string `json:"score,omitempty"`
+	Rank         string `json:"rank,omitempty"`
+	RankIcon     string `json:"rankIcon,omitempty"`
+	Level        int    `json:"level,omitempty"`
+	Card         string `json:"card,omitempty"`
+	PartySize    int    `json:"partySize,omitempty"`
+	MaxParty     int    `json:"maxParty,omitempty"`
+	Product      string `json:"product,omitempty"`
+	partyMembers []string
+	Mobile       bool   `json:"mobile,omitempty"`
+	Champion     string `json:"champion,omitempty"`
 }
 
 type storeItem struct {
