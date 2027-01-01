@@ -64,7 +64,23 @@ func leagueRiotLobbyRead(ctx context.Context) (party, friends []friend, at time.
 	if !leagueRiot.ok {
 		return nil, nil, time.Time{}, false, true
 	}
-	return append([]friend(nil), leagueRiot.party...), append([]friend(nil), leagueRiot.friends...), leagueRiot.at, answered, true
+	party = leagueRiot.party
+	if !answered {
+		party = leagueLobbySelf(party)
+	}
+	return append([]friend(nil), party...), append([]friend(nil), leagueRiot.friends...), leagueRiot.at, answered, true
+}
+
+func leagueLobbySelf(rows []friend) []friend {
+	for _, row := range rows {
+		if row.You {
+			row.partyMembers = nil
+			row.PartySize = 0
+			row.MaxParty = 0
+			return []friend{row}
+		}
+	}
+	return nil
 }
 
 func leagueLobbyParty(rows []friend) []friend {

@@ -116,3 +116,36 @@ func TestLeagueFriendModeAndPartySurviveMerge(t *testing.T) {
 		}
 	}
 }
+
+func TestLeaguePartyMergeKeepsOnlyVerifiedLobbyMembers(t *testing.T) {
+	const self = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+	const kai = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+	const rin = "cccccccc-cccc-cccc-cccc-cccccccccccc"
+	party := []friend{
+		{Name: "Me", PUUID: self, You: true, State: "In lobby"},
+		{Name: "Kai", PUUID: kai, Product: "league", State: "In lobby"},
+		{Name: "Rin", PUUID: rin, Product: "league", State: "In lobby"},
+	}
+	lcu := []leagueFriend{
+		{Name: "Kai", Puuid: kai, Online: true, GameLabel: "In lobby · ARAM: Mayhem"},
+		{Name: "Rin", Puuid: rin, Online: true, GameLabel: "In lobby · ARAM: Mayhem"},
+		{Name: "Online friend", Puuid: "dddddddd-dddd-dddd-dddd-000000000001", Online: true, GameLabel: "Online"},
+		{Name: "Queue friend", Puuid: "dddddddd-dddd-dddd-dddd-000000000002", Online: true, GameLabel: "In queue"},
+		{Name: "AFK friend", Puuid: "dddddddd-dddd-dddd-dddd-000000000003", Online: true, Away: true, GameLabel: "Away"},
+	}
+
+	got := leagueMergePartyStatus(party, lcu, true)
+	if len(got) != 3 {
+		t.Fatalf("lobby has %d cards, want self and two verified party members: %+v", len(got), got)
+	}
+	want := map[string]bool{self: true, kai: true, rin: true}
+	for _, person := range got {
+		if !want[person.PUUID] {
+			t.Errorf("non-party friend leaked into lobby: %+v", person)
+		}
+		delete(want, person.PUUID)
+	}
+	if len(want) != 0 {
+		t.Errorf("verified party members missing from lobby: %v", want)
+	}
+}

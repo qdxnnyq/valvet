@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- LOLVET's Your Lobby now includes only verified current party members, not the full League friend roster or stale party data.
+
 ## 1.10.83
 
 - LOLVET's Your Lobby now shows only verified League party members instead of the full online friend roster.
