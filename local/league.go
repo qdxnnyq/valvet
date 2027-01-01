@@ -1275,6 +1275,17 @@ func leagueMergeFriendStatus(friends []friend, lcu []leagueFriend) []friend {
 	return leagueMergeFriendStatusWithRiotPresence(friends, lcu, false)
 }
 
+// leagueMergePartyStatus enriches verified party rows without adding LCU-only
+// friends, which belong in the friend list rather than Your Lobby.
+func leagueMergePartyStatus(party []friend, lcu []leagueFriend, riotFresh bool) []friend {
+	partyCount := len(party)
+	merged := leagueMergeFriendStatusWithRiotPresence(party, lcu, riotFresh)
+	if len(merged) > partyCount {
+		return merged[:partyCount]
+	}
+	return merged
+}
+
 func leagueMergeFriendStatusWithRiotPresence(friends []friend, lcu []leagueFriend, riotFresh bool) []friend {
 	if len(lcu) == 0 {
 		return friends
@@ -2016,7 +2027,7 @@ func leagueRead(ctx context.Context) leagueSnapshot {
 	snap.Friends = leagueMergeFriendStatusWithRiotPresence(snap.Friends, leagueFriends, presenceFresh)
 	// Friends in your lobby/party show under Party, not Friends; the League
 	// client's friend list knows their in-game state there too.
-	snap.Party = leagueMergeFriendStatusWithRiotPresence(snap.Party, leagueFriends, presenceFresh)
+	snap.Party = leagueMergePartyStatus(snap.Party, leagueFriends, presenceFresh)
 	// Run Valvet's own /api/state overlay on top, exactly like routes_live.go
 	// does: it reads the League client through its cached 800ms path and
 	// applies leagueApplyOverlay, so LOLVET sees the same In game/queue/lobby

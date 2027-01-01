@@ -267,14 +267,14 @@ func TestLeagueReadRiotOnlyFriends(t *testing.T) {
 	if len(snap.Watch) == 0 {
 		t.Fatal("watch list should be ticked from the Riot friend rows")
 	}
-	// Riot stops answering: the last good read stays, marked not fresh, so
-	// Seen keeps its saved times instead of stamping stale data.
+	// Riot stops answering: cached friend presence remains available but stale
+	// party membership is no longer presented as a current lobby.
 	srv.Close()
 	again := leagueRead(context.Background())
 	if again.PresenceFresh {
 		t.Fatalf("cached read should not be fresh: %+v", again.PresenceFresh)
 	}
-	if len(again.Party) != 2 || len(again.Friends) != 2 || again.PresenceAt == "" {
+	if len(again.Party) != 1 || !again.Party[0].You || again.Party[0].PartySize != 0 || len(again.Party[0].partyMembers) != 0 || len(again.Friends) != 2 || again.PresenceAt == "" {
 		t.Fatalf("cached read lost its lobby: party=%d friends=%d at=%q", len(again.Party), len(again.Friends), again.PresenceAt)
 	}
 }
