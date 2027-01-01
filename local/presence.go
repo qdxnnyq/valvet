@@ -225,6 +225,9 @@ func activity(priv map[string]any, availability, product string) (state, mode, m
 				mode = qm
 			}
 		}
+		if state != "In game" && state != "In queue" && state != "In lobby" {
+			mode = ""
+		}
 	}
 	mapName = prettyMap(mapPath)
 	if mapName == "Unknown map" {
@@ -704,6 +707,15 @@ func leagueMode(priv map[string]any, product string) string {
 		}
 		return ""
 	}
+	// TFT presence often carries both a queue family and the active set name.
+	// The Riot Client shows the set (for example, "Tocker's Trials"), which is
+	// more useful than the generic "TFT Ranked" queue label.
+	if tft {
+		gameMode := strings.TrimSpace(str(presencePick(priv, "gameMode", "GameMode")))
+		if mode := prettyLeague(gameMode); mode != "" && !strings.EqualFold(mode, "TFT") {
+			return mode
+		}
+	}
 	raw := strings.TrimSpace(str(presencePick(priv, "gameQueueType", "GameQueueType", "queueType", "QueueType")))
 	if raw == "" {
 		raw = strings.TrimSpace(str(presencePick(priv, "queueId", "queueID", "QueueID")))
@@ -733,6 +745,8 @@ func prettyLeague(queue string) string {
 		return "Blind"
 	case "ARAM", "450", "ARAM_UNRANKED_5X5":
 		return "ARAM"
+	case "KIWI":
+		return "ARAM: Mayhem"
 	case "URF", "900", "1900", "ARURF", "ARURF_DOMINION":
 		return "URF"
 	case "CHERRY", "ARENA", "1700":

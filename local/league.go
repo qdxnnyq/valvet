@@ -1272,6 +1272,10 @@ func leagueFriendRankLabel(lf leagueFriend) string {
 }
 
 func leagueMergeFriendStatus(friends []friend, lcu []leagueFriend) []friend {
+	return leagueMergeFriendStatusWithRiotPresence(friends, lcu, false)
+}
+
+func leagueMergeFriendStatusWithRiotPresence(friends []friend, lcu []leagueFriend, riotFresh bool) []friend {
 	if len(lcu) == 0 {
 		return friends
 	}
@@ -1335,6 +1339,21 @@ func leagueMergeFriendStatus(friends []friend, lcu []leagueFriend) []friend {
 		}
 		f := &friends[idx]
 		if f.You || f.Owner {
+			continue
+		}
+		if riotFresh && strings.TrimSpace(f.State) != "" {
+			// Fresh Riot presence is the current status for League, TFT, and
+			// other Riot friends. The League client may still carry an older
+			// game label; use it only to fill profile details, not activity.
+			if f.Level == 0 {
+				f.Level = lf.Level
+			}
+			if f.Rank == "" {
+				f.Rank = leagueFriendRankLabel(lf)
+			}
+			if f.Card == "" && lf.Icon > 0 {
+				f.Card = leagueProfileIconPath(lf.Icon)
+			}
 			continue
 		}
 		active := state == "In game" || state == "In champ select" || state == "In queue" || state == "In lobby"
@@ -1967,7 +1986,7 @@ func leagueRead(ctx context.Context) leagueSnapshot {
 		// just read (your ranked stats and the friend list). Unknown players
 		// stay empty; nothing is guessed and Valorant's rank code is untouched.
 		leagueStampLiveRanks(&snap, leagueFriends, me)
-		leaguePartyApply(&snap)
+		leaguePartyApply(&snap, leagueFriends)
 		// Match history comes from the client, so games played before LOLVET
 		// was installed show up too, not only games watched live.
 		snap.History = lolStore.syncHistory(ctx, port, password, me, accountID, me.Puuid, champs)
@@ -1994,17 +2013,20 @@ func leagueRead(ctx context.Context) leagueSnapshot {
 	// The League client's own friend list is richer than Riot presence: it
 	// knows about champion select, lobbies, the queue and the champion being
 	// played. Fold that into the Live friend cards.
-	snap.Friends = leagueMergeFriendStatus(snap.Friends, leagueFriends)
+	snap.Friends = leagueMergeFriendStatusWithRiotPresence(snap.Friends, leagueFriends, presenceFresh)
 	// Friends in your lobby/party show under Party, not Friends; the League
 	// client's friend list knows their in-game state there too.
-	snap.Party = leagueMergeFriendStatus(snap.Party, leagueFriends)
+	snap.Party = leagueMergeFriendStatusWithRiotPresence(snap.Party, leagueFriends, presenceFresh)
 	// Run Valvet's own /api/state overlay on top, exactly like routes_live.go
 	// does: it reads the League client through its cached 800ms path and
 	// applies leagueApplyOverlay, so LOLVET sees the same In game/queue/lobby
 	// state as Valvet even when the merge above missed a row or its read
-	// timed out.
-	snap.Friends = leagueOverlayFriends(ctx, snap.Friends)
-	snap.Party = leagueOverlayFriends(ctx, snap.Party)
+	// timed out. Fresh Riot presence is authoritative for LOLVET's current
+	// friend activity; only use the extra overlay when Riot did not answer.
+	if !presenceFresh {
+		snap.Friends = leagueOverlayFriends(ctx, snap.Friends)
+		snap.Party = leagueOverlayFriends(ctx, snap.Party)
+	}
 	snap.PresenceFresh = presenceFresh
 	if !presenceAt.IsZero() {
 		snap.PresenceAt = presenceAt.UTC().Format(time.RFC3339)

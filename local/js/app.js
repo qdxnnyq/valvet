@@ -27170,11 +27170,13 @@ function lolPick(val, lolVal) {
 (function () {
   const GAME_KEY = "valvet-game";
   const TAB_KEY = "valvet-lol-tab";
+  const NAV_ORDER_KEY = "lolvet-nav-order";
+  const NAV_HIDDEN_KEY = "lolvet-hide-pages";
   const TABS = ["live", "friends", "seen", "history", "session", "queues", "builds", "champions", "records", "highlights", "coach", "rivals", "profile", "news", "patches", "esports", "collection", "watch", "clash", "find"];
   const MARK_VAL = "/pack/mark.svg";
   const MARK_LOL = "/pack/mark-lol.svg";
   const BASE_TITLE = document.title || "Valvet";
-  const TITLE_LOL = BASE_TITLE.replace(/^Valvet/, "LOLVET");
+  const TITLE_LOL = BASE_TITLE.replace(/^Valvet/, "Lolvet");
   const LABELS = {
     live: "League, live", friends: "League friends", seen: "Seen", history: "Match history", session: "Sessions", queues: "Queues", builds: "Champion builds",
     champions: "Champions and builds", records: "Personal records", highlights: "Highlight moments",
@@ -27198,6 +27200,9 @@ function lolPick(val, lolVal) {
   let baseBellItems = null;
   let basePaintIdentity = null;
   let basePaintStreak = null;
+  let lolNavDefault = [];
+  let lolFolded = {};
+  let lolNavEditorFocus = null;
   let valIdentity = null; // last identity Valvet painted, restored on switch back
   let friendFilter = "all"; // friends tab: all, online, ingame, offline
   let collFilter = "all";   // collection tab: all, owned, mastery
@@ -27237,7 +27242,7 @@ function lolPick(val, lolVal) {
       extraAt[name] = Date.now();
       extraErr[name] = "";
     } catch (e) {
-      extraErr[name] = "LOLVET could not load this right now.";
+      extraErr[name] = "Lolvet could not load this right now.";
     } finally {
       extraBusy[name] = false;
       if (isLol()) paint(true);
@@ -27285,7 +27290,7 @@ function lolPick(val, lolVal) {
       champBook = await res.json();
       champBookAt = Date.now(); champBookErr = "";
     } catch (e) {
-      champBookErr = "LOLVET could not load the champion list right now.";
+      champBookErr = "Lolvet could not load the champion list right now.";
     }
     champBookBusy = false;
     if (isLol()) paint(true);
@@ -28448,7 +28453,7 @@ function lolPick(val, lolVal) {
     }
     if (d.blitzUrl) {
       const foot = h("div", "lol-builds-foot");
-      const note = h("span", "lol-note", "Builds from Blitz · fetched by LOLVET's own server · cached for 30 minutes.");
+      const note = h("span", "lol-note", "Builds from Blitz · fetched by Lolvet's own server · cached for 30 minutes.");
       const go = h("button", "lol-builds-go", "Open on Blitz in browser");
       go.type = "button";
       go.addEventListener("click", () => { try { fetch("/api/open?url=" + encodeURIComponent(d.blitzUrl)).catch(() => {}); } catch (e) {} });
@@ -28550,7 +28555,7 @@ function lolPick(val, lolVal) {
       again.type = "button";
       again.title = "Fetch the builds again";
       again.addEventListener("click", lolBlitzRefresh);
-      root.append(head("Builds", "Champion builds", "Real Blitz builds for ARAM Mayhem, ARAM, Ranked Solo/Duo and URF — items, runes, spells, skill order and Mayhem augments — shown inside LOLVET.", [again]));
+      root.append(head("Builds", "Champion builds", "Real Blitz builds for ARAM Mayhem, ARAM, Ranked Solo/Duo and URF — items, runes, spells, skill order and Mayhem augments — shown inside Lolvet.", [again]));
       const c = card("Pick a champion and mode");
       const bar = h("div", "lol-build-bar");
       const searchWrap = h("div", "lol-build-search");
@@ -28827,7 +28832,7 @@ function lolPick(val, lolVal) {
     }
     if (tab === "live") {
       try { lolPaintToday(s); } catch (e) {
-        if (!lolLive.todayWarned) { lolLive.todayWarned = true; console.warn("LOLVET today bar:", e); }
+        if (!lolLive.todayWarned) { lolLive.todayWarned = true; console.warn("Lolvet today bar:", e); }
       }
     }
   }
@@ -28846,9 +28851,9 @@ function lolPick(val, lolVal) {
   function paintHistory(root, s) {
     const pills = [];
     if (s.stats.games) pills.push(pill(s.stats.games + (s.stats.games === 1 ? " saved" : " saved"), "blue"), pill(s.stats.winRate + "% win rate"));
-    root.append(head("LOLVET History", "Match history", s.history.length ? "Read from the League client's match history on this PC · newest first" : "Nothing read yet", pills));
+    root.append(head("Lolvet History", "Match history", s.history.length ? "Read from the League client's match history on this PC · newest first" : "Nothing read yet", pills));
     if (!s.history.length) {
-      root.append(empty("No League games yet", "Open the League client and your recent games — Mayhem, ARAM, Rift, Arena and the rest — load here from its match history within a few seconds. You do not need to have played them with LOLVET running. Up to 200 games are kept on this PC."));
+      root.append(empty("No League games yet", "Open the League client and your recent games — Mayhem, ARAM, Rift, Arena and the rest — load here from its match history within a few seconds. You do not need to have played them with Lolvet running. Up to 200 games are kept on this PC."));
       return;
     }
     const counts = new Map();
@@ -29136,16 +29141,16 @@ function lolPick(val, lolVal) {
     }
     if (book.source === "saved") root.append(h("p", "lol-note lol-banner", "The full champion list needs an internet connection once — right now only the champions from your saved games are shown."));
     else if (book.error) root.append(h("p", "lol-note lol-banner", book.error));
-    root.append(h("p", "lol-note lol-footnote", "Champions, roles and portraits come from Riot's official Data Dragon service, fetched by LOLVET's own server — the app window never contacts a third-party site. Recommended items are the items your finished games bought most on that champion, split by game mode, and nothing is invented when you have no saved games in a mode."));
+    root.append(h("p", "lol-note lol-footnote", "Champions, roles and portraits come from Riot's official Data Dragon service, fetched by Lolvet's own server — the app window never contacts a third-party site. Recommended items are the items your finished games bought most on that champion, split by game mode, and nothing is invented when you have no saved games in a mode."));
   }
 
   function lolPaintCoach(root, s) {
     const st = s.stats;
     const pills = [];
     if (st.streak && num(st.streakN, 0) > 0) pills.push(pill((st.streak === "W" ? "Win streak · " : "Loss streak · ") + st.streakN, st.streak === "W" ? "live" : "off"));
-    root.append(head("LOLVET Coach", "What your games say", num(st.games, 0) ? "Built from your last " + num(st.games, 0) + " saved League games" : "Play a few games and notes show up here", pills));
+    root.append(head("Lolvet Coach", "What your games say", num(st.games, 0) ? "Built from your last " + num(st.games, 0) + " saved League games" : "Play a few games and notes show up here", pills));
     if (!num(st.games, 0)) {
-      root.append(empty("Nothing to coach yet", "Open the League client and play a game. LOLVET saves each result and turns them into notes: best picks, rough patches and which modes treat you best."));
+      root.append(empty("Nothing to coach yet", "Open the League client and play a game. Lolvet saves each result and turns them into notes: best picks, rough patches and which modes treat you best."));
       return;
     }
     const grid = h("div", "lol-grid");
@@ -29179,7 +29184,7 @@ function lolPick(val, lolVal) {
     });
     else mc.append(h("p", "lol-empty-line", "No modes recorded yet."));
     right.append(mc);
-    right.append(card("How this works", h("p", "lol-note", "Every idea here comes from the games LOLVET saved on this PC. Mayhem, ARAM, Arena and Rift are counted together, and the mode card shows where you do best. Nothing leaves this computer.")));
+    right.append(card("How this works", h("p", "lol-note", "Every idea here comes from the games Lolvet saved on this PC. Mayhem, ARAM, Arena and Rift are counted together, and the mode card shows where you do best. Nothing leaves this computer.")));
     grid.append(right);
     root.append(grid);
   }
@@ -29208,7 +29213,7 @@ function lolPick(val, lolVal) {
     }
     inner.append(iconBox);
     const copy = h("div", "lol-profile-copy");
-    copy.append(h("p", "lol-profile-eyebrow", "LOLVET Profile"), h("h1", null, name), h("p", "lol-profile-sub", sub));
+    copy.append(h("p", "lol-profile-eyebrow", "Lolvet Profile"), h("h1", null, name), h("p", "lol-profile-sub", sub));
     const pillRow = h("div", "lol-pills lol-profile-pills");
     pills.forEach((p) => pillRow.append(p));
     copy.append(pillRow);
@@ -29263,7 +29268,7 @@ function lolPick(val, lolVal) {
         row.append(who);
         lc.append(row);
       });
-    } else lc.append(h("p", "lol-empty-line", "When LOLVET sees your LP or rank move while the client is open, each change is logged here and saved on this PC."));
+    } else lc.append(h("p", "lol-empty-line", "When Lolvet sees your LP or rank move while the client is open, each change is logged here and saved on this PC."));
     left.append(lc);
     grid.append(left);
 
@@ -29295,7 +29300,7 @@ function lolPick(val, lolVal) {
       });
       right.append(mc);
     }
-    right.append(card("Saved on this PC", h("p", "lol-note", "LOLVET reads only the League client running on this computer and the files it saves here: up to 200 recent games, the League Point log and the Watch list. Your Valvet data stays separate, and nothing is uploaded.")));
+    right.append(card("Saved on this PC", h("p", "lol-note", "Lolvet reads only the League client running on this computer and the files it saves here: up to 200 recent games, the League Point log and the Watch list. Your Valvet data stays separate, and nothing is uploaded.")));
     grid.append(right);
     root.append(grid);
   }
@@ -29485,6 +29490,7 @@ function lolPick(val, lolVal) {
 
   function show(name) {
     if (TABS.indexOf(name) < 0) name = "live";
+    if (lolNavHidden(name)) name = "live";
     tab = name;
     hideValvetPanes();
     const pane = document.getElementById(paneFor(name));
@@ -29498,7 +29504,7 @@ function lolPick(val, lolVal) {
       b.tabIndex = on ? 0 : -1;
     });
     try { localStorage.setItem(TAB_KEY, name); } catch (e) {}
-    syncNavFill();
+    syncLolSidebar();
     paint(true);
     if (name === "live" || name === "friends" || name === "seen") refresh(true);
     if (name === "champions") loadChampBook(false);
@@ -29529,7 +29535,7 @@ function lolPick(val, lolVal) {
   // ---------- branding and the switch ----------
   function paintBrand() {
     const on = isLol();
-    const parts = on ? ["LOL", "VET"] : ["VAL", "VET"];
+    const parts = on ? ["Lol", "vet"] : ["VAL", "VET"];
     document.querySelectorAll(".logo .word, .frame-brand .word").forEach((word) => {
       word.textContent = "";
       word.append(document.createTextNode(parts[0]));
@@ -29537,28 +29543,210 @@ function lolPick(val, lolVal) {
     });
     document.querySelectorAll(".logo img, .frame-brand img").forEach((img) => { img.src = on ? MARK_LOL : MARK_VAL; });
     const logo = document.querySelector(".logo");
-    if (logo) logo.setAttribute("aria-label", on ? "LOLVET" : "Valvet");
+    if (logo) logo.setAttribute("aria-label", on ? "Lolvet" : "Valvet");
     document.title = on ? TITLE_LOL : BASE_TITLE;
     const sw = document.getElementById("game-switch");
     if (sw) {
       sw.setAttribute("aria-checked", on ? "true" : "false");
       sw.setAttribute("aria-label", on ? "League of Legends mode. Switch to Valorant" : "Valorant mode. Switch to League of Legends");
-      sw.title = on ? "Switch back to Valvet (Valorant)" : "Switch to LOLVET (League of Legends)";
+      sw.title = on ? "Switch back to Valvet (Valorant)" : "Switch to Lolvet (League of Legends)";
       const val = sw.querySelector(".gs-val"), lol = sw.querySelector(".gs-lol");
       if (val) val.classList.toggle("on", !on);
       if (lol) lol.classList.toggle("on", on);
     }
     const nav = document.getElementById("lol-nav");
     if (nav) nav.hidden = !on;
-    syncNavFill();
+    syncLolSidebar();
   }
 
-  // Mirror Valvet's .nav[data-fill] density steps on the League sidebar.
-  function syncNavFill() {
+  function readLolNavPrefs() {
+    const valid = (name) => TABS.indexOf(name) >= 0;
+    let layout = {}, hidden = [];
+    try { layout = JSON.parse(localStorage.getItem(NAV_ORDER_KEY) || "{}") || {}; } catch (e) {}
+    try { hidden = JSON.parse(localStorage.getItem(NAV_HIDDEN_KEY) || "[]") || []; } catch (e) {}
+    return {
+      order: Array.isArray(layout.order) ? layout.order.filter(valid) : [],
+      pins: Array.isArray(layout.pins) ? layout.pins.filter(valid) : [],
+      hidden: Array.isArray(hidden) ? hidden.filter((name) => valid(name) && name !== "live") : [],
+    };
+  }
+  function writeLolNavPrefs(prefs) {
+    try {
+      localStorage.setItem(NAV_ORDER_KEY, JSON.stringify({ order: prefs.order, pins: prefs.pins }));
+      localStorage.setItem(NAV_HIDDEN_KEY, JSON.stringify(prefs.hidden));
+    } catch (e) {
+      console.warn("Could not save Lolvet sidebar preferences:", e);
+    }
+  }
+  function lolNavHidden(name) {
+    return name !== "live" && readLolNavPrefs().hidden.indexOf(name) >= 0;
+  }
+  function lolNavGroups() {
+    const nav = document.getElementById("lol-nav");
+    if (!nav) return [];
+    const groups = [];
+    let current = { label: null, buttons: [] };
+    for (const child of [...nav.children]) {
+      if (child.classList && child.classList.contains("lol-label")) {
+        if (current.buttons.length || current.label) groups.push(current);
+        current = { label: child, buttons: [] };
+      } else if (child.tagName === "BUTTON" && child.id.startsWith("loltab-")) {
+        current.buttons.push(child);
+      }
+    }
+    groups.push(current);
+    return groups;
+  }
+  function syncLolSidebar() {
     const nav = document.getElementById("lol-nav");
     if (!nav) return;
+    const groups = lolNavGroups();
+    if (!lolNavDefault.length) lolNavDefault = groups.flatMap((group) => group.buttons.map((button) => button.id));
+    const prefs = readLolNavPrefs();
+    const pins = new Set(prefs.pins.map((name) => "loltab-" + name));
+    const orderIndex = (id) => {
+      const saved = prefs.order.indexOf(id.replace(/^loltab-/, ""));
+      return saved >= 0 ? saved : lolNavDefault.indexOf(id);
+    };
+    const focusWas = document.activeElement && nav.contains(document.activeElement) ? document.activeElement : null;
+    const kids = [...nav.children];
+    for (const group of groups) {
+      const labelAt = group.label ? kids.indexOf(group.label) : -1;
+      let end = null;
+      if (labelAt >= 0) {
+        for (let i = labelAt + 1; i < kids.length; i++) {
+          if (kids[i].classList && kids[i].classList.contains("lol-label")) { end = kids[i]; break; }
+        }
+      }
+      const sorted = group.buttons.slice().sort((a, b) => {
+        const pa = pins.has(a.id) ? 0 : 1, pb = pins.has(b.id) ? 0 : 1;
+        return pa !== pb ? pa - pb : orderIndex(a.id) - orderIndex(b.id);
+      });
+      for (const button of sorted) nav.insertBefore(button, end);
+      const key = group.label ? (group.label.dataset.lolNavGroup || group.label.textContent.trim().toLowerCase()) : "";
+      const folded = !!lolFolded[key];
+      for (const button of sorted) {
+        const name = button.id.replace(/^loltab-/, "");
+        const hiddenBySetting = prefs.hidden.indexOf(name) >= 0;
+        button.hidden = hiddenBySetting || (folded && name !== tab);
+        button.classList.toggle("nav-pinned", pins.has(button.id));
+      }
+      if (!group.label) continue;
+      const label = group.label;
+      if (label.dataset.bound !== "1") {
+        label.dataset.bound = "1";
+        label.dataset.lolNavTitle = label.textContent.trim();
+        label.classList.add("nav-fold");
+        label.setAttribute("role", "button");
+        label.setAttribute("tabindex", "0");
+        const toggle = () => {
+          lolFolded[key] = !lolFolded[key];
+          syncLolSidebar();
+        };
+        label.addEventListener("click", toggle);
+        label.addEventListener("keydown", (event) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          event.preventDefault();
+          toggle();
+        });
+      }
+      const available = sorted.filter((button) => !prefs.hidden.includes(button.id.replace(/^loltab-/, "")));
+      const foldedCount = folded ? available.filter((button) => button.hidden).length : 0;
+      let count = label.querySelector(".nav-fold-count");
+      if (foldedCount > 0) {
+        if (!count) { count = h("span", "nav-fold-count"); label.append(count); }
+        count.textContent = String(foldedCount);
+      } else if (count) count.remove();
+      label.hidden = available.length === 0;
+      label.classList.toggle("folded", folded);
+      label.setAttribute("aria-expanded", folded ? "false" : "true");
+      const groupName = label.dataset.lolNavTitle || label.textContent.trim();
+      label.setAttribute("aria-label", folded ? "Show " + foldedCount + " hidden in " + groupName : "Fold " + groupName);
+      label.title = folded ? "Show " + foldedCount + " hidden in " + groupName : "Fold " + groupName;
+    }
+    if (focusWas && document.activeElement !== focusWas && nav.contains(focusWas) && !focusWas.hidden) {
+      try { focusWas.focus({ preventScroll: true }); } catch (e) { focusWas.focus(); }
+    }
     const shown = [...nav.querySelectorAll("button[id^='loltab-']")].filter((button) => !button.hidden).length;
     nav.dataset.fill = shown <= 8 ? "few" : shown <= 16 ? "some" : "many";
+  }
+  function openLolNavEditor() {
+    const box = document.getElementById("lol-nav-edit");
+    const body = document.getElementById("lol-nav-edit-body");
+    if (!box || !body) return;
+    if (box.hidden) lolNavEditorFocus = document.activeElement;
+    body.replaceChildren();
+    const prefs = readLolNavPrefs();
+    for (const group of lolNavGroups()) {
+      const wrap = h("div", "nav-edit-group");
+      if (group.label) wrap.append(h("h3", null, group.label.dataset.lolNavTitle || group.label.textContent.trim()));
+      const ids = group.buttons.map((button) => button.id.replace(/^loltab-/, "")).sort((a, b) => {
+        const ia = prefs.order.indexOf(a), ib = prefs.order.indexOf(b);
+        return (ia < 0 ? lolNavDefault.indexOf("loltab-" + a) : ia) - (ib < 0 ? lolNavDefault.indexOf("loltab-" + b) : ib);
+      });
+      ids.forEach((name, index) => {
+        const button = document.getElementById("loltab-" + name);
+        if (!button) return;
+        const row = h("div", "nav-edit-row");
+        row.append(h("span", null, button.textContent.trim()));
+        const visibility = h("button", "tiny" + (prefs.hidden.includes(name) ? "" : " on"), prefs.hidden.includes(name) ? "Show" : "Hide");
+        visibility.type = "button";
+        visibility.setAttribute("aria-label", (prefs.hidden.includes(name) ? "Show " : "Hide ") + button.textContent.trim() + " in Lolvet sidebar");
+        visibility.disabled = name === "live";
+        visibility.onclick = () => {
+          const next = readLolNavPrefs();
+          next.hidden = next.hidden.includes(name) ? next.hidden.filter((item) => item !== name) : next.hidden.concat(name);
+          writeLolNavPrefs(next);
+          if (next.hidden.includes(tab)) show("live");
+          syncLolSidebar();
+          openLolNavEditor();
+        };
+        const pin = h("button", "tiny" + (prefs.pins.includes(name) ? " on" : ""), prefs.pins.includes(name) ? "Pinned" : "Pin");
+        pin.type = "button";
+        pin.onclick = () => {
+          const next = readLolNavPrefs();
+          next.pins = next.pins.includes(name) ? next.pins.filter((item) => item !== name) : next.pins.concat(name);
+          writeLolNavPrefs(next);
+          syncLolSidebar();
+          openLolNavEditor();
+        };
+        const move = (delta) => {
+          const next = readLolNavPrefs();
+          const at = index, to = at + delta;
+          if (to < 0 || to >= ids.length) return;
+          const groupOrder = ids.slice();
+          groupOrder.splice(at, 1);
+          groupOrder.splice(to, 0, name);
+          const groupSet = new Set(ids);
+          next.order = next.order.filter((item) => !groupSet.has(item)).concat(groupOrder);
+          writeLolNavPrefs(next);
+          syncLolSidebar();
+          openLolNavEditor();
+        };
+        const up = h("button", "tiny", "↑");
+        up.type = "button";
+        up.setAttribute("aria-label", "Move " + button.textContent.trim() + " up");
+        up.disabled = index === 0;
+        up.onclick = () => move(-1);
+        const down = h("button", "tiny", "↓");
+        down.type = "button";
+        down.setAttribute("aria-label", "Move " + button.textContent.trim() + " down");
+        down.disabled = index === ids.length - 1;
+        down.onclick = () => move(1);
+        row.append(visibility, pin, up, down);
+        wrap.append(row);
+      });
+      body.append(wrap);
+    }
+    box.hidden = false;
+    const close = document.getElementById("lol-nav-edit-close");
+    if (close) close.focus();
+  }
+  function closeLolNavEditor() {
+    const box = document.getElementById("lol-nav-edit");
+    if (box) box.hidden = true;
+    if (lolNavEditorFocus && typeof lolNavEditorFocus.focus === "function") lolNavEditorFocus.focus();
+    lolNavEditorFocus = null;
   }
 
   function restoreValvet() {
@@ -29899,6 +30087,41 @@ function lolPick(val, lolVal) {
         b.addEventListener("click", () => show(b.id.replace(/^loltab-/, "")));
       });
     }
+    const navEditTrigger = document.getElementById("set-nav-edit");
+    if (navEditTrigger && navEditTrigger.dataset.lolBound !== "1") {
+      navEditTrigger.dataset.lolBound = "1";
+      navEditTrigger.addEventListener("click", (event) => {
+        if (!isLol()) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        openLolNavEditor();
+      }, true);
+    }
+    const navEditor = document.getElementById("lol-nav-edit");
+    if (navEditor && navEditor.dataset.bound !== "1") {
+      navEditor.dataset.bound = "1";
+      const close = () => closeLolNavEditor();
+      ["lol-nav-edit-close", "lol-nav-edit-done"].forEach((id) => {
+        const button = document.getElementById(id);
+        if (button) button.addEventListener("click", close);
+      });
+      navEditor.addEventListener("click", (event) => { if (event.target === navEditor) close(); });
+      const reset = document.getElementById("lol-nav-edit-reset");
+      if (reset) reset.addEventListener("click", () => {
+        try {
+          localStorage.removeItem(NAV_ORDER_KEY);
+          localStorage.removeItem(NAV_HIDDEN_KEY);
+        } catch (e) {
+          console.warn("Could not reset Lolvet sidebar preferences:", e);
+        }
+        lolFolded = {};
+        syncLolSidebar();
+        openLolNavEditor();
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && isLol() && !navEditor.hidden) close();
+      });
+    }
     const youEl = document.getElementById("you");
     if (youEl && !youEl.dataset.lolBound) {
       youEl.dataset.lolBound = "1";
@@ -30024,7 +30247,7 @@ function lolPick(val, lolVal) {
     const changed = rows.filter((r) => (r.changes || []).length).length;
     const pills = [pill(rows.length + " tracked", "blue")];
     if (changed) pills.push(pill(changed + " with changes", "gold"));
-    root.append(head("LOLVET Watch", "Watch list", "League Points, rank, queues and name changes — saved on this PC across sessions", pills));
+    root.append(head("Lolvet Watch", "Watch list", "League Points, rank, queues and name changes — saved on this PC across sessions", pills));
     if (!rows.length) {
       root.append(empty("Nobody on your watch list yet", "Open the League client once and everyone on your friends list is tracked automatically. People you keep meeting in saved games are added too."));
       return;
@@ -30063,7 +30286,7 @@ function lolPick(val, lolVal) {
         c.append(log);
       }
     });
-    root.append(c, h("p", "lol-note lol-footnote", "Changes are recorded each time LOLVET reads the client while it is open, and compared with the last state saved on this PC. A friend who drops off your list stays here marked Unfriended, so name and rank changes are still caught if they show up again. LP history only moves while the client is open here."));
+    root.append(c, h("p", "lol-note lol-footnote", "Changes are recorded each time Lolvet reads the client while it is open, and compared with the last state saved on this PC. A friend who drops off your list stays here marked Unfriended, so name and rank changes are still caught if they show up again. LP history only moves while the client is open here."));
   }
 
   // ---------- Queues ----------
@@ -30072,9 +30295,9 @@ function lolPick(val, lolVal) {
     const played = new Map();
     (s.history || []).forEach((m) => { const q = m.queue || "League"; const row = played.get(q) || { games: 0, wins: 0 }; row.games++; if (m.win) row.wins++; played.set(q, row); });
     const pills = queues.length ? [pill(queues.length + " queues on this client", "blue"), pill(queues.filter((q) => q.availability === "Available").length + " open now", "live")] : [];
-    root.append(head("LOLVET Queues", "Queues", "Every queue this League client offers, with your saved record in each", pills));
+    root.append(head("Lolvet Queues", "Queues", "Every queue this League client offers, with your saved record in each", pills));
     if (!queues.length) {
-      noClient(root, s, s.error + ". The queue list comes from the League client; open it once and the list is remembered while LOLVET runs.");
+      noClient(root, s, s.error + ". The queue list comes from the League client; open it once and the list is remembered while Lolvet runs.");
       return;
     }
     const grid = h("div", "lol-queues");
@@ -30113,7 +30336,7 @@ function lolPick(val, lolVal) {
   function lolPaintRecords(root, s) {
     const recs = s.records || [];
     const pills = recs.length ? [pill(num(s.stats.games, 0) + " games counted", "blue")] : [];
-    root.append(head("LOLVET Records", "Personal records", "Your best numbers from the League games saved on this PC", pills));
+    root.append(head("Lolvet Records", "Personal records", "Your best numbers from the League games saved on this PC", pills));
     if (!recs.length) { root.append(empty("No records yet", "Play a game with the League client open and your first records land here.")); return; }
     const grid = h("div", "lol-recs");
     recs.forEach((r) => {
@@ -30130,9 +30353,9 @@ function lolPick(val, lolVal) {
   function paintHighlights(root, s) {
     const rows = s.highlights || [];
     const hist = s.history || [];
-    root.append(head("LOLVET Highlights", "Highlight moments", "Multi-kills, sprees, damage and farm pulled out of your saved games", rows.length ? [pill(rows.length + (rows.length === 1 ? " moment" : " moments"), "gold")] : []));
+    root.append(head("Lolvet Highlights", "Highlight moments", "Multi-kills, sprees, damage and farm pulled out of your saved games", rows.length ? [pill(rows.length + (rows.length === 1 ? " moment" : " moments"), "gold")] : []));
     if (!rows.length) {
-      root.append(empty("No highlights yet", "Pentakills, quadras, long sprees, 25k+ damage games and 8+ CS/min games show up here once they are in your saved history. LOLVET does not record video — these are the moments worth remembering."));
+      root.append(empty("No highlights yet", "Pentakills, quadras, long sprees, 25k+ damage games and 8+ CS/min games show up here once they are in your saved history. Lolvet does not record video — these are the moments worth remembering."));
       return;
     }
     const jump = (matchId) => { openId = String(matchId); filter = "all"; show("history"); };
@@ -30189,7 +30412,7 @@ function lolPick(val, lolVal) {
     const apps = rows.reduce((n, r) => n + num(r.games, 0), 0);
     const pills = [];
     if (rows.length) pills.push(pill(rows.length + (rows.length === 1 ? " rival" : " rivals"), "blue"), pill(apps + " meetings against you", "off"));
-    root.append(head("LOLVET Rivals", "Rivals", "Players you keep meeting across your saved League games", pills));
+    root.append(head("Lolvet Rivals", "Rivals", "Players you keep meeting across your saved League games", pills));
     if (!rows.length) {
       root.append(empty("No rivals yet", "Once a few saved games include a scoreboard, the players who keep showing up — on your side or the enemy's — appear here."));
       return;
@@ -30260,23 +30483,23 @@ function lolPick(val, lolVal) {
     const pills = [];
     if (f && (f.patches || []).length) pills.push(pill("Latest: " + String(f.patches[0].title || "").replace(/\s*Notes.*$/i, ""), "gold"));
     pills.push(refreshBtn("feeds"));
-    root.append(head("LOLVET News", "League news & patches", "Patch notes and news from Riot's League of Legends site · cached for a few hours", pills));
+    root.append(head("Lolvet News", "League news & patches", "Patch notes and news from Riot's League of Legends site · cached for a few hours", pills));
     const state = feedCard();
     if (state) { root.append(state); return; }
     root.append(card("Patch notes", feedList(f.patches, "No patch notes were found.")));
     root.append(card("Latest news", feedList(f.news, "No news items were found.")));
-    root.append(h("p", "lol-note lol-footnote", "Headlines, summaries and images come from leagueoflegends.com. LOLVET reads the public news pages the same way a browser does; clicking a story opens the site in your default browser."));
+    root.append(h("p", "lol-note lol-footnote", "Headlines, summaries and images come from leagueoflegends.com. Lolvet reads the public news pages the same way a browser does; clicking a story opens the site in your default browser."));
   }
   function lolPaintEsports(root, s) {
     const f = EXTRA.feeds;
     const pills = [];
     if (f && (f.esports || []).length) pills.push(pill(f.esports.length + " stories", "gold"));
     pills.push(refreshBtn("feeds"));
-    root.append(head("LOLVET Esports", "League esports", "Esports stories from leagueoflegends.com", pills));
+    root.append(head("Lolvet Esports", "League esports", "Esports stories from leagueoflegends.com", pills));
     const state = feedCard();
     if (state) { root.append(state); return; }
     root.append(card(null, feedList(f.esports, "No esports stories were found.")));
-    root.append(h("p", "lol-note lol-footnote", "LOLVET has no esports match feed for League; this tab collects Riot's own esports stories so you can catch up and jump to full articles."));
+    root.append(h("p", "lol-note lol-footnote", "Lolvet has no esports match feed for League; this tab collects Riot's own esports stories so you can catch up and jump to full articles."));
   }
 
   // ---------- Collection ----------
@@ -30284,7 +30507,7 @@ function lolPick(val, lolVal) {
     const col = EXTRA.collection;
     const pills = [refreshBtn("collection")];
     if (col && col.ok) pills.unshift(pill(num(col.ownedChamps, 0) + " / " + num(col.totalChamps, 0) + " champions", "blue"), pill(num(col.ownedSkins, 0) + " skins", "gold"));
-    root.append(head("LOLVET Collection", "Collection", "Champions, skins and rune pages owned on this League account", pills));
+    root.append(head("Lolvet Collection", "Collection", "Champions, skins and rune pages owned on this League account", pills));
     if (!col) {
       root.append(extraErr.collection ? empty("Could not load the collection", extraErr.collection) : pending("Reading your champions, skins and rune pages from the League client…"));
       return;
@@ -30379,7 +30602,7 @@ function lolPick(val, lolVal) {
   // ---------- Clash ----------
   function paintClash(root, s) {
     const cl = EXTRA.clash;
-    root.append(head("LOLVET Clash", "Clash", "The League take on Premier: your Clash standing, read from the League client", [refreshBtn("clash")]));
+    root.append(head("Lolvet Clash", "Clash", "The League take on Premier: your Clash standing, read from the League client", [refreshBtn("clash")]));
     if (!cl) {
       root.append(extraErr.clash ? empty("Could not load Clash info", extraErr.clash) : pending("Reading your Clash status from the League client…"));
       return;
@@ -30396,7 +30619,7 @@ function lolPick(val, lolVal) {
     if ((cl.tournamentIds || []).length) c.append(h("p", "lol-empty-line", (cl.summary || "You are checked into a Clash tournament") + " · " + cl.tournamentIds.length + (cl.tournamentIds.length === 1 ? " tournament id" : " tournament ids") + " listed."));
     else c.append(h("p", "lol-empty-line", cl.enabled ? "Clash is enabled in the client, but you are not checked into a tournament right now." : "Clash is not running in the client right now. When a tournament opens, your tier, tickets and check-in show up here."));
     if (cl.banned) c.append(h("p", "lol-empty-line", "The client says this account is Clash banned for now."));
-    root.append(c, h("p", "lol-note lol-footnote", "LOLVET only reads what the League client already knows about Clash — it does not sign up, check in or change anything for you. No dates or brackets are invented."));
+    root.append(c, h("p", "lol-note lol-footnote", "Lolvet only reads what the League client already knows about Clash — it does not sign up, check in or change anything for you. No dates or brackets are invented."));
   }
 
   // ---------- In game (live client) ----------
@@ -30586,6 +30809,9 @@ function lolPick(val, lolVal) {
       const roster = simRoster();
       const one = roster.filter((p) => p.team === 100).map((p, i) => i === 0 ? Object.assign({}, p, { local: true, kills: 5, deaths: 2, assists: 7, cs: 38, level: 11 }) : p);
       const two = roster.filter((p) => p.team === 200);
+      Object.assign(one[0], { rank: "Platinum II", lp: 64, premade: "Party A" });
+      Object.assign(one[1], { rank: "Gold II", lp: 42, premade: "Party A" });
+      Object.assign(two[0], { rank: "Diamond IV", lp: 12 });
       return Object.assign({}, common, {
         ok: true, phase: "InProgress", phaseLabel: "In game", queueId: 2400, queue: "ARAM: Mayhem", gameMode: "KIWI", map: "Howling Abyss", modeLabel: "Mayhem",
         champSelect: null, lobby: null,
@@ -30683,7 +30909,7 @@ function lolPick(val, lolVal) {
     const pause = document.getElementById("sim-pause"); if (pause) pause.hidden = true;
     const step = document.getElementById("sim-step"); if (step) step.hidden = true;
     const status = document.getElementById("sim-status");
-    if (status) status.textContent = "LOLVET simulator running (" + key.replace(/^lol-/, "") + "). Nothing is sent to Riot. Exit the simulator to return to your real League client.";
+    if (status) status.textContent = "Lolvet simulator running (" + key.replace(/^lol-/, "") + "). Nothing is sent to Riot. Exit the simulator to return to your real League client.";
     if (isLol()) { show(tab); refresh(true); } else paint(true);
   }
   function stopSim(silent) {

@@ -100,6 +100,41 @@ func TestLeagueMergeFriendStatusUsesClientActivity(t *testing.T) {
 	}
 }
 
+func TestLeagueFreshRiotPresenceIsAuthoritativeForFriendActivity(t *testing.T) {
+	lcu := []leagueFriend{{
+		Name: "Kai", Tag: "mid", Puuid: "p-40", Online: true, InGame: true,
+		Game: "ingame", GameLabel: "In game · ARAM: Mayhem · Ornn",
+		Queue: "ARAM: Mayhem", Champion: "Ornn", Rank: "Gold II", LP: 42, Level: 180,
+	}}
+
+	online := []friend{{Name: "Kai", Tag: "mid", PUUID: "p-40", Product: "league", State: "Online"}}
+	got := leagueMergeFriendStatusWithRiotPresence(online, lcu, true)
+	if len(got) != 1 || got[0].State != "Online" || got[0].Mode != "" || got[0].Map != "" {
+		t.Fatalf("fresh Riot Online state was replaced by stale LCU activity: %+v", got)
+	}
+	if got[0].Rank != "Gold II · 42 LP" || got[0].Level != 180 {
+		t.Errorf("LCU profile details were not retained: %+v", got[0])
+	}
+
+	tft := []friend{{Name: "Kai", Tag: "mid", PUUID: "p-40", Product: "tft", State: "In game", Mode: "Tocker's Trials"}}
+	got = leagueMergeFriendStatusWithRiotPresence(tft, lcu, true)
+	if len(got) != 1 || got[0].State != "In game" || got[0].Mode != "Tocker's Trials" {
+		t.Fatalf("fresh Riot TFT game was replaced by stale LCU activity: %+v", got)
+	}
+}
+
+func TestLeagueStaleRiotPresenceKeepsExistingClientFallback(t *testing.T) {
+	friends := []friend{{Name: "Kai", Tag: "mid", PUUID: "p-40", Product: "league", State: "Online"}}
+	lcu := []leagueFriend{{
+		Name: "Kai", Tag: "mid", Puuid: "p-40", Online: true, InGame: true,
+		Game: "ingame", GameLabel: "In game · ARAM: Mayhem · Ornn", Queue: "ARAM: Mayhem", Champion: "Ornn",
+	}}
+	got := leagueMergeFriendStatusWithRiotPresence(friends, lcu, false)
+	if len(got) != 1 || got[0].State != "In game" || got[0].Mode != "ARAM: Mayhem" || got[0].Map != "Ornn" {
+		t.Fatalf("unavailable Riot presence should retain the existing League-client fallback: %+v", got)
+	}
+}
+
 func TestLeagueMergeFriendStatusKeepsRiotDataWithoutClientList(t *testing.T) {
 	in := []friend{{Name: "Kai", Tag: "mid", PUUID: "p-40", State: "In game", Mode: "ARAM: Mayhem · Ornn", Product: "riot"}}
 	out := leagueMergeFriendStatus(in, nil)

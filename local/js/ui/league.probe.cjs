@@ -266,7 +266,7 @@ const mock = require('./fixture.cjs');
   check('nav: League sidebar has Valvet\'s nav type, padding, column layout and row heights, and fits without a scrollbar',
     lolNav.fs === before.navBtn.fs && lolNav.pl === before.navBtn.pl && lolNav.fw === before.navBtn.fw && lolNav.cols === 2 && lolNav.overflowY === 'hidden' && lolNav.fits,
     JSON.stringify({ val: before.navBtn, lol: lolNav }));
-  check('click flips branding to LOLVET', after.game === 'lol' && after.word === 'LOLVET' && /mark-lol\.svg/.test(after.img) && after.title.startsWith('LOLVET'), JSON.stringify({ w: after.word, img: after.img, t: after.title }));
+  check('click flips branding to Lolvet', after.game === 'lol' && after.word === 'Lolvet' && /mark-lol\.svg/.test(after.img) && after.title.startsWith('Lolvet'), JSON.stringify({ w: after.word, img: after.img, t: after.title }));
   check('League nav shown, Valvet nav hidden, League pane shown', after.lolNavHidden === false && after.valNavShown === 'none' && after.pane === true);
   const lolLiveBands = await page.evaluate(() => [...document.querySelectorAll('#pane-live .friend-band')].map((n) => n.id));
   check('live: LOLVET lists the League friends band above the Valorant band', lolLiveBands.join('|') === 'live-league-band|live-valorant-band', JSON.stringify(lolLiveBands));
@@ -295,6 +295,42 @@ const mock = require('./fixture.cjs');
   });
   check('Settings uses the League palette in League mode', before.pal.accent === '#ff5fa2' && palLol.accent === '#6fa8ff' && palLol.bodyBg === 'rgb(10, 15, 26)' && setCards.n > 0, JSON.stringify({ before: before.pal, lol: palLol, sw: setCards.swColor, panel: setCards.panel }));
   if (setCards.swColor && /255, 95, 162/.test(setCards.swColor)) check('Settings switches use the League accent in League mode', false, setCards.swColor);
+  const valNavPrefs = await page.evaluate(() => ({ order: localStorage.getItem('valvet-nav-order'), hidden: localStorage.getItem('valvet-hide-pages') }));
+  await page.evaluate(() => document.getElementById('set-nav-edit').click());
+  const lolNavEditor = await page.evaluate(() => ({ open: !document.getElementById('lol-nav-edit').hidden, valOpen: !document.getElementById('nav-edit').hidden, groups: document.querySelectorAll('#lol-nav-edit .nav-edit-group').length }));
+  check('Lolvet Settings opens a League-only sidebar editor', lolNavEditor.open && !lolNavEditor.valOpen && lolNavEditor.groups === 5, JSON.stringify(lolNavEditor));
+  await page.evaluate(() => {
+    const row = [...document.querySelectorAll('#lol-nav-edit .nav-edit-row')].find((r) => clean(r.querySelector('span').textContent) === 'Profile');
+    row.querySelectorAll('button')[1].click();
+  });
+  await page.evaluate(() => {
+    const row = [...document.querySelectorAll('#lol-nav-edit .nav-edit-row')].find((r) => clean(r.querySelector('span').textContent) === 'Champions');
+    row.querySelectorAll('button')[2].click();
+  });
+  await page.evaluate(() => {
+    const row = [...document.querySelectorAll('#lol-nav-edit .nav-edit-row')].find((r) => clean(r.querySelector('span').textContent) === 'Rivals');
+    row.querySelectorAll('button')[0].click();
+  });
+  const lolNavPrefs = await page.evaluate((before) => {
+    const order = JSON.parse(localStorage.getItem('lolvet-nav-order') || '{}');
+    const hidden = JSON.parse(localStorage.getItem('lolvet-hide-pages') || '[]');
+    return {
+      championsBeforeBuild: !!(document.getElementById('loltab-champions').compareDocumentPosition(document.getElementById('loltab-builds')) & Node.DOCUMENT_POSITION_FOLLOWING),
+      profilePinned: document.getElementById('loltab-profile').classList.contains('nav-pinned') && order.pins.includes('profile'),
+      rivalsHidden: document.getElementById('loltab-rivals').hidden && hidden.includes('rivals'),
+      valUnchanged: localStorage.getItem('valvet-nav-order') === before.order && localStorage.getItem('valvet-hide-pages') === before.hidden,
+    };
+  }, valNavPrefs);
+  check('Lolvet sidebar pin, reorder, and hidden-page preferences stay separate from Valvet', lolNavPrefs.championsBeforeBuild && lolNavPrefs.profilePinned && lolNavPrefs.rivalsHidden && lolNavPrefs.valUnchanged, JSON.stringify(lolNavPrefs));
+  await page.evaluate(() => {
+    const row = [...document.querySelectorAll('#lol-nav-edit .nav-edit-row')].find((r) => clean(r.querySelector('span').textContent) === 'Rivals');
+    row.querySelectorAll('button')[0].click();
+    document.getElementById('lol-nav-edit-reset').click();
+  });
+  await page.evaluate(() => document.querySelector('#lol-nav [data-lol-nav-group="results"]').click());
+  const lolFolded = await page.evaluate(() => ({ expanded: document.querySelector('#lol-nav [data-lol-nav-group="results"]').getAttribute('aria-expanded'), hidden: [...document.querySelectorAll('#lol-nav [data-lol-nav-group="results"] ~ button')].some((button) => button.hidden) }));
+  check('Lolvet sidebar groups fold and expand independently', lolFolded.expanded === 'false' && lolFolded.hidden);
+  await page.evaluate(() => document.querySelector('#lol-nav [data-lol-nav-group="results"]').click());
   await page.evaluate(() => window.LOLVET.show('live'));
   await page.waitForTimeout(500);
 
@@ -666,7 +702,7 @@ const mock = require('./fixture.cjs');
   await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(2200);
   await page.evaluate(() => { for (const id of ['whats-new', 'tour', 'thanks']) { const n = document.getElementById(id); if (n) { n.hidden = true; n.style.display = 'none'; } } });
   const rel = await page.evaluate(() => ({ game: document.body.getAttribute('data-game'), word: clean(document.querySelector('.logo .word').textContent), live: !document.getElementById('pane-live').hidden, hist: !document.getElementById('pane-history').hidden }));
-  check('League mode survives a reload and LOLVET opens on Live', rel.game === 'lol' && rel.word === 'LOLVET' && rel.live && !rel.hist, JSON.stringify(rel));
+  check('League mode survives a reload and Lolvet opens on Live', rel.game === 'lol' && rel.word === 'Lolvet' && rel.live && !rel.hist, JSON.stringify(rel));
 
   // ---- more mode families: Brawl, Arena, TFT and the queue list ----
   const ago2 = (ms) => Date.now() - ms;
@@ -896,10 +932,13 @@ const mock = require('./fixture.cjs');
     const board = document.getElementById('board');
     const bench = board.querySelector(':scope > .lol-live-bench');
     const firstTeam = board.querySelector(':scope > .grid');
-    return { text: clean(pane.textContent), match: pane.classList.contains('match'), phase: clean(document.getElementById('phase').textContent), score: clean(document.getElementById('score').textContent), teams: [...pane.querySelectorAll('#board .team .eyebrow')].map((n) => clean(n.textContent)),
+    return { text: clean(pane.textContent), boardText: clean(board.textContent), rowNodes: [...board.querySelectorAll('.team')].map((team) => ({ text: clean(team.textContent), leaves: [...team.querySelectorAll('*')].filter((node) => !node.children.length && clean(node.textContent)).map((node) => ({ className: String(node.className || ''), text: clean(node.textContent) })).slice(0, 32) })), match: pane.classList.contains('match'), phase: clean(document.getElementById('phase').textContent), score: clean(document.getElementById('score').textContent), teams: [...pane.querySelectorAll('#board .team .eyebrow')].map((n) => clean(n.textContent)),
       bench: bench ? clean(bench.textContent) : '', benchChips: bench ? [...bench.querySelectorAll('.lol-bench-chip')].map((n) => n.title) : [], benchIcons: bench ? bench.querySelectorAll('.lol-bench-chip img.lol-bench-icon').length : 0, benchFirst: !!(bench && firstTeam && (bench.compareDocumentPosition(firstTeam) & Node.DOCUMENT_POSITION_FOLLOWING)) };
   });
   check('simulator: live Mayhem game shows the live scoreboard', simLive.match && /In game/.test(simLive.phase) && /Howling Abyss/.test(simLive.text) && /ARAM: Mayhem/.test(simLive.text) && simLive.teams.join('|') === 'Your side|Enemy' && /18/.test(simLive.score) && /12/.test(simLive.score) && /SimTester/.test(simLive.text) && /Ahri/.test(simLive.text), JSON.stringify({ phase: simLive.phase, teams: simLive.teams, score: simLive.score }) + simLive.text.slice(0, 160));
+  const liveRankBadges = simLive.rowNodes.flatMap((team) => team.leaves.filter((leaf) => leaf.className === 'hrank').map((leaf) => leaf.text));
+  const livePartyBadges = simLive.rowNodes.flatMap((team) => team.leaves.filter((leaf) => leaf.className.split(/\s+/).includes('squad')).map((leaf) => leaf.text));
+  check('simulator: live Mayhem scoreboard shows League rank and party grouping badges', liveRankBadges.includes('Plat II') && liveRankBadges.includes('Gold II') && livePartyBadges.filter((badge) => badge === 'PA').length === 2, JSON.stringify({ ranks: liveRankBadges, parties: livePartyBadges }));
   check('simulator: ARAM Mayhem live game puts the bench strip above the players and marks it Can leave', /Bench · 5/.test(simLive.bench) && simLive.benchChips.length === 5 && simLive.benchChips.includes('Ashe') && simLive.benchChips.includes('Yasuo') && simLive.benchIcons === 5 && simLive.benchFirst && /Can leave/.test(simLive.phase) && /no LP/.test(simLive.phase), JSON.stringify({ bench: simLive.bench, chips: simLive.benchChips, icons: simLive.benchIcons, first: simLive.benchFirst, phase: simLive.phase }));
   await page.evaluate(() => document.querySelector('#lol-sim-grid button[data-sim="lol-friends"]').click());
   await page.waitForTimeout(500);

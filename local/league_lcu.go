@@ -35,6 +35,8 @@ type leagueFriend struct {
 	GameTime     int    `json:"gameTime,omitempty"`
 	PartySize    int    `json:"partySize,omitempty"`
 	MaxParty     int    `json:"maxParty,omitempty"`
+	partyGroup   string
+	partyMembers []leaguePartyMember
 	Champion     string `json:"champion,omitempty"`
 	ChampionID   int    `json:"championId,omitempty"`
 	Group        string `json:"group,omitempty"`
@@ -527,7 +529,12 @@ func leagueFriendsFrom(v any, champs map[int]leagueChampion) []leagueFriend {
 			lolChamp = asInt(pick(f, "championId"))
 		}
 		row.PartySize, row.MaxParty = leagueFriendParty(f, lol)
-		if len(lol) > 0 || status != "" || lolQueue != "" || lolChamp > 0 {
+		row.partyGroup, row.partyMembers = leagueFriendPartyInfo(f, lol)
+		rankTier := strings.TrimSpace(str(pick(lol, "rankedTier", "tier")))
+		if rankTier == "" {
+			rankTier = strings.TrimSpace(str(pick(f, "rankedTier", "tier")))
+		}
+		if len(lol) > 0 || status != "" || lolQueue != "" || lolChamp > 0 || rankTier != "" {
 			queue := lolQueue
 			row.Queue = leagueQueueTypeLabel(queue)
 			row.Game = status
@@ -571,10 +578,22 @@ func leagueFriendsFrom(v any, champs map[int]leagueChampion) []leagueFriend {
 			case "terminatedingame":
 				row.GameLabel = "Left a game"
 			}
-			if tier := strings.ToUpper(str(lol["rankedTier"])); tier != "" && tier != "NONE" && tier != "UNRANKED" {
-				row.Rank = leagueTierLabel(tier, str(lol["rankedDivision"]))
-				row.LP = asInt(lol["rankedLeaguePoints"])
-				row.RankQueue = leagueQueueTypeLabel(str(lol["rankedQueue"]))
+			if tier := strings.ToUpper(rankTier); tier != "" && tier != "NONE" && tier != "UNRANKED" {
+				division := str(pick(lol, "rankedDivision", "division"))
+				if division == "" {
+					division = str(pick(f, "rankedDivision", "division"))
+				}
+				lp := pick(lol, "rankedLeaguePoints", "leaguePoints")
+				if lp == nil {
+					lp = pick(f, "rankedLeaguePoints", "leaguePoints")
+				}
+				queue := str(pick(lol, "rankedQueue", "queueType"))
+				if queue == "" {
+					queue = str(pick(f, "rankedQueue", "queueType"))
+				}
+				row.Rank = leagueTierLabel(tier, division)
+				row.LP = asInt(lp)
+				row.RankQueue = leagueQueueTypeLabel(queue)
 			}
 			row.Mastery = asInt(lol["masteryScore"])
 		}
