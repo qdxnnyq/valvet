@@ -714,11 +714,6 @@ func asMap(v any) map[string]any {
 	return m
 }
 
-func asArr(v any) []any {
-	a, _ := v.([]any)
-	return a
-}
-
 func mapsOf(v any) []map[string]any {
 	var out []map[string]any
 	switch t := v.(type) {
