@@ -1,8 +1,8 @@
 {
-  "version": 306,
-  "label": "1.10.82",
-  "name": "1.10.82",
-  "notes": "- Lolvet's sidebar follows Valvet's grouped navigation, with independent League page preferences. - League Live now shows player ranks and live party groups. League friend cards translate fresh Riot Client presence into current status and game mode, including ARAM: Mayhem, Arena, and TFT modes when available; timestamped saved data remains the fallback when fresh presence is unavailable.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v306/Valvet.exe",
-  "sha256": "8525499d101eadb7c9e2bb270e7ee4720c994c0eebe4b2250062b1fedba5df5f"
+  "version": 307,
+  "label": "1.10.83",
+  "name": "1.10.83",
+  "notes": "- LOLVET's Your Lobby now shows only verified League party members instead of the full online friend roster. - League presence distinguishes pre-game lobbies from active matches.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v307/Valvet.exe",
+  "sha256": "2c9ce0f85ef89ff69e1485e61e826ff6d06fd0f68b3ede02ab7b78ccc2e9320c"
 }
