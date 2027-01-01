@@ -59,12 +59,45 @@ func TestLeagueInQueue(t *testing.T) {
 
 func TestLeagueOnlineStaysOnline(t *testing.T) {
 	row := leagueRow(t, "44444444-4444-4444-4444-444444444444", "chat", `{"dat":{"gameStatus":"outOfGame"},"gameQueueType":"ARAM"}`)
-	if _, label, _ := classifyPresences(flattenPresence(row)); label != "Online" {
+	_, label, p := classifyPresences(flattenPresence(row))
+	if label != "Online" {
 		t.Fatalf("label=%q, want Online", label)
+	}
+	person, _ := friendFromPresence(p, "self", nil)
+	if person.State != "Online" || person.Mode != "" {
+		t.Fatalf("out-of-game friend retained a current game mode: %+v", person)
 	}
 	plain := leagueRow(t, "55555555-5555-5555-5555-555555555555", "dnd", "")
 	if _, label, _ := classifyPresences(flattenPresence(plain)); label != "Online" {
 		t.Fatalf("plain label=%q, want Online", label)
+	}
+}
+
+func TestTFTPresenceUsesCurrentSetNameInsteadOfQueueFamily(t *testing.T) {
+	row := map[string]any{
+		"puuid":   "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+		"product": "tft", "state": "chat",
+		"private": `{"gameStatus":"inGame","gameQueueType":"RANKED_TFT","gameMode":"Tocker's Trials"}`,
+	}
+	bucket, label, p := classifyPresences(flattenPresence(row))
+	if bucket != "league" || label != "In game" {
+		t.Fatalf("bucket=%q label=%q, want league / In game", bucket, label)
+	}
+	person, _ := friendFromPresence(p, "self", nil)
+	if person.State != "In game" || person.Product != "tft" || person.Mode != "Tocker's Trials" {
+		t.Fatalf("TFT presence = state:%q product:%q mode:%q, want In game / tft / Tocker's Trials", person.State, person.Product, person.Mode)
+	}
+}
+
+func TestLeaguePresenceShowsARAMMayhemQueueLabel(t *testing.T) {
+	row := leagueRow(t, "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb", "chat", `{"gameStatus":"inGame","gameQueueType":"KIWI"}`)
+	_, label, p := classifyPresences(flattenPresence(row))
+	if label != "In game" {
+		t.Fatalf("label=%q, want In game", label)
+	}
+	person, _ := friendFromPresence(p, "self", nil)
+	if person.State != "In game" || person.Mode != "ARAM: Mayhem" {
+		t.Fatalf("Mayhem presence = state:%q mode:%q, want In game / ARAM: Mayhem", person.State, person.Mode)
 	}
 }
 

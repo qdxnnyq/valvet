@@ -914,6 +914,11 @@
       const ROLE_COLOR = { Duelist: "#ff5a6a", Initiator: "#5ec8ff", Controller: "#c9a6ff", Sentinel: "#3dce86" };
       const NOTES_VER = "__VALVET__";
       const APP_NOTES = [
+        { ver: "1.10.82", title: "Lolvet sidebar, League ranks and Riot presence", lines: [
+          "Lolvet's sidebar follows Valvet's grouped navigation, with independent League page preferences.",
+          "League Live now shows player ranks and live party groups.",
+          "League friend cards reflect the Riot Client's current Online or In game status and game mode, including ARAM: Mayhem, Arena, and TFT modes when available. Timestamped saved data remains the fallback when fresh Riot presence is unavailable.",
+        ] },
         { ver: "1.10.81", title: "LOLVET Collection header card back to the original look with the whole picture", lines: [
           "LOLVET Collection: the header card is back to its original card look, with the picked skin shown whole on the right instead of cropped and no blurred backdrop card.",
         ] },

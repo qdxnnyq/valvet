@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.82
+
+- Lolvet's sidebar follows Valvet's grouped navigation, with independent League page preferences.
+- League Live now shows player ranks and live party groups. League friend cards translate fresh Riot Client presence into current status and game mode, including ARAM: Mayhem, Arena, and TFT modes when available; timestamped saved data remains the fallback when fresh presence is unavailable.
+
 ## 1.10.81
 
 - LOLVET Collection: the header card is back to its original card look (same size, copy on the left, picked skin as the card art) with the whole picture fitted on the right instead of being cropped, without the blurred backdrop card added in 1.10.79.

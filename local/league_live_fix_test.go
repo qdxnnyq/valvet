@@ -122,6 +122,23 @@ func TestLeagueMergeDoesNotMixSameNameDifferentTag(t *testing.T) {
 	}
 }
 
+func TestLeagueLiveRanksFromTopLevelFriendFields(t *testing.T) {
+	friends := leagueFriendsFrom([]any{
+		map[string]any{
+			"gameName": "Kai", "gameTag": "mid", "puuid": "p-40",
+			"rankedTier": "GOLD", "rankedDivision": "II", "rankedLeaguePoints": 42, "rankedQueue": "RANKED_SOLO_5x5",
+		},
+	}, nil)
+	snap := &leagueSnapshot{
+		Live: &leagueLiveGame{TeamOne: []leaguePlayer{{Name: "Kai", Tag: "mid", Puuid: "p-40"}}},
+	}
+	leagueStampLiveRanks(snap, friends, leagueYou{})
+	got := snap.Live.TeamOne[0]
+	if got.Rank != "Gold II" || got.Lp != 42 {
+		t.Fatalf("rank from top-level friend fields = %q / %d, want Gold II / 42", got.Rank, got.Lp)
+	}
+}
+
 // The live board players get rank/LP from the League client's friend list and
 // your own ranked stats; unknown players stay empty.
 func TestLeagueStampLiveRanks(t *testing.T) {

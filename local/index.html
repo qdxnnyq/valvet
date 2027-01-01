@@ -44,7 +44,7 @@
           <div class="logo" id="dev-unlock" aria-label="Valvet" data-i18n-aria="Valvet"><img src="/pack/mark.svg" alt="" /><span class="word">VAL<span>VET</span></span></div>
           <button id="search-open" class="side-icon" type="button" aria-label="Search everything" data-i18n-aria="Search everything" title="Search everything (Ctrl+K)" data-i18n-title="Search everything (Ctrl+K)"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m15.6 15.6 4.4 4.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
         </div>
-        <button id="game-switch" class="game-switch" type="button" role="switch" aria-checked="false" aria-label="Valorant mode. Switch to League of Legends" title="Switch to LOLVET (League of Legends)">
+        <button id="game-switch" class="game-switch" type="button" role="switch" aria-checked="false" aria-label="Valorant mode. Switch to League of Legends" title="Switch to Lolvet (League of Legends)">
           <span class="gs-opt gs-val on"><i></i>Valorant</span>
           <span class="gs-opt gs-lol"><i></i>League</span>
         </button>
@@ -88,29 +88,30 @@
           <button id="tab-crosshairs" type="button" role="tab" aria-controls="pane-crosshairs" data-i18n="nav.crosshairs">Crosshairs</button>
           <button id="tab-game" type="button" role="tab" aria-controls="pane-game" data-i18n="nav.game">Game</button>
         </nav>
-        <div id="lol-nav" class="lol-nav" role="tablist" aria-label="LOLVET sections" hidden>
-          <div class="lol-label">Play</div>
+        <div id="lol-nav" class="lol-nav" role="tablist" aria-label="Lolvet sections" hidden>
+          <div class="lol-label" data-lol-nav-group="play">Play</div>
           <button id="loltab-live" class="on" type="button" role="tab" aria-controls="pane-live" aria-selected="true">Live</button>
           <button id="loltab-friends" type="button" role="tab" aria-controls="pane-friends" aria-selected="false" tabindex="-1">Friends</button>
           <button id="loltab-history" type="button" role="tab" aria-controls="pane-history" aria-selected="false" tabindex="-1">History</button>
           <button id="loltab-session" type="button" role="tab" aria-controls="pane-session" aria-selected="false" tabindex="-1">Sessions</button>
           <button id="loltab-seen" type="button" role="tab" aria-controls="pane-seen" aria-selected="false" tabindex="-1">Seen</button>
-          <div class="lol-label">Results</div>
+          <div class="lol-label" data-lol-nav-group="results">Results</div>
           <button id="loltab-records" type="button" role="tab" aria-controls="pane-records" aria-selected="false" tabindex="-1">Records</button>
           <button id="loltab-highlights" type="button" role="tab" aria-controls="pane-highlights" aria-selected="false" tabindex="-1">Highlights</button>
           <button id="loltab-queues" type="button" role="tab" aria-controls="pane-queues" aria-selected="false" tabindex="-1">Queues</button>
           <button id="loltab-coach" type="button" role="tab" aria-controls="pane-coach" aria-selected="false" tabindex="-1">Coach</button>
           <button id="loltab-rivals" type="button" role="tab" aria-controls="pane-rivals" aria-selected="false" tabindex="-1">Rivals</button>
           <button id="loltab-profile" type="button" role="tab" aria-controls="pane-profile" aria-selected="false" tabindex="-1">Profile</button>
+          <div class="lol-label" data-lol-nav-group="league">League</div>
           <button id="loltab-clash" type="button" role="tab" aria-controls="pane-lol-clash" aria-selected="false" tabindex="-1">Clash</button>
           <button id="loltab-builds" type="button" role="tab" aria-controls="pane-lol-builds" aria-selected="false" tabindex="-1">Builds</button>
           <button id="loltab-champions" type="button" role="tab" aria-controls="pane-lol-champions" aria-selected="false" tabindex="-1">Champions</button>
-          <div class="lol-label">Feeds</div>
+          <div class="lol-label" data-lol-nav-group="feeds">Feeds</div>
           <button id="loltab-news" type="button" role="tab" aria-controls="pane-news" aria-selected="false" tabindex="-1">News</button>
           <button id="loltab-patches" type="button" role="tab" aria-controls="pane-patches" aria-selected="false" tabindex="-1">Patches</button>
           <button id="loltab-esports" type="button" role="tab" aria-controls="pane-esports" aria-selected="false" tabindex="-1">Esports</button>
           <button id="loltab-collection" type="button" role="tab" aria-controls="pane-loadout" aria-selected="false" tabindex="-1">Collection</button>
-          <div class="lol-label">Tools</div>
+          <div class="lol-label" data-lol-nav-group="tools">Tools</div>
           <button id="loltab-watch" type="button" role="tab" aria-controls="pane-alerts" aria-selected="false" tabindex="-1">Watch</button>
           <button id="loltab-find" type="button" role="tab" aria-controls="pane-find" aria-selected="false" tabindex="-1">Find</button>
         </div>
@@ -925,8 +926,8 @@
                     <button class="tiny" type="button" data-sim="watch" data-i18n="Watch alerts and wallet">Watch alerts and wallet</button>
                     <button class="tiny" type="button" data-sim="closed" data-i18n="Riot Client closed">Riot Client closed</button>
                   </div>
-                  <h2 style="margin-top:14px">LOLVET simulators</h2>
-                  <p class="sub">Fake League client states for LOLVET: champion select, a live Mayhem game, a ranked Rift game, Arena, reconnecting to a game, a brand-new account, a high-rank climb, Friends moving between states, lobby and queue, and the League client closed with only the Riot Client open. Nothing is sent to Riot.</p>
+                  <h2 style="margin-top:14px">Lolvet simulators</h2>
+                  <p class="sub">Fake League client states for Lolvet: champion select, a live Mayhem game, a ranked Rift game, Arena, reconnecting to a game, a brand-new account, a high-rank climb, Friends moving between states, lobby and queue, and the League client closed with only the Riot Client open. Nothing is sent to Riot.</p>
                   <div class="sim-grid" id="lol-sim-grid" role="group" aria-label="Simulate League states">
                     <button class="tiny" type="button" data-sim="lol-select">Champion select</button>
                     <button class="tiny" type="button" data-sim="lol-live">Live Mayhem game</button>
@@ -1116,7 +1117,7 @@
             <span class="setup-badge" aria-hidden="true"><img src="/pack/mark-lol.svg" alt="" /></span>
             <span class="setup-copy">
               <b>League of Legends</b>
-              <i data-i18n="LOLVET: live game, friends, champions, builds and collection">LOLVET: live game, friends, champions, builds and collection</i>
+              <i data-i18n="Lolvet: live game, friends, champions, builds and collection">Lolvet: live game, friends, champions, builds and collection</i>
             </span>
             <input type="checkbox" id="setup-lol" class="setup-slider" role="switch" checked />
           </label>
@@ -1257,6 +1258,20 @@
         <div class="set-actions">
           <button type="button" class="tiny" id="nav-edit-reset"><span data-i18n="Reset sidebar">Reset sidebar</span></button>
           <button type="button" class="tiny solid" id="nav-edit-done">Done</button>
+        </div>
+      </div>
+    </div>
+    <div class="nav-edit" id="lol-nav-edit" hidden>
+      <div class="nav-edit-card" role="dialog" aria-modal="true" aria-label="Edit Lolvet sidebar">
+        <div class="nav-edit-head">
+          <div><div class="eyebrow">Lolvet sidebar</div><h2>Pin, reorder, or hide pages</h2></div>
+          <button type="button" class="tiny" id="lol-nav-edit-close">Close</button>
+        </div>
+        <div class="sub">Use the group names in the sidebar to fold or open sections. Page order, pins, and hidden pages are saved separately from Valvet.</div>
+        <div id="lol-nav-edit-body"></div>
+        <div class="set-actions">
+          <button type="button" class="tiny" id="lol-nav-edit-reset">Reset sidebar</button>
+          <button type="button" class="tiny solid" id="lol-nav-edit-done">Done</button>
         </div>
       </div>
     </div>

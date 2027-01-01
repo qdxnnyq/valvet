@@ -35,6 +35,9 @@ func TestLeagueFriendPartyParsing(t *testing.T) {
 	if f := by["p-2"]; f.PartySize != 2 || f.MaxParty != 5 || f.Queue != "Ranked Solo/Duo" {
 		t.Errorf("pty summoner list not counted: %+v", f)
 	}
+	if f := by["p-2"]; f.partyGroup != "x" || len(f.partyMembers) != 2 {
+		t.Errorf("pty group not retained for the live scoreboard: group=%q members=%+v", f.partyGroup, f.partyMembers)
+	}
 	if f := by["p-3"]; f.PartySize != 4 || f.MaxParty != 5 || f.Queue != "" {
 		t.Errorf("top-level summonerCount not parsed: %+v", f)
 	}

@@ -50,12 +50,40 @@ func TestLeagueChampSelectPartyMemo(t *testing.T) {
 			{Name: "Rin", Tag: "sup", Puuid: "p-41"},
 		},
 	}}
-	leaguePartyApply(snap)
+	leaguePartyApply(snap, nil)
 	if snap.Live.TeamOne[0].Premade != "Party A" || snap.Live.TeamOne[1].Premade != "Party A" {
 		t.Fatalf("live party labels = %q, %q", snap.Live.TeamOne[0].Premade, snap.Live.TeamOne[1].Premade)
 	}
 	if snap.Live.TeamOne[2].Premade != "" {
 		t.Fatalf("live solo player got party chip %q", snap.Live.TeamOne[2].Premade)
+	}
+}
+
+func TestLeagueFriendPartyRestoresLiveGroupingWithoutChampSelect(t *testing.T) {
+	raw := []any{
+		map[string]any{
+			"gameName": "Mira", "gameTag": "cat", "puuid": "p-self", "availability": "chat",
+			"lol": map[string]any{"gameStatus": "inGame", "pty": `{"partyId":"live-party","summoners":[{"puuid":"p-self"},{"puuid":"p-40"}]}`},
+		},
+		map[string]any{
+			"gameName": "Kai", "gameTag": "mid", "puuid": "p-40", "availability": "chat",
+			"lol": map[string]any{"gameStatus": "inGame", "pty": `{"partyId":"live-party","summoners":[{"puuid":"p-self"},{"puuid":"p-40"}]}`},
+		},
+	}
+	friends := leagueFriendsFrom(raw, nil)
+	snap := &leagueSnapshot{Live: &leagueLiveGame{
+		TeamOne: []leaguePlayer{
+			{Name: "Mira#cat"},
+			{Name: "Kai#mid"},
+			{Name: "Solo#one"},
+		},
+	}}
+	leaguePartyApply(snap, friends)
+	if snap.Live.TeamOne[0].Premade == "" || snap.Live.TeamOne[0].Premade != snap.Live.TeamOne[1].Premade {
+		t.Fatalf("known premade group missing or split: %+v", snap.Live.TeamOne)
+	}
+	if snap.Live.TeamOne[2].Premade != "" {
+		t.Fatalf("unrelated player was assigned a party: %+v", snap.Live.TeamOne[2])
 	}
 }
 
