@@ -1,8 +1,8 @@
 {
-  "version": 305,
-  "label": "1.10.81",
-  "name": "1.10.81",
-  "notes": "- LOLVET Collection: the header card is back to its original card look (same size, copy on the left, picked skin as the card art) with the whole picture fitted on the right instead of being cropped, without the blurred backdrop card added in 1.10.79.",
-  "url": "https://github.com/qdxnnyq/valvet/releases/download/v305/Valvet.exe",
-  "sha256": "6ddbe4208952c330ca53e10d280bc085d3c6ce36ba8c2c327117eea7a269b92f"
+  "version": 306,
+  "label": "1.10.82",
+  "name": "1.10.82",
+  "notes": "- Lolvet's sidebar follows Valvet's grouped navigation, with independent League page preferences. - League Live now shows player ranks and live party groups. League friend cards translate fresh Riot Client presence into current status and game mode, including ARAM: Mayhem, Arena, and TFT modes when available; timestamped saved data remains the fallback when fresh presence is unavailable.",
+  "url": "https://github.com/qdxnnyq/valvet/releases/download/v306/Valvet.exe",
+  "sha256": "8525499d101eadb7c9e2bb270e7ee4720c994c0eebe4b2250062b1fedba5df5f"
 }
