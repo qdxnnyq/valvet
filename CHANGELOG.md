@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 1.10.83
 
-- LOLVET distinguishes League lobby parties from active matches and limits Your Lobby to verified party members instead of the full online friend roster.
+- LOLVET's Your Lobby now shows only verified League party members instead of the full online friend roster.
+- League presence distinguishes pre-game lobbies from active matches.
 
 ## 1.10.82
 
