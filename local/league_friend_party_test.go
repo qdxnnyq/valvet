@@ -24,6 +24,7 @@ func TestLeagueFriendPartyParsing(t *testing.T) {
 			"summonerCount": 4, "maxPartySize": 5, "gameStatus": "inGame",
 		},
 	}
+
 	out := leagueFriendsFrom(raw, map[int]leagueChampion{})
 	by := map[string]leagueFriend{}
 	for _, f := range out {
@@ -46,6 +47,33 @@ func TestLeagueFriendPartyParsing(t *testing.T) {
 	priv := map[string]any{"pty": map[string]any{"partyId": "x", "summoners": []any{map[string]any{"puuid": "a"}, map[string]any{"puuid": "b"}}}}
 	if size, max := leagueParty(priv); size != 2 || max != 5 {
 		t.Errorf("leagueParty object pty = %d/%d, want 2/5", size, max)
+	}
+}
+
+func TestLeagueFriendPartyActivitySeparatesLobbyFromGame(t *testing.T) {
+	rows := leagueFriendsFrom([]any{
+		map[string]any{"gameName": "Kai", "puuid": "kai", "availability": "chat", "lol": map[string]any{
+			"gameStatus": "inGame", "gameQueueType": "KIWI", "partySize": 3, "maxPartySize": 5,
+		}},
+		map[string]any{"gameName": "Rin", "puuid": "rin", "availability": "chat", "lol": map[string]any{
+			"gameStatus": "inGame", "gameQueueType": "KIWI",
+		}},
+		map[string]any{"gameName": "Sol", "puuid": "sol", "availability": "chat", "lol": map[string]any{
+			"gameStatus": "outOfGame",
+		}},
+	}, nil)
+	by := map[string]leagueFriend{}
+	for _, row := range rows {
+		by[row.Puuid] = row
+	}
+	if state, _, _ := leagueFriendActivity(by["kai"]); state != "In lobby" || by["kai"].InGame {
+		t.Fatalf("party friend = %+v, want lobby (not in game)", by["kai"])
+	}
+	if state, _, _ := leagueFriendActivity(by["rin"]); state != "In game" || !by["rin"].InGame {
+		t.Fatalf("active friend = %+v, want In game", by["rin"])
+	}
+	if state, _, _ := leagueFriendActivity(by["sol"]); state != "Online" {
+		t.Fatalf("online friend = %+v, want Online", by["sol"])
 	}
 }
 

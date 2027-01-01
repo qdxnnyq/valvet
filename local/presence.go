@@ -173,7 +173,7 @@ func activity(priv map[string]any, availability, product string) (state, mode, m
 	if leagueProduct(product) || strings.EqualFold(product, "league") {
 		if label := leagueGameLabel(priv); label != "" {
 			state = label
-		} else if packedActive, _ := packedInGame(priv); packedActive {
+		} else if packedActive, _ := leaguePackedInGame(priv); packedActive {
 			state = "In game"
 		}
 	}
@@ -216,7 +216,7 @@ func activity(priv map[string]any, availability, product string) (state, mode, m
 	// League carries its queue in gameQueueType (Ranked Solo, ARAM, ...), not
 	// the Valorant queue id handled above.
 	if leagueProduct(product) {
-		_, packedQueue := packedInGame(priv)
+		_, packedQueue := leaguePackedInGame(priv)
 		if league := leagueMode(priv, product); league != "" {
 			mode = league
 		}
@@ -546,6 +546,24 @@ func packedInGame(priv map[string]any) (bool, string) {
 	return active, queue
 }
 
+func leaguePackedInGame(priv map[string]any) (bool, string) {
+	packed := presencePacked(priv)
+	if packed == nil {
+		return false, ""
+	}
+	act := asMap(pick(packed, "activity", "Activity"))
+	mode := strings.TrimSpace(str(presencePick(act, "mode", "Mode")))
+	progress := asMap(pick(act, "progress", "Progress"))
+	ptype := loopStateLabel(str(presencePick(progress, "type", "Type")))
+	queue := packedQueueId(mode)
+	phase := loopStateLabel(str(presencePick(asMap(pick(packed, "player", "Player")), "state", "State")))
+	if phase == "INGAME" || phase == "INMATCH" || phase == "PLAYING" {
+		return true, queue
+	}
+	active := ptype == "STARTTIME" || ptype == "ELAPSED" || ptype == "SCORE" || ptype == "CUSTOM"
+	return active, queue
+}
+
 func presencePacked(priv map[string]any) map[string]any {
 	if priv == nil {
 		return nil
@@ -612,14 +630,51 @@ func leagueGameLabel(priv map[string]any) string {
 	status := strings.ToLower(strings.TrimSpace(str(leagueField(priv))))
 	key := strings.NewReplacer("_", "", "-", "", " ", "").Replace(status)
 	switch key {
-	case "ingame", "inmatch", "playing", "inprogress", "started", "gamestart", "gamestarted", "reconnect", "reconnecting", "reconnected", "spectating", "championselect", "champselect", "select", "inchampionselect", "inchampselect":
+	case "ingame", "inmatch", "playing", "inprogress", "started", "gamestart", "gamestarted", "reconnect", "reconnecting", "reconnected", "spectating":
+		if size, _ := leagueParty(priv); size > 0 {
+			if active, _ := leaguePackedInGame(priv); !active {
+				return "In lobby"
+			}
+		}
+		return "In game"
+	case "championselect", "champselect", "select", "inchampionselect", "inchampselect":
 		return "In game"
 	case "inqueue", "queue", "queued", "matchmaking", "checkedin", "searching", "insearch":
 		return "In queue"
 	case "lobby", "inlobby", "party", "hosting", "hostinglobby", "hostinggame", "hostinglobbygame", "hostingparty":
 		return "In lobby"
 	}
+	if size, _ := leagueParty(priv); size > 0 {
+		return "In lobby"
+	}
 	return ""
+}
+
+func leaguePartyMembers(row, priv map[string]any) []string {
+	members := []string{}
+	seen := map[string]bool{}
+	for _, source := range []map[string]any{row, priv} {
+		if source == nil {
+			continue
+		}
+		body := jsonObject(presencePick(source, "pty", "party", "Party", "partyInfo", "partyPresence"))
+		if body != nil {
+			for _, listKey := range []string{"summoners", "members", "partyMembers", "players", "Members", "Summoners"} {
+				for _, item := range asArr(body[listKey]) {
+					id := str(item)
+					if m := asMap(item); m != nil {
+						id = str(pick(m, "puuid", "Puuid", "PUUID", "subject", "Subject"))
+					}
+					id = strings.ToLower(id)
+					if looksUUID(id) && !seen[id] {
+						seen[id] = true
+						members = append(members, id)
+					}
+				}
+			}
+		}
+	}
+	return members
 }
 
 func presenceState(priv map[string]any) string {
@@ -648,6 +703,10 @@ func friendFromPresence(p map[string]any, self string, icons map[int]string) (fr
 		PartySize: size,
 		MaxParty:  max,
 		Product:   product,
+	}
+	if leagueProduct(product) {
+		person.PartySize, person.MaxParty = leagueParty(priv)
+		person.partyMembers = leaguePartyMembers(p, priv)
 	}
 	if person.Product == "" && valorantPresence(p) {
 		person.Product = "valorant"
@@ -806,7 +865,7 @@ func leagueStatus(p map[string]any) string {
 	if label := leagueGameLabel(priv); label != "" {
 		return label
 	}
-	if active, _ := packedInGame(priv); active {
+	if active, _ := leaguePackedInGame(priv); active {
 		return "In game"
 	}
 	idle, _ := presencePick(priv, "isIdle", "IsIdle").(bool)
@@ -933,6 +992,7 @@ func mergePartyRoster(roster []friend, rows []lobbyPresence, selfParty string) (
 			member.Score = prev.Score
 			member.Idle = prev.Idle
 			member.Owner = member.Owner || prev.Owner
+			member.partyMembers = append([]string(nil), prev.partyMembers...)
 			if prev.PartySize > 0 {
 				member.PartySize = prev.PartySize
 			}

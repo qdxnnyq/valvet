@@ -530,6 +530,11 @@ func leagueFriendsFrom(v any, champs map[int]leagueChampion) []leagueFriend {
 		}
 		row.PartySize, row.MaxParty = leagueFriendParty(f, lol)
 		row.partyGroup, row.partyMembers = leagueFriendPartyInfo(f, lol)
+		// League friend rows can say inGame while still publishing a pre-game
+		// party count (for example, 3/5 ARAM). Keep that party state as lobby.
+		if status == "ingame" && row.PartySize > 0 {
+			status = "lobby"
+		}
 		rankTier := strings.TrimSpace(str(pick(lol, "rankedTier", "tier")))
 		if rankTier == "" {
 			rankTier = strings.TrimSpace(str(pick(f, "rankedTier", "tier")))

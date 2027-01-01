@@ -101,6 +101,43 @@ func TestLeaguePresenceShowsARAMMayhemQueueLabel(t *testing.T) {
 	}
 }
 
+func TestLeaguePresenceDistinguishesPartyLobbyFromMatch(t *testing.T) {
+	const self = "11111111-1111-1111-1111-111111111111"
+	const kai = "22222222-2222-2222-2222-222222222222"
+	const rin = "33333333-3333-3333-3333-333333333333"
+	party := map[string]any{"partyId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", "summoners": []any{
+		map[string]any{"puuid": self}, map[string]any{"puuid": kai}, map[string]any{"puuid": rin},
+	}}
+	lobby := leagueRow(t, self, "chat", map[string]any{
+		"gameStatus": "inGame", "gameQueueType": "KIWI", "pty": party,
+		"packedData": map[string]any{"activity": map[string]any{
+			"mode": "game_display_name_queueId_2400", "location": "game_map_displayname_22",
+		}},
+	})
+	if _, label, _ := classifyPresences(flattenPresence(lobby)); label != "In lobby" {
+		t.Fatalf("party presence label=%q, want In lobby", label)
+	}
+	person, _ := friendFromPresence(flattenPresence(lobby)[0], self, nil)
+	if person.State != "In lobby" || person.PartySize != 3 || len(person.partyMembers) != 3 {
+		t.Fatalf("party presence = %+v members=%v, want a 3-person lobby", person, person.partyMembers)
+	}
+
+	match := leagueRow(t, self, "chat", map[string]any{
+		"gameStatus": "inGame", "gameQueueType": "KIWI", "pty": party,
+		"packedData": map[string]any{"activity": map[string]any{
+			"mode": "game_display_name_queueId_2400", "location": "game_map_displayname_22",
+			"progress": map[string]any{"type": "START_TIME", "value": "1798377894000"},
+		}},
+	})
+	if _, label, _ := classifyPresences(flattenPresence(match)); label != "In game" {
+		t.Fatalf("active match label=%q, want In game", label)
+	}
+	online := leagueRow(t, self, "chat", `{"gameStatus":"outOfGame"}`)
+	if _, label, _ := classifyPresences(flattenPresence(online)); label != "Online" {
+		t.Fatalf("online presence label=%q, want Online", label)
+	}
+}
+
 func TestLeaguePresenceWrappedStatusAndIdle(t *testing.T) {
 	// A JSON-encoded nested block inside the private token.
 	wrapped, _ := json.Marshal(map[string]any{"dat": `{"gameStatus":"inGame","gameQueueType":"ARAM"}`})

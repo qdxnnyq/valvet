@@ -52,6 +52,7 @@ func leagueRiotLobbyRead(ctx context.Context) (party, friends []friend, at time.
 	// Valvet's phase 2 (live.go): the same lobby call, the same cache and
 	// the same fresh stamp that /api/state uses.
 	nextParty, nextFriends, _, stamp, answered := c.lobbyPhase(ctx, env)
+	nextParty = leagueLobbyParty(nextParty)
 	leagueRiot.mu.Lock()
 	defer leagueRiot.mu.Unlock()
 	if answered {
@@ -64,6 +65,40 @@ func leagueRiotLobbyRead(ctx context.Context) (party, friends []friend, at time.
 		return nil, nil, time.Time{}, false, true
 	}
 	return append([]friend(nil), leagueRiot.party...), append([]friend(nil), leagueRiot.friends...), leagueRiot.at, answered, true
+}
+
+func leagueLobbyParty(rows []friend) []friend {
+	var self *friend
+	for i := range rows {
+		if rows[i].You {
+			self = &rows[i]
+			break
+		}
+	}
+	if self == nil {
+		return nil
+	}
+	if self.PUUID == "" {
+		return []friend{*self}
+	}
+	members := map[string]bool{strings.ToLower(self.PUUID): true}
+	for _, id := range self.partyMembers {
+		members[strings.ToLower(id)] = true
+	}
+	max := self.MaxParty
+	if max <= 0 {
+		max = 5
+	}
+	if (self.PartySize > 0 && len(members) > self.PartySize) || len(members) > max {
+		members = map[string]bool{strings.ToLower(self.PUUID): true}
+	}
+	out := make([]friend, 0, len(members))
+	for _, row := range rows {
+		if members[strings.ToLower(row.PUUID)] {
+			out = append(out, row)
+		}
+	}
+	return out
 }
 
 // leagueWatchFriendsFrom turns Valvet's friend rows into Watch list rows for

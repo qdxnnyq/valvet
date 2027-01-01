@@ -79,6 +79,41 @@ func TestLeagueWatchFriendsFrom(t *testing.T) {
 	}
 }
 
+func TestLeagueLobbyPartyDoesNotIncludeOnlineRoster(t *testing.T) {
+	const self = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+	const kai = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+	const rin = "cccccccc-cccc-cccc-cccc-cccccccccccc"
+	row := riotPresenceRow(self, "league_of_legends", "chat", map[string]any{
+		"gameStatus": "inGame", "partySize": 3,
+		"pty": map[string]any{"summoners": []any{
+			map[string]any{"puuid": self}, map[string]any{"puuid": kai}, map[string]any{"puuid": rin},
+		}},
+	})
+	me, _ := friendFromPresence(row, self, nil)
+	party := []friend{me,
+		{Name: "Kai", PUUID: kai, State: "In lobby", Product: "league"},
+		{Name: "Rin", PUUID: rin, State: "In lobby", Product: "league"},
+	}
+	for i := 0; i < 20; i++ {
+		tail := strconv.FormatInt(int64(i), 16)
+		party = append(party, friend{Name: "Online friend", PUUID: "dddddddd-dddd-dddd-dddd-" + strings.Repeat("0", 12-len(tail)) + tail, State: "Online", Product: "league"})
+	}
+	got := leagueLobbyParty(party)
+	if len(got) != 3 {
+		t.Fatalf("League lobby contains %d cards, want only the 3 actual party members", len(got))
+	}
+	for _, person := range got {
+		if person.PUUID != self && person.PUUID != kai && person.PUUID != rin {
+			t.Fatalf("non-party friend leaked into League lobby: %+v", person)
+		}
+	}
+
+	me.partyMembers = nil
+	if got := leagueLobbyParty(append([]friend{me}, party[1:]...)); len(got) != 1 || !got[0].You {
+		t.Fatalf("unverified party membership should keep only self, got %+v", got)
+	}
+}
+
 // resetLeagueRiot forgets the cached Riot lobby read between tests.
 func resetLeagueRiot(t *testing.T) {
 	t.Helper()
@@ -186,7 +221,7 @@ func TestLeagueReadRiotOnlyFriends(t *testing.T) {
 	for _, f := range append(append([]friend(nil), presParty...), presFriends...) {
 		if f.Name == "Kai" {
 			sawKai = true
-			if f.State != "In game" || f.Mode != "ARAM" {
+			if f.State != "In lobby" || f.Mode != "ARAM" {
 				t.Fatalf("Kai from Riot presence = %+v", f)
 			}
 		}
@@ -210,10 +245,10 @@ func TestLeagueReadRiotOnlyFriends(t *testing.T) {
 	if len(snap.Party) != 2 {
 		t.Fatalf("party = %+v, want you and Kai", snap.Party)
 	}
-	if snap.Party[0].PUUID != me || !snap.Party[0].You || snap.Party[0].State != "In game" || snap.Party[0].Name != "Mira" || snap.Party[0].PartySize != 2 {
+	if snap.Party[0].PUUID != me || !snap.Party[0].You || snap.Party[0].State != "In lobby" || snap.Party[0].Name != "Mira" || snap.Party[0].PartySize != 2 {
 		t.Fatalf("party self = %+v", snap.Party[0])
 	}
-	if snap.Party[1].PUUID != kai || snap.Party[1].State != "In game" || snap.Party[1].Mode != "ARAM" || snap.Party[1].Name != "Kai" || snap.Party[1].Tag != "mid" {
+	if snap.Party[1].PUUID != kai || snap.Party[1].State != "In lobby" || snap.Party[1].Mode != "ARAM" || snap.Party[1].Name != "Kai" || snap.Party[1].Tag != "mid" {
 		t.Fatalf("party mate = %+v", snap.Party[1])
 	}
 	if len(snap.Friends) != 2 || snap.FriendsOnline != 2 {
@@ -225,7 +260,7 @@ func TestLeagueReadRiotOnlyFriends(t *testing.T) {
 		}
 	}
 	// You come from Valvet's self row: Riot ID, puuid and state.
-	if snap.You.Name != "Mira" || snap.You.Tag != "cat" || snap.You.Puuid != me || snap.You.State != "In game" {
+	if snap.You.Name != "Mira" || snap.You.Tag != "cat" || snap.You.Puuid != me || snap.You.State != "In lobby" {
 		t.Fatalf("you = %+v", snap.You)
 	}
 	// Watch still tracks friends on the Riot-only path.

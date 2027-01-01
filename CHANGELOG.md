@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- LOLVET distinguishes League lobby parties from active matches and limits Your Lobby to verified party members instead of the full online friend roster.
+
 ## 1.10.82
 
 - Lolvet's sidebar follows Valvet's grouped navigation, with independent League page preferences.
